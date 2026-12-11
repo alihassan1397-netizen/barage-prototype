@@ -1437,8 +1437,8 @@ function drawMap0(ctx,W,H,v,o={}){
     const edge=(P,ins,isx)=>{const o=[];const m=P.length;if(!m)return o;let px=P[m-2],py=P[m-1],pin=ins(px,py);for(let i=0;i<m;i+=2){const x=P[i],y=P[i+1],cin=ins(x,y);if(cin!==pin){const t=isx(px,py,x,y);o.push(t[0],t[1])}if(cin)o.push(x,y);px=x;py=y;pin=cin}return o};
     pts=edge(pts,(x)=>x>=bx0,(ax,ay,bx,by)=>[bx0,ay+(by-ay)*(bx0-ax)/(bx-ax)]);pts=edge(pts,(x)=>x<=bx1,(ax,ay,bx,by)=>[bx1,ay+(by-ay)*(bx1-ax)/(bx-ax)]);
     pts=edge(pts,(x,y)=>y>=by0,(ax,ay,bx,by)=>[ax+(bx-ax)*(by0-ay)/(by-ay),by0]);pts=edge(pts,(x,y)=>y<=by1,(ax,ay,bx,by)=>[ax+(bx-ax)*(by1-ay)/(by-ay),by1]);return pts};
-  const polys=(L,col)=>{ctx.fillStyle=col;ctx.beginPath();for(const p of L){if(!vis(p.b))continue;for(const r of p.r){const q=clipR(r);if(q.length<6)continue;ctx.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)ctx.lineTo(q[i],q[i+1]);ctx.closePath()}}ctx.fill('evenodd')};
-  if(MAP.ready){polys(z<4.5?MAP.w110:MAP.w50,'#202125');ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.beginPath();for(const l of MAP.wb)if(vis(l.b))line(l.a);ctx.stroke();{const[a,b,c,d]=MAP.bb;if(vis(MAP.bb)){ctx.fillStyle='#0a1118';ctx.fillRect(X(a),Y(b),(c-a)*k,(d-b)*k)}}polys(MAP.land,'#202125');polys(MAP.sand,'#201e1b');polys(MAP.park,'#141b16');polys(MAP.water,'#0b1b28');
+  const polys=(L,col)=>{ctx.fillStyle=col;for(const p of L){if(!vis(p.b))continue;let n=0;ctx.beginPath();for(const r of p.r){const q=clipR(r);if(q.length<6)continue;n++;ctx.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)ctx.lineTo(q[i],q[i+1]);ctx.closePath()}if(n)ctx.fill('evenodd')}};
+  if(MAP.ready){polys(z<4.5?MAP.w110:MAP.w50,'#202125');ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.beginPath();for(const l of MAP.wb)if(vis(l.b))line(l.a);ctx.stroke();{const[a,b,c,d]=MAP.bb;if(vis(MAP.bb)){ctx.fillStyle='#0a1118';ctx.fillRect(X(a),Y(b),(c-a)*k,(d-b)*k)}}polys(MAP.land,'#202125');polys(MAP.sand,'#201e1b');polys(MAP.park,'#141b16');polys(MAP.water,'#0a1118');
     ctx.lineCap='round';ctx.lineJoin='round';const ws=Math.max(.45,Math.min(3,2**((z-11)*.5)));
     const minorIdx=new Map();if(MAP.minor&&z>=11.3){const{G,cw,ch,cells}=MAP.grid,[bx0,by0]=MAP.bb;const gx0=Math.max(0,Math.floor((vx0-bx0)/cw)),gx1=Math.min(G-1,Math.floor((vx1-bx0)/cw)),gy0=Math.max(0,Math.floor((vy0-by0)/ch)),gy1=Math.min(G-1,Math.floor((vy1-by0)/ch));const seen=new Set();for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++)for(const id of cells[gy*G+gx]){if(seen.has(id))continue;seen.add(id);const c=Math.floor(id/1e7);(minorIdx.get(c)||minorIdx.set(c,[]).get(c)).push(MAP.roads[c][id%1e7])}}
     const roadsOf=c=>c>=4?(minorIdx.get(c)||[]):MAP.roads[c];
@@ -2217,7 +2217,36 @@ const SPOTS=[{id:'sp-quoz',name:'Al Quoz meet spot',lat:25.105,lng:55.245},{id:'
 const LMK_BASE=[{id:'lm-le-qudra',n:'Last Exit Al Qudra',kind:'Landmark',lat:24.8502,lng:55.34581,note:'Food-truck stop on the Al Qudra road. Classic ride meet-up.'},
  {id:'lm-le-khaw',n:'Last Exit Al Khawaneej',kind:'Landmark',lat:25.2343,lng:55.47485,note:'Last Exit on the Al Khawaneej side.'},
  {id:'lm-le-e11d',n:'Last Exit E11 (Dubai-bound)',kind:'Landmark',lat:24.91126,lng:54.96306,note:'On Sheikh Zayed Road towards Dubai.'},
- {id:'lm-le-e11a',n:'Last Exit E11 (Abu Dhabi-bound)',kind:'Landmark',lat:24.89451,lng:54.93969,note:'On Sheikh Zayed Road towards Abu Dhabi.'}];
+ {id:'lm-le-e11a',n:'Last Exit E11 (Abu Dhabi-bound)',kind:'Landmark',lat:24.89451,lng:54.93969,note:'On Sheikh Zayed Road towards Abu Dhabi.'},
+ /* across the UAE (Ali: every emirate, so the app suits riders everywhere). A few points are approximate, see the plan doc */
+ {id:"lm-dxb-autodrome",n:"Dubai Autodrome",kind:"Ride destination",lat:25.048,lng:55.2374,note:"Race circuit in Motor City. Track days and bike events."},
+ {id:"lm-dxb-qudra",n:"Al Qudra Lakes",kind:"Ride destination",lat:24.8371,lng:55.3714,note:"Desert lakes at the end of the Al Qudra road."},
+ {id:"lm-dxb-hattadam",n:"Hatta Dam",kind:"Ride destination",lat:24.7843,lng:56.1161,note:"Turquoise dam in the Hajar mountains. Mountain roads all the way."},
+ {id:"lm-dxb-hattahub",n:"Hatta Wadi Hub",kind:"Cafe stop",lat:24.8095,lng:56.1275,note:"Food and a break in Hatta town."},
+ {id:"lm-auh-yas",n:"Yas Marina Circuit",kind:"Ride destination",lat:24.4699,lng:54.6044,note:"F1 circuit on Yas Island. Track nights."},
+ {id:"lm-auh-mosque",n:"Sheikh Zayed Grand Mosque",kind:"Landmark",lat:24.4122,lng:54.4745,note:"Abu Dhabi icon, great photo stop at sunset."},
+ {id:"lm-auh-corniche",n:"Abu Dhabi Corniche",kind:"Scenic road",lat:24.4787,lng:54.3552,note:"Long seafront road through the city."},
+ {id:"lm-auh-hafeet",n:"Jebel Hafeet summit",kind:"Scenic road",lat:24.06,lng:55.7775,note:"Famous mountain road above Al Ain, wide curves up to the top."},
+ {id:"lm-auh-mubazzarah",n:"Green Mubazzarah",kind:"Meet spot",lat:24.1068,lng:55.7402,note:"Park and hot springs at the foot of Jebel Hafeet."},
+ {id:"lm-auh-alainoasis",n:"Al Ain Oasis",kind:"Landmark",lat:24.216,lng:55.767,note:"Date palm oasis in the heart of Al Ain."},
+ {id:"lm-auh-moreeb",n:"Moreeb Dune, Liwa",kind:"Ride destination",lat:23.03,lng:53.8,note:"Giant dune deep in Liwa. Long desert ride."},
+ {id:"lm-shj-majaz",n:"Al Majaz Waterfront",kind:"Meet spot",lat:25.3256,lng:55.3879,note:"Lagoon-side park and cafes in Sharjah."},
+ {id:"lm-shj-mleiha",n:"Mleiha",kind:"Ride destination",lat:25.125,lng:55.88,note:"Desert valley and archaeology centre, quiet roads."},
+ {id:"lm-shj-fossil",n:"Fossil Rock",kind:"Ride destination",lat:25.093,lng:55.806,note:"Rock outcrop in the Mleiha desert."},
+ {id:"lm-shj-rafisah",n:"Al Rafisah Dam",kind:"Ride destination",lat:25.3475,lng:56.3089,note:"Dam lake in the mountains above Khor Fakkan."},
+ {id:"lm-shj-khorfakkan",n:"Khor Fakkan Corniche",kind:"Scenic road",lat:25.353,lng:56.356,note:"East-coast bay, reached through the mountain tunnels."},
+ {id:"lm-shj-kalba",n:"Kalba Corniche",kind:"Scenic road",lat:25.07,lng:56.364,note:"Seafront road on the east coast."},
+ {id:"lm-shj-khorkalba",n:"Khor Kalba mangroves",kind:"Landmark",lat:25.03,lng:56.366,note:"Mangrove reserve at the southern tip of the east coast."},
+ {id:"lm-fuj-fort",n:"Fujairah Fort",kind:"Landmark",lat:25.1363,lng:56.3352,note:"Old stone fort in Fujairah city."},
+ {id:"lm-fuj-corniche",n:"Fujairah Corniche",kind:"Scenic road",lat:25.1282,lng:56.3567,note:"Seafront road with mountain views."},
+ {id:"lm-fuj-bidyah",n:"Al Bidyah Mosque",kind:"Landmark",lat:25.4394,lng:56.3626,note:"Oldest mosque in the UAE, on the coast road north."},
+ {id:"lm-fuj-dibba",n:"Dibba",kind:"Ride destination",lat:25.599,lng:56.29,note:"End of the east-coast ride, beaches and mountains."},
+ {id:"lm-rak-jais",n:"Jebel Jais",kind:"Scenic road",lat:25.952,lng:56.13,note:"Highest road in the UAE, 20+ km of hairpins to the viewing deck."},
+ {id:"lm-rak-marjan",n:"Al Marjan Island",kind:"Meet spot",lat:25.6719,lng:55.7407,note:"Island resorts off the RAK coast."},
+ {id:"lm-rak-corniche",n:"RAK Corniche",kind:"Scenic road",lat:25.7705,lng:55.9407,note:"Al Qawasim Corniche, Ras Al Khaimah city."},
+ {id:"lm-rak-dhayah",n:"Dhayah Fort",kind:"Landmark",lat:25.8835,lng:56.061,note:"Hilltop fort north of RAK city."},
+ {id:"lm-ajm-corniche",n:"Ajman Corniche",kind:"Meet spot",lat:25.4049,lng:55.4303,note:"Beachfront road with cafes."},
+ {id:"lm-uaq-corniche",n:"Umm Al Quwain Corniche",kind:"Scenic road",lat:25.564,lng:55.553,note:"Quiet seafront of the old town."}];
 const LMK_KINDS=['Landmark','Ride destination','Meet spot','Cafe stop','Scenic road'];
 function lmAll(){return [...LMK_BASE,...(S.lmk||[])]}
 const LM_SUGGEST=false; /* Ali 2026-12-11: 'Suggest a place' removed for now; flip to true to bring it back */
