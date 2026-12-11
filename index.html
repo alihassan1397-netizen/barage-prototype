@@ -906,6 +906,125 @@ body::before{display:none!important}body{background:var(--bg)!important}
 .fab.ksw:active .kst,.fab.ksw.ksw-go .kst{background:none!important}
 .fab.ksw.ksw-go{animation:kswFlat .3s ease-out both!important}
 @keyframes kswFlat{0%{transform:none}40%{transform:scale(.94);background:color-mix(in srgb,var(--acc) 50%,#000)}100%{transform:none}}
+
+/* lean idle: always-on sway whose amplitude fades (no snapping = no flicker) */
+@property --ia{syntax:'<number>';inherits:true;initial-value:0}
+.lean .lspr{--ia:0;transition:--ia .6s ease;animation:lidle2 2.8s ease-in-out infinite alternate!important}
+.lean .lspr.idle{animation:lidle2 2.8s ease-in-out infinite alternate!important}
+@keyframes lidle2{0%{transform:rotate(calc(var(--ia)*-1.2deg)) translateY(0)}50%{transform:rotate(0deg) translateY(calc(var(--ia)*-1.5px))}100%{transform:rotate(calc(var(--ia)*1.2deg)) translateY(0)}}
+.lean svg.ltop{display:none!important}
+
+/* ride active */
+body.recup .scrim{z-index:72}body.recup .sheet{z-index:73}body.recup .pop{z-index:74}body.recup .modal{z-index:78}body.recup .toast{z-index:80}
+.rec .rmin{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:0;color:#fff;margin-right:2px}
+.fab.ksw .kact{display:none}
+.fab.ksw.live .kst,.fab.ksw.live .ksb{display:none}
+.fab.ksw.live .kact{position:absolute;inset:0;display:flex;flex-direction:column}
+.fab.ksw.live .kat,.fab.ksw.live .kab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fab.ksw.live .kat{border-bottom:1.5px solid color-mix(in srgb,var(--acc) 38%,#000);gap:3px}
+.fab.ksw.live .kat i{width:9px!important;height:9px!important;flex:none;border-radius:50%;background:#5bd46f!important}
+.fab.ksw.live .kat em{font-style:normal;font-family:var(--cond);font-weight:800;font-size:18px;color:#fff;font-variant-numeric:tabular-nums}
+.fab.ksw.live .kab b{font-family:var(--cond);font-weight:800;font-size:19px;letter-spacing:.08em;color:#fff;line-height:1}
+.fab.ksw.live .kab small{font-family:var(--cond);font-weight:800;font-size:12px;letter-spacing:.14em;color:#fff;opacity:.85;margin-top:2px}
+
+.tag.smap{background:var(--acc);color:#fff;cursor:pointer;margin-left:4px}
+
+/* ===== iOS 26 tab bar (Ali's recording) ===== */
+.dock{background:rgba(44,44,48,.58)!important;backdrop-filter:blur(14px) saturate(1.6)!important;-webkit-backdrop-filter:blur(14px) saturate(1.6)!important;border:0!important;padding:5px 6px!important;border-radius:999px!important;transition:transform .35s cubic-bezier(.34,1.4,.5,1)}
+.dock::after{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06) 40%,rgba(255,255,255,.04) 70%,rgba(255,255,255,.14))!important;padding:1px!important}
+.dock.held{transform:scale(1.015)}
+.dock .drow button{color:#f2f2f4!important;text-shadow:none!important;text-transform:none!important;letter-spacing:.01em!important;font-size:11.5px!important;font-weight:600!important;gap:3px!important}
+.dock .drow button.on{color:var(--acc)!important}
+.dock .drow button{transform:scale(var(--mg,1));transition:transform .28s cubic-bezier(.34,1.4,.5,1),color .2s}
+.dock.held .drow button{transition:transform .12s ease-out,color .2s}
+.dock .drow button{--mg:1}
+.drow .lens{top:0!important;bottom:0!important;border-radius:999px!important;background:rgba(0,0,0,.34)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)!important;transform:none!important;
+  transition:left .42s cubic-bezier(.34,1.32,.5,1),width .42s cubic-bezier(.34,1.32,.5,1),top .3s cubic-bezier(.34,1.5,.5,1),bottom .3s cubic-bezier(.34,1.5,.5,1),background .25s,box-shadow .25s!important}
+.drow .lens::after{display:none!important}
+.drow .lens.held{top:-8px!important;bottom:-8px!important;background:rgba(255,255,255,.035)!important;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),inset 0 3px 3px -1px rgba(255,255,255,.55),inset 0 -3px 4px -1px rgba(255,255,255,.3),inset 3px 0 4px -2px rgba(255,60,120,.55),inset -3px 0 4px -2px rgba(60,200,255,.55),inset 0 0 10px rgba(0,0,0,.35)!important;
+  transition:left .26s cubic-bezier(.3,1.2,.5,1),width .26s cubic-bezier(.3,1.2,.5,1),top .22s cubic-bezier(.34,1.6,.5,1),bottom .22s cubic-bezier(.34,1.6,.5,1),background .15s,box-shadow .15s!important}
+.drow .lens.held.dragging{transition:top .22s,bottom .22s,background .15s,box-shadow .15s!important}
+.dock.swiping .drow [data-v].on:not(.pv){color:#f2f2f4!important}
+.dock .drow button.pv{color:var(--acc)!important}
+
+/* ===== Live: full-screen map like Snapchat ===== */
+#v-live.on{min-height:0}
+.mapc.lvmap.lvfs{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important;margin:0!important;border-radius:0!important;border:0!important;z-index:4}
+.lvfs .mapctl{top:auto!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + var(--dockh,74px) + 150px)!important;gap:8px!important}
+.lvfs .mapctl [data-a=full],.lvfs .mapctl [data-a=in],.lvfs .mapctl [data-a=out]{display:none!important}
+.lvfs .mapctl button{width:46px!important;height:46px!important;border-radius:50%!important;background:rgba(22,22,26,.72)!important;border:1px solid rgba(255,255,255,.1)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lvfs .mapattr{left:8px;right:auto;bottom:calc(env(safe-area-inset-bottom) + var(--dockh,74px) + 22px)}
+.lvhd{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:3;display:flex;align-items:baseline;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(14,14,17,.72);border:1px solid rgba(255,255,255,.08);pointer-events:none}
+.lvhd b{font-family:var(--cond);font-weight:800;font-size:22px;letter-spacing:.04em;text-transform:uppercase;line-height:1}
+.lvhd span{font-size:12px;color:var(--mut);font-weight:600}
+.lvfs .top5{top:calc(env(safe-area-inset-top) + 62px)!important}
+.lvfs .top5.mini{top:50%!important}
+.lrail{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:3;display:flex;flex-direction:column;gap:8px}
+.lrail .rb{position:relative;width:54px;padding:8px 0 6px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(14,14,17,.72);border:1px solid rgba(255,255,255,.08);color:#eee}
+.lrail .rb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lrail .rb small{font-size:10px;font-weight:600;color:var(--mut)}
+.lrail .rb.on{color:var(--acc)}.lrail .rb.on small{color:#ddd}
+.lrail .rb.vis{color:#5bd46f}
+.lrail .rb.bell i{position:absolute;top:4px;right:8px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;font-style:normal;font-size:10px;font-weight:700;display:grid;place-items:center}
+.lrail .rb.bell i:empty{display:none}
+.lvfs .pinbar{top:calc(env(safe-area-inset-top) + 62px)}
+/* banners */
+.bnr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);width:min(calc(100% - 16px),420px);z-index:95;display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:22px;background:rgba(30,30,34,.92);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.08);color:#fff;translate:-50% -140%;transition:translate .38s cubic-bezier(.34,1.3,.5,1);cursor:pointer}
+.bnr.on{translate:-50% 0}
+.bnr .bni{flex:none;width:40px;height:40px;border-radius:11px;overflow:hidden;display:grid;place-items:center;background:var(--rideRed,#9e1622)}
+.bnr .bni img{width:100%;height:100%;object-fit:cover}.bnr .bni svg{width:24px;height:24px}
+.bnr .bnt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.bnr .bnk{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.bnr .bnk em{font-style:normal;font-weight:500;text-transform:none;letter-spacing:0}
+.bnr b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bnr .bnt>span:last-child:not(.bnk){font-size:13px;color:#cfcfd4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* group rides: compact stack, tap to unfold */
+.evs{display:flex;flex-direction:column;gap:8px}
+.ev.cmp{padding:0!important;overflow:hidden;transition:border-color .3s,background .3s}
+.ev.cmp>.evh{width:100%;text-align:left;padding:12px 12px;gap:12px;color:inherit;font:inherit;background:none;border:0;cursor:pointer;align-items:center}
+.ev.cmp .evd{transition:transform .45s cubic-bezier(.34,1.4,.5,1)}
+.ev.cmp.open .evd{transform:scale(1.06) rotate(-3deg)}
+.ev.cmp .evt{font-size:18px!important;line-height:1.1}
+.ev.cmp .evmini{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut);margin-top:3px;min-width:0;transition:opacity .25s,max-height .3s;max-height:20px;overflow:hidden}
+.ev.cmp .evmini span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.ev.cmp .evmini em{font-style:normal;color:var(--acc)}
+.ev.cmp.open .evmini{opacity:0;max-height:0}
+.ev.cmp .evr{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.ev.cmp .evr small{font-size:11px;color:var(--mut)}
+.ev.cmp .going.mini{display:flex}.ev.cmp .going.mini .av{width:22px!important;height:22px!important;margin-left:-6px;border-width:1.5px!important}
+.ev.cmp .evchev{flex:none;width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-2px,-2px);transition:transform .4s cubic-bezier(.34,1.4,.5,1)}
+.ev.cmp.open .evchev{transform:rotate(-135deg) translate(-2px,-2px);border-color:var(--acc)}
+.ev.cmp .evx{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.2,.85,.25,1)}
+.ev.cmp.open .evx{grid-template-rows:1fr}
+.ev.cmp .evxi{min-height:0;overflow:hidden;padding:0 12px}
+.ev.cmp.open .evxi{padding-bottom:12px}
+.ev.cmp .evxi>*{opacity:0;transform:translateY(14px) scale(.98);transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1)}
+.ev.cmp.open .evxi>*{opacity:1;transform:none;transition:opacity .4s,transform .55s cubic-bezier(.2,.9,.25,1)}
+.ev.cmp.open .evxi>*:nth-child(1){transition-delay:.08s}.ev.cmp.open .evxi>*:nth-child(2){transition-delay:.14s}.ev.cmp.open .evxi>*:nth-child(3){transition-delay:.2s}.ev.cmp.open .evxi>*:nth-child(4){transition-delay:.26s}
+.ev.cmp .evloc button{transform-origin:50% 0}
+.ev.cmp.open{border-color:color-mix(in srgb,var(--acc) 55%,transparent)!important}
+.ev.cmp:not(.open){border-color:var(--line2)!important}
+
+/* crop */
+.crop{position:fixed;inset:0;z-index:96;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);opacity:0;transition:opacity .22s;touch-action:none}
+.crop.on{opacity:1}
+.crh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+.crh b{font-family:var(--cond);font-weight:800;font-size:19px;letter-spacing:.04em;text-transform:uppercase}
+.crh button{font-size:16px;font-weight:600;padding:8px 4px;color:#ddd}.crh .cru{color:var(--acc);font-weight:700}
+.crs{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab}
+.crs img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.crf{position:absolute;box-shadow:0 0 0 1600px rgba(0,0,0,.62);border:1.5px solid rgba(255,255,255,.9);pointer-events:none}
+.crf.rnd{border-radius:50%}
+.crf i{position:absolute;background:rgba(255,255,255,.28)}
+.crf i:nth-child(1){left:33.33%;top:0;bottom:0;width:1px}.crf i:nth-child(2){left:66.66%;top:0;bottom:0;width:1px}.crf i:nth-child(3){top:33.33%;left:0;right:0;height:1px}.crf i:nth-child(4){top:66.66%;left:0;right:0;height:1px}
+.crf.rnd i{display:none}
+.cra{display:flex;justify-content:center;gap:8px;padding:12px 10px 4px}
+.cra button{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;color:#ccc;background:rgba(255,255,255,.08)}
+.cra button.on{background:#fff;color:#000}
+.crn{text-align:center;font-size:12px;color:var(--mut);margin:6px 0 12px}
 </style>
 </head>
 <body>
@@ -955,7 +1074,7 @@ const R2D=180/Math.PI,D2R=Math.PI/180;
 const hav=(a,b)=>{const dLa=(b[0]-a[0])*D2R,dLo=(b[1]-a[1])*D2R,s=Math.sin(dLa/2)**2+Math.cos(a[0]*D2R)*Math.cos(b[0]*D2R)*Math.sin(dLo/2)**2;return 12742000*Math.asin(Math.sqrt(s))};
 const bearing=(a,b)=>{const y=Math.sin((b[1]-a[1])*D2R)*Math.cos(b[0]*D2R),x=Math.cos(a[0]*D2R)*Math.sin(b[0]*D2R)-Math.sin(a[0]*D2R)*Math.cos(b[0]*D2R)*Math.cos((b[1]-a[1])*D2R);return Math.atan2(y,x)*R2D};
 const angd=(a,b)=>((b-a+540)%360)-180;
-const safeImg=u=>typeof u==='string'&&(u.startsWith('data:image/')||u==='bike.webp')?u:'';
+const safeImg=u=>typeof u==='string'&&(u.startsWith('data:image/')||u==='bike.webp'||/^avatar\/[a-z0-9-]+\.webp$/.test(u))?u:'';
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const ICO={
  full:'<svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
@@ -1062,6 +1181,7 @@ const RIDERS=[
  {id:'r3',hideRides:1,name:'Yusuf A.',handle:'yusuf.a',city:'Sharjah',ig:'sample_yusuf',bikes:['KTM 390 Duke'],top:167,lean:50,km:3240,rides:57,place:'Jebel Jais',wk:96,color:'#ff7a1a'},
  {id:'r4',name:'Maya L.',handle:'maya.l',city:'Dubai',ig:'sample_maya',bikes:['Triumph Street Triple RS'],top:233,lean:51,km:5600,rides:73,place:'Al Qudra Lakes',wk:150,color:'#b9c0c9'},
  {id:'r5',name:'Hamdan S.',handle:'hamdan.s',city:'Abu Dhabi',ig:'sample_hamdan',bikes:['BMW R 1250 GS'],top:212,lean:41,km:9870,rides:120,place:'Hatta Dam',wk:310,color:'#3a7bd5'}];
+RIDERS.forEach(r=>{r.avatar=r.avatar||'avatar/'+r.id+'.webp'});
 
 /* ---------- aggregates and badges ---------- */
 function agg(rs){const a={rides:rs.length,km:0,top:0,lean:0,longest:0,days:new Set(),night:0,dawn:0,places:{}};
@@ -1124,6 +1244,31 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal').clas
 /* compress every upload on the device: WebP (keeps transparency), JPEG fallback where WebP encoding isn't supported */
 function encImg(c,alpha){const w=c.toDataURL('image/webp',alpha?.82:.72);if(w.startsWith('data:image/webp'))return w;return alpha?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.72)}
 async function photo(file,max=1280){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return encImg(c,false)}finally{URL.revokeObjectURL(url)}}
+
+/* crop before upload (Ali): drag to move, pinch or scroll to zoom, pick a shape, Use photo. Output is compressed on the device. */
+function cropImg(file,o={}){return new Promise(async res=>{const url=URL.createObjectURL(file);let img;try{img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url})}catch(_){URL.revokeObjectURL(url);toast('Could not read that photo');return res(null)}
+  const W=img.naturalWidth,H=img.naturalHeight,AS=o.aspects||(o.aspect?[[o.aspect,'']]:[[W/H,'Original'],[1,'Square'],[4/5,'4:5'],[16/9,'16:9']]);let asp=AS[0][0];
+  const ov=document.createElement('div');ov.className='crop';ov.innerHTML=`<div class="crh"><button type="button" class="crx">Cancel</button><b>${esc(o.title||'Crop photo')}</b><button type="button" class="cru">Use photo</button></div><div class="crs"><img alt=""><div class="crf${o.round?' rnd':''}"><i></i><i></i><i></i><i></i></div></div>${AS.length>1?`<div class="cra">${AS.map((a,i)=>`<button type="button" data-ca="${i}" class="${i?'':'on'}">${a[1]}</button>`).join('')}</div>`:''}<p class="crn">Drag to move · pinch to zoom</p>`;
+  document.body.append(ov);const st=ov.querySelector('.crs'),im=ov.querySelector('img'),fr=ov.querySelector('.crf');im.src=url;requestAnimationFrame(()=>ov.classList.add('on'));
+  let fw,fh,fx,fy,sc,tx,ty,minS;
+  const layout=keep=>{const sw=st.clientWidth,sh=st.clientHeight,pad=22;fw=Math.min(sw-pad*2,(sh-pad*2)*asp);fh=fw/asp;fx=(sw-fw)/2;fy=(sh-fh)/2;Object.assign(fr.style,{left:fx+'px',top:fy+'px',width:fw+'px',height:fh+'px'});
+    minS=Math.max(fw/W,fh/H);if(!keep||sc<minS){sc=minS;tx=fx+(fw-W*sc)/2;ty=fy+(fh-H*sc)/2}clamp();draw()};
+  const clamp=()=>{sc=Math.max(minS,Math.min(minS*8,sc));tx=Math.min(fx,Math.max(fx+fw-W*sc,tx));ty=Math.min(fy,Math.max(fy+fh-H*sc,ty))};
+  const draw=()=>{im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
+  const zoomAt=(k,cx,cy)=>{const ns=Math.max(minS,Math.min(minS*8,sc*k)),f=ns/sc;tx=cx-(cx-tx)*f;ty=cy-(cy-ty)*f;sc=ns;clamp();draw()};
+  const P=new Map();let last=null;const rel=e=>{const r=st.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);P.set(e.pointerId,rel(e));last=null};
+  st.onpointermove=e=>{if(!P.has(e.pointerId))return;const q=rel(e),o0=P.get(e.pointerId);P.set(e.pointerId,q);
+    if(P.size===1){tx+=q[0]-o0[0];ty+=q[1]-o0[1];clamp();draw()}else if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(last){zoomAt(d/last.d,m[0],m[1]);tx+=m[0]-last.m[0];ty+=m[1]-last.m[1];clamp();draw()}last={d,m}}};
+  st.onpointerup=st.onpointercancel=e=>{P.delete(e.pointerId);last=null};
+  st.onwheel=e=>{e.preventDefault();const q=rel(e);zoomAt(Math.exp(-e.deltaY*.002),q[0],q[1])};
+  st.ondblclick=e=>{const q=rel(e);zoomAt(sc>minS*1.5?minS/sc:2,q[0],q[1])};
+  ov.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{ov.querySelectorAll('[data-ca]').forEach(x=>x.classList.toggle('on',x===b));asp=AS[+b.dataset.ca][0];layout(true)});
+  const done=v=>{ov.classList.remove('on');setTimeout(()=>{ov.remove();URL.revokeObjectURL(url)},250);res(v)};
+  ov.querySelector('.crx').onclick=()=>done(null);
+  ov.querySelector('.cru').onclick=()=>{const sx=(fx-tx)/sc,sy=(fy-ty)/sc,sw=fw/sc,sh=fh/sc,k=Math.min(1,(o.max||1280)/Math.max(sw,sh));const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);done(encImg(c,false))};
+  addEventListener('resize',()=>document.body.contains(ov)&&layout(true));requestAnimationFrame(()=>layout(false))})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)MAPVIEWS.forEach(m=>{if(m._wake){m._wake=0;m.req()}})});
 function pick(inp){return new Promise(ok=>{const el=$(inp);el.value='';el.onchange=()=>ok([...el.files]);el.click()})}
 
 /* ---------- bike picture ---------- */
@@ -1309,6 +1454,7 @@ class MapView{
     this._tb=!!(this._tb||this.tilt);const big=this._big=!!(this._big||this.bear||this.tilt);if(big){const L=Math.ceil(Math.hypot(this.hw,this.hh)*(this._tb?1.9:1.02));this.W=this.H=L}else{this.W=this.hw;this.H=this.hh}
     Object.assign(this.cv.style,{width:this.W+'px',height:this.H+'px',left:(this.hw-this.W)/2+'px',top:(this.hh-this.H)/2+'px',transform:big?`perspective(${MAP_P}px) rotateX(${this.tilt}deg) rotateZ(${this.bear}deg)`:''});this.ctl&&this.ctl();this.dpr=Math.min(big?(this._tb?1.25:1.6):2,devicePixelRatio||1);this.cv.width=Math.round(this.W*this.dpr);this.cv.height=Math.round(this.H*this.dpr);if(this.pendingFit){const[b,p]=this.pendingFit;this.pendingFit=null;this.fit(b,p)}cancelAnimationFrame(this.raf);this.raf=0;this.draw()}
   req(){if(this.raf||this.dead)return;this.raf=requestAnimationFrame(()=>{this.raf=0;this.draw()})}
+  reqSlow(){if(this._sl||this.dead)return;this._sl=setTimeout(()=>{this._sl=0;if(document.hidden||!this.cv.isConnected)return this.dead||(this._wake=1);this.req()},66)}
   set(l){Object.assign(this.layers,l);this.req()}
   lim(){this.k=Math.max(2**1.3,Math.min(2**16.5,this.k));this.cx=Math.max(0,Math.min(256,this.cx));this.cy=Math.max(20,Math.min(236,this.cy))}
   fit(b,pad=46){if(!b)return;if(!this.W){this.pendingFit=[b,pad];return}const w=Math.max(b[2]-b[0],2e-4),h=Math.max(b[3]-b[1],2e-4);this.k=Math.min(((this.hw||this.W)-2*pad)/w,((this.hh||this.H)-2*pad)/h);this.cx=(b[0]+b[2])/2;this.cy=(b[1]+b[3])/2;this.lim();this.req()}
@@ -1330,6 +1476,7 @@ class MapView{
     c.addEventListener('pointermove',e=>{if(!this.ptrs.has(e.pointerId)||!G)return;const q=scr(e),old=this.ptrs.get(e.pointerId);this.ptrs.set(e.pointerId,q);
       if(this.ptrs.size===1){const dx=q[0]-old[0],dy=q[1]-old[1];this.moved+=Math.abs(dx)+Math.abs(dy);
         if(G.mode==='qz'){this.zoomAt(Math.exp(dy*.012),...this.c2s0(G));return}
+        if(G.post&&performance.now()-G.t0<140)return;
         const a=this.s2c(old[0],old[1]),b=this.s2c(q[0],q[1]);this.cx-=(b[0]-a[0])/this.k;this.cy-=(b[1]-a[1])/this.k;this.lim();this.req();
         const now=performance.now(),dt=Math.max(1,now-lt);vel=[.8*((b[0]-a[0])/dt)+.2*vel[0],.8*((b[1]-a[1])/dt)+.2*vel[1]];lt=now;return}
       if(this.ptrs.size!==2)return;const g=two(),pl=G.gl;G.gl=g;this.moved=99;
@@ -1343,10 +1490,10 @@ class MapView{
       const a=this.s2c(...pl.m),b=this.s2c(...g.m);this.cx-=(b[0]-a[0])/this.k;this.cy-=(b[1]-a[1])/this.k;this.lim();this.req()});
     const up=e=>{if(!this.ptrs.has(e.pointerId))return;const q=this.ptrs.get(e.pointerId);const n=this.ptrs.size;this.ptrs.delete(e.pointerId);if(!G)return;const now=performance.now();
       if(n===2&&G.mode==='two?'&&now-G.t0<300){this.anim({k:this.k/2});G={mode:'done'};return}   // two-finger tap
-      if(n===2){if(this.ptrs.size===1){const r=[...this.ptrs.values()][0];G={mode:'pan',t0:now,s:r};lt=now;vel=[0,0]}return}
+      if(n===2){if(this.ptrs.size===1){const r=[...this.ptrs.values()][0];G={mode:'pan',post:1,t0:now,s:r};lt=now;vel=[0,0]}return}
       if(G.mode==='qz'){if(this.moved<6){const r=G.ref,n0=performance.now();let done=1;const st=n=>{const q=Math.min(1,(n-n0)/260),e=1-Math.pow(1-q,3),tg=Math.pow(2,e);this.zoomAt(tg/done,r[0],r[1]);done=tg;if(q<1)requestAnimationFrame(st)};requestAnimationFrame(st)}last={t:0};G=null;return}
       if(G.mode==='pan'){if(this.moved<6&&now-G.t0<300)last={t:now,x:q[0],y:q[1]};else last={t:0};
-        if(this.moved>6&&now-lt<60&&Math.hypot(...vel)>.25){let v=[...vel],t1=now;const go=n=>{const dt=n-t1;t1=n;this.cx-=v[0]*dt/this.k;this.cy-=v[1]*dt/this.k;this.lim();this.req();const d=Math.pow(.995,dt);v=[v[0]*d,v[1]*d];if(Math.hypot(...v)>.02)fl=requestAnimationFrame(go)};fl=requestAnimationFrame(go)}}
+        if(!G.post&&this.moved>6&&now-lt<60&&Math.hypot(...vel)>.25){let v=[...vel],t1=now;const go=n=>{const dt=n-t1;t1=n;this.cx-=v[0]*dt/this.k;this.cy-=v[1]*dt/this.k;this.lim();this.req();const d=Math.pow(.995,dt);v=[v[0]*d,v[1]*d];if(Math.hypot(...v)>.02)fl=requestAnimationFrame(go)};fl=requestAnimationFrame(go)}}
       G=null};
     c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);c.addEventListener('lostpointercapture',up);
     c.addEventListener('touchend',e=>{if(!e.touches.length)setTimeout(()=>{if(this.ptrs.size){this.ptrs.clear();G=null}},60)},{passive:true});window.addEventListener('blur',()=>{this.ptrs.clear();G=null});
@@ -1358,7 +1505,7 @@ class MapView{
   /* mapperf (Ali: lag): the base map is only redrawn when the view or its data changed; moving riders redraw only the light overlay */
   const L=this.layers,now=performance.now(),key=[this.cx,this.cy,this.k,this.bear,this.tilt,this.W,this.H,this.dpr,MAP.ready,!!MAP.minor,!!MAP.wl,(L.pins||[]).length,(this.srch||[]).length,(L.hi||[]).length,(L.faint||[]).length,(S.lmk||[]).length,Object.keys(L).join(),this._big].join('|');
   const ovOnly=this._ovR&&key===this._key&&now-(this._fullT||0)<4000;
-  if(ovOnly){drawRidersOv(this);if(L.riders)this.req();return}
+  if(ovOnly){drawRidersOv(this);if(L.riders)this.reqSlow();return}
   /* mapperf: while the view is moving, re-use the last full frame (shifted/scaled bitmap) and do a full redraw at most every 140 ms */
   const base=()=>this._big?`perspective(${MAP_P}px) rotateX(${this.tilt}deg) rotateZ(${this.bear}deg)`:'';
   const sameRot=this._ck&&this._cb===this.bear&&this._ct===this.tilt&&this._cw===this.cv.width&&this._chh===this.cv.height;
@@ -1367,7 +1514,7 @@ class MapView{
     drawRidersOv(this);clearTimeout(this._tt);this._tt=setTimeout(()=>this.req(),130);if(L.riders)this.req();return}
   if(this._shifted){this.cv.style.transform=base();this._shifted=false}
   this._key=key;this._fullT=now;if(!ACCC.t||now-ACCC.t>1500){ACCC.v=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#d39a55';ACCC.t=now}
-  ctx.setTransform(this.dpr,0,0,this.dpr,0,0);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:ACCC.v});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}{const w=this.cv.width,h=this.cv.height;this._ccx=this.cx;this._ccy=this.cy;this._ck=this.k;this._cb=this.bear;this._ct=this.tilt;this._cw=w;this._chh=h}drawRidersOv(this);if(this.layers.riders)this.req()}
+  ctx.setTransform(this.dpr,0,0,this.dpr,0,0);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:ACCC.v});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}{const w=this.cv.width,h=this.cv.height;this._ccx=this.cx;this._ccy=this.cy;this._ck=this.k;this._cb=this.bear;this._ct=this.tilt;this._cw=w;this._chh=h}drawRidersOv(this);if(this.layers.riders)this.reqSlow()}
 }
 function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth</span>`);
   host.querySelector('[data-a="3d"]').onclick=()=>v.anim({t:v.tilt?0:45});host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
@@ -1403,20 +1550,27 @@ function applyZoom(){const z=S.me.zoom||1;document.documentElement.style.zoom=z=
 function render(){theme();if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;applyZoom()}liveBadge();({home:rHome,rides:rRides,live:rLive,garage:rGarage,riders:rRiders})[VIEW]()}
 
 
-/* bar: liquid-glass lens under the active tab. Press and drag: it follows the finger, stretches with speed, then springs to the nearest tab */
+/* bar: iOS 26 style tab bar (Ali's recording). Rest: dark pill under the active tab. Press/drag: pill swells into a clear lens that magnifies what's under it */
 (()=>{const row=$('.drow'),d=$('#dock');const lens=document.createElement('i');lens.className='lens';row.prepend(lens);const tabs=()=>$$('.drow [data-v]');
-  let cur={x:0,w:0};const set=(x,w,sy)=>{cur={x,w};lens.style.left=(x-w/2)+'px';lens.style.width=w+'px';lens.style.transform=`scale(${sy?1.06:1},${sy||1})`};
-  const place=b=>{if(!b)return;lens.classList.remove('held');set(b.offsetLeft+b.offsetWidth/2,b.offsetWidth,0)};window.dockLens=()=>place($('.drow [data-v].on'));
+  let cur={x:0,w:0};const set=(x,w)=>{cur={x,w};lens.style.left=(x-w/2)+'px';lens.style.width=w+'px'};
+  const mag=x=>{for(const t of tabs()){const c=t.offsetLeft+t.offsetWidth/2,k=x==null?0:Math.max(0,1-Math.abs(c-x)/(t.offsetWidth*.75));t.style.setProperty('--mg',(1+.2*k).toFixed(3))}};
+  const place=b=>{if(!b)return;set(b.offsetLeft+b.offsetWidth/2,b.offsetWidth)};window.dockLens=()=>{if(!st)place($('.drow [data-v].on'))};
   const near=x=>tabs().reduce((m,t)=>Math.abs(t.offsetLeft+t.offsetWidth/2-x)<Math.abs(m.offsetLeft+m.offsetWidth/2-x)?t:m);
   const pv=b=>tabs().forEach(t=>t.classList.toggle('pv',t===b));
-  let st=null,raf=0;
-  const loop=()=>{if(!st)return;st.v*=.82;const base=st.bw,stretch=Math.min(.6,Math.abs(st.v)*.8);const w=base*(1+stretch);const W=row.clientWidth;const x=Math.max(w/2,Math.min(W-w/2,st.fx));set(x,w,1-stretch*.28);pv(near(x));raf=requestAnimationFrame(loop)};
-  row.addEventListener('pointerdown',e=>{const r=row.getBoundingClientRect();st={x:e.clientX,y:e.clientY,mv:false,fx:e.clientX-r.left,lx:e.clientX,lt:performance.now(),v:0,bw:($('.drow [data-v].on')||tabs()[0]).offsetWidth}});
+  let st=null,raf=0,rel=0;
+  const loop=()=>{if(!st)return;st.v*=.85;const base=st.bw*1.38,stretch=Math.min(.35,Math.abs(st.v)*.5);const w=base*(1+stretch);const W=row.clientWidth;const x=Math.max(w/2-6,Math.min(W-w/2+6,st.fx));set(x,w);mag(x);pv(near(x));raf=requestAnimationFrame(loop)};
+  const hold=()=>{clearTimeout(rel);d.classList.add('held');lens.classList.add('held')};
+  const release=()=>{d.classList.remove('swiping');lens.classList.remove('dragging');mag(null);rel=setTimeout(()=>{lens.classList.remove('held');d.classList.remove('held')},170)};
+  row.addEventListener('pointerdown',e=>{const r=row.getBoundingClientRect(),on=$('.drow [data-v].on')||tabs()[0];st={x:e.clientX,y:e.clientY,mv:false,fx:e.clientX-r.left,lx:e.clientX,lt:performance.now(),v:0,bw:on.offsetWidth};
+    hold();const tb=e.target.closest('[data-v]');const tx=tb?tb.offsetLeft+tb.offsetWidth/2:st.fx;set(tx,on.offsetWidth*1.38);mag(tx);pv(tb)});
   row.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x;
-    if(!st.mv){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-st.y)){st.mv=true;d.classList.add('swiping');lens.classList.add('held');try{row.setPointerCapture(e.pointerId)}catch(_){}raf=requestAnimationFrame(loop)}else return}
+    if(!st.mv){if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(e.clientY-st.y)){st.mv=true;d.classList.add('swiping');lens.classList.add('dragging');try{row.setPointerCapture(e.pointerId)}catch(_){}raf=requestAnimationFrame(loop)}else return}
     const r=row.getBoundingClientRect(),t=performance.now(),dt=Math.max(8,t-st.lt);st.v=st.v*.5+((e.clientX-st.lx)/dt)*.5;st.lx=e.clientX;st.lt=t;st.fx=e.clientX-r.left});
-  const end=e=>{if(!st)return;const s0=st;st=null;cancelAnimationFrame(raf);d.classList.remove('swiping');pv(null);
-    if(s0.mv){e.preventDefault();const b=near(cur.x);if(b.dataset.v!==VIEW)go(b.dataset.v);else dockLens();requestAnimationFrame(()=>dockLens());row.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault()},{capture:true,once:true})}};
+  const end=e=>{if(!st)return;const s0=st;st=null;cancelAnimationFrame(raf);pv(null);
+    const b=s0.mv?near(cur.x):(e.type==='pointerup'?(e.target.closest&&e.target.closest('[data-v]'))||near(cur.x):null);
+    release();
+    if(b&&b.dataset.v!==VIEW){e.preventDefault();go(b.dataset.v)}else dockLens();requestAnimationFrame(()=>dockLens());
+    if(s0.mv||b)row.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault()},{capture:true,once:true})};
   row.addEventListener('pointerup',end);row.addEventListener('pointercancel',end);addEventListener('resize',()=>dockLens());setTimeout(()=>dockLens(),50)})();
 
 /* swipe left / right anywhere on a page to switch tabs, like Instagram */
@@ -1471,7 +1625,7 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   const pins=pinsOf(b),pn=S.parts.filter(p=>p.bike===b.id);
   if(!selDay){const lr=ridesOf()[0];selDay=lr?ymd(new Date(lr.t0)):ymd(new Date())}
   if(!calM){const d=parseYmd(selDay);calM=[d.getFullYear(),d.getMonth()]}
-  homeMap&&homeMap.destroy();homeMap=null;clearInterval(liveTimer);
+  clearInterval(liveTimer);
   el.innerHTML=`
   <div class="top">
     <button class="av" id="hMe" type="button" aria-label="Your profile">${avatar(S.me)}</button>
@@ -1495,19 +1649,8 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   </div>
   <h2>This week <small>${esc(b.name)}</small></h2>
   <div class="stats"><div><b>${fmt(wk.km)}</b><span>km ridden</span></div><div><b>${wk.rides}</b><span>ride${wk.rides===1?'':'s'}</span></div><div><b>${wk.top?fmt(wk.top):'–'}</b><span>top km/h</span></div></div>
-  <div class="row" style="margin-top:8px"><span class="mut small">Parts spend so far</span><span class="sp"></span><b class="cond" style="font-size:20px">${esc(S.me.currency)} ${fmt(pn.reduce((s,p)=>s+(+p.cost||0),0))}</b></div>
-  <h2>Map</h2>
-  <div class="mapmode"><div class="seg"><button class="${mapMode==='rides'?'on':''}" data-mm="rides" type="button">My rides</button><button class="${mapMode==='live'?'on':''}" data-mm="live" type="button">Live riders</button></div>${mapMode==='live'?`<span class="mut small">${liveRiders().filter(r=>!r.me).length} riders sharing now</span>`:''}</div>
-  ${mapMode==='rides'?`<div class="card" style="margin-bottom:10px">
-    <div class="row" style="margin-bottom:8px"><button class="ibtn" id="cP" type="button" aria-label="Previous month">${ICO.l}</button><b class="sp cond" style="text-align:center;font-size:20px" id="calT"></b><button class="ibtn" id="cN" type="button" aria-label="Next month">${ICO.r}</button></div>
-    <div class="cal" id="cal"></div></div>`:''}
-  <div class="mapc" id="hMap"><span class="mapbadge glass" id="mBadge"></span>${mapMode==='live'?liveBar():''}</div>
-  ${mapMode==='rides'?`<div class="daynav"><button class="btn" id="dP" type="button">${ICO.l} Earlier</button><button class="btn" id="dN" type="button">Later ${ICO.r}</button></div><div class="list" id="dayList" style="margin-top:10px"></div>`:`<div class="list" id="liveList" style="margin-top:10px"></div><p class="note">Live riders are samples moving on real roads. In the app, sharing is off until you turn it on, keeps running in the background while you ride, and switches itself off after you stop.</p>`}
-  ${S.rides.some(r=>r.sample)&&mapMode==='rides'?'<p class="note">Rides, readings and services marked as samples were made up to show the screens. Clear them in Settings.</p>':''}`;
-  homeMap=new MapView($('#hMap'));mapControls($('#hMap'),homeMap);
-  if(mapMode==='rides'){drawCal();drawDay(true)}else{bindLive();}
-  $$('[data-mm]').forEach(x=>x.onclick=()=>{if(x.dataset.mm==='live'){mapMode='rides';return go('live')}mapMode=x.dataset.mm;rHome();$('#hMap').scrollIntoView({block:'nearest'})});
-  $('#hBike').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
+  <div class="row" style="margin-top:8px"><span class="mut small">Parts spend so far</span><span class="sp"></span><b class="cond" style="font-size:20px">${esc(S.me.currency)} ${fmt(pn.reduce((s,p)=>s+(+p.cost||0),0))}</b></div>`;
+    $('#hBike').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
     tapMenu([r.left,r.bottom],`<div class="tmh"><span>Main bike</span></div>${S.bikes.map(x=>`<button type="button" class="tmb${x.id===b.id?' on':''}" data-bk="${x.id}"><span class="tbp">${bikePic(x)}</span><span class="tbn">${esc(x.name)}</span>${x.id===b.id?'<i>✓</i>':''}</button>`).join('')}<button type="button" class="tmd" data-bk="+">＋ Add a bike</button>`,
       m=>m.querySelectorAll('[data-bk]').forEach(el=>el.onclick=()=>{closeTMenu();const id=el.dataset.bk;if(id==='+')return bikeEdit();if(id===S.me.cur)return;S.me.cur=id;save();render();toast(bike().name+' is now your main bike')}),true)};
   $('#hMe').onclick=()=>{go('riders')};$('#hSet').onclick=settings;$('#hSvc').onclick=$('#qSvc').onclick=()=>svcSheet(b);$('#hRem')&&($('#hRem').onclick=()=>remSheet(b));
@@ -1517,7 +1660,8 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   $('#stage').onclick=e=>{if(JZ.moved>6){JZ.moved=0;return}if(!adding)return;if(e.target.closest('.stools'))return;const r=$('#cv').getBoundingClientRect();const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(x<0||x>100||y<0||y>100)return;adding=false;
     jEdit(b,null,{x:+x.toFixed(2),y:+y.toFixed(2)})};
   $$('.pin',$('#stage')).forEach(p=>p.onclick=e=>{if(JZ.moved>6){JZ.moved=0;e.stopPropagation();return}if(adding)return;e.stopPropagation();jEdit(b,p.dataset.p)});
-  if(mapMode==='rides'){
+}
+function wireCal(){{
   $('#cP').onclick=()=>{calM=calM[1]?[calM[0],calM[1]-1]:[calM[0]-1,11];drawCal()};
   $('#cN').onclick=()=>{calM=calM[1]<11?[calM[0],calM[1]+1]:[calM[0]+1,0];drawCal()};
   const days=[...new Set(S.rides.map(r=>ymd(new Date(r.t0))))].sort();
@@ -1559,9 +1703,16 @@ function unread(){return (S.notifs||[]).filter(n=>!n.read).length+(isAdmin()?lmP
 function bellUpd(){const u=unread();$$('[data-bell] i').forEach(i=>i.textContent=u||'')}
 function frSt(id){return (S.me.friends||{})[id]}
 function addFriend(id){S.me.friends=S.me.friends||{};if(S.me.friends[id])return;S.me.friends[id]='sent';save();const r=RIDERS.find(x=>x.id===id);toast('Friend request sent to @'+(r?r.handle:'rider'));
-  setTimeout(()=>{if(S.me.friends[id]!=='sent')return;S.me.friends[id]='friend';if(!S.me.follow.includes(id))S.me.follow.push(id);pushN({k:'acc',rid:id});if($('#sheet').classList.contains('on')&&$('#ntfL'))ntfDraw()},4000)}
+  setTimeout(()=>{if(S.me.friends[id]!=='sent')return;S.me.friends[id]='friend';pushN({k:'acc',rid:id});if($('#sheet').classList.contains('on')&&$('#ntfL'))ntfDraw()},4000)}
+/* banner notifications (Ali): slide down from the top like a normal app notification, stay 3 s, tap to open, swipe up to dismiss */
+const BNQ=[];let BNON=0;
+function banner(o){BNQ.push(o);if(!BNON)bnNext()}
+function bnNext(){const o=BNQ.shift();if(!o){BNON=0;return}BNON=1;let el=$('#bnr');if(!el){el=document.createElement('div');el.id='bnr';el.className='bnr';el.setAttribute('role','status');document.body.append(el)}
+  el.innerHTML=`<span class="bni">${o.img?`<img src="${esc(o.img)}" alt="">`:o.ico||''}</span><span class="bnt"><span class="bnk">${esc(o.kind||'Barage')}<em>now</em></span><b>${esc(o.title)}</b>${o.body?`<span>${esc(o.body)}</span>`:''}</span>`;
+  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');let y0=null,done=false;const hide=()=>{if(done)return;done=true;clearTimeout(t);el.classList.remove('on');el.style.transform='';setTimeout(bnNext,380)};const t=setTimeout(hide,3000);
+  el.onclick=()=>{hide();o.tap&&o.tap()};el.ontouchstart=e=>{y0=e.touches[0].clientY};el.ontouchmove=e=>{if(y0==null)return;const d=Math.min(0,e.touches[0].clientY-y0);el.style.transform=`translateY(${d}px)`};el.ontouchend=e=>{const d=(e.changedTouches[0].clientY-(y0??0));y0=null;if(d<-25)hide();else el.style.transform=''}}
 function pushN(n){S.notifs=S.notifs||[];S.notifs.unshift({id:Math.random().toString(36).slice(2,9),t:Date.now(),read:false,...n});S.notifs=S.notifs.slice(0,60);save();bellUpd();
-  const r=RIDERS.find(x=>x.id===n.rid);if(r)toast(n.k==='pass'?`You passed @${r.handle}${n.at?' near '+n.at:''}`:`@${r.handle} accepted your friend request`)}
+  const r=RIDERS.find(x=>x.id===n.rid);if(r)banner(n.k==='pass'?{kind:'Pass-by alert',title:`You passed @${r.handle}`,body:(n.at?'Near '+n.at+' · ':'')+'Tap to add them as a friend',img:safeImg(r.avatar)||DEFAV,tap:()=>riderSheet(r.id)}:{kind:'Friends',title:`@${r.handle} accepted your friend request`,body:"You're now friends",img:safeImg(r.avatar)||DEFAV,tap:()=>riderSheet(r.id)})}
 function agoTxt(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
 function passCheck(force){if(!MAPD||!S.me.live||!S.me.live.on||S.me.passAlert===false)return;const L=liveRiders();const me=L.find(r=>r.me);if(!me)return;S.passLast=S.passLast||{};
   let cand=L.filter(r=>!r.me).map(r=>({r,d:hav([me.lat,me.lng],[r.lat,r.lng])}));
@@ -1732,14 +1883,21 @@ function top5Draw(){const el=$('#top5');if(!el)return;const rows=[...RIDERS.filt
   $$('[data-t5]',el).forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.t5;if(id==='me')return go('riders');LIVE_ROUTES[id]?riderPop(id):riderSheet(id)})}
 function lmSeed(){if(!LM_SUGGEST||S.lmSeeded)return;S.lmSeeded=1;S.lmReq=S.lmReq||[];S.lmReq.push({id:'rq-jais',n:'Jebel Jais viewpoint',kind:'Ride destination',note:'Best twisties in the UAE, cool air at the top',photo:'',lat:25.9478,lng:56.1293,by:'omar.r',t:Date.now()-36e5,st:'pending'});save()}
 function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.onclick=()=>lmSuggest())},0);const L0=S.me.live||{},vis=!!L0.on;const el=$('#v-live');
-  el.innerHTML=`<div class="lvtop"><h1 style="margin:0">Live</h1><span class="sp"></span>${bellBtn()}<div class="seg"><button type="button" data-g2="vis" class="${vis?'on':''}">Visible</button><button type="button" data-g2="ghost" class="${vis?'':'on'}">👻 Ghost</button></div></div>
-  <div class="mut small" style="margin:4px 0 10px">${vis?'Everyone on Barage can see you live. Blocked riders never can.'+(myLive?'':' (Demo spot: location is blocked in this preview.)'):'Ghost mode: nobody sees you. You still see riders who share.'}</div>
-  <div style="display:flex;margin:0 0 10px">${npBtn()}</div>
-  <div class="mapc lvmap" id="lvMap"><span class="mapbadge glass" id="lvB"></span><div class="top5" id="top5" data-keep-pop></div>${LV.pinMode?'<div class="pinbar glass" data-keep-pop>Tap the map to drop a meetup pin <button class="btn sm" id="pinX" type="button">Cancel</button></div>':''}</div>
-  ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}<div class="list" id="lvList" style="margin-top:10px"></div>
-  <p class="note">Riders here are samples moving on real roads. Tap one on the map or in the list.</p>
-  <h2>Lifetime leaderboard</h2><div id="lvBoard">${boardHTML()}</div>`;
-  const lbR=()=>{$('#lvBoard').innerHTML=boardHTML();boardWire($('#lvBoard'),lbR)};boardWire($('#lvBoard'),lbR);
+  const pbOn=S.me.passAlert!==false,npOn=(S.me.npSrc||'off')!=='off';
+  el.innerHTML=`<div class="mapc lvmap lvfs" id="lvMap"><div class="lvhd"><b>Live</b><span id="lvB"></span></div><div class="top5" id="top5" data-keep-pop></div>${LV.pinMode?'<div class="pinbar glass" data-keep-pop>Tap the map to drop a meetup pin <button class="btn sm" id="pinX" type="button">Cancel</button></div>':''}
+   <div class="lrail" data-keep-pop>
+    <button type="button" class="rb${vis?' on vis':''}" id="lrGh" aria-label="${vis?'Visible: tap for Ghost mode':'Ghost mode: tap to be visible'}">${vis?'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24"><path d="M5 20V10a7 7 0 0 1 14 0v10l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.6z"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor"/></svg>'}<small>${vis?'Visible':'Ghost'}</small></button>
+    ${bellBtn().replace('class="ibtn glass bell"','class="rb bell"').replace('</button>','<small>Alerts</small></button>')}
+    <button type="button" class="rb${pbOn?' on':''}" id="lrPb" aria-label="Pass-by alerts ${pbOn?'on':'off'}"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M3 19a4 4 0 0 1 8 0M13 19a4 4 0 0 1 8 0"/>${pbOn?'<path d="M10.5 4.5 12 3l1.5 1.5"/>':'<path d="M3 3l18 18"/>'}</svg><small>Pass-by</small></button>
+    <button type="button" class="rb${npOn?' on':''}" id="lrMu" aria-label="${npOn?'Music shared: tap to hide':'Music hidden: tap to share'}"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>${npOn?'':'<path d="M3 3l18 18"/>'}</svg><small>Music</small></button>
+    <button type="button" class="rb" id="lrRi" aria-label="Riders and leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><small>Riders</small></button>
+   </div></div>
+  ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}`;
+  $('#lrPb').onclick=()=>{S.me.passAlert=S.me.passAlert===false;save();toast(S.me.passAlert!==false?'Pass-by alerts on':'Pass-by alerts off');rLive()};
+  $('#lrMu').onclick=e=>{e.stopPropagation();const on=(S.me.npSrc||'off')!=='off';if(on){S.me.npLast=S.me.npSrc;S.me.npSrc='off'}else S.me.npSrc=S.me.npLast||'spotify';save();toast(S.me.npSrc==='off'?'Your music is hidden':'Riders can see what you play while riding');rLive()};
+  $('#lrGh').onclick=()=>{const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';L.on=!L.on;save();toast(L.on?'You are visible to everyone on Barage':'Ghost mode on. Nobody can see you. You still see riders who share');if(L.on)passDemo();rLive()};
+  $('#lrRi').onclick=()=>{sheet(`<div class="sh"><div class="sp"><h3>Riders out now</h3><div class="mut small">Samples moving on real roads. Tap one to find them on the map.</div></div><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div><div class="list" id="lvList"></div><h2>Lifetime leaderboard</h2><div id="lvBoard">${boardHTML()}</div>`,m=>{$('#sx',m).onclick=closeSheet;const lbR=()=>{$('#lvBoard').innerHTML=boardHTML();boardWire($('#lvBoard'),lbR)};boardWire($('#lvBoard'),lbR);upd()})};
+  window.scrollTo(0,0);
   liveMap=new MapView($('#lvMap'),{onTap:(lat,lng)=>{if(LV.pinMode){LV.pin={lat,lng,name:'Meetup pin'};LV.pinMode=false;const r=RIDERS.find(x=>x.id===LV.pinFor);toast('Pin dropped. @'+(r?r.handle:'rider')+' can see it now');rLive();setTimeout(pinPop,350);return}
     const v=liveMap,L=liveRiders();let best=null,bd=30;if(v._rh&&v._tapS){const[tx,ty]=v._ovR?v._tapS:v.s2c(v._tapS[0],v._tapS[1]);let hd=1e9;for(const h of v._rh){const d=Math.hypot(h.x-tx,h.y-ty);if(d<h.R+6&&d<hd&&h.id!=='me'){hd=d;best=L.find(r=>r.id===h.id)}}if(best)return riderPop(best.id)}for(const r of L){if(r.me)continue;const d=Math.hypot((r.x-v.cx)*v.k+v.W/2-((MX(lng)-v.cx)*v.k+v.W/2),(r.y-v.cy)*v.k+v.H/2-((MY(lat)-v.cy)*v.k+v.H/2));if(d<bd){bd=d;best=r}}
     if(LV.pin){const d=Math.hypot((MX(LV.pin.lng)-MX(lng))*v.k,(MY(LV.pin.lat)-MY(lat))*v.k+12);if(d<26)return pinPop()}
@@ -1751,17 +1909,19 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
    mc.addEventListener('pointerdown',e=>{p0=inT5(e)?null:[e.clientX,e.clientY]});
    mc.addEventListener('pointermove',e=>{if(p0&&Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>12){p0=null;tuck()}});
    mc.addEventListener('pointerup',()=>p0=null);}
-  const upd=()=>{if(!liveMap)return;const L=liveRiders();const pins=LV.pin?[{...LV.pin,k:'M',c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),n:'Meetup'}]:null;liveMap.set({riders:L,pins,hi:[],faint:[]});
-    $('#lvB').textContent=`Live · ${L.filter(r=>!r.me).length} riders out now`;top5Draw();
-    const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};$('#lvList').innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" >${avR(r)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${Math.round(r.spd)} km/h now · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
-    $$('#lvList [data-lr]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.lr);liveMap.k=2**12.5;liveMap.cx=r.x;liveMap.cy=r.y;liveMap.req();$('#lvMap').scrollIntoView({block:'center',behavior:'smooth'});riderPop(r.id)})};
+  var upd=()=>{if(!liveMap||document.hidden)return;const L=liveRiders();const pins=LV.pin?[{...LV.pin,k:'M',c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),n:'Meetup'}]:null;liveMap.set({riders:L,pins,hi:[],faint:[]});
+    $('#lvB').textContent=`${L.filter(r=>!r.me).length} riders out now`;top5Draw();
+    const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};const ll=$('#lvList');if(ll)ll.innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" >${avR(r)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${Math.round(r.spd)} km/h now · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
+    $$('#lvList [data-lr]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.lr);closeSheet();liveMap.k=2**12.5;liveMap.cx=r.x;liveMap.cy=r.y;liveMap.req();setTimeout(()=>riderPop(r.id),300)})};
   liveMap.o.fit=()=>{const L=liveRiders().filter(r=>!r.me||!r.demo);let b=[1e9,1e9,-1e9,-1e9];for(const r of L.length?L:liveRiders()){b[0]=Math.min(b[0],r.x);b[1]=Math.min(b[1],r.y);b[2]=Math.max(b[2],r.x);b[3]=Math.max(b[3],r.y)}liveMap.fit(b,70)};
   upd();liveMap.o.fit();liveTick=setInterval(upd,1000);
   $$('[data-g2]',el).forEach(x=>x.onclick=()=>{const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';const want=x.dataset.g2==='vis';if(L.on===want)return;L.on=want;save();toast(want?'You are visible on the live map':'Ghost mode on. Nobody can see you');if(want)passDemo();rLive()});
   $('#pinX')&&($('#pinX').onclick=()=>{LV.pinMode=false;rLive()})}
+function riderAtTap(v,lat,lng){const L=liveRiders();if(v._rh&&v._tapS){const[tx,ty]=v._ovR?v._tapS:v.s2c(v._tapS[0],v._tapS[1]);let hd=1e9,b=null;for(const h of v._rh){const d=Math.hypot(h.x-tx,h.y-ty);if(d<h.R+8&&d<hd&&h.id!=='me'){hd=d;b=h.id}}if(b)return b}
+  let best=null,bd=34;for(const r of L){if(r.me)continue;const d=Math.hypot((r.x-MX(lng))*v.k,(r.y-MY(lat))*v.k);if(d<bd){bd=d;best=r.id}}return best}
 function riderPop(id){const R0=RIDERS.find(x=>x.id===id);const L=liveRiders();const r=L.find(x=>x.id===id);if(!r)return;const st=LV.inv[id];const me=L.find(x=>x.me)||{lat:P.home[0],lng:P.home[1]};const d=hav([me.lat,me.lng],[r.lat,r.lng])/1000;
   pop(`<div class="rp"><span class="av lg" >${avR(r)}</span><div class="sp"><b>@${esc(r.h)}</b><span>${esc(R0.name)} · ${esc(R0.bikes[0])}</span><span>${Math.round(r.spd)} km/h now · top ${r.top} km/h · ${fmt(d,1)} km away</span>${r.to?`<span>Heading to ${esc(r.to)}</span>`:''}</div></div>${npCard(id,1)}
-  <div class="pacts">${!st?`<button class="btn pri wide" id="rpInv" type="button">Invite to ride</button>`:st==='invited'?`<button class="btn wide" type="button" disabled>Invite sent · waiting for @${esc(r.h)}</button>`:`<button class="btn pri wide" id="rpNav" type="button">${ICO.nav} Navigate to @${esc(r.h)}</button><button class="btn wide" id="rpPin" type="button">${ICO.pin||''} Drop a meetup pin</button>`}<button class="btn wide" id="rpPro" type="button">View profile</button></div>`,e=>{LV.sel=id;
+  <div class="pacts">${!st?`<button class="btn pri wide" id="rpInv" type="button">Invite to ride</button>`:st==='invited'?`<button class="btn wide" type="button" disabled>Invite sent · waiting for @${esc(r.h)}</button>`:`<button class="btn pri wide" id="rpNav" type="button">${ICO.nav} Navigate to @${esc(r.h)}</button><button class="btn wide" id="rpPin" type="button">${ICO.pin||''} Drop a meetup pin</button>`}${frSt(id)==='friend'?'':frSt(id)==='sent'?'<button class="btn wide" type="button" disabled>Friend request sent</button>':'<button class="btn wide" id="rpFr" type="button">Add friend</button>'}<button class="btn wide" id="rpPro" type="button">View profile</button></div>`,e=>{LV.sel=id;$('#rpFr',e)&&($('#rpFr',e).onclick=()=>{addFriend(id);riderPop(id)});
    $('#rpInv',e)&&($('#rpInv',e).onclick=()=>{LV.inv[id]='invited';toast('Invite sent to @'+r.h);riderPop(id);setTimeout(()=>{if(LV.inv[id]!=='invited')return;LV.inv[id]='accepted';toast('@'+r.h+' accepted. Navigate or drop a pin');if(LV.sel===id&&POP)riderPop(id)},2500)});
    $('#rpNav',e)&&($('#rpNav',e).onclick=()=>{const q=liveRiders().find(x=>x.id===id);navChooser({lat:q.lat,lng:q.lng,name:'@'+q.h+"'s live position"},'Navigate to @'+q.h)});
    $('#rpPin',e)&&($('#rpPin',e).onclick=()=>{closePop();LV.pinMode=true;LV.pinFor=id;rLive()});
@@ -1773,14 +1933,19 @@ function pinPop(){if(!LV.pin)return;const r=RIDERS.find(x=>x.id===LV.pinFor);
 /* ---------- RIDES ---------- */
 let rideF='all',rideMap=null;
 function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab==='mine'?'on':''}" data-rk="mine" type="button">My rides</button><button class="${rideTab==='group'?'on':''}" data-rk="group" type="button">Group rides</button></div>`;
-  if(rideTab==='group'){const el=$('#v-rides');el.innerHTML=`<h1>Rides</h1>${tabsR}${evBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$('#evN').onclick=evCreate;$$('[data-ef]',el).forEach(x=>x.onclick=()=>{evF=x.dataset.ef;rRides()});bindEvents(el);return}
+  if(rideTab==='group'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`<h1>Rides</h1>${tabsR}${evBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$('#evN').onclick=evCreate;$$('[data-ef]',el).forEach(x=>x.onclick=()=>{evF=x.dataset.ef;rRides()});bindEvents(el);return}
   const rs=ridesOf(rideF==='all'?null:rideF);const a=agg(rs);
   $('#v-rides').innerHTML=`<h1>Rides</h1>${tabsR}
   <div class="chips"><button class="chip${rideF==='all'?' on':''}" data-b="all" type="button">All bikes</button>${S.bikes.map(b=>`<button class="chip${rideF===b.id?' on':''}" data-b="${b.id}" type="button">${esc(b.name)}</button>`).join('')}</div>
   <div class="stats" style="margin:12px 0"><div><b>${fmt(a.km)}</b><span>km in ${a.rides} rides</span></div><div><b>${a.top?fmt(a.top):'–'}</b><span>top km/h</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>max lean</span></div></div>
+  <div class="card" style="margin-bottom:10px"><div class="row" style="margin-bottom:8px"><button class="ibtn" id="cP" type="button" aria-label="Previous month">${ICO.l}</button><b class="sp cond" style="text-align:center;font-size:20px" id="calT"></b><button class="ibtn" id="cN" type="button" aria-label="Next month">${ICO.r}</button></div><div class="cal" id="cal"></div></div>
+  <div class="mapc" id="hMap"><span class="mapbadge glass" id="mBadge"></span></div>
+  <div class="daynav"><button class="btn" id="dP" type="button">${ICO.l} Earlier</button><button class="btn" id="dN" type="button">Later ${ICO.r}</button></div><div class="list" id="dayList" style="margin:10px 0 6px"></div>
+  <h2>All rides</h2>
   ${rs.length?`<div class="row rselbar" style="margin:4px 0 10px">${rideSel?`<b class="cond" style="font-size:18px">${rideSel.size} selected</b><span class="sp"></span><button class="btn sm" id="rsAll" type="button">${rideSel.size===rs.length?'None':'All'}</button><button class="btn sm danger" id="rsDel" type="button"${rideSel.size?'':' disabled'}>Delete</button><button class="btn sm" id="rsX" type="button">Done</button>`:`<span class="mut small">${rs.length} ride${rs.length===1?'':'s'}</span><span class="sp"></span><button class="btn sm" id="rsOn" type="button">Select</button>`}</div>`:''}
-  ${rs.length?`<div class="grid${rideSel?' selm':''}">${rs.map(r=>{const d=new Date(r.t0);return `<button class="rc${rideSel&&rideSel.has(r.id)?' sel':''}" data-r="${r.id}" type="button">${rideSel?`<i class="rck">${rideSel.has(r.id)?'✓':''}</i>`:''}${r.hide?'<i class="rhid">Hidden</i>':''}<div class="mp"><canvas data-th="${r.id}"></canvas>${(r.photos||[]).length?`<span class="phn">${ICO.cam}${r.photos.length}</span>`:''}</div><div class="bd"><div class="d">${niceS(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}</div><div class="t">${esc(placeName(r.place)||'Ride')}</div><div class="m"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${Math.max(r.leanL,r.leanR)}°</b><span>lean</span></div><div><b>${fmt(r.top)}</b><span>km/h</span></div></div></div></button>`}).join('')}</div>`:'<div class="empty">No rides yet. Tap the red RIDE button to record one.</div>'}`;
+  ${rs.length?`<div class="grid${rideSel?' selm':''}">${rs.map(r=>{const d=new Date(r.t0);return `<button class="rc${rideSel&&rideSel.has(r.id)?' sel':''}" data-r="${r.id}" type="button">${rideSel?`<i class="rck">${rideSel.has(r.id)?'✓':''}</i>`:''}<div class="mp"><canvas data-th="${r.id}"></canvas>${(r.photos||[]).length?`<span class="phn">${ICO.cam}${r.photos.length}</span>`:''}</div><div class="bd"><div class="d">${niceS(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}</div><div class="t">${esc(placeName(r.place)||'Ride')}</div><div class="m"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${Math.max(r.leanL,r.leanR)}°</b><span>lean</span></div><div><b>${fmt(r.top)}</b><span>km/h</span></div></div></div></button>`}).join('')}</div>`:'<div class="empty">No rides yet. Tap the red RIDE button to record one.</div>'}`;
   requestAnimationFrame(()=>$$('#v-rides [data-th]').forEach(c=>{const r=S.rides.find(x=>x.id===c.dataset.th);r&&thumb(c,r)}));
+  {if(!selDay){const l=[...S.rides].sort((x,y)=>y.t0-x.t0)[0];selDay=ymd(l?new Date(l.t0):new Date())}if(!calM){const d=parseYmd(selDay);calM=[d.getFullYear(),d.getMonth()]}homeMap&&homeMap.destroy();homeMap=new MapView($('#hMap'));mapControls($('#hMap'),homeMap);drawCal();drawDay(true);wireCal()}
   phWire($('#v-rides'),rs,rRides);$$('#v-rides [data-rk]').forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
   const q=k=>$('#'+k,$('#v-rides'));q('rsOn')&&(q('rsOn').onclick=()=>{rideSel=new Set();rRides()});q('rsX')&&(q('rsX').onclick=()=>{rideSel=null;rRides()});
   q('rsAll')&&(q('rsAll').onclick=()=>{rideSel=rideSel.size===rs.length?new Set():new Set(rs.map(r=>r.id));rRides()});
@@ -1796,7 +1961,7 @@ function phWire(root,rs,redo,keep){const L=allPhotos(rs);
   $$('[data-phadd]',root).forEach(b=>b.onclick=()=>{const r=[...rs].sort((a,b)=>b.t0-a.t0)[0];r&&addRidePhotos(r,redo)});
   $$('[data-ph]',root).forEach(b=>b.onclick=()=>phView(L,+b.dataset.ph,redo))}
 async function addRidePhotos(r,redo){const fs=await pick('#fRidePh');if(!fs.length)return;let n=0;r.photos=r.photos||[];
-  for(const f of fs.slice(0,12)){try{const src=await photo(f,1280);const ph={id:'ph'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),src,t:Date.now()};r.photos.push(ph);
+  for(const f of fs.slice(0,12)){try{const src=fs.length===1?await cropImg(f,{max:1280,title:'Ride photo'}):await photo(f,1280);if(!src)continue;const ph={id:'ph'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),src,t:Date.now()};r.photos.push(ph);
     try{localStorage.setItem(KEY,JSON.stringify(S));n++}catch(e){r.photos.pop();toast('Storage is full. Remove some photos.');break}}catch(e){toast('Could not read that image')}}
   if(n){toast(n===1?'Photo added':n+' photos added');redo&&redo()}}
 function phView(L,i,redo){let v=$('#phv');if(!v){v=document.createElement('div');v.id='phv';v.className='phv';document.body.append(v)}
@@ -1819,10 +1984,10 @@ function rideSheet(id){const r=S.rides.find(x=>x.id===id);if(!r)return;const d=n
   <div class="note"><span style="color:var(--ok)">●</span> start &nbsp; <span style="color:#fff">●</span> end &nbsp; <span style="color:var(--acc)">●</span> top speed and max lean</div>
   ${phGrid(r)}
   ${pl?`<label class="fld" style="margin-top:14px"><span>Destination name</span><input id="rP" value="${esc(pl.name)}" placeholder="Name this place"></label>`:''}
-  <button class="btn wide" id="rHide" type="button" style="margin-top:14px">${r.hide?'Hidden from your profile · tap to show':'Shown on your profile · tap to hide'}</button><button class="btn danger wide" id="rDel" type="button" style="margin-top:10px">Delete ride</button>`,m=>{
+  <button class="btn danger wide" id="rDel" type="button" style="margin-top:14px">Delete ride</button>`,m=>{
    rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);rideMap.o.fit();mapControls($('#rMap',m),rideMap);
    const phR=()=>{const g=$('.phs',m);g.outerHTML=phGrid(r);phWire(m,[r],phR)};phWire(m,[r],phR);$('#sx',m).onclick=closeSheet;$('#rP',m)&&($('#rP',m).onchange=e=>{pl.name=e.target.value.trim();save();toast('Place renamed')});
-   $('#rHide',m).onclick=()=>{r.hide=!r.hide;save();toast(r.hide?'Ride hidden from your profile':'Ride shown on your profile');$('#rHide',m).textContent=r.hide?'Hidden from your profile · tap to show':'Shown on your profile · tap to hide'};$('#rDel',m).onclick=()=>ask('Delete this ride?','Delete',()=>{S.rides=S.rides.filter(x=>x.id!==id);save();closeSheet()})},()=>{rideMap&&rideMap.destroy();rideMap=null;render()})}
+   $('#rDel',m).onclick=()=>ask('Delete this ride?','Delete',()=>{S.rides=S.rides.filter(x=>x.id!==id);save();closeSheet()})},()=>{rideMap&&rideMap.destroy();rideMap=null;render()})}
 
 /* ---------- wheel medals: a tyre with a metal hub, drag to spin like a coin ---------- */
 let MUID=0;
@@ -1926,7 +2091,7 @@ function bikeEdit(id){const b=id?bike(id):{id:'b-'+rid(),name:'',make:'',model:'
   ${id&&S.bikes.length>1?'<button class="btn danger wide" id="bDel" type="button" style="margin-top:10px">Delete bike</button>':''}`,m=>{
    $('#sx',m).onclick=closeSheet;
    $('#bPh',m).onclick=async()=>{const[f]=await pick('#fBike');if(!f)return;let orig,cut=null,sel='orig';
-     try{orig=await photo(f,900)}catch(_){return toast('Could not read that photo')}
+     try{orig=await cropImg(f,{max:900,title:'Bike photo',aspects:[[16/10,'Wide'],[4/3,'4:3'],[1,'Square']]});if(!orig)return}catch(_){return toast('Could not read that photo')}
      const show=()=>{$('#bPv',m).innerHTML=`<img src="${esc(sel==='cut'&&cut?cut:orig)}" alt="" style="object-fit:${sel==='cut'?'contain':'cover'}">`;ph=sel==='cut'&&cut?cut:orig;
        const w=$('#bCh',m);if(w)w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===sel))};
      let w=$('#bCh',m);if(!w){w=document.createElement('div');w.id='bCh';w.className='cchoose';$('#bPv',m).closest('.row').after(w)}
@@ -1998,11 +2163,14 @@ function evDistKm(e){return hav([e.meet.lat,e.meet.lng],[e.dest.lat,e.dest.lng])
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function evWhen(e){const d=new Date(e.t),today=ymd(new Date()),tm=ymd(new Date(Date.now()+864e5));const k=ymd(d);return(k===today?'Today':k===tm?'Tomorrow':DOW[d.getDay()]+' '+niceS(d))+' · '+hm(d)}
 function evCard(e){const d=new Date(e.t),h=who(e.host),n=hostedBy(e.host),L=level(n),me=e.going.includes('me'),past=e.t<Date.now();
-  return `<article class="ev" data-ev="${e.id}"><div class="evh"><div class="evd"><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div><div class="sp"><div class="evt">${esc(e.title)}${e.sample?' <span class="tag">Sample</span>':''}</div><div class="mut small">${evWhen(e)} · ${esc(e.pace)} pace · about ${fmt(evDistKm(e))} km</div></div></div>
+  const op=EVOPEN===e.id;
+  return `<article class="ev cmp${op?' open':''}" data-ev="${e.id}"><button class="evh" type="button" data-evt aria-expanded="${op}"><div class="evd"><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div><div class="sp"><div class="evt">${esc(e.title)}${e.sample?' <span class="tag">Sample</span>':''}</div><div class="mut small">${evWhen(e)} · ${esc(e.pace)} · ${fmt(evDistKm(e))} km</div><div class="evmini"><span>${esc(e.meet.name)}</span><em>→</em><span>${esc(e.dest.name)}</span></div></div><div class="evr"><div class="going mini">${e.going.slice(0,3).map(g=>avOf(who(g))).join('')}</div><small>${e.going.length} going</small></div><i class="evchev"></i></button>
+  <div class="evx"><div class="evxi">
   <div class="evloc"><button type="button" data-loc="meet"><small>Meetup · ${hm(d)}</small><b>${esc(e.meet.name)}</b><span>${ICO.nav} Open in maps</span></button><button type="button" data-loc="dest"><small>Destination</small><b>${esc(e.dest.name)}</b><span>${ICO.nav} Open in maps</span></button></div>
   ${e.notes?`<p class="evn">${esc(e.notes)}</p>`:''}
   <button class="evhost" type="button" data-host="${e.host}">${avOf(h)}<div class="sp"><small class="mut">Hosted by</small><b>${esc(h.name)}${h.me?' (you)':''}</b><span class="mut small">${n} ride${n===1?'':'s'} hosted</span></div><span class="lvl ${L.cls}">${L.n}</span></button>
-  <div class="evf"><div class="going">${e.going.slice(0,4).map(g=>avOf(who(g))).join('')}<span>${e.going.length} going</span></div><span class="sp"></span><button class="btn sm" type="button" data-share>${ICO.share} Share</button>${past?'<span class="tag">Done</span>':`<button class="btn sm ${me?'':'pri'}" type="button" data-in>${me?'✓ You\'re in':'I\'m in'}</button>`}</div></article>`}
+  <div class="evf"><div class="going">${e.going.slice(0,4).map(g=>avOf(who(g))).join('')}<span>${e.going.length} going</span></div><span class="sp"></span><button class="btn sm" type="button" data-share>${ICO.share} Share</button>${past?'<span class="tag">Done</span>':`<button class="btn sm ${me?'':'pri'}" type="button" data-in>${me?'✓ You\'re in':'I\'m in'}</button>`}</div></div></div></article>`}
+let EVOPEN=null;
 function mapsRows(p){const ll=p.lat.toFixed(5)+','+p.lng.toFixed(5);return `<div class="prow"><a href="https://www.google.com/maps/dir/?api=1&destination=${ll}" target="_blank" rel="noopener"><span class="mi g">G</span>Google Maps<em>›</em></a><a href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener"><span class="mi w">W</span>Waze<em>›</em></a><a href="https://maps.apple.com/?daddr=${ll}" target="_blank" rel="noopener"><span class="mi a"></span>Apple Maps<em>›</em></a></div>`}
 /* offline place search over the map's own OpenStreetMap names (areas, landmarks, roads); the native app swaps this for 2GIS (Urbi) or Google Places search */
 function mapSearch(q){q=(q||'').trim().toLowerCase();if(q.length<2||!MAPD)return[];const out=[],seen=new Set();
@@ -2033,6 +2201,7 @@ function shareEv(e){const t=shareText(e);
    $('#shN',m)&&($('#shN',m).onclick=()=>navigator.share({title:e.title,text:t}).catch(()=>{}))})}
 function evMapSheet(e){sheet(`<div class="sh"><h3>${esc(e.title)}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div><div class="mapc" id="eMap"></div>`,m=>{evMap&&evMap.destroy();evMap=new MapView($('#eMap',m));evMap.set({pins:[{...e.meet,k:'M',n:'Meetup',c:'#5bd46f'},{...e.dest,k:'D',n:e.dest.name,c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()}]});evMap.o.fit=()=>evMap.fit([MX(Math.min(e.meet.lng,e.dest.lng)),MY(Math.max(e.meet.lat,e.dest.lat)),MX(Math.max(e.meet.lng,e.dest.lng)),MY(Math.min(e.meet.lat,e.dest.lat))],60);evMap.o.fit();mapControls($('#eMap',m),evMap);$('#sx',m).onclick=closeSheet},()=>{evMap&&evMap.destroy();evMap=null})}
 function bindEvents(root){$$('.ev',root).forEach(card=>{const e=S.events.find(x=>x.id===card.dataset.ev);
+  $('[data-evt]',card)&&($('[data-evt]',card).onclick=()=>{const was=card.classList.contains('open');$$('.ev.open',root).forEach(c=>{c.classList.remove('open');$('[data-evt]',c).setAttribute('aria-expanded','false')});if(!was){card.classList.add('open');$('[data-evt]',card).setAttribute('aria-expanded','true');EVOPEN=e.id;setTimeout(()=>{const r=card.getBoundingClientRect();if(r.bottom>innerHeight-110)window.scrollBy({top:Math.min(r.top-80,r.bottom-innerHeight+130),behavior:'smooth'})},380)}else EVOPEN=null});
   $$('[data-loc]',card).forEach(b=>b.onclick=()=>navChooser(e[b.dataset.loc],b.dataset.loc==='meet'?'Meetup':'Destination'));
   $('[data-host]',card).onclick=()=>e.host==='me'?(go('riders')):riderSheet(e.host);
   $('[data-share]',card).onclick=()=>shareEv(e);
@@ -2064,21 +2233,21 @@ function evBody(){let body='';const now=Date.now()-3*3600e3;let L=S.events.filte
     <div class="evs">${L.map(evCard).join('')||'<div class="empty">No group rides yet. Start one.</div>'}</div>
     <p class="note">Host levels: Novice until 5 hosted rides, Leader from 5, Legend from 15. Group rides and hosts here are samples.</p>`;return body}
 function boardHTML(){const me=meRow();let body='';const M={km:['Total km','km',v=>fmt(v)+' km'],wk:['This week','wk',v=>fmt(v)+' km'],rides:['Rides','rides',v=>fmt(v)],lean:['Max lean','lean',v=>v+'°']};
-    let all=[me,...RIDERS.filter(r=>!isBlk(r.id))];if(lbScope==='follow')all=all.filter(r=>r.me||S.me.follow.includes(r.id));const k=M[lbM][1];all.sort((x,y)=>y[k]-x[k]);
-    body=`<div class="row" style="flex-wrap:wrap;gap:8px"><div class="seg">${Object.entries(M).map(([id,m])=>`<button class="${lbM===id?'on':''}" data-m="${id}" type="button">${m[0]}</button>`).join('')}</div><div class="seg"><button class="${lbScope==='all'?'on':''}" data-s="all" type="button">Everyone</button><button class="${lbScope==='follow'?'on':''}" data-s="follow" type="button">Following</button></div></div>
+    let all=[me,...RIDERS.filter(r=>!isBlk(r.id))];if(lbScope==='follow')all=all.filter(r=>r.me||frSt(r.id)==='friend');const k=M[lbM][1];all.sort((x,y)=>y[k]-x[k]);
+    body=`<div class="row" style="flex-wrap:wrap;gap:8px"><div class="seg">${Object.entries(M).map(([id,m])=>`<button class="${lbM===id?'on':''}" data-m="${id}" type="button">${m[0]}</button>`).join('')}</div><div class="seg"><button class="${lbScope==='all'?'on':''}" data-s="all" type="button">Everyone</button><button class="${lbScope==='follow'?'on':''}" data-s="follow" type="button">Friends</button></div></div>
     <div class="list lb" style="margin-top:10px">${all.map((r,i)=>`<button class="li${r.me?' me':''}" data-u="${r.id}" type="button"><span class="rank">${i+1}</span>${avOf(r.me?{me:1,name:S.me.name}:r)}<div class="sp"><div class="t">${esc(r.name)}${r.me?' (you)':''}</div><div class="s">${esc(r.bikes[0]||'')}${r.bikes.length>1?' +'+(r.bikes.length-1):''}</div></div><div class="r">${M[lbM][2](r[k])}</div></button>`).join('')}</div>
     <p class="note">Other riders are samples to show how leaderboards will look. In the app, their stats come from their recorded rides.</p>`;return body}
 function boardWire(el,rr){$$('[data-m]',el).forEach(x=>x.onclick=()=>{lbM=x.dataset.m;rr()});$$('[data-s]',el).forEach(x=>x.onclick=()=>{lbScope=x.dataset.s;rr()});$$('[data-u]',el).forEach(x=>x.onclick=()=>x.dataset.u==='me'?go('riders'):riderSheet(x.dataset.u))}
 let rq='';
-function riderRows(q){q=q.trim().toLowerCase().replace(/^@/,'');let L=RIDERS.filter(r=>!isBlk(r.id)).filter(r=>!q||r.name.toLowerCase().includes(q)||r.handle.includes(q)||r.city.toLowerCase().includes(q)||r.bikes.some(b=>b.toLowerCase().includes(q)));L=L.sort((x,y)=>(S.me.follow.includes(y.id)-S.me.follow.includes(x.id)));
-  return L.map(r=>`<button class="li" data-u="${r.id}" type="button">${avOf(r)}<div class="sp"><div class="t">${esc(r.name)} ${S.me.follow.includes(r.id)?'<span class="tag">Following</span>':''}${LIVE_ROUTES[r.id]?'<span class="tag" style="color:#5bd46f">Riding</span>':''}</div><div class="s">@${esc(r.handle)} · ${esc(r.bikes[0])} · ${esc(r.city)}</div></div></button>`).join('')||'<div class="empty">No riders match that.</div>'}
+function riderRows(q){q=q.trim().toLowerCase().replace(/^@/,'');let L=RIDERS.filter(r=>!isBlk(r.id)).filter(r=>!q||r.name.toLowerCase().includes(q)||r.handle.includes(q)||r.city.toLowerCase().includes(q)||r.bikes.some(b=>b.toLowerCase().includes(q)));L=L.sort((x,y)=>((frSt(y.id)==='friend')-(frSt(x.id)==='friend')));
+  return L.map(r=>`<button class="li" data-u="${r.id}" type="button">${avOf(r)}<div class="sp"><div class="t">${esc(r.name)} ${frSt(r.id)==='friend'?'<span class="tag">Friend</span>':''}${LIVE_ROUTES[r.id]?`<span class="tag" style="color:#5bd46f">Riding</span><span class="tag smap" role="button" tabindex="0" data-smap="${r.id}">Show on map</span>`:''}</div><div class="s">@${esc(r.handle)} · ${esc(r.bikes[0])} · ${esc(r.city)}</div></div></button>`).join('')||'<div class="empty">No riders match that.</div>'}
 /* ride privacy: S.me.rideVis public|friends|hidden for the whole list, r.hide for single rides */
-function rideVis(){return S.me.rideVis||'public'}
-function pubRides(){return rideVis()==='hidden'?[]:S.rides.filter(r=>!r.hide&&!r.demo).sort((a,b)=>b.t0-a.t0)}
+function rideVis(){return S.me.rideVis==='hidden'?'hidden':'public'}
+function pubRides(){return rideVis()==='hidden'?[]:S.rides.filter(r=>!r.demo).sort((a,b)=>b.t0-a.t0)}
 function miniRide(r){const d=new Date(r.t0);return `<div class="li"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${ICO.road}</div><div class="sp"><div class="t">${esc(placeName(r.place)||r.n||'Ride')}</div><div class="s">${niceS(d)} · ${fmt(r.km,1)} km · ${r.lean||Math.max(r.leanL||0,r.leanR||0)}° lean</div></div></div>`}
 function visCard(){const v=rideVis(),L=pubRides();return `<h2>Rides on your profile</h2><div class="card">
-  <div class="seg tabs" style="margin-bottom:10px">${[['public','Public'],['friends','Friends'],['hidden','Hidden']].map(([k,n])=>`<button class="${v===k?'on':''}" data-vis="${k}" type="button">${n}</button>`).join('')}</div>
-  <div class="mut small" style="margin-bottom:8px">${v==='hidden'?'Visitors see no rides on your profile. Your stats and medals still show':v==='friends'?`Only friends see your rides · ${L.length} shown`:`Anyone who opens your profile sees your rides · ${L.length} shown`}. Hide a single ride from its ride page.</div>
+  <div class="seg tabs" style="margin-bottom:10px">${[['public','Show to others'],['hidden','Hide from others']].map(([k,n])=>`<button class="${v===k?'on':''}" data-vis="${k}" type="button">${n}</button>`).join('')}</div>
+  <div class="mut small" style="margin-bottom:8px">${v==='hidden'?'Other riders see no rides on your profile. Your stats and medals still show.':`Other riders who open your profile see your rides · ${L.length} shown.`}</div>
   ${v==='hidden'?'':`<div class="list">${L.slice(0,3).map(miniRide).join('')||'<div class="empty">No rides to show yet.</div>'}</div>`}</div>`}
 let rideSel=null;
 function rRiders(){const a=agg(S.rides);const el=$('#v-riders');let body='';const fav=a.fav,n=hostedBy('me'),L=level(n);body=`<div class="card"><div class="prof"><div class="av lg">${avatar(S.me)}</div><div class="sp"><div class="pname">${esc(S.me.name)}</div><div class="mut">@${esc(S.me.handle)} · ${esc(S.me.city)}</div>${S.me.instagram?igLink(S.me.instagram):'<button class="ig" id="pIg" type="button">'+ICO.ig+' Add your Instagram</button>'}</div><button class="btn sm" id="pEd" type="button">Edit</button></div>
@@ -2088,17 +2257,19 @@ function rRiders(){const a=agg(S.rides);const el=$('#v-riders');let body='';cons
   el.innerHTML=`<div class="row" style="align-items:center"><h1 style="margin:0">Rider</h1><span class="sp"></span><button class="btn sm jbtn" id="rFind" type="button">Find riders</button>${bellBtn()}</div><div style="height:12px"></div>${body}<h2 id="rFindH">Find riders</h2><div class="rsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="rq" type="search" placeholder="Search by name, @handle, bike or city" value="${esc(rq)}" autocomplete="off"></div><div class="list" id="rList">${riderRows(rq)}</div><p class="note">Other riders are samples.</p>`;
   $('#rFind',el).onclick=()=>{$('#rFindH',el).scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('#rq',el).focus({preventScroll:true}),350)};const wl=()=>$$('#rList [data-u]',el).forEach(x=>x.onclick=()=>riderSheet(x.dataset.u));wl();
   $('#rq',el).oninput=e=>{rq=e.target.value;$('#rList',el).innerHTML=riderRows(rq);wl()};
-  const ML=medalList(S.rides,true);$('#myMedals').innerHTML=medalsHTML(ML);bindMedals($('#myMedals'),ML);$$('[data-vis]',el).forEach(x=>x.onclick=()=>{S.me.rideVis=x.dataset.vis;save();toast(x.dataset.vis==='hidden'?'Rides hidden from your profile':x.dataset.vis==='friends'?'Rides shown to friends only':'Rides are public on your profile');rRiders()});$('#pEd').onclick=profileEdit;$('#pIg')&&($('#pIg').onclick=profileEdit)}
+  const ML=medalList(S.rides,true);$('#myMedals').innerHTML=medalsHTML(ML);bindMedals($('#myMedals'),ML);$$('[data-vis]',el).forEach(x=>x.onclick=()=>{S.me.rideVis=x.dataset.vis;save();toast(x.dataset.vis==='hidden'?'Your rides are hidden from others':'Your rides are shown to others');rRiders()});$('#pEd').onclick=profileEdit;$('#pIg')&&($('#pIg').onclick=profileEdit)}
 function riderSheet(id){const r=RIDERS.find(x=>x.id===id);const f=S.me.follow.includes(id);const n=hostedBy(id),L=level(n);
   sheet(`<div class="sh">${avOf(r,'lg')}<div class="sp"><h3>${esc(r.name)}</h3><div class="mut">@${esc(r.handle)} · ${esc(r.city)}</div></div><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   ${npCard(id)}
-  <div class="row" style="flex-wrap:wrap"><button class="btn ${f?'':'pri'}" id="fo" type="button">${f?'Following':'Follow'}</button>${frSt(id)==='friend'?'<span class="btn" style="pointer-events:none;color:#5bd46f">✓ Friends</span>':frSt(id)==='sent'?'<span class="btn" style="pointer-events:none;color:var(--mut)">Request sent</span>':'<button class="btn" id="afr" type="button">Add friend</button>'}${igLink(r.ig,1)}</div>
+  <div class="row" style="flex-wrap:wrap">${frSt(id)==='friend'?'<span class="btn" style="pointer-events:none;color:#5bd46f">✓ Friends</span>':frSt(id)==='sent'?'<span class="btn" style="pointer-events:none;color:var(--mut)">Request sent</span>':'<button class="btn pri" id="afr" type="button">Add friend</button>'}${LIVE_ROUTES[id]&&!isBlk(id)?`<button class="btn" id="smap" type="button">${ICO.pin||''} Show on map</button>`:''}${igLink(r.ig,1)}</div>
   <div class="bgs" style="margin-top:12px">${r.bikes.map(b=>`<span class="chip" style="height:30px">${esc(b)}</span>`).join('')}</div>
   <div class="hostc"><span class="lvl ${L.cls}">${L.n}</span><div class="sp"><b>${n} group rides hosted</b><div class="mut small">${L.next?`${L.next.at-n} more to ${L.next.n}`:'Top host level'}</div></div></div>
   <div class="counters"><div><b>${fmt(r.wk)}<small class="mut" style="font-size:14px"> km</small></b><span>this week</span></div><div><b>${r.lean}°</b><span>max lean angle</span></div><div><b>${fmt(r.km)}</b><span>km in ${r.rides} rides</span></div><div><b class="favn">${esc(r.place)}</b><span>most visited</span></div></div>
   <h2>Rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:`<div class="list">${[0,1,2].map(i=>{const d=new Date(Date.now()-(i*3+1)*864e5);return `<div class="li"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${ICO.road}</div><div class="sp"><div class="t">${esc(i===1?'Hatta loop':r.place)}</div><div class="s">${niceS(d)} · ${fmt(Math.round(r.wk/(3+i)),1)} km · ${r.lean-4*i}° lean</div></div></div>`}).join('')}</div>`}
   ${isBlk(id)?'<button class="btn wide" id="ublk" type="button" style="margin-top:16px">Unblock @'+esc(r.handle)+'</button>':'<button class="btn danger wide" id="blk" type="button" style="margin-top:16px">Block @'+esc(r.handle)+'</button>'}
-  <p class="note">Sample rider. Instagram handles here are placeholders and don't link anywhere.</p>`,m=>{$('#sx',m).onclick=closeSheet;$('#blk',m)&&($('#blk',m).onclick=()=>blockRider(id,()=>{closeSheet();render()}));$('#ublk',m)&&($('#ublk',m).onclick=()=>{unblock(id);riderSheet(id)});$('#afr',m)&&($('#afr',m).onclick=()=>{addFriend(id);riderSheet(id)});$('#fo',m).onclick=()=>{S.me.follow=f?S.me.follow.filter(x=>x!==id):[...S.me.follow,id];save();riderSheet(id)}},()=>render())}
+  <p class="note">Sample rider. Instagram handles here are placeholders and don't link anywhere.</p>`,m=>{$('#sx',m).onclick=closeSheet;$('#blk',m)&&($('#blk',m).onclick=()=>blockRider(id,()=>{closeSheet();render()}));$('#ublk',m)&&($('#ublk',m).onclick=()=>{unblock(id);riderSheet(id)});$('#afr',m)&&($('#afr',m).onclick=()=>{addFriend(id);riderSheet(id)});$('#smap',m)&&($('#smap',m).onclick=()=>showOnMap(id))},()=>render())}
+function showOnMap(id){closeSheet();closePop();if(R.on&&!R.min)recMin();go('live');let n=0;const f=()=>{const q=liveRiders().find(x=>x.id===id);if(liveMap&&q&&liveMap.hw){liveMap.cx=q.x;liveMap.cy=q.y;liveMap.k=Math.max(liveMap.k,2**13.2);liveMap._key='';liveMap.req();setTimeout(()=>riderPop(id),250)}else if(n++<20)setTimeout(f,120)};setTimeout(f,300)}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-smap]');if(t){e.stopPropagation();e.preventDefault();showOnMap(t.dataset.smap)}},true);
 
 const DEFAV='avatar/default.webp';function avR(r){return avatar(r.me?S.me:(RIDERS.find(q=>q.id===r.id)||r))}
 function avatar(p){const src=safeImg(p.avatar)||DEFAV;return src?`<img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc((p.name||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}
@@ -2110,7 +2281,7 @@ function profileEdit(){let av=S.me.avatar;sheet(`<div class="sh"><h3>Your profil
   <div class="g2"><label class="fld"><span>Handle</span><input id="eH" value="${esc(S.me.handle)}"></label><label class="fld"><span>City</span><input id="eC" value="${esc(S.me.city)}"></label></div>
   <label class="fld"><span>Instagram username</span><input id="eI" value="${esc(S.me.instagram)}" placeholder="yourname" autocapitalize="off"></label>
   <button class="btn pri wide" id="eS" type="button">Save profile</button>`,m=>{$('#sx',m).onclick=closeSheet;
-   $('#aPh',m).onclick=async()=>{const[f]=await pick('#fAv');if(!f)return;try{av=await photo(f,400);$('#aPv',m).innerHTML=`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover">`}catch(_){toast('Could not read that photo')}};
+   $('#aPh',m).onclick=async()=>{const[f]=await pick('#fAv');if(!f)return;try{const c=await cropImg(f,{aspect:1,max:400,round:1,title:'Profile picture'});if(!c)return;av=c;$('#aPv',m).innerHTML=`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover">`}catch(_){toast('Could not read that photo')}};
    $('#eS',m).onclick=()=>{S.me.name=$('#eN',m).value.trim()||'Rider';S.me.handle=$('#eH',m).value.trim().replace(/^@/,'')||'rider';S.me.city=$('#eC',m).value.trim();S.me.instagram=$('#eI',m).value.trim().replace(/^@/,'');S.me.avatar=av;save();closeSheet();toast('Profile saved')}},()=>render())}
 
 /* ---------- settings ---------- */
@@ -2140,9 +2311,16 @@ const MU={on:false,t:0,i:0,dur:0,iv:0};const MUQ=[['Demo track 1',214],['Demo tr
 function muTitle(){return playlist.length?playlist[pi].name:MUQ[MU.i][0]}
 function muSim(on){MU.on=on;clearInterval(MU.iv);if(on)MU.iv=setInterval(()=>{MU.t+=1;if(MU.t>=MU.dur)muSkip(1);skDraw()},1000);const b=$('#muPl');if(b)b.innerHTML=on?ICO.pause:ICO.play}
 function muSkip(d){MU.i=(MU.i+d+MUQ.length)%MUQ.length;MU.t=0;MU.dur=MUQ[MU.i][1];const t=$('#muT');if(t)t.textContent=muTitle();skDraw()}
-function recOpen(){$('#rec').classList.add('on');document.body.style.overflow='hidden';recIdle()}
-function recClose(){recStop(true);$('#rec').classList.remove('on');document.body.style.overflow='';render()}
-$('#recBtn').onclick=()=>{const btn=$('#recBtn');if(btn.dataset.busy)return;
+function recOpen(){POP&&closePop();$('#rec').classList.add('on');document.body.classList.add('recup');document.body.style.overflow='hidden';recIdle()}
+function recClose(){recStop(true);$('#rec').classList.remove('on');document.body.classList.remove('recup');document.body.style.overflow='';render()}
+/* Ride active (Ali): minimise the ride page, keep recording, use the whole app; the RIDE switch shows RIDE ACTIVE + time and brings you back */
+function recMin(){if(!R.on)return;R.min=true;closePop&&POP&&closePop();$('#rec').classList.remove('on');document.body.classList.remove('recup');document.body.style.overflow='';rideBtnUpd();render()}
+function recRestore(){POP&&closePop();R.min=false;$('#rec').classList.add('on');document.body.classList.add('recup');document.body.style.overflow='hidden';rideBtnUpd();requestAnimationFrame(()=>{R.map&&R.map.resize();drawLean();R.vfit&&R.vfit();R.mt=0})}
+function rideBtnUpd(){const b=$('#recBtn');if(!b)return;let k=b.querySelector('.kact');if(!k){k=document.createElement('span');k.className='kact';k.innerHTML='<span class="kat"><i></i><em id="rbT">0:00</em></span><span class="kab"><b>RIDE</b><small>ACTIVE</small></span>';b.appendChild(k)}
+  const on=!!(R.on&&R.min);b.classList.toggle('live',on);b.setAttribute('aria-label',on?'Ride active: back to the ride page':'Start a ride');clearInterval(rideBtnUpd.t);
+  if(on){const up=()=>{const e=$('#rbT');if(e)e.textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000)};up();rideBtnUpd.t=setInterval(up,1000)}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rMin')){e.stopPropagation();recMin()}},true);
+$('#recBtn').onclick=()=>{const btn=$('#recBtn');if(R.on){recRestore();return}if(btn.dataset.busy)return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return recOpen();
   btn.dataset.busy=1;btn.classList.remove('ksw-go');void btn.offsetWidth;btn.classList.add('ksw-go');try{navigator.vibrate&&navigator.vibrate([12,40,18])}catch(_){}
   const r=btn.getBoundingClientRect(),z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;
@@ -2161,7 +2339,7 @@ async function recStart(demo,test){Object.assign(R,{on:true,demo,test:!!test,sen
     if(!ok){$('#rMsg').innerHTML=why==='denied'?'<b>Location is blocked.</b> iPhone: Settings > Privacy & Security > Location Services > Safari Websites > While Using the App, then reload. Android: tap the lock by the address > Permissions > Location.':(location.hostname.includes('claude')?'Inside Claude, GPS and motion sensors are blocked. Open the test site on your phone to ride for real.':'GPS is not available on this device.');R.on=false;return}
     R.watch=navigator.geolocation.watchPosition(onFix,()=>{},{enableHighAccuracy:true,maximumAge:0});window.addEventListener('devicemotion',onMotion)}
   try{R.wake=await navigator.wakeLock?.request('screen')}catch(_){}
-  recUI();R.map=new MapView($('#rLive'));R.map.k=2**12.6;if(R.demo){const q=P.qudra;R.map.cx=MX(q[1]);R.map.cy=MY(q[0])}rideMapUI()
+  recUI();R.map=new MapView($('#rLive'),{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});R.map.k=2**12.6;if(R.demo){const q=P.qudra;R.map.cx=MX(q[1]);R.map.cy=MY(q[0])}rideMapUI()
   if(!demo){setTimeout(senChip,2500);if(R.fix0){try{onFix(R.fix0)}catch(_){}}}if(demo){R.u=[0,0,1];demoRun()}else{$('#calOv').classList.add('on');setTimeout(()=>{$('#calOv')?.classList.remove('on');if(!R.u)R.u=[0,0,1]},2200)}
   R.raf=requestAnimationFrame(tick)}
 /* riding map view: map fills the screen, heading-up 3D follow, speed + lean + volume + slide-to-stop on top, other riders shown */
@@ -2174,7 +2352,7 @@ function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$
 function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;const b=$('#rmRe');if(b)b.hidden=true;const f=$('#rmFull');if(f)f.innerHTML=on?'<svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':ICO.full;
   if(R.map){if(on){R.map.k=Math.max(R.map.k,2**14.2)}else{R.map.view(0,0);R.map.k=2**12.6}}
   requestAnimationFrame(()=>{R.map&&R.map.resize();drawLean();R.vfit&&R.vfit();R.mt=0})}
-function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('nomu',!!S.me.hideMusic);$('#rec').classList.toggle('nomap',S.me.recMap!==true);$('#rec').innerHTML=`<div class="rtop"><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><button class="mushow" id="muShow" type="button" aria-label="Show music player">${ICO.play}Music</button><b id="kT">0:00</b></div>
+function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('nomu',!!S.me.hideMusic);$('#rec').classList.toggle('nomap',S.me.recMap!==true);$('#rec').innerHTML=`<div class="rtop"><button class="rmin" id="rMin" type="button" aria-label="Use the app while riding"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><button class="mushow" id="muShow" type="button" aria-label="Show music player">${ICO.play}Music</button><b id="kT">0:00</b></div>
   <div class="rmain"><div class="vol" id="vol" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i id="volI"></i><span id="volN"></span>${ICO.vol}</div><div class="rleft">
    <div class="spd"><b id="kS">0</b><span>km/h</span></div>
    <div class="rstats"><div><b id="kTop">0</b><span>top km/h</span></div><div><b id="kD">0.0</b><span>km</span></div><div><b id="kMax">0°</b><span>max lean</span></div></div>
@@ -2239,17 +2417,17 @@ function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];con
   if(!R.last||hav(R.last.pt,pt)>8){R.pts.push([+pt[0].toFixed(5),+pt[1].toFixed(5),Math.round((t-R.t0)/1000),Math.round(R.speed*3.6),Math.round(R.lean)]);R.last={pt,t}}else R.last.t=t}
 function demoRun(){const full=genTrack(mulberry(Date.now()%1e6),'qudra',186,46);const iq=full.findIndex(p=>hav(p,P.qudra)<2500);const s0=Math.max(0,iq-25);const tr=full.slice(s0).map(p=>[p[0],p[1],p[2]-full[s0][2],p[3],p[4]]);let i=0;R.demoT=0;
   R.timer=setInterval(()=>{if(i>=tr.length)return recFinish();const p=tr[i++];const pv=tr[i-2];R.speed=p[3]/3.6;R.lean=R.lean*.6+p[4]*.4;leanMax();if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=p[2];R.pts.push(p)},125)}
-function tick(){if(!R.on)return;if(R.map&&performance.now()-(R.mt||0)>600){R.mt=performance.now();const tr=R.pts;const mv=$('#rec').classList.contains('mapv');let riders=[];try{riders=liveRiders().filter(r=>!r.me)}catch(_){}
+function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(R.tmo);R.tmo=setTimeout(()=>{R.raf=requestAnimationFrame(tick)},500);return}if(R.map&&performance.now()-(R.mt||0)>600){R.mt=performance.now();const tr=R.pts;const mv=$('#rec').classList.contains('mapv');let riders=[];try{riders=liveRiders().filter(r=>!r.me)}catch(_){}
       if(tr.length>1){R.map.set({hi:[{id:'lv',track:tr.slice()}],riders});const l=tr[tr.length-1];const follow=!R.free||performance.now()-R.free>10000;
         if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.cx=MX(l[1]);R.map.cy=MY(l[0]);
           if(mv){let k=tr.length-1,j=k;while(j>0&&Math.hypot(MX(tr[j][1])-MX(l[1]),MY(tr[j][0])-MY(l[0]))*R.map.k<18)j--;if(j<k){const hd=Math.atan2(MX(l[1])-MX(tr[j][1]),-(MY(l[0])-MY(tr[j][0])))*180/Math.PI;let cur=R.map.bear||0,want=-hd,d=((want-cur)%360+540)%360-180;R.map.view(cur+d*.5,48);const off=(R.map.hh||400)*.22/R.map.k,hr=-(R.map.bear||0)*Math.PI/180;R.map.cx+=Math.sin(hr)*off;R.map.cy-=Math.cos(hr)*off}else if(!R.map.tilt)R.map.view(R.map.bear||0,48)}}
-        R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);drawLean()}R.raf=requestAnimationFrame(tick)}
+        R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);const lk=Math.round(R.lean*4)+'|'+Math.round(R.maxL)+'|'+Math.round(R.maxR);if(lk!==R._lk){R._lk=lk;drawLean()}}R.raf=requestAnimationFrame(tick)}
 function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const fs=Math.max(26,Math.min(64,H*.17));const cx=W/2,r=Math.max(40,Math.min(W/2-44,H-fs-86)),cy=Math.min(H-30,(H-(fs+46+r+30))/2+fs+46+r);const u=r*.92;const L=R.lean;const arc=(a0,a1)=>{const p=a=>[cx+r*Math.sin(a*D2R),cy-r*Math.cos(a*D2R)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 0 ${a1>a0?1:0} ${x1} ${y1}`};
   const ticks=[-60,-45,-30,-15,0,15,30,45,60].map(a=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R);return `<line x1="${cx+(r-6)*s}" y1="${cy-(r-6)*c}" x2="${cx+(r+6)*s}" y2="${cy-(r+6)*c}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>${a%30===0&&a?`<text x="${cx+(r-22)*s}" y="${cy-(r-22)*c+4}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.38)">${Math.abs(a)}</text>`:''}`}).join('');
   const bk=S.me.leanStyle==='needle'?needleSVG(cx,cy,r,L):'';leanSprite(el,cx,cy,r,L);const maxMark=(ang,side,v)=>{const sn=Math.sin(ang*D2R),cs=Math.cos(ang*D2R),P=d=>[cx+(r+d)*sn,cy-(r+d)*cs];if(v<3)return ;const[x0,y0]=P(-9),[x1,y1]=P(9),[tx,ty]=P(26);return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${P(0)[0].toFixed(1)}" cy="${P(0)[1].toFixed(1)}" r="5" fill="#fff"/><text x="${Math.max(24,Math.min(W-24,tx)).toFixed(1)}" y="${(ty+5).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="15" fill="#fff">${side} ${Math.round(v)}°</text>`};
   leanHost(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}"><line x1="${cx-r-10}" y1="${cy}" x2="${cx+r+10}" y2="${cy}" stroke="rgba(255,255,255,.14)" stroke-width="2"/><path d="${arc(-65,65)}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10" stroke-linecap="round"/><path d="${arc(0,Math.max(-65,Math.min(65,L)))}" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round"/>${ticks}${bk}<text x="${cx}" y="${Math.max(fs+2,cy-r-46)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="${fs}" font-weight="800" fill="#fff">${Math.abs(Math.round(L))}°</text>${maxMark(-Math.min(65,R.maxL),"L",R.maxL)}${maxMark(Math.min(65,R.maxR),"R",R.maxR)}</svg>`;
   /* angle line (Ali): thin line from the bike's core out to the meter, on the current lean angle */
-  {const t=el.querySelector('.ltop');if(t){const a=Math.max(-65,Math.min(65,L))*D2R,sn=Math.sin(a),cs=Math.cos(a),d0=S.me.leanStyle==='needle'?18:r*.3,P=d=>[(cx+d*sn).toFixed(1),(cy-d*cs).toFixed(1)];const[x0,y0]=P(d0),[x1,y1]=P(r-7);
+  {const t=el.querySelector('.ltop');if(t){t.innerHTML='';}if(0){const a=Math.max(-65,Math.min(65,L))*D2R,sn=Math.sin(a),cs=Math.cos(a),d0=S.me.leanStyle==='needle'?18:r*.3,P=d=>[(cx+d*sn).toFixed(1),(cy-d*cs).toFixed(1)];const[x0,y0]=P(d0),[x1,y1]=P(r-7);
     t.setAttribute('viewBox',`0 0 ${W} ${H}`);t.innerHTML=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/><circle cx="${x0}" cy="${y0}" r="3.2" fill="var(--acc)" stroke="#fff" stroke-width="1.2"/><circle cx="${x1}" cy="${y1}" r="4" fill="#fff"/>`}}}
 /* rider frames: rear view at -35,-22,0,22,35 deg; [width,height,contactX,contactY] */
 const LFR=[[-35,278,222,251,221],[-22,224,276,192,275],[0,163,317,82,316],[22,216,276,32,275],[35,280,210,25,209]];
@@ -2274,15 +2452,20 @@ const LPOSE=[[14,-2.4],[13,-9],[12,-15.6],[11,-20.6],[10,-24.2],[9,-25.3],[8,-27
    Poses = [contactX, contactY, tyreTilt, whitePath, lightPath, id], left-leaning; mirrored for right; rotated about the
    tyre contact so the bike sits at exactly L. Falls back to the bitmap atlas until lean/poses.json has loaded. */
 let LPS=null;fetch('lean/poses.json?v=2').then(r=>r.json()).then(j=>{LPS=j}).catch(()=>{});
-function leanPose(A){const sit=LPS.filter(q=>q[2]>-15),hang=LPS.filter(q=>q[2]<=-20);
-  if(A<=20)return A<8?sit[0]:sit[sit.length-1];const tt=22+(A-20)*.7;let b=hang[0];for(const q of hang)if(Math.abs(-q[2]-tt)<Math.abs(-b[2]-tt))b=q;return b}
+/* per-pose size normalisation (tyre width x body height) so the rider never grows or shrinks between poses */
+const LPK={'0':1,'-20':.972,'-24':.946,'-29':1.059,'-33':1.048,'-36':1.042,'-56':.961,'-60':.929};
+function leanPose(A,cur){const sit=LPS.filter(q=>q[2]>-15),hang=LPS.filter(q=>q[2]<=-20);
+  const wasHang=cur&&cur[2]<=-20,hangOn=wasHang?A>18:A>22;
+  if(!hangOn){if(cur&&!wasHang){const up=cur===sit[0];return (up?A<10:A<6)?sit[0]:sit[sit.length-1]}return A<8?sit[0]:sit[sit.length-1]}
+  const tt=22+(A-20)*.7,d=q=>Math.abs(-q[2]-tt);let b=hang[0];for(const q of hang)if(d(q)<d(b))b=q;
+  if(wasHang&&hang.includes(cur)&&d(cur)-d(b)<2.5)return cur;return b}
 function leanSprite(el,cx,cy,r,L){const sp=el.querySelector('.lspr');if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
   const sv=sp.querySelector('.lvec');if(!LPS||!sv)return leanSpriteBmp(el,cx,cy,r,L);
   for(const e of sp.querySelectorAll('.lf'))e.style.opacity='0';sv.style.display='block';
-  const A=Math.min(65,Math.abs(L)),q=leanPose(A),side=L>0?-1:1,rot=(A+q[2])*(L>0?1:-1),sc=r*.6/250;
+  const A=Math.min(65,Math.abs(L)),q=leanPose(A,sv._q),side=L>0?-1:1,rot=(A+q[2])*(L>0?1:-1),sc=r*.6/250*(LPK[q[5]]||1);sv._q=q;
   if(sv._id!==q[5]){sv._id=q[5];sv.querySelector('.lw').setAttribute('d',q[3]);sv.querySelector('.lr').setAttribute('d',q[4]);sv.querySelector('.ls').setAttribute('d',q[6]||'')}
   sv.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${(sc*side).toFixed(4)},${sc.toFixed(4)}) translate(${-q[0]}px,${-q[1]}px)`;
-  sp.style.transformOrigin=`${cx.toFixed(1)}px ${cy.toFixed(1)}px`;sp.classList.toggle('idle',A<3)}
+  sp.style.transformOrigin=`${cx.toFixed(1)}px ${cy.toFixed(1)}px`;const id=sp._idle?A<4.5:A<2.5;sp._idle=id;sp.style.setProperty('--ia',id?1:0)}
 function leanSpriteBmp(el,cx,cy,r,L){const sp=el.querySelector('.lspr');if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
   const A=Math.min(65,Math.abs(L)),side=L>0?-1:1,tt=A*.68;let best=LPOSE[0];for(const q of LPOSE)if(Math.abs(-q[1]-tt)<Math.abs(-best[1]-tt))best=q;
   const k=best[0],rot=(A+best[1])*(L>0?1:-1),sc=r*1.05/120;const [a,b]=sp.children;b.style.opacity='0';
@@ -2322,8 +2505,9 @@ function motoSVG(cx,cy,u,L){const s=L>=0?1:-1,a=Math.min(1,Math.abs(L)/50),k=a*a
    <path d="M66 110 Q67 93 84 89 Q90 74 100 72 Q110 74 116 89 Q133 93 134 110 Q134 134 121 151 Q100 157 79 151 Q66 134 66 110 Z" ${cut}/>
    <path d="M86 91 Q100 85 114 91 M100 93 V154 M80 143 Q100 150 120 143" fill="none" stroke="${C}" stroke-width="2.2"/>
   </g></g>`}
-function recStop(){R.on=false;R.map&&R.map.destroy();R.map=null;cancelAnimationFrame(R.raf);clearInterval(R.timer);if(R.watch!=null)navigator.geolocation.clearWatch(R.watch);window.removeEventListener('devicemotion',onMotion);try{R.wake?.release()}catch(_){}R.wake=null}
-function rideDone(r){sheet(`<div class="done"><button class="dpill up" id="dMore" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>Slide up for ride details</span></button><div class="dck"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Ride saved</h3><div class="mut">${esc(placeName(r.place)||'Your ride')}${r.demo?' · Demo':''}</div>
+function recStop(){R.on=false;R.min=false;clearTimeout(R.tmo);setTimeout(rideBtnUpd,0);R.map&&R.map.destroy();R.map=null;cancelAnimationFrame(R.raf);clearInterval(R.timer);if(R.watch!=null)navigator.geolocation.clearWatch(R.watch);window.removeEventListener('devicemotion',onMotion);try{R.wake?.release()}catch(_){}R.wake=null}
+function rideDone(r){try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r&&x.id!==r.id)),true).filter(b=>b.got).map(b=>b.id));const now=badgeList(agg(S.rides),true).filter(b=>b.got&&!was.has(b.id));
+    now.slice(0,3).forEach((b,i)=>setTimeout(()=>banner({kind:'Achievement unlocked',title:b.n,body:b.d,ico:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>',tap:()=>go('riders')}),900+i*3400))}catch(_){}sheet(`<div class="done"><button class="dpill up" id="dMore" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>Slide up for ride details</span></button><div class="dck"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Ride saved</h3><div class="mut">${esc(placeName(r.place)||'Your ride')}${r.demo?' · Demo':''}</div>
   <div class="dnum"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${dur(r.secs)}</b><span>time</span></div></div>
   <button class="dpill dn" id="dClose" type="button"><span>Slide down to close</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="dsaved">Already saved to your log</div></div>`,m=>{const open=()=>{closeSheet();setTimeout(()=>rideSheet(r.id),380)};$('#dMore',m).onclick=open;$('#dClose',m).onclick=()=>closeSheet();
     let y0=null;const sh=$('#sheet');const ts=e=>{y0=e.touches[0].clientY},tm=e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy<-50){y0=null;sh.removeEventListener('touchstart',ts);sh.removeEventListener('touchmove',tm);open()}};sh.addEventListener('touchstart',ts,{passive:true});sh.addEventListener('touchmove',tm,{passive:true});
