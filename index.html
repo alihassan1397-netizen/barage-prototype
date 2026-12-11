@@ -950,7 +950,7 @@ body.recup .scrim{z-index:72}body.recup .sheet{z-index:73}body.recup .pop{z-inde
 .dock .drow button.pv{color:var(--acc)!important}
 
 /* ===== Live: full-screen map like Snapchat ===== */
-#v-live.on{min-height:0}
+#v-live.on{min-height:calc(100lvh + 2px)}
 .mapc.lvmap.lvfs{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important;margin:0!important;border-radius:0!important;border:0!important;z-index:4}
 .lvfs .mapctl{top:auto!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + var(--dockh,74px) + 150px)!important;gap:8px!important}
 .lvfs .mapctl [data-a=full],.lvfs .mapctl [data-a=in],.lvfs .mapctl [data-a=out]{display:none!important}
@@ -1897,7 +1897,6 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
   $('#lrMu').onclick=e=>{e.stopPropagation();const on=(S.me.npSrc||'off')!=='off';if(on){S.me.npLast=S.me.npSrc;S.me.npSrc='off'}else S.me.npSrc=S.me.npLast||'spotify';save();toast(S.me.npSrc==='off'?'Your music is hidden':'Riders can see what you play while riding');rLive()};
   $('#lrGh').onclick=()=>{const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';L.on=!L.on;save();toast(L.on?'You are visible to everyone on Barage':'Ghost mode on. Nobody can see you. You still see riders who share');if(L.on)passDemo();rLive()};
   $('#lrRi').onclick=()=>{sheet(`<div class="sh"><div class="sp"><h3>Riders out now</h3><div class="mut small">Samples moving on real roads. Tap one to find them on the map.</div></div><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div><div class="list" id="lvList"></div><h2>Lifetime leaderboard</h2><div id="lvBoard">${boardHTML()}</div>`,m=>{$('#sx',m).onclick=closeSheet;const lbR=()=>{$('#lvBoard').innerHTML=boardHTML();boardWire($('#lvBoard'),lbR)};boardWire($('#lvBoard'),lbR);upd()})};
-  window.scrollTo(0,0);
   liveMap=new MapView($('#lvMap'),{onTap:(lat,lng)=>{if(LV.pinMode){LV.pin={lat,lng,name:'Meetup pin'};LV.pinMode=false;const r=RIDERS.find(x=>x.id===LV.pinFor);toast('Pin dropped. @'+(r?r.handle:'rider')+' can see it now');rLive();setTimeout(pinPop,350);return}
     const v=liveMap,L=liveRiders();let best=null,bd=30;if(v._rh&&v._tapS){const[tx,ty]=v._ovR?v._tapS:v.s2c(v._tapS[0],v._tapS[1]);let hd=1e9;for(const h of v._rh){const d=Math.hypot(h.x-tx,h.y-ty);if(d<h.R+6&&d<hd&&h.id!=='me'){hd=d;best=L.find(r=>r.id===h.id)}}if(best)return riderPop(best.id)}for(const r of L){if(r.me)continue;const d=Math.hypot((r.x-v.cx)*v.k+v.W/2-((MX(lng)-v.cx)*v.k+v.W/2),(r.y-v.cy)*v.k+v.H/2-((MY(lat)-v.cy)*v.k+v.H/2));if(d<bd){bd=d;best=r}}
     if(LV.pin){const d=Math.hypot((MX(LV.pin.lng)-MX(lng))*v.k,(MY(LV.pin.lat)-MY(lat))*v.k+12);if(d<26)return pinPop()}
