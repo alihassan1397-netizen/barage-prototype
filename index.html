@@ -1151,11 +1151,19 @@ function drawMap0(ctx,W,H,v,o={}){
   /* named places of this rider */
   if(!o.thumb&&!o.pins)for(const p of S.places){if(!p.name)continue;const x=X(MX(p.lng)),y=Y(MY(p.lat));if(x<-40||x>W+40||y<-20||y>H+20)continue;ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle=acc;ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);ctx.restore();ctx.font='800 14px "Barlow Condensed",sans-serif';lab(p.name.toUpperCase(),x+10,y,'#fff')}
   /* landmarks */
+  ctx._lml=[];
   if(!o.thumb&&z>=9)for(const l of lmAll()){const x=X(MX(l.lng)),y=Y(MY(l.lat));if(x<-40||x>W+40||y<-40||y>H+40)continue;
-    ctx.beginPath();ctx.ellipse(x+1,y+1,8,3.5,0,0,7);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fill();
-    const lc=l.kind==='Landmark'?'#ffb020':'#4fc3f7';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-7,y-12);ctx.arc(x,y-17,9,Math.PI*.8,Math.PI*.2,false);ctx.closePath();const g=ctx.createRadialGradient(x-3,y-21,1,x,y-17,10);g.addColorStop(0,'#fff');g.addColorStop(.3,lc);g.addColorStop(1,'#5a3a00');ctx.fillStyle=g;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke();
-    ctx.fillStyle='#000';ctx.font='900 9px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillText(l.kind==='Landmark'?'★':'◆',x,y-17);
-    if(z>=10.2){ctx.font='800 14px "Barlow Condensed",sans-serif';lab(l.n.toUpperCase(),x,y-34,lc,'center')}}
+    /* modern flat 2D pin (Ali): red teardrop, dark disc, heart; billboarded so pin + label stay upright together on rotate/tilt */
+    const hot=l.kind==='Landmark',lc=hot?'#ff3b47':'#4fc3f7',tl=(v.tilt||0)*Math.PI/180;
+    ctx.beginPath();ctx.ellipse(x,y+1,7,2.6,0,0,7);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();
+    ctx.save();ctx._noUp=true;ctx.translate(x,y);ctx.rotate(-(v.bear||0)*Math.PI/180);ctx.scale(1,1/Math.max(.45,Math.cos(tl)));
+    const R=11,cy=-R-11;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-3,-5,-R,cy+R*.62,-R,cy);ctx.arc(0,cy,R,Math.PI,0,false);ctx.bezierCurveTo(R,cy+R*.62,3,-5,0,0);ctx.closePath();
+    ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=4;ctx.shadowOffsetY=1.5;ctx.fillStyle=lc;ctx.fill();ctx.shadowColor='transparent';ctx.lineWidth=1.5;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.stroke();
+    ctx.beginPath();ctx.arc(0,cy,R-3.2,0,7);ctx.fillStyle='#24252a';ctx.fill();
+    if(hot){const hs=4.2;ctx.beginPath();ctx.moveTo(0,cy+hs*1.05);ctx.bezierCurveTo(-hs*1.9,cy-hs*.2,-hs*1.05,cy-hs*1.55,0,cy-hs*.55);ctx.bezierCurveTo(hs*1.05,cy-hs*1.55,hs*1.9,cy-hs*.2,0,cy+hs*1.05);ctx.closePath();ctx.fillStyle='#ff3b47';ctx.fill()}
+    else{ctx.beginPath();ctx.arc(0,cy,3.2,0,7);ctx.fillStyle=lc;ctx.fill()}
+    if(z>=10.2){ctx.font='800 14px "Barlow Condensed",sans-serif';const t=l.n.toUpperCase(),w=ctx.measureText(t).width;ctx._lml=ctx._lml||[];if(!ctx._lml.some(q=>Math.abs(q[0]-x)<(q[2]+w)/2+6&&Math.abs(q[1]-y)<20)){ctx._lml.push([x,y,w]);lab(t,0,cy-R-9,'#fff','center')}}
+    ctx.restore();ctx._noUp=false}
   /* live riders */
   if(o.riders&&!v._ovR){const t=performance.now();const LB=[];v._rh=[];for(const r of o.riders){const x=X(r.x),y=Y(r.y);if(x<-30||x>W+30||y<-30||y>H+30)continue;const ph=(t/1400+r.ph)%1;ctx.beginPath();ctx.arc(x,y,16+ph*18,0,7);ctx.strokeStyle=`rgba(${r.me?'91,212,111':'255,255,255'},${(1-ph)*.5})`;ctx.lineWidth=2;ctx.stroke();
     /* 3D: when the map is tilted, riders stand up off the ground like pins (billboard: undo map rotation + tilt squash), with a ground shadow */
