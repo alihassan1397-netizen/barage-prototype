@@ -839,6 +839,7 @@ button,a,[role=button]{touch-action:manipulation}
 #rec .rtop>.mushow{order:3;margin-top:8px}
 .rec:not(.mapv) .slst>span{font-size:clamp(15px,5.2vw,22px);letter-spacing:.08em}
 .rec:not(.mapv).stopon .slst{width:calc(100% - 24px - 72px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+.av{overflow:hidden}.av>img{display:block}
 </style>
 </head>
 <body>
@@ -1209,7 +1210,7 @@ function drawRidersOv(v){v.host._mv=v;let ov=v.ov;const on=v._ovR;
    white rim (green for you), a short pointer down to the exact spot, soft shadow. Tap anywhere on the tile. */
 const TIMG={};function timg(src,v){if(!src)return null;let im=TIMG[src];if(!im){im=TIMG[src]=new Image();im.onload=()=>MAPVIEWS.forEach(m=>m.req());im.src=src}return im.complete&&im.naturalWidth?im:null}
 function riderTile(ctx,v,r,x,y,s,acc){const tl=(v.tilt||0),W=40*s,lift=(10+tl*.25)*s,top=y-lift-W,rad=W*.3;
-  const src=r.me?safeImg(S.me.avatar):safeImg((RIDERS.find(q=>q.id===r.id)||{}).avatar);const im=timg(src,v);
+  const src=(r.me?safeImg(S.me.avatar):safeImg((RIDERS.find(q=>q.id===r.id)||{}).avatar))||DEFAV;const im=timg(src,v);
   ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=12*s;ctx.shadowOffsetY=4*s;
   // pointer
   ctx.beginPath();ctx.moveTo(x-7*s,top+W-2);ctx.lineTo(x,y-2*s);ctx.lineTo(x+7*s,top+W-2);ctx.closePath();ctx.fillStyle=r.me?'#5bd46f':'#fff';ctx.fill();
@@ -1505,7 +1506,7 @@ function liveRiders(){const t=Date.now()/1000;const out=[];
   return out.map(r=>({...r,x:MX(r.lng),y:MY(r.lat)}))}
 function liveBar(){const L=S.me.live||{};const vis=!!L.on;return `<div class="livebar glass"><div class="seg" style="flex:none"><button type="button" data-gh="vis" class="${vis?'on':''}">Visible</button><button type="button" data-gh="ghost" class="${vis?'':'on'}">👻 Ghost</button></div><div class="sp"><div class="mut small" id="lvS">${vis?(myLive?'Everyone on Barage can see you live.':'Everyone on Barage can see you (demo spot: location is blocked in this preview).'):'Ghost mode: nobody sees you. You still see riders who share.'}</div></div>${npBtn()}</div>`}
 function bindLive(){const v=homeMap;const upd=()=>{const L=liveRiders();v.set({riders:L,hi:[],faint:[]});$('#mBadge').textContent=`Live · ${L.filter(r=>!r.me).length} riders out now`;
-    const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};const ll=$('#liveList');if(ll)ll.innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>`<button class="li" data-u="${r.id}" type="button"><span class="av" style="background:${esc(r.color)}">${esc(r.ini)}</span><div class="sp"><div class="t">${esc(r.name)}</div><div class="s">@${esc(r.h)} · ${Math.round(r.spd)} km/h now · top ${r.top}${r.to?' · to '+esc(r.to):''}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`).join('');
+    const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};const ll=$('#liveList');if(ll)ll.innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>`<button class="li" data-u="${r.id}" type="button"><span class="av" >${avR(r)}</span><div class="sp"><div class="t">${esc(r.name)}</div><div class="s">@${esc(r.h)} · ${Math.round(r.spd)} km/h now · top ${r.top}${r.to?' · to '+esc(r.to):''}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`).join('');
     $$('#liveList [data-u]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.u);v.k=2**13;v.cx=r.x;v.cy=r.y;v.req();$('#hMap').scrollIntoView({block:'center',behavior:'smooth'})})};
   v.o.fit=()=>{const L=liveRiders();let b=[1e9,1e9,-1e9,-1e9];for(const r of L){b[0]=Math.min(b[0],r.x);b[1]=Math.min(b[1],r.y);b[2]=Math.max(b[2],r.x);b[3]=Math.max(b[3],r.y)}v.fit(b,70)};
   upd();v.o.fit();liveTimer=setInterval(()=>{if(!document.body.contains(v.cv)){clearInterval(liveTimer);return}upd()},1000);
@@ -1667,14 +1668,14 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
    mc.addEventListener('pointerup',()=>p0=null);}
   const upd=()=>{if(!liveMap)return;const L=liveRiders();const pins=LV.pin?[{...LV.pin,k:'M',c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),n:'Meetup'}]:null;liveMap.set({riders:L,pins,hi:[],faint:[]});
     $('#lvB').textContent=`Live · ${L.filter(r=>!r.me).length} riders out now`;top5Draw();
-    const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};$('#lvList').innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" style="background:${esc(r.color)}">${esc(r.ini)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${Math.round(r.spd)} km/h now · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
+    const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};$('#lvList').innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" >${avR(r)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${Math.round(r.spd)} km/h now · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
     $$('#lvList [data-lr]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.lr);liveMap.k=2**12.5;liveMap.cx=r.x;liveMap.cy=r.y;liveMap.req();$('#lvMap').scrollIntoView({block:'center',behavior:'smooth'});riderPop(r.id)})};
   liveMap.o.fit=()=>{const L=liveRiders().filter(r=>!r.me||!r.demo);let b=[1e9,1e9,-1e9,-1e9];for(const r of L.length?L:liveRiders()){b[0]=Math.min(b[0],r.x);b[1]=Math.min(b[1],r.y);b[2]=Math.max(b[2],r.x);b[3]=Math.max(b[3],r.y)}liveMap.fit(b,70)};
   upd();liveMap.o.fit();liveTick=setInterval(upd,1000);
   $$('[data-g2]',el).forEach(x=>x.onclick=()=>{const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';const want=x.dataset.g2==='vis';if(L.on===want)return;L.on=want;save();toast(want?'You are visible on the live map':'Ghost mode on. Nobody can see you');if(want)passDemo();rLive()});
   $('#pinX')&&($('#pinX').onclick=()=>{LV.pinMode=false;rLive()})}
 function riderPop(id){const R0=RIDERS.find(x=>x.id===id);const L=liveRiders();const r=L.find(x=>x.id===id);if(!r)return;const st=LV.inv[id];const me=L.find(x=>x.me)||{lat:P.home[0],lng:P.home[1]};const d=hav([me.lat,me.lng],[r.lat,r.lng])/1000;
-  pop(`<div class="rp"><span class="av lg" style="background:${esc(r.color)}">${esc(r.ini)}</span><div class="sp"><b>@${esc(r.h)}</b><span>${esc(R0.name)} · ${esc(R0.bikes[0])}</span><span>${Math.round(r.spd)} km/h now · top ${r.top} km/h · ${fmt(d,1)} km away</span>${r.to?`<span>Heading to ${esc(r.to)}</span>`:''}</div></div>${npCard(id,1)}
+  pop(`<div class="rp"><span class="av lg" >${avR(r)}</span><div class="sp"><b>@${esc(r.h)}</b><span>${esc(R0.name)} · ${esc(R0.bikes[0])}</span><span>${Math.round(r.spd)} km/h now · top ${r.top} km/h · ${fmt(d,1)} km away</span>${r.to?`<span>Heading to ${esc(r.to)}</span>`:''}</div></div>${npCard(id,1)}
   <div class="pacts">${!st?`<button class="btn pri wide" id="rpInv" type="button">Invite to ride</button>`:st==='invited'?`<button class="btn wide" type="button" disabled>Invite sent · waiting for @${esc(r.h)}</button>`:`<button class="btn pri wide" id="rpNav" type="button">${ICO.nav} Navigate to @${esc(r.h)}</button><button class="btn wide" id="rpPin" type="button">${ICO.pin||''} Drop a meetup pin</button>`}<button class="btn wide" id="rpPro" type="button">View profile</button></div>`,e=>{LV.sel=id;
    $('#rpInv',e)&&($('#rpInv',e).onclick=()=>{LV.inv[id]='invited';toast('Invite sent to @'+r.h);riderPop(id);setTimeout(()=>{if(LV.inv[id]!=='invited')return;LV.inv[id]='accepted';toast('@'+r.h+' accepted. Navigate or drop a pin');if(LV.sel===id&&POP)riderPop(id)},2500)});
    $('#rpNav',e)&&($('#rpNav',e).onclick=()=>{const q=liveRiders().find(x=>x.id===id);navChooser({lat:q.lat,lng:q.lng,name:'@'+q.h+"'s live position"},'Navigate to @'+q.h)});
@@ -1902,7 +1903,7 @@ function lmReview(L){const R=lmPending();L.innerHTML=R.length?`<h2 style="margin
 const HOSTED={r1:3,r2:17,r3:2,r4:9,r5:6};
 function hostedBy(id){return id==='me'?S.events.filter(e=>e.host==='me'&&e.t<Date.now()).length+(S.me.hosted0||0):(HOSTED[id]||0)}
 function who(id){if(id==='me')return{id:'me',name:S.me.name,me:1};return RIDERS.find(r=>r.id===id)||{id,name:'Rider',color:'#555'}}
-function avOf(p,cls=''){return `<span class="av ${cls}" style="${p.me?'':`background:${esc(p.color)}`}">${p.me?avatar(S.me):esc(p.name.split(' ').map(w=>w[0]).join(''))}</span>`}
+function avOf(p,cls=''){return `<span class="av ${cls}" >${avatar(p.me?S.me:p)}</span>`}
 function seedEvents(){const t=new Date();const at=(d,h,m)=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+d,h,m).getTime();const sp=id=>{const s=SPOTS.find(x=>x.id===id);return{name:s.name,lat:s.lat,lng:s.lng}};
   S.events=[{id:'e1',title:'Sunrise Qudra run',host:'r2',t:at(1,5,45),meet:sp('sp-quoz'),dest:sp('sp-qudra'),pace:'Steady',notes:'Full tank before the meet. Coffee at the lakes, back by 9.',going:['r2','r4','r1'],sample:1},
     {id:'e2',title:'Night Marina cruise',host:'r3',t:at(2,21,30),meet:sp('sp-kite'),dest:sp('sp-marina'),pace:'Chill',notes:'Slow roll along the beach road. All bikes welcome.',going:['r3'],sample:1},
@@ -2015,7 +2016,8 @@ function riderSheet(id){const r=RIDERS.find(x=>x.id===id);const f=S.me.follow.in
   ${isBlk(id)?'<button class="btn wide" id="ublk" type="button" style="margin-top:16px">Unblock @'+esc(r.handle)+'</button>':'<button class="btn danger wide" id="blk" type="button" style="margin-top:16px">Block @'+esc(r.handle)+'</button>'}
   <p class="note">Sample rider. Instagram handles here are placeholders and don't link anywhere.</p>`,m=>{$('#sx',m).onclick=closeSheet;$('#blk',m)&&($('#blk',m).onclick=()=>blockRider(id,()=>{closeSheet();render()}));$('#ublk',m)&&($('#ublk',m).onclick=()=>{unblock(id);riderSheet(id)});$('#afr',m)&&($('#afr',m).onclick=()=>{addFriend(id);riderSheet(id)});$('#fo',m).onclick=()=>{S.me.follow=f?S.me.follow.filter(x=>x!==id):[...S.me.follow,id];save();riderSheet(id)}},()=>render())}
 
-function avatar(p){const src=safeImg(p.avatar);return src?`<img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc((p.name||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}
+const DEFAV='avatar/default.webp';function avR(r){return avatar(r.me?S.me:(RIDERS.find(q=>q.id===r.id)||r))}
+function avatar(p){const src=safeImg(p.avatar)||DEFAV;return src?`<img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc((p.name||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}
 function meRow(){const a=agg(S.rides);return{id:'me',name:S.me.name,handle:S.me.handle,city:S.me.city,ig:S.me.instagram,bikes:S.bikes.map(b=>b.name),top:a.top,lean:a.lean,km:Math.round(a.km),rides:a.rides,place:a.fav?placeName(a.fav.id):'',wk:Math.round(a.weekKm),me:1}}
 function igLink(h,sample){h=String(h||'').replace(/^@/,'').trim();if(!h)return '';if(sample||!/^[A-Za-z0-9._]{1,30}$/.test(h))return `<span class="ig" style="color:var(--mut)">${ICO.ig}@${esc(h)}${sample?' <span class="tag">Sample</span>':''}</span>`;return `<a class="ig" href="https://www.instagram.com/${encodeURIComponent(h)}/" target="_blank" rel="noopener">${ICO.ig}@${esc(h)}</a>`}
 function profileEdit(){let av=S.me.avatar;sheet(`<div class="sh"><h3>Your profile</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
