@@ -199,7 +199,7 @@ h2 small{font-family:Barlow,sans-serif;text-transform:none;letter-spacing:0;font
 .rtop{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mut)}
 .rtop b{color:var(--ink);font-family:var(--cond);font-weight:800;font-size:26px}
 .gps{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;border-radius:8px;background:#141210;border:1px solid var(--line);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.gps i{width:9px;height:9px;border-radius:50%;background:#ffb020}.gps.ok i{background:var(--ok)}.gps.demo i{background:#7aa7ff}
+.gps i{width:9px;height:9px;border-radius:50%;background:#ffb020}.gps.ok i{background:var(--ok)}.gps.bad i{background:#ff4d4d}.rtop .gps{white-space:nowrap;font-size:11px;padding:5px 8px}.rtop .gps.sen{margin-left:6px}.rsec{display:flex;gap:10px;justify-content:center}#rPerm{font-size:12px;max-width:320px}.gps.demo i{background:#7aa7ff}
 .rmain{flex:1;display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;min-height:0;margin-top:10px}
 .rleft{display:flex;flex-direction:column;gap:10px;min-height:0}
 .spd{text-align:center;line-height:.85}
@@ -1978,17 +1978,19 @@ $('#recBtn').onclick=()=>{const btn=$('#recBtn');if(btn.dataset.busy)return;
 function recIdle(){const b=bike();$('#rec').innerHTML=`<div class="rtop"><button class="ibtn" id="rX" type="button" aria-label="Close recorder" style="background:rgba(255,255,255,.08)">${ICO.x}</button><span class="sp"></span><span>${esc(b?b.name:'')}</span></div>
   <div class="rstart"><button class="go" id="rGo" type="button"><i>RIDE<small>START</small></i></button>
   <p>Mount the phone, keep the bike upright for a second while Barage learns the mount, then ride. Slide to stop when you finish.</p>
-  <button class="btn" id="rDemo" type="button">Play a demo ride instead</button>
+  <div class="rsec"><button class="btn sm" id="rTest" type="button">Test sensors</button><button class="btn sm ghost" id="rDemo" type="button">Demo ride</button></div><p class="note" id="rPerm"></p>
   <p class="note" id="rMsg"></p></div>`;
-  $('#rX').onclick=recClose;$('#rGo').onclick=()=>recStart(false);$('#rDemo').onclick=()=>recStart(true)}
-async function recStart(demo){Object.assign(R,{on:true,demo,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null});
-  if(!demo){let ok=!!navigator.geolocation;try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted')throw 0}}catch(_){}
-    if(ok){await new Promise(res=>{navigator.geolocation.getCurrentPosition(()=>res(),e=>{ok=false;res()},{enableHighAccuracy:true,timeout:6000})})}
-    if(!ok){$('#rMsg').textContent='GPS is not available here. Inside Claude, location and motion sensors are blocked, so try the demo ride.';R.on=false;return}
+  $('#rX').onclick=recClose;$('#rGo').onclick=()=>recStart(false);$('#rDemo').onclick=()=>recStart(true);$('#rTest').onclick=()=>recStart(false,true);
+  try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='granted'?'Location allowed':q.state==='denied'?'Location is blocked for this site. iPhone: Settings > Privacy & Security > Location Services > Safari Websites > While Using':'Barage will ask for location and motion access when you start'}).catch(()=>{})}catch(_){}}
+async function recStart(demo,test){Object.assign(R,{on:true,demo,test:!!test,senOK:false,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null});
+  if(!demo){let ok=!!navigator.geolocation;try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){R.motionDenied=true;throw 0}}}catch(_){R.motionDenied=true}
+    /* only a refusal stops the ride; a slow first fix (indoors, cold start) just shows "Searching for GPS" */
+    let why='';if(ok){await new Promise(res=>{navigator.geolocation.getCurrentPosition(pp=>{R.fix0=pp;res()},e=>{if(e.code===1){ok=false;why='denied'}res()},{enableHighAccuracy:true,timeout:8000})})}
+    if(!ok){$('#rMsg').innerHTML=why==='denied'?'<b>Location is blocked.</b> iPhone: Settings > Privacy & Security > Location Services > Safari Websites > While Using the App, then reload. Android: tap the lock by the address > Permissions > Location.':(location.hostname.includes('claude')?'Inside Claude, GPS and motion sensors are blocked. Open the test site on your phone to ride for real.':'GPS is not available on this device.');R.on=false;return}
     R.watch=navigator.geolocation.watchPosition(onFix,()=>{},{enableHighAccuracy:true,maximumAge:0});window.addEventListener('devicemotion',onMotion)}
   try{R.wake=await navigator.wakeLock?.request('screen')}catch(_){}
   recUI();R.map=new MapView($('#rLive'));R.map.k=2**12.6;if(R.demo){const q=P.qudra;R.map.cx=MX(q[1]);R.map.cy=MY(q[0])}rideMapUI()
-  if(demo){R.u=[0,0,1];demoRun()}else{$('#calOv').classList.add('on');setTimeout(()=>{$('#calOv')?.classList.remove('on');if(!R.u)R.u=[0,0,1]},2200)}
+  if(!demo){setTimeout(senChip,2500);if(R.fix0){try{onFix(R.fix0)}catch(_){}}}if(demo){R.u=[0,0,1];demoRun()}else{$('#calOv').classList.add('on');setTimeout(()=>{$('#calOv')?.classList.remove('on');if(!R.u)R.u=[0,0,1]},2200)}
   R.raf=requestAnimationFrame(tick)}
 /* riding map view: map fills the screen, heading-up 3D follow, speed + lean + volume + slide-to-stop on top, other riders shown */
 function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$('#rec').insertAdjacentHTML('beforeend',`<button class="lntog" id="lnTog" type="button" aria-label="Show or hide lean gauge"></button>`);const lt=$('#lnTog'),lset=()=>{const off=S.me.mapLean===false;$('#rec').classList.toggle('nolean',off);lt.innerHTML=off?`${ICO.lean}<span>Lean</span>`:'<span>Hide</span>';lt.classList.toggle('off',off)};lset();lt.onclick=()=>{S.me.mapLean=S.me.mapLean===false;save();lset()};
@@ -2000,7 +2002,7 @@ function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$
 function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;const b=$('#rmRe');if(b)b.hidden=true;const f=$('#rmFull');if(f)f.innerHTML=on?'<svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':ICO.full;
   if(R.map){if(on){R.map.k=Math.max(R.map.k,2**14.2)}else{R.map.view(0,0);R.map.k=2**12.6}}
   requestAnimationFrame(()=>{R.map&&R.map.resize();drawLean();R.vfit&&R.vfit();R.mt=0})}
-function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('nomu',!!S.me.hideMusic);$('#rec').innerHTML=`<div class="rtop"><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Waiting for GPS'}</span></span><span class="sp"></span><button class="mushow" id="muShow" type="button" aria-label="Show music player">${ICO.play}Music</button><b id="kT">0:00</b></div>
+function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('nomu',!!S.me.hideMusic);$('#rec').innerHTML=`<div class="rtop"><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><button class="mushow" id="muShow" type="button" aria-label="Show music player">${ICO.play}Music</button><b id="kT">0:00</b></div>
   <div class="rmain"><div class="vol" id="vol" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i id="volI"></i><span id="volN"></span>${ICO.vol}</div><div class="rleft">
    <div class="spd"><b id="kS">0</b><span>km/h</span></div>
    <div class="rstats"><div><b id="kTop">0</b><span>top km/h</span></div><div><b id="kD">0.0</b><span>km</span></div><div><b id="kMax">0°</b><span>max lean</span></div></div>
@@ -2043,13 +2045,17 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(...a)
 function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.lastT=now;if(!(dt>0&&dt<.2))dt=.016;
   const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
   if(!R.u){R.cal.push([g.x,g.y,g.z]);if(R.cal.length>=50){const s=R.cal.reduce((a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],[0,0,0]);R.u=norm(s);$('#calOv')?.classList.remove('on')}return}
+  if(!R.senOK){R.senOK=true;senChip()}
+  if(R.test){const gn=norm([g.x,g.y,g.z]),u=R.u,c=[u[1]*gn[2]-u[2]*gn[1],u[2]*gn[0]-u[0]*gn[2],u[0]*gn[1]-u[1]*gn[0]],f=norm([-u[2]*u[0],-u[2]*u[1],1-u[2]*u[2]]),ang=Math.acos(Math.max(-1,Math.min(1,dot(gn,u))))*R2D;
+    R.lean=.7*R.lean+.3*Math.max(-70,Math.min(70,ang*Math.sign(dot(c,f)||1)));R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean);return}
   const w=e.rotationRate;if(!w||w.alpha==null)return;R.gyro=true;const wv=[w.beta,w.gamma,w.alpha];
   const v=R.speed,wUp=dot(wv,R.u)*D2R;const kin=-Math.atan(v*wUp/9.81)*R2D;
   const a=e.acceleration;if(a&&a.x!=null&&Math.abs(R.accel)>1.2&&Math.abs(wUp)<.08){const av=[a.x,a.y,a.z],k=dot(av,R.u),p=av.map((x,i)=>(x-k*R.u[i])*Math.sign(R.accel));R.f=R.f.map((x,i)=>x+p[i]);R.fn++}
   if(R.fn>40){const f=norm(R.f.map((x,i)=>x-dot(R.f,R.u)*R.u[i]));R.lean=.98*(R.lean+dot(wv,f)*dt)+.02*kin}else R.lean=.9*R.lean+.1*kin;
   if(v<1.5)R.lean*=.9;R.lean=Math.max(-70,Math.min(70,R.lean));leanMax()}
+function senChip(){const c=$('#sen');if(!c)return;const ok=R.senOK;c.className='gps sen'+(ok?' ok':' bad');c.querySelector('span').textContent=R.test?(ok?'Tilt phone':'No motion sensor'):ok?'Lean live':(R.motionDenied?'Motion blocked':'GPS lean only')}
 function leanMax(){if(R.speed*3.6>15){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}}
-function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];const g=$('#gps');if(g){g.className='gps'+(c.accuracy<=25?' ok':'');g.querySelector('span').textContent=c.accuracy<=25?'GPS locked':'GPS ±'+Math.round(c.accuracy)+' m'}
+function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];const g=$('#gps');if(g){const a=Math.round(c.accuracy),q=a<=10?'Strong':a<=25?'Good':a<=50?'Fair':'Weak';g.className='gps'+(a<=25?' ok':a<=50?'':' bad');g.querySelector('span').textContent='GPS '+q+' ±'+a+' m';g.title='Accuracy from the phone. Satellite count is not available to web apps.'}
   if(c.accuracy>50)return;let spd=c.speed;
   if(R.last){const d=hav(R.last.pt,pt),dt=(t-R.last.t)/1000;if(dt<=0)return;if(spd==null||spd<0)spd=d/dt;R.accel=(spd-R.speed)/dt;
     if(!R.gyro&&c.heading!=null&&R.lastHead!=null&&spd>3){const w=angd(R.lastHead,c.heading)*D2R/dt;R.lean=.6*R.lean+.4*(Math.atan(spd*w/9.81)*R2D);leanMax()}
@@ -2118,7 +2124,7 @@ function rideDone(r){sheet(`<div class="done"><button class="dpill up" id="dMore
     let y0=null;const sh=$('#sheet');const ts=e=>{y0=e.touches[0].clientY},tm=e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy<-50){y0=null;sh.removeEventListener('touchstart',ts);sh.removeEventListener('touchmove',tm);open()}};sh.addEventListener('touchstart',ts,{passive:true});sh.addEventListener('touchmove',tm,{passive:true});
     sh._dUp=()=>{sh.removeEventListener('touchstart',ts);sh.removeEventListener('touchmove',tm)};
     let wy=0;m.addEventListener('wheel',e=>{wy+=e.deltaY;if(wy>60){wy=0;open()}},{passive:true})},()=>{const sh=$('#sheet');sh._dUp&&sh._dUp();toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}})}
-function recFinish(){if(!R.on)return;recStop();const b=bike();
+function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Sensor test ended. Nothing saved');return}const b=bike();
   if(R.pts.length<3||R.dist<50){$('#rec').innerHTML=`<div class="rstart"><p style="font-size:18px;color:var(--ink)">That ride was too short to save.</p><button class="btn pri" id="rBack" type="button">Back</button></div>`;$('#rBack').onclick=recIdle;return}
   const r={id:rid(),bike:b.id,t0:R.t0,track:R.pts,demo:R.demo?1:0,sample:R.demo?1:0};rideStats(r);r.top=Math.max(r.top,Math.round(R.top));r.leanL=Math.max(r.leanL,Math.round(R.maxL));r.leanR=Math.max(r.leanR,Math.round(R.maxR));
   const st=r.track[0];const far=r.track.reduce((m,p)=>hav(st,p)>hav(st,m)?p:m,st);let pl=null,best=1500;for(const p of S.places){if(hav([p.lat,p.lng],st)<1500)continue;for(const q of r.track){const d=hav([p.lat,p.lng],q);if(d<best){best=d;pl=p}}}if(!pl){pl={id:'pl-'+rid(),name:'',lat:far[0],lng:far[1]};S.places.push(pl)}r.place=pl.id;
