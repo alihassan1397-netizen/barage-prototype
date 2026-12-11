@@ -827,6 +827,7 @@ button,a,[role=button]{touch-action:manipulation}
 .stage.jrn .pin{transform:scale(var(--iz,1))!important}
 .jzr{position:absolute;right:12px;top:12px;z-index:6;min-width:40px;height:32px;padding:0 10px;border-radius:16px;background:rgba(20,20,24,.7);border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:800;font-size:13px}
 .stage:not(.jrn) .jzr{display:none}
+.lean .lspr .lf{position:absolute;left:0;top:0;width:260px;height:177px;background:url(lean/atlas.webp?v=2) 0 0/1560px 885px no-repeat;transform-origin:0 0;will-change:transform,opacity;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1181,12 +1182,29 @@ function drawRidersOv(v){v.host._mv=v;let ov=v.ov;const on=v._ovR;
   /* ground layer first (pulse + shadow), then pins far to near so near ones overlap far ones */
   for(const p of P){const{r,x,y,s}=p,ph=(t/1400+(r.ph||0))%1;ctx.beginPath();ctx.ellipse(x,y,(16+ph*18)*s,(16+ph*18)*s*ct,0,0,7);ctx.strokeStyle=`rgba(${r.me?'91,212,111':'255,255,255'},${(1-ph)*.5})`;ctx.lineWidth=2;ctx.stroke();
     ctx.beginPath();ctx.ellipse(x+2*s,y+1,13*s,13*s*ct,0,0,7);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill()}
-  for(const p of P){const{r,x,y,s}=p,st=(16+tl*.6)*s,hy=y-st,R=16*s;
-    const g=ctx.createLinearGradient(x-2,0,x+2,0);g.addColorStop(0,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,.95)');ctx.strokeStyle=g;ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,hy);ctx.stroke();
-    orb(ctx,x,hy,R,r.color);v._rh.push({id:r.id,x,y:hy,R});ctx.font=`800 ${Math.round(13*s)}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(r.ini,x,hy+4*s);
-    if(r.me){ctx.font='800 14px "Barlow Condensed",sans-serif';lab(r.demo?'YOU (DEMO SPOT)':'YOU',x,y+18)}
-    else{const t1='@'+r.h,t2='TOP '+r.top+' KM/H'+(r.to?'  → '+r.to.toUpperCase():'');ctx.font='800 13px "Barlow Condensed",sans-serif';const w2=ctx.measureText(t2).width;ctx.font='800 15px "Barlow Condensed",sans-serif';const w=Math.max(ctx.measureText(t1).width,w2)+10,by=hy-R-40,bx=[x-w/2,by,x+w/2,by+35];
+  for(const p of P){const{r,x,y,s}=p,T=riderTile(ctx,v,r,x,y,s,acc),hy=T.cy,R=T.h/2;v._rh.push({id:r.id,x,y:hy,R:R+6});
+    if(r.me){ctx.font='800 14px "Barlow Condensed",sans-serif';lab(r.demo?'YOU (DEMO SPOT)':'YOU',x,y+20)}
+    else{const t1='@'+r.h,t2='TOP '+r.top+' KM/H'+(r.to?'  → '+r.to.toUpperCase():'');ctx.font='800 13px "Barlow Condensed",sans-serif';const w2=ctx.measureText(t2).width;ctx.font='800 15px "Barlow Condensed",sans-serif';const w=Math.max(ctx.measureText(t1).width,w2)+10,by=hy-R-42,bx=[x-w/2,by,x+w/2,by+35];
       if(!LB.some(b=>b[0]<bx[2]&&b[2]>bx[0]&&b[1]<bx[3]&&b[3]>bx[1])){LB.push(bx);ctx.fillStyle='rgba(8,8,10,.78)';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx[0],bx[1],w,35,8):ctx.rect(bx[0],bx[1],w,35);ctx.fill();lab(t1,x,by+10+5,'#fff');ctx.font='800 13px "Barlow Condensed",sans-serif';lab(t2,x,by+31,acc)}}}}
+/* Rider marker (Ali): a rounded-square tile with the rider's profile picture (or initials on their colour),
+   white rim (green for you), a short pointer down to the exact spot, soft shadow. Tap anywhere on the tile. */
+const TIMG={};function timg(src,v){if(!src)return null;let im=TIMG[src];if(!im){im=TIMG[src]=new Image();im.onload=()=>MAPVIEWS.forEach(m=>m.req());im.src=src}return im.complete&&im.naturalWidth?im:null}
+function riderTile(ctx,v,r,x,y,s,acc){const tl=(v.tilt||0),W=40*s,lift=(10+tl*.25)*s,top=y-lift-W,rad=W*.3;
+  const src=r.me?safeImg(S.me.avatar):safeImg((RIDERS.find(q=>q.id===r.id)||{}).avatar);const im=timg(src,v);
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=12*s;ctx.shadowOffsetY=4*s;
+  // pointer
+  ctx.beginPath();ctx.moveTo(x-7*s,top+W-2);ctx.lineTo(x,y-2*s);ctx.lineTo(x+7*s,top+W-2);ctx.closePath();ctx.fillStyle=r.me?'#5bd46f':'#fff';ctx.fill();
+  ctx.beginPath();ctx.roundRect?ctx.roundRect(x-W/2,top,W,W,rad):ctx.rect(x-W/2,top,W,W);ctx.fillStyle=r.me?'#5bd46f':'#fff';ctx.fill();ctx.restore();
+  // face
+  const b=2.5*s,iw=W-2*b;ctx.save();ctx.beginPath();ctx.roundRect?ctx.roundRect(x-iw/2,top+b,iw,iw,rad-b):ctx.rect(x-iw/2,top+b,iw,iw);ctx.clip();
+  if(im){const k=Math.max(iw/im.naturalWidth,iw/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;ctx.drawImage(im,x-dw/2,top+b+(iw-dh)/2,dw,dh)}
+  else{const g=ctx.createLinearGradient(x-iw/2,top,x+iw/2,top+iw);g.addColorStop(0,r.color||acc);g.addColorStop(1,'#141416');ctx.fillStyle=g;ctx.fillRect(x-iw/2,top+b,iw,iw);
+    ctx.fillStyle='#fff';ctx.font=`800 ${Math.round(16*s)}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(r.ini||'?',x,top+b+iw/2+1);ctx.textBaseline='alphabetic'}
+  // glass sheen
+  const sh=ctx.createLinearGradient(0,top,0,top+iw*.55);sh.addColorStop(0,'rgba(255,255,255,.28)');sh.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sh;ctx.fillRect(x-iw/2,top+b,iw,iw*.55);ctx.restore();
+  // live dot
+  ctx.beginPath();ctx.arc(x+W/2-3*s,top+3*s,4.5*s,0,7);ctx.fillStyle=r.me?'#fff':'#5bd46f';ctx.fill();ctx.lineWidth=2*s;ctx.strokeStyle='#0b0b0d';ctx.stroke();
+  return{cy:top+W/2,h:W}}
 function orb(ctx,x,y,R,col){
   const g=ctx.createRadialGradient(x-R*.38,y-R*.42,R*.1,x,y,R);g.addColorStop(0,'#fff');g.addColorStop(.18,col);g.addColorStop(.75,col);g.addColorStop(1,'rgba(0,0,0,.85)');
   ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fillStyle=g;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();
@@ -1244,7 +1262,7 @@ class MapView{
     c.addEventListener('click',e=>{if(this.moved>6)return;this._tapS=scr(e);TAPC=[e.clientX,e.clientY];const p=pos(e);if(this.pick&&this.pick(p))return;if(!this.o.noLm&&lmPick(this,p))return;if(!this.o.onTap)return;this.o.onTap(UNY(this.cy+(p[1]-this.H/2)/this.k),UNX(this.cx+(p[0]-this.W/2)/this.k))})}
   c2w(x,y){return[this.cx+(x-this.W/2)/this.k,this.cy+(y-this.H/2)/this.k]}
   c2s0(G){return G.ref||[this.W/2,this.H/2]}
-  draw(){if(!this.W)return;const ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);if(Math.log2(this.k)>=11.3&&!MAP.minor)loadMinor();this._ovR=!!((this.bear||this.tilt)&&this.layers.riders);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#d39a55'});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}drawRidersOv(this);if(this.layers.riders)this.req()}
+  draw(){if(!this.W)return;const ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);if(Math.log2(this.k)>=11.3&&!MAP.minor)loadMinor();this._ovR=!!this.layers.riders;drawMap(ctx,this.W,this.H,this,{...this.layers,acc:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#d39a55'});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}drawRidersOv(this);if(this.layers.riders)this.req()}
 }
 function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth</span>`);
   host.querySelector('[data-a="3d"]').onclick=()=>v.anim({t:v.tilt?0:45});host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
@@ -2127,14 +2145,16 @@ function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=e
   leanHost(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}"><line x1="${cx-r-10}" y1="${cy}" x2="${cx+r+10}" y2="${cy}" stroke="rgba(255,255,255,.14)" stroke-width="2"/><path d="${arc(-65,65)}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10" stroke-linecap="round"/><path d="${arc(0,Math.max(-65,Math.min(65,L)))}" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round"/>${ticks}${bk}<text x="${cx}" y="${Math.max(fs+2,cy-r-46)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="${fs}" font-weight="800" fill="#fff">${Math.abs(Math.round(L))}°</text>${maxMark(-Math.min(65,R.maxL),"L",R.maxL)}${maxMark(Math.min(65,R.maxR),"R",R.maxR)}</svg>`}
 /* rider frames: rear view at -35,-22,0,22,35 deg; [width,height,contactX,contactY] */
 const LFR=[[-35,278,222,251,221],[-22,224,276,192,275],[0,163,317,82,316],[22,216,276,32,275],[35,280,210,25,209]];
-function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr">${LFR.map((f,i)=>`<img src="lean/f${i}.webp" width="${f[1]}" height="${f[2]}" alt="" draggable="false">`).join('')}</div>`;h=el.querySelector('.lsvg')}return h}
+function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr"><i class="lf"></i><i class="lf"></i></div>`;h=el.querySelector('.lsvg')}return h}
+/* Lean rider (Ali's 121-pose reference, -60..60 deg, one frame per degree in lean/atlas.webp, 11x11 cells of 260x177,
+   ground contact at 130,162). Two layers blend between neighbouring degrees so the motion is continuous. */
+const LAT={"w": 260, "h": 177, "ax": 130, "ay": 162, "cols": 6, "aw": 1560, "ah": 885, "d": [-60.0, -55.9, -53.2, -51.8, -48.5, -45.0, -41.6, -38.2, -33.3, -25.8, -21.3, -15.1, -10.0, -7.0, 0.0, 9.0, 19.9, 20.4, 22.8, 27.2, 29.4, 32.3, 37.0, 43.5, 50.4, 50.6, 60.0]};
 function leanSprite(el,cx,cy,r,L){const sp=el.querySelector('.lspr');if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
-  const sc=r*.9/317,Lc=Math.max(-62,Math.min(62,L));
-  /* continuous tilt; between two poses a short dissolve (only near the midpoint) instead of a hard swap; ground clips the tyre so no flat edge shows */
-  let a=0;while(a<LFR.length-2&&Lc>LFR[a+1][0])a++;const f0=LFR[a],f1=LFR[a+1],t=Math.max(0,Math.min(1,(Lc-f0[0])/(f1[0]-f0[0])));const band=.18,w=Math.max(0,Math.min(1,(t-.5)/band+.5));
-  sp.style.clipPath=`inset(0 0 ${Math.max(0,sp.clientHeight-cy-1).toFixed(1)}px 0)`;
-  [...sp.children].forEach((im,j)=>{const f=LFR[j];const op=j===a?1-w:j===a+1?w:0;im.style.opacity=op.toFixed(3);
-    if(op>0)im.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) rotate(${(Lc-f[0]).toFixed(1)}deg) scale(${sc.toFixed(4)}) translate(${-f[3]}px,${-f[4]}px)`})}
+  const D=LAT.d,Lc=Math.max(D[0],Math.min(D[D.length-1],L));let i=0;while(i<D.length-2&&Lc>D[i+1])i++;const t=Math.max(0,Math.min(1,(Lc-D[i])/((D[i+1]-D[i])||1)));
+  const sc=r*1.05/120;const [a,b]=sp.children;
+  const set=(e,k,op)=>{e.style.backgroundPosition=`${-(k%LAT.cols)*LAT.w}px ${-Math.floor(k/LAT.cols)*LAT.h}px`;e.style.opacity=op.toFixed(3);
+    e.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) scale(${sc.toFixed(4)}) translate(${-LAT.ax}px,${-LAT.ay}px)`};
+  set(a,i,1);set(b,i+1,t)}
 function needleSVG(cx,cy,r,L){const t=Math.max(-65,Math.min(65,L))*D2R,sn=Math.sin(t),cs=Math.cos(t),x=cx+(r-16)*sn,y=cy-(r-16)*cs,px=cs*7,py=sn*7;
   return `<path d="M${(cx-px).toFixed(1)} ${(cy-py).toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)} L${(cx+px).toFixed(1)} ${(cy+py).toFixed(1)} Z" fill="var(--acc)"/><circle cx="${cx}" cy="${cy}" r="16" fill="#1a1a1e" stroke="rgba(255,255,255,.5)" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="5" fill="#fff"/>`}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lean')){S.me.leanStyle=S.me.leanStyle==='needle'?'bike':'needle';save();drawLean();toast(S.me.leanStyle==='needle'?'Lean gauge: needle':'Lean gauge: bike')}});
