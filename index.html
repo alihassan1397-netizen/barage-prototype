@@ -812,6 +812,13 @@ button,a,[role=button]{touch-action:manipulation}
 .tmenu a,.tmenu .tmd{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:0 8px;border-radius:10px;color:#fff;text-decoration:none;font-size:14px;font-weight:600;background:none;border:0;text-align:left}
 .tmenu a:active,.tmenu .tmd:active{background:rgba(255,255,255,.1)}.tmenu a+a{border-top:1px solid rgba(255,255,255,.06)}
 .tmenu .mi{width:24px;height:24px;border-radius:7px;font-size:12px}.tmenu .tmd{justify-content:center;color:var(--mut,#aaa);font-size:12px;min-height:32px;margin-top:2px}
+#bPv img,#bPv svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cchoose{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.cchoose button{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(255,255,255,.04);border:1.5px solid var(--line2,rgba(255,255,255,.12));color:var(--ink,#fff);font-weight:700;font-size:13px}
+.cchoose button.on{border-color:var(--acc);background:rgba(255,45,61,.08)}
+.cchoose .cv{height:96px;border-radius:10px;overflow:hidden;position:relative;background:repeating-conic-gradient(#1c1c20 0 25%,#141417 0 50%) 0 0/14px 14px;display:grid;place-items:center}
+.cchoose .cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cchoose .cv em{font-style:normal;font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -1043,6 +1050,9 @@ async function cutout(file){const sess=await loadCutter();const bm0=await create
  const out=await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',f,[1,3,S,S])});const m=out[sess.outputNames[0]].data;let mn=1e9,mm=-1e9;for(const v of m){if(v<mn)mn=v;if(v>mm)mm=v}
  const mc=document.createElement('canvas');mc.width=mc.height=S;const mctx=mc.getContext('2d');const md=mctx.createImageData(S,S);let x0=S,y0=S,x1=0,y1=0;
  for(let p=0;p<S*S;p++){const v=(m[p]-mn)/(mm-mn||1);const a=Math.max(0,Math.min(1,(v-.12)/.3));md.data[p*4]=md.data[p*4+1]=md.data[p*4+2]=255;md.data[p*4+3]=a*255;if(a>.15){const px=p%S,py=(p/S)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py}}
+ {const lab=new Int32Array(S*S),A=md.data;let best=0,bsz=0,id=0;const st=[];for(let p0=0;p0<S*S;p0++){if(lab[p0]||A[p0*4+3]<128)continue;id++;let n=0;st.push(p0);lab[p0]=id;while(st.length){const p=st.pop();n++;const px=p%S;for(const q of[px>0?p-1:-1,px<S-1?p+1:-1,p-S,p+S])if(q>=0&&q<S*S&&!lab[q]&&A[q*4+3]>=128){lab[q]=id;st.push(q)}}if(n>bsz){bsz=n;best=id}}
+   if(best){x0=S;y0=S;x1=0;y1=0;for(let p=0;p<S*S;p++){const keep=lab[p]===best||(!lab[p]&&A[p*4+3]>0&&near(p));if(!keep)A[p*4+3]=0;if(A[p*4+3]>38){const px=p%S,py=(p/S)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py}}}
+   function near(p){const px=p%S,py=(p/S)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=px+dx,y=py+dy;if(x>=0&&y>=0&&x<S&&y<S&&lab[y*S+x]===best)return true}return false}}
  mctx.putImageData(md,0,0);if(x1<=x0||y1<=y0)throw new Error('nothing found');
  const oc=document.createElement('canvas');oc.width=W;oc.height=H;const ox=oc.getContext('2d');ox.drawImage(bm0,0,0,W,H);ox.globalCompositeOperation='destination-in';ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';ox.drawImage(mc,0,0,W,H);
  const sx=W/S,sy=H/S,bx=Math.max(0,Math.floor((x0-1)*sx)),by=Math.max(0,Math.floor((y0-1)*sy)),bw=Math.min(W,Math.ceil((x1+2)*sx))-bx,bh=Math.min(H,Math.ceil((y1+2)*sy))-by;
@@ -1756,14 +1766,22 @@ function bikeProfile(id){const b=bike(id);const a=agg(ridesOf(b.id));
   <h2>${esc(b.name)}'s achievements</h2><div id="bMedals"></div>`,m=>{const ML=medalList(ridesOf(b.id));$('#bMedals',m).innerHTML=medalsHTML(ML);bindMedals($('#bMedals',m),ML);$('#sx',m).onclick=closeSheet;$('#bAct',m)&&($('#bAct',m).onclick=()=>{S.me.cur=b.id;save();closeSheet();go('home')});$('#bEd',m).onclick=()=>bikeEdit(b.id)},()=>render())}
 function bikeEdit(id){const b=id?bike(id):{id:'b-'+rid(),name:'',make:'',model:'',year:new Date().getFullYear(),color:'#c8873e',art:'',photo:'',svcInt:5000,pins:[]};let ph=b.photo;
   sheet(`<div class="sh"><h3>${id?'Edit bike':'Add a bike'}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
-  <div class="row" style="margin-bottom:12px"><div id="bPv" style="width:120px;height:68px;position:relative;border-radius:14px;background:rgba(255,255,255,.05)">${bikePic(b)}</div><button class="btn" id="bPh" type="button">${ICO.cam} Profile photo</button></div>
+  <div class="row" style="margin-bottom:12px"><div id="bPv" style="width:120px;height:68px;flex:none;position:relative;overflow:hidden;border-radius:14px;background:rgba(255,255,255,.05)">${bikePic(b)}</div><button class="btn" id="bPh" type="button">${ICO.cam} Profile photo</button></div>
   <label class="fld"><span>Name</span><input id="bN" value="${esc(b.name)}" placeholder="My MT-07"></label>
   <div class="g2"><label class="fld"><span>Make</span><input id="bMk" value="${esc(b.make)}" placeholder="Yamaha"></label><label class="fld"><span>Model</span><input id="bMd" value="${esc(b.model)}" placeholder="MT-07"></label></div>
   <div class="g2"><label class="fld"><span>Year</span><input id="bY" type="number" inputmode="numeric" value="${esc(b.year)}"></label><label class="fld"><span>Colour</span><input id="bC" type="color" value="${esc(b.color)}" style="padding:4px"></label></div>
   <button class="btn pri wide" id="bS" type="button">${id?'Save':'Add bike'}</button>
   ${id&&S.bikes.length>1?'<button class="btn danger wide" id="bDel" type="button" style="margin-top:10px">Delete bike</button>':''}`,m=>{
    $('#sx',m).onclick=closeSheet;
-   $('#bPh',m).onclick=async()=>{const[f]=await pick('#fBike');if(!f)return;try{toast('Removing the background…');ph=await cutPng(f,800)||await photo(f,900);if(ph.startsWith('data:image/png'))toast('Background removed');$('#bPv',m).innerHTML=`<img src="${esc(ph)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${ph.startsWith('data:image/png')?'contain':'cover'};border-radius:14px">`}catch(_){toast('Could not read that photo')}};
+   $('#bPh',m).onclick=async()=>{const[f]=await pick('#fBike');if(!f)return;let orig,cut=null,sel='orig';
+     try{orig=await photo(f,900)}catch(_){return toast('Could not read that photo')}
+     const show=()=>{$('#bPv',m).innerHTML=`<img src="${esc(sel==='cut'&&cut?cut:orig)}" alt="" style="object-fit:${sel==='cut'?'contain':'cover'}">`;ph=sel==='cut'&&cut?cut:orig;
+       const w=$('#bCh',m);if(w)w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===sel))};
+     let w=$('#bCh',m);if(!w){w=document.createElement('div');w.id='bCh';w.className='cchoose';$('#bPv',m).closest('.row').after(w)}
+     w.innerHTML=`<button type="button" data-c="orig"><div class="cv"><img src="${esc(orig)}" alt="" style="object-fit:cover"></div>Keep background</button><button type="button" data-c="cut"><div class="cv"><em>Removing…</em></div>Remove background</button>`;
+     w.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.c==='cut'&&!cut)return toast(cut===false?'Could not cut this one out, keeping the original':'Still working on it…');sel=b.dataset.c;show()});show();
+     try{cut=await cutPng(f,800)}catch(_){cut=null}if(!cut||!cut.startsWith('data:image'))cut=false;
+     const cv=w.querySelector('[data-c=cut] .cv');if(cv)cv.innerHTML=cut?`<img src="${esc(cut)}" alt="">`:'<em>Could not cut out</em>'};
    $('#bS',m).onclick=()=>{const n=$('#bN',m).value.trim();if(!n)return $('#bN',m).focus();Object.assign(b,{name:n,make:$('#bMk',m).value.trim(),model:$('#bMd',m).value.trim(),year:+$('#bY',m).value||'',color:$('#bC',m).value,photo:ph});if(ph!=='bike.webp'&&b.art==='charmax'&&ph)b.art='';if(!id){S.bikes.push(b);if(!S.me.cur)S.me.cur=b.id}save();closeSheet();toast(id?'Saved':'Bike added')};
    $('#bDel',m)&&($('#bDel',m).onclick=()=>ask('Delete '+b.name+' and everything logged on it?','Delete',()=>{S.bikes=S.bikes.filter(x=>x.id!==b.id);for(const k of['parts','odo','svc','log','rides'])S[k]=S[k].filter(x=>x.bike!==b.id);if(S.me.cur===b.id)S.me.cur=S.bikes[0]?.id||'';save();closeSheet()}))},()=>render())}
 
