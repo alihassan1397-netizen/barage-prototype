@@ -2031,7 +2031,7 @@ function recIdle(){const b=bike();$('#rec').innerHTML=`<div class="rtop"><button
   <p class="note" id="rMsg"></p></div>`;
   $('#rX').onclick=recClose;$('#rGo').onclick=()=>recStart(false);$('#rDemo').onclick=()=>recStart(true);$('#rTest').onclick=()=>recStart(false,true);
   try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='granted'?'Location allowed':q.state==='denied'?'Location is blocked for this site. iPhone: Settings > Privacy & Security > Location Services > Safari Websites > While Using':'Barage will ask for location and motion access when you start'}).catch(()=>{})}catch(_){}}
-async function recStart(demo,test){Object.assign(R,{on:true,demo,test:!!test,senOK:false,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null});
+async function recStart(demo,test){Object.assign(R,{on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null});
   if(!demo){let ok=!!navigator.geolocation;try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){R.motionDenied=true;throw 0}}}catch(_){R.motionDenied=true}
     /* only a refusal stops the ride; a slow first fix (indoors, cold start) just shows "Searching for GPS" */
     let why='';if(ok){await new Promise(res=>{navigator.geolocation.getCurrentPosition(pp=>{R.fix0=pp;res()},e=>{if(e.code===1){ok=false;why='denied'}res()},{enableHighAccuracy:true,timeout:8000})})}
@@ -2095,16 +2095,18 @@ function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.las
   const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
   if(!R.u){R.cal.push([g.x,g.y,g.z]);if(R.cal.length>=50){const s=R.cal.reduce((a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],[0,0,0]);R.u=norm(s);$('#calOv')?.classList.remove('on')}return}
   if(!R.senOK){R.senOK=true;senChip()}
-  if(R.test){const gn=norm([g.x,g.y,g.z]),u=R.u,c=[u[1]*gn[2]-u[2]*gn[1],u[2]*gn[0]-u[0]*gn[2],u[0]*gn[1]-u[1]*gn[0]],f=norm([-u[2]*u[0],-u[2]*u[1],1-u[2]*u[2]]),ang=Math.acos(Math.max(-1,Math.min(1,dot(gn,u))))*R2D;
-    R.lean=.7*R.lean+.3*Math.max(-70,Math.min(70,ang*Math.sign(dot(c,f)||1)));R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean);return}
+  const tilt=()=>{const gn=norm([g.x,g.y,g.z]),u=R.u,c=[u[1]*gn[2]-u[2]*gn[1],u[2]*gn[0]-u[0]*gn[2],u[0]*gn[1]-u[1]*gn[0]],f=norm([-u[2]*u[0],-u[2]*u[1],1-u[2]*u[2]]),ang=Math.acos(Math.max(-1,Math.min(1,dot(gn,u))))*R2D;return Math.max(-70,Math.min(70,ang*Math.sign(dot(c,f)||1)))};
+  if(R.test){R.lean=.7*R.lean+.3*tilt();R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean);return}
+  /* stopped or walking pace: gravity shows the real tilt (side stand, leaning on a foot), shown live but never counted */
+  const still=R.speed<1.5;if(still!==R.still){R.still=still;senChip()}if(still){R.lean=.8*R.lean+.2*tilt();return}
   const w=e.rotationRate;if(!w||w.alpha==null)return;R.gyro=true;const wv=[w.beta,w.gamma,w.alpha];
   const v=R.speed,wUp=dot(wv,R.u)*D2R;const kin=-Math.atan(v*wUp/9.81)*R2D;
   const a=e.acceleration;if(a&&a.x!=null&&Math.abs(R.accel)>1.2&&Math.abs(wUp)<.08){const av=[a.x,a.y,a.z],k=dot(av,R.u),p=av.map((x,i)=>(x-k*R.u[i])*Math.sign(R.accel));R.f=R.f.map((x,i)=>x+p[i]);R.fn++}
   if(R.fn>40){const f=norm(R.f.map((x,i)=>x-dot(R.f,R.u)*R.u[i]));R.lean=.98*(R.lean+dot(wv,f)*dt)+.02*kin}else R.lean=.9*R.lean+.1*kin;
   if(v<1.5)R.lean*=.9;R.lean=Math.max(-70,Math.min(70,R.lean));leanMax()}
-function senChip(){const c=$('#sen');if(!c)return;const ok=R.senOK;c.className='gps sen'+(ok?' ok':' bad');c.querySelector('span').textContent=R.test?(ok?'Tilt phone':'No motion sensor'):ok?'Lean live':(R.motionDenied?'Motion blocked':'GPS lean only')}
-function leanMax(){if(R.speed*3.6>15){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}}
-function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];const g=$('#gps');if(g){const a=Math.round(c.accuracy),q=a<=10?'Strong':a<=25?'Good':a<=50?'Fair':'Weak';g.className='gps'+(a<=25?' ok':a<=50?'':' bad');g.querySelector('span').textContent='GPS '+q+' ±'+a+' m';g.title='Accuracy from the phone. Satellite count is not available to web apps.'}
+function senChip(){const c=$('#sen');if(!c)return;const ok=R.senOK;c.className='gps sen'+(ok?' ok':' bad');c.querySelector('span').textContent=R.test?(ok?'Tilt phone':'No motion sensor'):ok?(R.still?'Stopped · not counted':'Lean live'):(R.motionDenied?'Motion blocked':'GPS lean only')}
+function leanMax(){if(!R.still&&R.speed*3.6>15&&(R.gpsAcc==null||R.gpsAcc<=30)){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}}
+function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];const g=$('#gps');if(g){R.gpsAcc=c.accuracy;const a=Math.round(c.accuracy),q=a<=10?'Strong':a<=25?'Good':a<=50?'Fair':'Weak';g.className='gps'+(a<=25?' ok':a<=50?'':' bad');g.querySelector('span').textContent='GPS '+q+' ±'+a+' m';g.title='Accuracy from the phone. Satellite count is not available to web apps.'}
   if(c.accuracy>50)return;let spd=c.speed;
   if(R.last){const d=hav(R.last.pt,pt),dt=(t-R.last.t)/1000;if(dt<=0)return;if(spd==null||spd<0)spd=d/dt;R.accel=(spd-R.speed)/dt;
     if(!R.gyro&&c.heading!=null&&R.lastHead!=null&&spd>3){const w=angd(R.lastHead,c.heading)*D2R/dt;R.lean=.6*R.lean+.4*(Math.atan(spd*w/9.81)*R2D);leanMax()}
