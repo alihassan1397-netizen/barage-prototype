@@ -819,6 +819,10 @@ button,a,[role=button]{touch-action:manipulation}
 .cchoose .cv{height:96px;border-radius:10px;overflow:hidden;position:relative;background:repeating-conic-gradient(#1c1c20 0 25%,#141417 0 50%) 0 0/14px 14px;display:grid;place-items:center}
 .cchoose .cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cchoose .cv em{font-style:normal;font-size:12px;color:var(--mut)}
+.tmenu{width:230px}.tmenu .tmb{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:4px 8px;border-radius:10px;background:none;border:0;color:#fff;font-size:15px;font-weight:700;text-align:left}
+.tmenu .tmb+.tmb{border-top:1px solid rgba(255,255,255,.06)}.tmenu .tmb.on{background:rgba(255,255,255,.06)}.tmenu .tmb:active{background:rgba(255,255,255,.1)}
+.tmenu .tbp{position:relative;width:52px;height:32px;flex:none;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.04)}.tmenu .tbp img,.tmenu .tbp svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.tmenu .tbn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmenu .tmb i{font-style:normal;color:var(--acc)}
 </style>
 </head>
 <body>
@@ -1325,7 +1329,7 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   el.innerHTML=`
   <div class="top">
     <button class="av" id="hMe" type="button" aria-label="Your profile">${avatar(S.me)}</button>
-    <button class="bsel" id="hBike" type="button" aria-label="Switch bike"><b>${esc(b.name)} ${S.bikes.length>1?ICO.chev:''}</b><span>${esc(S.me.name)}'s garage · ${S.bikes.length} bike${S.bikes.length===1?'':'s'}</span></button>
+    <button class="bsel" id="hBike" type="button" aria-label="Switch bike"><b>${esc(b.name)} ${ICO.chev}</b><span>${esc(S.me.name)}'s garage · ${S.bikes.length} bike${S.bikes.length===1?'':'s'}</span></button>
     <span class="sp"></span>
     ${bellBtn()}<button class="ibtn glass" id="hSet" type="button" aria-label="Settings">${ICO.gear}</button>
   </div>
@@ -1357,7 +1361,9 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   homeMap=new MapView($('#hMap'));mapControls($('#hMap'),homeMap);
   if(mapMode==='rides'){drawCal();drawDay(true)}else{bindLive();}
   $$('[data-mm]').forEach(x=>x.onclick=()=>{if(x.dataset.mm==='live'){mapMode='rides';return go('live')}mapMode=x.dataset.mm;rHome();$('#hMap').scrollIntoView({block:'nearest'})});
-  $('#hBike').onclick=()=>{if(S.bikes.length<2)return go('garage');const i=S.bikes.indexOf(b);S.me.cur=S.bikes[(i+1)%S.bikes.length].id;save();render()};
+  $('#hBike').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
+    tapMenu([r.left,r.bottom],`<div class="tmh"><span>Main bike</span></div>${S.bikes.map(x=>`<button type="button" class="tmb${x.id===b.id?' on':''}" data-bk="${x.id}"><span class="tbp">${bikePic(x)}</span><span class="tbn">${esc(x.name)}</span>${x.id===b.id?'<i>✓</i>':''}</button>`).join('')}<button type="button" class="tmd" data-bk="+">＋ Add a bike</button>`,
+      m=>m.querySelectorAll('[data-bk]').forEach(el=>el.onclick=()=>{closeTMenu();const id=el.dataset.bk;if(id==='+')return bikeEdit();if(id===S.me.cur)return;S.me.cur=id;save();render();toast(bike().name+' is now your main bike')}),true)};
   $('#hMe').onclick=()=>{go('riders')};$('#hSet').onclick=settings;$('#hSvc').onclick=$('#qSvc').onclick=()=>svcSheet(b);$('#hRem')&&($('#hRem').onclick=()=>remSheet(b));
   $('#qOdo').onclick=()=>odoSheet(b);$('#qLog').onclick=()=>logSheet(b);
   $('#hPin')&&($('#hPin').onclick=()=>{adding=!adding;rHome()});$('#hJrn')&&($('#hJrn').onclick=e=>{e.stopPropagation();JCH=Date.now();jrn=!jrn;rHome()});
@@ -1804,9 +1810,9 @@ function lmPick(v,p){if(Math.log2(v.k)<9)return false;let best=null,bd=30;for(co
 /* Ali: tapping a place on the map opens a small menu right next to it (not a big sheet). Details (photo/note) one tap further. */
 let TAPC=null,TMENU=null;
 function closeTMenu(){const m=TMENU;if(!m)return;TMENU=null;document.removeEventListener('pointerdown',m._out,true);m.classList.remove('on');setTimeout(()=>m.remove(),180)}
-function tapMenu(at,html,onMount){closeTMenu();closePop();const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1,m=document.createElement('div');m.className='tmenu';m.setAttribute('role','menu');m.innerHTML=html;document.body.append(m);TMENU=m;
-  const vw=innerWidth/z,vh=innerHeight/z,x=at[0]/z,y=at[1]/z,w=m.offsetWidth,h=m.offsetHeight;let left=x+14,top=y-h/2;if(left+w>vw-8)left=x-14-w;left=Math.max(8,Math.min(vw-w-8,left));top=Math.max(8+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0),Math.min(vh-h-8,top));
-  m.style.left=left+'px';m.style.top=top+'px';m.style.transformOrigin=(left>x?'0':'100%')+' '+Math.max(0,Math.min(h,y-top))+'px';requestAnimationFrame(()=>m.classList.add('on'));
+function tapMenu(at,html,onMount,below){closeTMenu();closePop();const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1,m=document.createElement('div');m.className='tmenu';m.setAttribute('role','menu');m.innerHTML=html;document.body.append(m);TMENU=m;
+  const vw=innerWidth/z,vh=innerHeight/z,x=at[0]/z,y=at[1]/z,w=m.offsetWidth,h=m.offsetHeight;let left=below?x:x+14,top=below?y+6:y-h/2;if(!below&&left+w>vw-8)left=x-14-w;left=Math.max(8,Math.min(vw-w-8,left));top=Math.max(8+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0),Math.min(vh-h-8,top));
+  m.style.left=left+'px';m.style.top=top+'px';m.style.transformOrigin=below?'20px 0':(left>x?'0':'100%')+' '+Math.max(0,Math.min(h,y-top))+'px';requestAnimationFrame(()=>m.classList.add('on'));
   m._out=e=>{if(!m.contains(e.target))closeTMenu()};setTimeout(()=>document.addEventListener('pointerdown',m._out,true),0);m.addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(closeTMenu,150)});onMount&&onMount(m);return m}
 function lmPop(l,at){if(at){const ll=l.lat.toFixed(5)+','+l.lng.toFixed(5);tapMenu(at,`<div class="tmh"><b>${esc(l.n)}</b><span>${esc(l.kind||'Landmark')}</span></div><a href="https://www.google.com/maps/dir/?api=1&destination=${ll}" target="_blank" rel="noopener"><span class="mi g">G</span>Google Maps</a><a href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener"><span class="mi w">W</span>Waze</a><a href="https://maps.apple.com/?daddr=${ll}" target="_blank" rel="noopener"><span class="mi a"></span>Apple Maps</a>${l.note||l.photo||l.by?'<button type="button" class="tmd">Details</button>':''}`,m=>{const d=m.querySelector('.tmd');d&&(d.onclick=()=>{closeTMenu();lmPop(l)})});return}
   pop(`${l.photo?`<img src="${esc(safeImg(l.photo))}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-bottom:10px">`:''}<div class="ph"><b>${esc(l.n)}</b><span>${esc(l.kind||'Landmark')}${l.by?' · suggested by @'+esc(l.by):''}</span></div>${l.note?`<p class="mut small" style="margin:4px 0 10px">${esc(l.note)}</p>`:''}${mapsRows({lat:l.lat,lng:l.lng,name:l.n})}<div class="phint">Swipe away to close</div>`)}
