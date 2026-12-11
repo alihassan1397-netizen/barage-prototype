@@ -1987,7 +1987,7 @@ function profileEdit(){let av=S.me.avatar;sheet(`<div class="sh"><h3>Your profil
   <div class="g2"><label class="fld"><span>Handle</span><input id="eH" value="${esc(S.me.handle)}"></label><label class="fld"><span>City</span><input id="eC" value="${esc(S.me.city)}"></label></div>
   <label class="fld"><span>Instagram username</span><input id="eI" value="${esc(S.me.instagram)}" placeholder="yourname" autocapitalize="off"></label>
   <button class="btn pri wide" id="eS" type="button">Save profile</button>`,m=>{$('#sx',m).onclick=closeSheet;
-   $('#aPh',m).onclick=async()=>{const[f]=await pick('#fAv');if(!f)return;try{toast('Removing the background…');av=await cutPng(f,360)||await photo(f,400);$('#aPv',m).innerHTML=`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover">`}catch(_){toast('Could not read that photo')}};
+   $('#aPh',m).onclick=async()=>{const[f]=await pick('#fAv');if(!f)return;try{av=await photo(f,400);$('#aPv',m).innerHTML=`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover">`}catch(_){toast('Could not read that photo')}};
    $('#eS',m).onclick=()=>{S.me.name=$('#eN',m).value.trim()||'Rider';S.me.handle=$('#eH',m).value.trim().replace(/^@/,'')||'rider';S.me.city=$('#eC',m).value.trim();S.me.instagram=$('#eI',m).value.trim().replace(/^@/,'');S.me.avatar=av;save();closeSheet();toast('Profile saved')}},()=>render())}
 
 /* ---------- settings ---------- */
