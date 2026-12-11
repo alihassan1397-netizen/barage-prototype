@@ -1025,6 +1025,85 @@ body.recup .scrim{z-index:72}body.recup .sheet{z-index:73}body.recup .pop{z-inde
 .cra button{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;color:#ccc;background:rgba(255,255,255,.08)}
 .cra button.on{background:#fff;color:#000}
 .crn{text-align:center;font-size:12px;color:var(--mut);margin:6px 0 12px}
+
+/* ===== voice notes 2026-12-11 (vn1) ===== */
+/* 15: app background = flat topographic contour lines (own procedural art), tinted by the accent, fixed behind everything */
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--acc) 30%,#3a3a42);opacity:.5;
+  -webkit-mask:url(bg/topo.webp) center/cover no-repeat;mask:url(bg/topo.webp) center/cover no-repeat}
+html{background:var(--bg)!important}body{background:transparent!important}
+body.locked{overflow:hidden}
+/* 17: dialogs scale in, the segmented switches slide their highlight */
+.modal .mc{transform:translateY(10px) scale(.95);transition:transform .34s var(--spring)}
+.modal.on .mc{transform:none}
+.segfx{position:fixed;z-index:200;pointer-events:none;border-radius:11px;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px var(--line2);transform-origin:0 0;transition:transform .3s var(--spring)}
+.segfx::after{content:"";position:absolute;left:30%;right:30%;bottom:3px;height:2px;border-radius:2px;background:var(--acc)}
+.seg button.segin{background:transparent!important;box-shadow:none!important}.seg button.segin::after{opacity:0}
+
+/* ===== vn2: Garage showroom cards (flat 2D) + make/model dropdowns ===== */
+.gbl{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.gb{display:flex;flex-direction:column;text-align:left;border-radius:22px;overflow:hidden;background:#121215;border:1px solid var(--line);padding:0;transition:transform .2s var(--spring);animation:gbIn .42s var(--spring) both;animation-delay:calc(var(--i)*55ms)}
+.gb:active{transform:scale(.98)}
+.gb.main{border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
+@keyframes gbIn{from{transform:translateX(26px);opacity:0}}
+.gbp{position:relative;aspect-ratio:16/9;background:color-mix(in srgb,var(--c) 22%,#0e0e10);overflow:hidden}
+.gbp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:color-mix(in srgb,var(--c) 12%,#0b0b0d)}
+.gbw{position:absolute;left:-2%;right:-2%;top:50%;translate:0 -58%;text-align:center;font-family:var(--cond);font-weight:800;text-transform:uppercase;font-size:min(120px,calc(var(--gw,92vw) * 1.55 / var(--n)));line-height:.8;letter-spacing:-.01em;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--c) 45%,rgba(255,255,255,.18));white-space:nowrap;overflow:hidden}
+.gbp img,.gbp svg{position:absolute;inset:8% 7% 6%;width:86%;height:86%;object-fit:contain;z-index:1}
+.gbt{position:absolute;left:12px;top:12px;z-index:2;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--c);color:#fff}
+.gbi{padding:12px 16px 16px}
+.gbh{display:flex;align-items:center;gap:10px}
+.gbn{font-family:var(--cond);font-weight:800;text-transform:uppercase;font-size:26px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbm{color:var(--mut);font-size:13px;margin-top:3px}
+.gbgo{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06);flex:none}
+.gbgo .i,.gbgo svg{width:16px;height:16px;rotate:-90deg}
+.gbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.gbs div+div{border-left:1px solid var(--line);padding-left:10px}
+.gbs b{display:block;font-family:var(--cond);font-weight:800;font-size:22px;line-height:1}
+.gbs span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.fld select{-webkit-appearance:none;appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:18px!important;color:var(--ink)}
+.fld[hidden]{display:none!important}
+
+/* ===== vn3: pre-ride Street/Track + bike cards, lap timer, G ===== */
+.rstart{gap:14px}
+.rstart .rmode{width:min(320px,100%);margin:0}
+.rstart .rmh{font-size:13px;min-height:2.6em;max-width:300px}
+.rbk{display:flex;gap:12px;width:100%;max-width:520px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px calc(50% - 110px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rbk::-webkit-scrollbar{display:none}
+.rbc{flex:none;width:220px;scroll-snap-align:center;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:#141417;border:1.5px solid var(--line);text-align:left;opacity:.55;transform:scale(.94);transition:opacity .25s,transform .3s var(--spring),border-color .25s}
+.rbc.on{opacity:1;transform:none;border-color:var(--c)}
+.rbp{position:relative;width:72px;height:44px;flex:none;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--c) 22%,#0e0e10)}
+.rbp img,.rbp svg{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
+.rbt{min-width:0}.rbt b{display:block;font-family:var(--cond);font-weight:800;text-transform:uppercase;font-size:17px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rbt small{color:var(--mut);font-size:12px}
+.rbd{display:flex;gap:6px;justify-content:center;margin-top:-4px}.rbd i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);transition:width .25s var(--spring),background .25s}.rbd i.on{width:18px;background:var(--acc)}
+#rec .rstats{grid-template-columns:repeat(4,minmax(0,1fr))}
+#rec .rstats span em{font-style:normal;color:var(--ink)}
+.laps{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:stretch}
+.laps>div{padding:8px 10px;border-radius:16px;background:#121110;border:1px solid var(--line);text-align:center}
+.laps span{display:block;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.laps b{display:block;font-family:var(--cond);font-weight:800;font-size:26px;line-height:1.05;white-space:nowrap}
+.laps .lt b{font-size:32px;color:var(--acc)}
+.laps .lapb{min-width:72px;border-radius:16px;background:var(--acc);color:#fff;font-family:var(--cond);font-weight:800;font-size:22px;letter-spacing:.06em}
+.laps .lapb:active{transform:scale(.95)}
+.laps.flash>div{animation:lapfl .7s ease-out}
+@keyframes lapfl{0%{background:color-mix(in srgb,var(--acc) 45%,#121110)}100%{background:#121110}}
+.tag.trk,.rc .trk{background:var(--acc);color:#fff}
+.rc .trk{position:absolute;left:7px;top:7px;z-index:2;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.lapl{display:grid;gap:6px}
+.lapl>div{display:grid;grid-template-columns:1fr auto 80px;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lapl b{font-family:var(--cond);font-weight:800;font-size:22px}.lapl em{font-style:normal;color:var(--mut);text-align:right;font-size:13px}
+.lapl .best{border-color:var(--acc)}.lapl .best em{color:var(--acc);font-weight:700}
+
+/* ===== vn4: ride cards full-bleed map + blurred band; Live search ===== */
+#v-rides .rc{display:block;position:relative;background:#0d1720}
+#v-rides .rc .mp{position:absolute;inset:0;aspect-ratio:auto;background:#0d1720}
+#v-rides .rc .bd{position:relative;margin-top:50%;padding:9px 12px 12px;background:transparent}
+#v-rides .rc .bd .d{color:rgba(255,255,255,.72)}
+#v-rides .rc .rck{z-index:3}
+.lvtop{position:absolute;left:12px;right:70px;top:calc(env(safe-area-inset-top) + 10px);z-index:3;display:flex;gap:8px;align-items:center;pointer-events:none}
+.lvtop .lvhd{position:static;flex:none}
+.lvsr{pointer-events:auto;flex:1;min-width:44px;height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:999px;background:rgba(14,14,17,.72);border:1px solid rgba(255,255,255,.08);color:var(--mut);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden}
+.lvsr svg{flex:none;color:var(--ink)}.lvsr span{overflow:hidden;text-overflow:ellipsis}
+.lvsr:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -1530,6 +1609,14 @@ function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div cl
    inp.oninput=()=>{cx.hidden=!inp.value;run(inp.value.trim())};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inp.blur();run(inp.value.trim(),1)}};inp.onfocus=()=>{if(inp.value.trim())run(inp.value.trim())};
    cx.onclick=()=>{inp.value='';cx.hidden=true;res.hidden=true;v.srch=[];v.req();closePop()};
    v.pick=p=>{if(!v.srch||!v.srch.length)return false;let best=null,bd=34;for(const r of v.srch){const x=(MX(r.lng)-v.cx)*v.k+v.W/2,y=(MY(r.lat)-v.cy)*v.k+v.H/2-16,d=Math.hypot(x-p[0],y-p[1]);if(d<bd){bd=d;best=r}}if(!best)return false;placePop({n:best.n,lat:best.lat,lng:best.lng,kind:''},v);return true}}}
+/* ride card: the route sits in the top part, the bottom band is the same map blurred (downscale + upscale, painted once,
+   so no live backdrop blur and nothing extra while scrolling) with the ride's text on top (Ali) */
+function thumbCard(c,r){const card=c.closest('.rc'),bd=card&&card.querySelector('.bd');const W=c.clientWidth,H=c.clientHeight;if(!W||!H||!bd)return thumb(c,r);const top=Math.min(H,bd.offsetTop);
+  const d=Math.min(2,devicePixelRatio||1);c.width=W*d;c.height=H*d;const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);const b=boundsOf([r]);if(!b)return;const pad=14,fh=Math.max(40,top);
+  const k=Math.min((W-2*pad)/Math.max(b[2]-b[0],2e-4),(fh-2*pad)/Math.max(b[3]-b[1],2e-4));drawMap(ctx,W,H,{k,cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2+(H-fh)/2/k},{hi:[r],thumb:1,acc:bike(r.bike)?.color||'#d39a55'});
+  const y0=Math.round(top*d),hb=c.height-y0,w=c.width;if(hb<4)return;const t=document.createElement('canvas'),sc=12;t.width=Math.max(2,Math.round(w/sc));t.height=Math.max(2,Math.round(hb/sc));const tc=t.getContext('2d');tc.drawImage(c,0,y0,w,hb,0,0,t.width,t.height);
+  const t2=document.createElement('canvas');t2.width=t.width*3;t2.height=t.height*3;t2.getContext('2d').drawImage(t,0,0,t2.width,t2.height);
+  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(t2,0,y0,w,hb);ctx.fillStyle='rgba(12,12,14,.42)';ctx.fillRect(0,y0,w,hb);ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(0,y0,w,Math.max(1,d))}
 function thumb(canvas,r){const W=canvas.clientWidth,H=canvas.clientHeight;if(!W)return;const d=Math.min(2,devicePixelRatio||1);canvas.width=W*d;canvas.height=H*d;const ctx=canvas.getContext('2d');ctx.setTransform(d,0,0,d,0,0);const b=boundsOf([r]);const pad=12;const k=Math.min((W-2*pad)/Math.max(b[2]-b[0],2e-4),(H-2*pad)/Math.max(b[3]-b[1],2e-4));drawMap(ctx,W,H,{k,cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2},{hi:[r],thumb:1,acc:bike(r.bike)?.color||'#d39a55'})}
 
 function drawPins(ctx,v){const X=x=>(x-v.cx)*v.k+v.W/2,Y=y=>(y-v.cy)*v.k+v.H/2;for(const p of v.layers.pins){if(!p)continue;const x=X(MX(p.lng)),y=Y(MY(p.lat));
@@ -1634,7 +1721,7 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
     ${bellBtn()}<button class="ibtn glass" id="hSet" type="button" aria-label="Settings">${ICO.gear}</button>
   </div>
   <div class="odo" id="hOdo" role="button" tabindex="0" aria-label="Edit odometer">${drum(o.km,odoFrom(b.id,o.km))}<small>km${o.est?'<br>est.':''}</small></div>
-  <div class="svrow"><button class="svc glass ${sv.cls}" id="hSvc" type="button"><i></i>${sv.txt}</button>${remChip(b,o.km)}${adding?'':`<button class="svc glass jchip${jrn?' on':''}${Date.now()-JCH<600?' anim':''}" id="hJrn" type="button">${jrn?'Done':ICO.book+'Journal'}</button>`}</div>
+  <div class="svrow"><button class="svc glass ${sv.cls}" id="hSvc" type="button"><i></i>${sv.txt}</button>${remChip(b,o.km)}</div>
   <div class="stage${adding?' adding':''}${jrn||adding?' jrn':''}" id="stage">
     <div class="cv" id="cv">${bikePic(b)}${b.art==='charmax'?PARTS.map(p=>`<div class="glow" data-g="${p.id}" style="-webkit-mask-image:url(m/${p.id}.png);mask-image:url(m/${p.id}.png)"></div>`).join(''):''}
     ${jpinsOf(b).map(p=>`<button class="pin jp${+p.cost?' has':''}" data-p="${esc(p.id)}" style="left:${p.x}%;top:${p.y}%" type="button" aria-label="${esc(p.n)}">${+p.cost?`<em>${esc(S.me.currency)} ${fmt(+p.cost)}</em>`:''}</button>`).join('')}</div>
@@ -1884,7 +1971,7 @@ function top5Draw(){const el=$('#top5');if(!el)return;const rows=[...RIDERS.filt
 function lmSeed(){if(!LM_SUGGEST||S.lmSeeded)return;S.lmSeeded=1;S.lmReq=S.lmReq||[];S.lmReq.push({id:'rq-jais',n:'Jebel Jais viewpoint',kind:'Ride destination',note:'Best twisties in the UAE, cool air at the top',photo:'',lat:25.9478,lng:56.1293,by:'omar.r',t:Date.now()-36e5,st:'pending'});save()}
 function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.onclick=()=>lmSuggest())},0);const L0=S.me.live||{},vis=!!L0.on;const el=$('#v-live');
   const pbOn=S.me.passAlert!==false,npOn=(S.me.npSrc||'off')!=='off';
-  el.innerHTML=`<div class="mapc lvmap lvfs" id="lvMap"><div class="lvhd"><b>Live</b><span id="lvB"></span></div><div class="top5" id="top5" data-keep-pop></div>${LV.pinMode?'<div class="pinbar glass" data-keep-pop>Tap the map to drop a meetup pin <button class="btn sm" id="pinX" type="button">Cancel</button></div>':''}
+  el.innerHTML=`<div class="mapc lvmap lvfs" id="lvMap"><div class="lvtop" data-keep-pop><div class="lvhd"><b>Live</b><span id="lvB"></span></div><button type="button" class="lvsr" id="lvSr" aria-label="Search riders"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search riders</span></button></div><div class="top5" id="top5" data-keep-pop></div>${LV.pinMode?'<div class="pinbar glass" data-keep-pop>Tap the map to drop a meetup pin <button class="btn sm" id="pinX" type="button">Cancel</button></div>':''}
    <div class="lrail" data-keep-pop>
     <button type="button" class="rb${vis?' on vis':''}" id="lrGh" aria-label="${vis?'Visible: tap for Ghost mode':'Ghost mode: tap to be visible'}">${vis?'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24"><path d="M5 20V10a7 7 0 0 1 14 0v10l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.6z"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor"/></svg>'}<small>${vis?'Visible':'Ghost'}</small></button>
     ${bellBtn().replace('class="ibtn glass bell"','class="rb bell"').replace('</button>','<small>Alerts</small></button>')}
@@ -1893,6 +1980,7 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
     <button type="button" class="rb" id="lrRi" aria-label="Riders and leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><small>Riders</small></button>
    </div></div>
   ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}`;
+  $('#lvSr').onclick=e=>{e.stopPropagation();findRidersSheet()};
   $('#lrPb').onclick=()=>{S.me.passAlert=S.me.passAlert===false;save();toast(S.me.passAlert!==false?'Pass-by alerts on':'Pass-by alerts off');rLive()};
   $('#lrMu').onclick=e=>{e.stopPropagation();const on=(S.me.npSrc||'off')!=='off';if(on){S.me.npLast=S.me.npSrc;S.me.npSrc='off'}else S.me.npSrc=S.me.npLast||'spotify';save();toast(S.me.npSrc==='off'?'Your music is hidden':'Riders can see what you play while riding');rLive()};
   $('#lrGh').onclick=()=>{const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';L.on=!L.on;save();toast(L.on?'You are visible to everyone on Barage':'Ghost mode on. Nobody can see you. You still see riders who share');if(L.on)passDemo();rLive()};
@@ -1942,8 +2030,8 @@ function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab===
   <div class="daynav"><button class="btn" id="dP" type="button">${ICO.l} Earlier</button><button class="btn" id="dN" type="button">Later ${ICO.r}</button></div><div class="list" id="dayList" style="margin:10px 0 6px"></div>
   <h2>All rides</h2>
   ${rs.length?`<div class="row rselbar" style="margin:4px 0 10px">${rideSel?`<b class="cond" style="font-size:18px">${rideSel.size} selected</b><span class="sp"></span><button class="btn sm" id="rsAll" type="button">${rideSel.size===rs.length?'None':'All'}</button><button class="btn sm danger" id="rsDel" type="button"${rideSel.size?'':' disabled'}>Delete</button><button class="btn sm" id="rsX" type="button">Done</button>`:`<span class="mut small">${rs.length} ride${rs.length===1?'':'s'}</span><span class="sp"></span><button class="btn sm" id="rsOn" type="button">Select</button>`}</div>`:''}
-  ${rs.length?`<div class="grid${rideSel?' selm':''}">${rs.map(r=>{const d=new Date(r.t0);return `<button class="rc${rideSel&&rideSel.has(r.id)?' sel':''}" data-r="${r.id}" type="button">${rideSel?`<i class="rck">${rideSel.has(r.id)?'✓':''}</i>`:''}<div class="mp"><canvas data-th="${r.id}"></canvas>${(r.photos||[]).length?`<span class="phn">${ICO.cam}${r.photos.length}</span>`:''}</div><div class="bd"><div class="d">${niceS(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}</div><div class="t">${esc(placeName(r.place)||'Ride')}</div><div class="m"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${Math.max(r.leanL,r.leanR)}°</b><span>lean</span></div><div><b>${fmt(r.top)}</b><span>km/h</span></div></div></div></button>`}).join('')}</div>`:'<div class="empty">No rides yet. Tap the red RIDE button to record one.</div>'}`;
-  requestAnimationFrame(()=>$$('#v-rides [data-th]').forEach(c=>{const r=S.rides.find(x=>x.id===c.dataset.th);r&&thumb(c,r)}));
+  ${rs.length?`<div class="grid${rideSel?' selm':''}">${rs.map(r=>{const d=new Date(r.t0);return `<button class="rc${rideSel&&rideSel.has(r.id)?' sel':''}" data-r="${r.id}" type="button">${rideSel?`<i class="rck">${rideSel.has(r.id)?'✓':''}</i>`:''}<div class="mp"><canvas data-th="${r.id}"></canvas>${r.mode==='track'?'<span class="trk">Track</span>':''}${(r.photos||[]).length?`<span class="phn">${ICO.cam}${r.photos.length}</span>`:''}</div><div class="bd"><div class="d">${niceS(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}</div><div class="t">${esc(placeName(r.place)||'Ride')}</div><div class="m"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${Math.max(r.leanL,r.leanR)}°</b><span>lean</span></div><div><b>${fmt(r.top)}</b><span>km/h</span></div></div></div></button>`}).join('')}</div>`:'<div class="empty">No rides yet. Tap the red RIDE button to record one.</div>'}`;
+  requestAnimationFrame(()=>$$('#v-rides [data-th]').forEach(c=>{const r=S.rides.find(x=>x.id===c.dataset.th);r&&thumbCard(c,r)}));
   {if(!selDay){const l=[...S.rides].sort((x,y)=>y.t0-x.t0)[0];selDay=ymd(l?new Date(l.t0):new Date())}if(!calM){const d=parseYmd(selDay);calM=[d.getFullYear(),d.getMonth()]}homeMap&&homeMap.destroy();homeMap=new MapView($('#hMap'));mapControls($('#hMap'),homeMap);drawCal();drawDay(true);wireCal()}
   phWire($('#v-rides'),rs,rRides);$$('#v-rides [data-rk]').forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
   const q=k=>$('#'+k,$('#v-rides'));q('rsOn')&&(q('rsOn').onclick=()=>{rideSel=new Set();rRides()});q('rsX')&&(q('rsX').onclick=()=>{rideSel=null;rRides()});
@@ -1977,8 +2065,9 @@ function phView(L,i,redo){let v=$('#phv');if(!v){v=document.createElement('div')
   document.addEventListener('keydown',key,true);draw();requestAnimationFrame(()=>v.classList.add('on'))}
 function rideSheet(id){const r=S.rides.find(x=>x.id===id);if(!r)return;const d=new Date(r.t0),pl=S.places.find(p=>p.id===r.place);
   sheet(`<div class="sh"><h3>${esc(placeName(r.place)||'Ride')}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
-  <div class="mut" style="margin:-8px 0 12px">${nice(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · <span class="tag">Demo</span>':r.sample?' · <span class="tag">Sample</span>':''}</div>
-  <div class="stats" style="margin-top:4px"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${dur(r.secs)}</b><span>riding time</span></div><div><b>${fmt(r.avg)}</b><span>avg km/h</span></div><div><b>${fmt(r.top)}</b><span>top km/h (GPS)</span></div><div><b>${r.leanL}°</b><span>max lean left</span></div><div><b>${r.leanR}°</b><span>max lean right</span></div></div>
+  <div class="mut" style="margin:-8px 0 12px">${r.mode==='track'?'<span class="tag trk">Track</span> ':''}${nice(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · <span class="tag">Demo</span>':r.sample?' · <span class="tag">Sample</span>':''}</div>
+  <div class="stats" style="margin-top:4px"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${dur(r.secs)}</b><span>riding time</span></div><div><b>${fmt(r.avg)}</b><span>avg km/h</span></div><div><b>${fmt(r.top)}</b><span>top km/h (GPS)</span></div><div><b>${r.leanL}°</b><span>max lean left</span></div><div><b>${r.leanR}°</b><span>max lean right</span></div>${r.g?`<div><b>${r.g.toFixed(1)}</b><span>max G</span></div>`:''}</div>
+  ${r.laps&&r.laps.length?(()=>{const bst=Math.min(...r.laps);return `<h2>Laps <small>${r.laps.length} · best ${lapF(bst)}</small></h2><div class="lapl">${r.laps.map((x,i)=>`<div class="${x===bst?'best':''}"><span>Lap ${i+1}</span><b>${lapF(x)}</b><em>${x===bst?'Best':'+'+(x-bst).toFixed(1)+' s'}</em></div>`).join('')}</div>`})():''}
   <div class="mapc" id="rMap" style="margin-top:14px"></div>
   <div class="note"><span style="color:var(--ok)">●</span> start &nbsp; <span style="color:#fff">●</span> end &nbsp; <span style="color:var(--acc)">●</span> top speed and max lean</div>
   ${phGrid(r)}
@@ -2070,8 +2159,12 @@ function bindMedals(root,L){$$('.medal',root).forEach(el=>{const b=L[+el.dataset
   modal(`<div style="display:grid;place-items:center;gap:10px;text-align:center">${medalHTML(b,0,true)}<h3 class="cond" style="margin:4px 0 0;font-size:28px">${esc(b.n)}</h3><div class="mut">${esc(b.d)}</div>${b.got?`<span class="tag">Earned ${nice(new Date(b.at))}</span>`:`<div class="bar" style="width:70%"><i style="width:${b.pct.toFixed(0)}%"></i></div><div class="mut small">${fmt(b.val)} of ${fmt(b.goal)}</div>`}<button class="btn wide" id="mdX" type="button" style="margin-top:8px">Close</button></div>`,m=>{const s=spinCoin($('.medal',m));setTimeout(()=>s.spin(32),120);$('#mdX',m).onclick=closeModal})});if(MIO&&!matchMedia('(prefers-reduced-motion: reduce)').matches)MIO.observe(el)})}
 
 /* ---------- GARAGE ---------- */
-function rGarage(){$('#v-garage').innerHTML=`<div class="row"><h1 class="sp">Garage</h1><button class="btn pri" id="gAdd" type="button">${ICO.plus} Add bike</button></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${S.bikes.map(b=>{const a=agg(ridesOf(b.id)),got=badgeList(a).filter(x=>x.got);return `<button class="bc" data-b="${b.id}" type="button" style="--c:${esc(b.color)}"><div class="ph">${bikePic(b)}${b.id===S.me.cur?'<span class="tag act">Active</span>':''}</div><div class="bd"><div class="row"><b class="sp" style="font-size:17px">${esc(b.name)}</b><span class="mut small">${esc(b.year||'')}</span></div><div class="mut small">${fmt(odoNow(b.id).km)} km · ${a.rides} rides · ${a.top?fmt(a.top)+' km/h':'no top speed yet'} · ${a.lean?a.lean+'°':'–'}</div><div class="medals mini" aria-label="${got.length} achievements">${got.slice(0,6).map((x,i)=>medalHTML({...x,at:0},i)).join('')}</div>${got.length>6?`<div class="mut small">+${got.length-6} more</div>`:''}</div></button>`}).join('')}</div>`;
+function rGarage(){const L=[...S.bikes].sort((x,y)=>(y.id===S.me.cur)-(x.id===S.me.cur));const tot=S.bikes.reduce((t,b)=>t+(odoNow(b.id).km||0),0);
+  $('#v-garage').innerHTML=`<div class="row"><div class="sp"><h1 style="margin:0">Garage</h1><div class="mut small">${S.bikes.length} bike${S.bikes.length===1?'':'s'} · ${fmt(tot)} km between them</div></div><button class="btn pri" id="gAdd" type="button">${ICO.plus} Add bike</button></div>
+  <div class="gbl">${L.map((b,i)=>{const a=agg(ridesOf(b.id)),got=badgeList(a).filter(x=>x.got).length,main=b.id===S.me.cur;return `<button class="gb${main?' main':''}" data-b="${b.id}" type="button" style="--c:${esc(b.color)};--i:${i}">
+   <div class="gbp"><span class="gbw" aria-hidden="true" style="--n:${Math.max(4,(b.make||b.name).length)}">${esc(b.make||b.name)}</span>${bikePic(b)}${main?'<span class="gbt">Main bike</span>':''}</div>
+   <div class="gbi"><div class="gbh"><div class="sp"><div class="gbn">${esc(bikeDisp(b))}</div><div class="gbm">${esc([b.nick?[b.make,b.model].filter(Boolean).join(' '):'',b.year].filter(Boolean).join(' · ')||'Tap to see its rides and medals')}</div></div><span class="gbgo">${ICO.chev}</span></div>
+   <div class="gbs"><div><b>${fmt(odoNow(b.id).km)}</b><span>km</span></div><div><b>${a.rides}</b><span>rides</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>max lean</span></div><div><b>${got}</b><span>medals</span></div></div></div></button>`}).join('')}</div>`;
   $('#gAdd').onclick=()=>bikeEdit(null);$$('#v-garage [data-b]').forEach(x=>x.onclick=()=>bikeProfile(x.dataset.b))}
 function bikeProfile(id){const b=bike(id);const a=agg(ridesOf(b.id));
   sheet(`<div class="sh"><h3>${esc(b.name)}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
@@ -2080,15 +2173,28 @@ function bikeProfile(id){const b=bike(id);const a=agg(ridesOf(b.id));
   <div class="stats"><div><b>${fmt(odoNow(b.id).km)}</b><span>km on the clock</span></div><div><b>${a.rides}</b><span>rides</span></div><div><b>${fmt(a.km)}</b><span>km recorded</span></div><div><b>${a.top?fmt(a.top):'–'}</b><span>top km/h</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>max lean</span></div><div><b class="favn">${a.fav?esc(placeName(a.fav.id)):'–'}</b><span>favourite place</span></div></div>
   <div class="row" style="margin-top:12px;flex-wrap:wrap">${b.id!==S.me.cur?'<button class="btn pri" id="bAct" type="button">Make active</button>':''}<button class="btn" id="bEd" type="button">Edit bike</button></div>
   <h2>${esc(b.name)}'s achievements</h2><div id="bMedals"></div>`,m=>{const ML=medalList(ridesOf(b.id));$('#bMedals',m).innerHTML=medalsHTML(ML);bindMedals($('#bMedals',m),ML);$('#sx',m).onclick=closeSheet;$('#bAct',m)&&($('#bAct',m).onclick=()=>{S.me.cur=b.id;save();closeSheet();go('home')});$('#bEd',m).onclick=()=>bikeEdit(b.id)},()=>render())}
+/* starter list of makes and models (Ali: dropdown for everyone, Other = type it). Native app: move to a server table so it can grow */
+const BIKE_DB={"Aprilia":["RS 457","RS 660","Tuono 660","Tuareg 660","RSV4","RSV4 Factory","Tuono V4","SR GT 200"],"Bajaj":["Pulsar NS200","Pulsar RS200","Pulsar N250","Dominar 400","Dominar 250"],"Benelli":["TNT 135","Leoncino 500","TRK 502","TRK 702","502C","752S","TNT 600i"],"BMW":["G 310 R","G 310 GS","F 800 GS","F 900 R","F 900 XR","R 1300 GS","R 1300 GS Adventure","R 1250 RT","R nineT","R 18","S 1000 RR","S 1000 R","S 1000 XR","M 1000 RR","M 1000 R","K 1600 GTL","CE 04"],"CFMoto":["250NK","250SR","300NK","300SR","450SR","450NK","450MT","650NK","650GT","700CL-X","800MT","800NK","675SR-R"],"Charmax":["551"],"Ducati":["Panigale V2","Panigale V4","Panigale V4 S","Streetfighter V2","Streetfighter V4","Monster","Monster SP","Multistrada V2","Multistrada V4","DesertX","Hypermotard 950","Diavel V4","XDiavel","Scrambler Icon","Scrambler Full Throttle","SuperSport 950"],"GasGas":["ES 700","SM 700","EC 300","MC 450F"],"Harley-Davidson":["Nightster","Sportster S","Street Bob","Fat Bob","Fat Boy","Low Rider S","Low Rider ST","Breakout","Heritage Classic","Street Glide","Road Glide","Road King","Pan America 1250","X 440"],"Honda":["CBR250RR","CBR500R","CBR650R","CBR600RR","CBR1000RR-R Fireblade","CB300R","CB500 Hornet","CB650R","CB750 Hornet","CB1000 Hornet","Rebel 500","Rebel 1100","NX500","XL750 Transalp","CRF300L","CRF1100L Africa Twin","NT1100","Gold Wing","Grom","Monkey","ADV 160","X-ADV","Forza 350","PCX 160"],"Husqvarna":["Vitpilen 401","Svartpilen 401","Svartpilen 801","Vitpilen 801","Norden 901","701 Enduro","701 Supermoto","FE 350"],"Indian":["Scout","Scout Bobber","Chief","Chief Bobber","Chieftain","Challenger","Roadmaster","FTR","Pursuit"],"Kawasaki":["Ninja 400","Ninja 500","Ninja 650","Ninja ZX-4RR","Ninja ZX-6R","Ninja ZX-10R","Ninja H2","Ninja H2 SX","Ninja 1000SX","Z400","Z500","Z650","Z900","Z900RS","Z H2","Versys 650","Versys 1000","KLR650","Vulcan S","Eliminator 500","KLX300"],"Kove":["450 Rally","800X","321R"],"KTM":["125 Duke","200 Duke","250 Duke","390 Duke","390 Adventure","RC 390","690 SMC R","690 Enduro R","790 Duke","890 Duke R","990 Duke","890 Adventure","1290 Super Duke R","1390 Super Duke R","1290 Super Adventure","RC 8C"],"Moto Guzzi":["V7","V85 TT","V100 Mandello","Stelvio"],"MV Agusta":["Brutale 800","Brutale 1000","Dragster 800","F3 800","Superveloce","Rush","Enduro Veloce"],"QJ Motor":["SRK 400","SRK 600","SRK 800","SRT 800","SRV 550"],"Royal Enfield":["Hunter 350","Classic 350","Meteor 350","Bullet 350","Himalayan 450","Guerrilla 450","Scram 411","Interceptor 650","Continental GT 650","Super Meteor 650","Shotgun 650","Bear 650"],"Suzuki":["GSX-R125","GSX-R600","GSX-R750","GSX-R1000R","GSX-8S","GSX-8R","GSX-S750","GSX-S1000","GSX-S1000GT","Hayabusa","SV650","V-Strom 650","V-Strom 800DE","V-Strom 1050","Katana","DR-Z400S","Burgman 400"],"Triumph":["Speed 400","Scrambler 400 X","Trident 660","Tiger Sport 660","Daytona 660","Street Triple 765 R","Street Triple 765 RS","Speed Triple 1200 RS","Tiger 900","Tiger 1200","Bonneville T100","Bonneville T120","Speed Twin 900","Speed Twin 1200","Thruxton RS","Rocket 3"],"TVS":["Apache RR 310","Apache RTR 310","Apache RTR 200"],"Vespa":["Primavera","Sprint","GTS 300","GTV 300"],"Voge":["300R","500R","525DSX","650DS","900DSX"],"Yamaha":["YZF-R125","YZF-R3","YZF-R7","YZF-R9","YZF-R6","YZF-R1","YZF-R1M","MT-03","MT-07","MT-09","MT-09 SP","MT-10","XSR125","XSR700","XSR900","Tracer 7","Tracer 9 GT","Ténéré 700","Niken","TMAX","XMAX 300","NMAX 155","Bolt","WR250R"],"Zontes":["350R","350T","350E","703F"]};
+function bikeDisp(b){return b.nick||[b.make,b.model].filter(Boolean).join(' ')||b.name||'Bike'}
 function bikeEdit(id){const b=id?bike(id):{id:'b-'+rid(),name:'',make:'',model:'',year:new Date().getFullYear(),color:'#c8873e',art:'',photo:'',svcInt:5000,pins:[]};let ph=b.photo;
   sheet(`<div class="sh"><h3>${id?'Edit bike':'Add a bike'}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <div class="row" style="margin-bottom:12px"><div id="bPv" style="width:120px;height:68px;flex:none;position:relative;overflow:hidden;border-radius:14px;background:rgba(255,255,255,.05)">${bikePic(b)}</div><button class="btn" id="bPh" type="button">${ICO.cam} Profile photo</button></div>
-  <label class="fld"><span>Name</span><input id="bN" value="${esc(b.name)}" placeholder="My MT-07"></label>
-  <div class="g2"><label class="fld"><span>Make</span><input id="bMk" value="${esc(b.make)}" placeholder="Yamaha"></label><label class="fld"><span>Model</span><input id="bMd" value="${esc(b.model)}" placeholder="MT-07"></label></div>
+  <label class="fld"><span>Make</span><select id="bMk"><option value="">Choose the make</option>${Object.keys(BIKE_DB).map(k=>`<option${k===b.make?' selected':''}>${esc(k)}</option>`).join('')}<option value="__o"${b.make&&!BIKE_DB[b.make]?' selected':''}>Other (type it)</option></select></label>
+  <label class="fld" id="bMkOw"${b.make&&!BIKE_DB[b.make]?'':' hidden'}><span>Make name</span><input id="bMkO" value="${esc(b.make&&!BIKE_DB[b.make]?b.make:'')}" placeholder="Type the make"></label>
+  <label class="fld" id="bMdSw"><span>Model</span><select id="bMd"></select></label>
+  <label class="fld" id="bMdOw" hidden><span>Model name</span><input id="bMdO" placeholder="Type the model"></label>
+  <label class="fld"><span>Nickname <small class="mut">optional</small></span><input id="bN" value="${esc(b.nick||'')}" placeholder="e.g. The Beast" maxlength="28"></label>
   <div class="g2"><label class="fld"><span>Year</span><input id="bY" type="number" inputmode="numeric" value="${esc(b.year)}"></label><label class="fld"><span>Colour</span><input id="bC" type="color" value="${esc(b.color)}" style="padding:4px"></label></div>
   <button class="btn pri wide" id="bS" type="button">${id?'Save':'Add bike'}</button>
   ${id&&S.bikes.length>1?'<button class="btn danger wide" id="bDel" type="button" style="margin-top:10px">Delete bike</button>':''}`,m=>{
    $('#sx',m).onclick=closeSheet;
+   const mk=$('#bMk',m),md=$('#bMd',m);const mkV=()=>mk.value==='__o'?$('#bMkO',m).value.trim():mk.value;
+   const fillMd=(keep)=>{const L=BIKE_DB[mk.value];const other=mk.value==='__o'||!mk.value;$('#bMkOw',m).hidden=mk.value!=='__o';$('#bMdSw',m).hidden=other;
+     if(other){$('#bMdOw',m).hidden=mk.value!=='__o';if(keep)$('#bMdO',m).value=b.model||'';return}
+     const cur=keep?b.model:'';md.innerHTML=`<option value="">Choose the model</option>${L.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('')}<option value="__o"${cur&&!L.includes(cur)?' selected':''}>Other (type it)</option>`;
+     const oth=cur&&!L.includes(cur);$('#bMdOw',m).hidden=!oth;$('#bMdO',m).value=oth?cur:''};
+   fillMd(true);mk.onchange=()=>{fillMd(false);if(mk.value==='__o')setTimeout(()=>$('#bMkO',m).focus(),50)};md.onchange=()=>{$('#bMdOw',m).hidden=md.value!=='__o';if(md.value==='__o')setTimeout(()=>$('#bMdO',m).focus(),50)};
+   const mdV=()=>(mk.value==='__o'||md.value==='__o')?$('#bMdO',m).value.trim():md.value;
    $('#bPh',m).onclick=async()=>{const[f]=await pick('#fBike');if(!f)return;let orig,cut=null,sel='orig';
      try{orig=await cropImg(f,{max:900,title:'Bike photo',aspects:[[16/10,'Wide'],[4/3,'4:3'],[1,'Square']]});if(!orig)return}catch(_){return toast('Could not read that photo')}
      const show=()=>{$('#bPv',m).innerHTML=`<img src="${esc(sel==='cut'&&cut?cut:orig)}" alt="" style="object-fit:${sel==='cut'?'contain':'cover'}">`;ph=sel==='cut'&&cut?cut:orig;
@@ -2098,7 +2204,8 @@ function bikeEdit(id){const b=id?bike(id):{id:'b-'+rid(),name:'',make:'',model:'
      w.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.c==='cut'&&!cut)return toast(cut===false?'Could not cut this one out, keeping the original':'Still working on it…');sel=b.dataset.c;show()});show();
      try{cut=await cutPng(f,800)}catch(_){cut=null}if(!cut||!cut.startsWith('data:image'))cut=false;
      const cv=w.querySelector('[data-c=cut] .cv');if(cv)cv.innerHTML=cut?`<img src="${esc(cut)}" alt="">`:'<em>Could not cut out</em>'};
-   $('#bS',m).onclick=()=>{const n=$('#bN',m).value.trim();if(!n)return $('#bN',m).focus();Object.assign(b,{name:n,make:$('#bMk',m).value.trim(),model:$('#bMd',m).value.trim(),year:+$('#bY',m).value||'',color:$('#bC',m).value,photo:ph});if(ph!=='bike.webp'&&b.art==='charmax'&&ph)b.art='';if(!id){S.bikes.push(b);if(!S.me.cur)S.me.cur=b.id}save();closeSheet();toast(id?'Saved':'Bike added')};
+   $('#bS',m).onclick=()=>{const nick=$('#bN',m).value.trim(),mke=mkV(),mdl=mdV();if(!mke){toast('Pick the make, or Other to type it');return(mk.value==='__o'?$('#bMkO',m):mk).focus()}if(!mdl){toast('Pick the model, or Other to type it');return((mk.value==='__o'||md.value==='__o')?$('#bMdO',m):md).focus()}
+     const n=nick||(mke+' '+mdl);Object.assign(b,{name:n,nick,make:mke,model:mdl,year:+$('#bY',m).value||'',color:$('#bC',m).value,photo:ph});if(ph!=='bike.webp'&&b.art==='charmax'&&ph)b.art='';if(!id){S.bikes.push(b);if(!S.me.cur)S.me.cur=b.id}save();closeSheet();toast(id?'Saved':'Bike added')};
    $('#bDel',m)&&($('#bDel',m).onclick=()=>ask('Delete '+b.name+' and everything logged on it?','Delete',()=>{S.bikes=S.bikes.filter(x=>x.id!==b.id);for(const k of['parts','odo','svc','log','rides'])S[k]=S[k].filter(x=>x.bike!==b.id);if(S.me.cur===b.id)S.me.cur=S.bikes[0]?.id||'';save();closeSheet()}))},()=>render())}
 
 /* ---------- RIDERS: group rides, leaderboard, profile ---------- */
@@ -2267,6 +2374,11 @@ function riderSheet(id){const r=RIDERS.find(x=>x.id===id);const f=S.me.follow.in
   <h2>Rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:`<div class="list">${[0,1,2].map(i=>{const d=new Date(Date.now()-(i*3+1)*864e5);return `<div class="li"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${ICO.road}</div><div class="sp"><div class="t">${esc(i===1?'Hatta loop':r.place)}</div><div class="s">${niceS(d)} · ${fmt(Math.round(r.wk/(3+i)),1)} km · ${r.lean-4*i}° lean</div></div></div>`}).join('')}</div>`}
   ${isBlk(id)?'<button class="btn wide" id="ublk" type="button" style="margin-top:16px">Unblock @'+esc(r.handle)+'</button>':'<button class="btn danger wide" id="blk" type="button" style="margin-top:16px">Block @'+esc(r.handle)+'</button>'}
   <p class="note">Sample rider. Instagram handles here are placeholders and don't link anywhere.</p>`,m=>{$('#sx',m).onclick=closeSheet;$('#blk',m)&&($('#blk',m).onclick=()=>blockRider(id,()=>{closeSheet();render()}));$('#ublk',m)&&($('#ublk',m).onclick=()=>{unblock(id);riderSheet(id)});$('#afr',m)&&($('#afr',m).onclick=()=>{addFriend(id);riderSheet(id)});$('#smap',m)&&($('#smap',m).onclick=()=>showOnMap(id))},()=>render())}
+/* search everyone who has signed up (name, @handle, bike, city), live or not; tap opens their profile */
+function findRidersSheet(){sheet(`<div class="sh"><h3>Find riders</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
+  <div class="rsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="lq" type="search" placeholder="Name, @handle, bike or city" autocomplete="off" enterkeyhint="search"></div>
+  <div class="list" id="lqL">${riderRows('')}</div><p class="note">Everyone on Barage, riding now or not. Other riders are samples.</p>`,m=>{$('#sx',m).onclick=closeSheet;const q=$('#lq',m),wl=()=>$$('#lqL [data-u]',m).forEach(x=>x.onclick=()=>riderSheet(x.dataset.u));wl();
+  q.oninput=()=>{$('#lqL',m).innerHTML=riderRows(q.value);wl()};try{q.focus({preventScroll:true})}catch(_){}})}
 function showOnMap(id){closeSheet();closePop();if(R.on&&!R.min)recMin();go('live');let n=0;const f=()=>{const q=liveRiders().find(x=>x.id===id);if(liveMap&&q&&liveMap.hw){liveMap.cx=q.x;liveMap.cy=q.y;liveMap.k=Math.max(liveMap.k,2**13.2);liveMap._key='';liveMap.req();setTimeout(()=>riderPop(id),250)}else if(n++<20)setTimeout(f,120)};setTimeout(f,300)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-smap]');if(t){e.stopPropagation();e.preventDefault();showOnMap(t.dataset.smap)}},true);
 
@@ -2324,14 +2436,24 @@ $('#recBtn').onclick=()=>{const btn=$('#recBtn');if(R.on){recRestore();return}if
   btn.dataset.busy=1;btn.classList.remove('ksw-go');void btn.offsetWidth;btn.classList.add('ksw-go');try{navigator.vibrate&&navigator.vibrate([12,40,18])}catch(_){}
   const r=btn.getBoundingClientRect(),z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;
   /* fast: open the recorder at once, only a quick press flash (Ali: the long burst felt slow) */recOpen();setTimeout(()=>{btn.classList.remove('ksw-go');delete btn.dataset.busy},260)};
-function recIdle(){const b=bike();$('#rec').innerHTML=`<div class="rtop"><button class="ibtn" id="rX" type="button" aria-label="Close recorder" style="background:rgba(255,255,255,.08)">${ICO.x}</button><span class="sp"></span><span>${esc(b?b.name:'')}</span></div>
-  <div class="rstart"><button class="go" id="rGo" type="button"><i>RIDE<small>START</small></i></button>
+let RIDEBIKE=null;
+function recIdle(){if(!RIDEBIKE||!S.bikes.some(x=>x.id===RIDEBIKE))RIDEBIKE=S.me.cur;const b=bike(RIDEBIKE),mode=S.me.rideMode==='track'?'track':'street';
+  $('#rec').innerHTML=`<div class="rtop"><button class="ibtn" id="rX" type="button" aria-label="Close recorder" style="background:rgba(255,255,255,.08)">${ICO.x}</button><span class="sp"></span><span id="rBkN">${esc(b?bikeDisp(b):'')}</span></div>
+  <div class="rstart"><div class="seg tabs rmode"><button type="button" data-rm="street" class="${mode==='street'?'on':''}">Street</button><button type="button" data-rm="track" class="${mode==='track'?'on':''}">Track</button></div>
+  <p class="rmh">${mode==='track'?'Lap timer on. A lap counts each time you pass the spot where you started. You can also tap LAP.':'Road ride: route, distance, lean and G-force.'}</p>
+  <button class="go" id="rGo" type="button"><i>${mode==='track'?'TRACK':'RIDE'}<small>START</small></i></button>
+  ${S.bikes.length>1?`<div class="rbk" id="rBk">${S.bikes.map(x=>`<button type="button" class="rbc${x.id===RIDEBIKE?' on':''}" data-rb="${x.id}" style="--c:${esc(x.color)}"><span class="rbp">${bikePic(x)}</span><span class="rbt"><b>${esc(bikeDisp(x))}</b><small>${fmt(odoNow(x.id).km)} km</small></span></button>`).join('')}</div><div class="rbd">${S.bikes.map(x=>`<i class="${x.id===RIDEBIKE?'on':''}"></i>`).join('')}</div>`:''}
   <p>Mount the phone, keep the bike upright for a second while Barage learns the mount, then ride. Slide to stop when you finish.</p>
   <div class="rsec"><button class="btn sm" id="rTest" type="button">Test sensors</button><button class="btn sm ghost" id="rDemo" type="button">Demo ride</button></div><p class="note" id="rPerm"></p>
   <p class="note" id="rMsg"></p></div>`;
-  $('#rX').onclick=recClose;$('#rGo').onclick=()=>recStart(false);$('#rDemo').onclick=()=>recStart(true);$('#rTest').onclick=()=>recStart(false,true);
+  $('#rX').onclick=recClose;$$('#rec [data-rm]').forEach(x=>x.onclick=()=>{S.me.rideMode=x.dataset.rm;save();recIdle()});
+  {const bk=$('#rBk');if(bk){const cards=[...bk.querySelectorAll('[data-rb]')],cen=c=>c.offsetLeft+c.offsetWidth/2-bk.clientWidth/2;const cur=cards.find(c=>c.dataset.rb===RIDEBIKE);if(cur)bk.scrollLeft=cen(cur);
+    const pickNear=()=>{let best=null,bd=1e9;cards.forEach(c=>{const d=Math.abs(cen(c)-bk.scrollLeft);if(d<bd){bd=d;best=c}});if(!best)return;if(best.dataset.rb!==RIDEBIKE){RIDEBIKE=best.dataset.rb;const n=$('#rBkN');n&&(n.textContent=bikeDisp(bike(RIDEBIKE)))}
+      cards.forEach((c,i)=>{c.classList.toggle('on',c===best);const d=$$('#rec .rbd i')[i];d&&d.classList.toggle('on',c===best)})};
+    let st=0;bk.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(pickNear,90)},{passive:true});cards.forEach(c=>c.onclick=()=>bk.scrollTo({left:cen(c),behavior:'smooth'}))}}
+  $('#rGo').onclick=()=>recStart(false);$('#rDemo').onclick=()=>recStart(true);$('#rTest').onclick=()=>recStart(false,true);
   try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='granted'?'Location allowed':q.state==='denied'?'Location is blocked for this site. iPhone: Settings > Privacy & Security > Location Services > Safari Websites > While Using':'Barage will ask for location and motion access when you start'}).catch(()=>{})}catch(_){}}
-async function recStart(demo,test){Object.assign(R,{on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null});
+async function recStart(demo,test){Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null});
   if(!demo){let ok=!!navigator.geolocation;try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){R.motionDenied=true;throw 0}}}catch(_){R.motionDenied=true}
     /* only a refusal stops the ride; a slow first fix (indoors, cold start) just shows "Searching for GPS" */
     let why='';if(ok){await new Promise(res=>{navigator.geolocation.getCurrentPosition(pp=>{R.fix0=pp;res()},e=>{if(e.code===1){ok=false;why='denied'}res()},{enableHighAccuracy:true,timeout:8000})})}
@@ -2339,7 +2461,7 @@ async function recStart(demo,test){Object.assign(R,{on:true,demo,test:!!test,sen
     R.watch=navigator.geolocation.watchPosition(onFix,()=>{},{enableHighAccuracy:true,maximumAge:0});window.addEventListener('devicemotion',onMotion)}
   try{R.wake=await navigator.wakeLock?.request('screen')}catch(_){}
   recUI();R.map=new MapView($('#rLive'),{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});R.map.k=2**12.6;if(R.demo){const q=P.qudra;R.map.cx=MX(q[1]);R.map.cy=MY(q[0])}rideMapUI()
-  if(!demo){setTimeout(senChip,2500);if(R.fix0){try{onFix(R.fix0)}catch(_){}}}if(demo){R.u=[0,0,1];demoRun()}else{$('#calOv').classList.add('on');setTimeout(()=>{$('#calOv')?.classList.remove('on');if(!R.u)R.u=[0,0,1]},2200)}
+  if(!demo){setTimeout(senChip,2500);if(R.fix0){try{onFix(R.fix0)}catch(_){}}}if(demo){R.u=[0,0,1];R.mode==='track'?demoTrack():demoRun()}else{$('#calOv').classList.add('on');setTimeout(()=>{$('#calOv')?.classList.remove('on');if(!R.u)R.u=[0,0,1]},2200)}
   R.raf=requestAnimationFrame(tick)}
 /* riding map view: map fills the screen, heading-up 3D follow, speed + lean + volume + slide-to-stop on top, other riders shown */
 function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$('#rec').insertAdjacentHTML('beforeend',`<button class="lntog" id="lnTog" type="button" aria-label="Show or hide lean gauge"></button>`);const lt=$('#lnTog'),lset=()=>{const off=S.me.mapLean===false;$('#rec').classList.toggle('nolean',off);lt.innerHTML=off?`${ICO.lean}<span>Lean</span>`:'<span>Hide</span>';lt.classList.toggle('off',off)};lset();lt.onclick=()=>{S.me.mapLean=S.me.mapLean===false;save();lset()};
@@ -2354,7 +2476,8 @@ function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;
 function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('nomu',!!S.me.hideMusic);$('#rec').classList.toggle('nomap',S.me.recMap!==true);$('#rec').innerHTML=`<div class="rtop"><button class="rmin" id="rMin" type="button" aria-label="Use the app while riding"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><button class="mushow" id="muShow" type="button" aria-label="Show music player">${ICO.play}Music</button><b id="kT">0:00</b></div>
   <div class="rmain"><div class="vol" id="vol" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i id="volI"></i><span id="volN"></span>${ICO.vol}</div><div class="rleft">
    <div class="spd"><b id="kS">0</b><span>km/h</span></div>
-   <div class="rstats"><div><b id="kTop">0</b><span>top km/h</span></div><div><b id="kD">0.0</b><span>km</span></div><div><b id="kMax">0°</b><span>max lean</span></div></div>
+   ${R.mode==='track'?`<div class="laps" id="laps"><div><span>Lap</span><b id="kLap">1</b></div><div class="lt"><span>Lap time</span><b id="kLT">0:00.0</b></div><div><span>Best</span><b id="kBest">–</b></div><button type="button" class="lapb" id="lapB">LAP</button></div>`:''}
+   <div class="rstats"><div><b id="kTop">0</b><span>top km/h</span></div><div><b id="kD">0.0</b><span>km</span></div><div><b id="kMax">0°</b><span>max lean</span></div><div><b id="kG">0.0</b><span>G · max <em id="kGm">0.0</em></span></div></div>
    <button class="rmapt" id="rMapT" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Show map</span><b class="chev"></b></button><div class="mapc rlive" id="rLive"></div><div class="lean" id="lean"></div>
    <div class="mublk"><div class="muhd"><div class="track" id="muT">${esc(muTitle())}</div><button class="muhide" id="muHide" type="button" aria-label="Hide music player">Hide</button></div><div class="mus">Synced · ${esc(MSRC.find(x=>x[0]===(S.me.music||'phone'))[1])}</div>
    <div class="skt"><span id="muCur">0:00</span><span id="muDur">0:00</span></div><div class="seek" id="muSk" role="slider" aria-label="Song position" tabindex="0"><i id="muSkI"></i><b id="muSkB"></b></div>
@@ -2396,6 +2519,7 @@ function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.las
   if(!R.u){R.cal.push([g.x,g.y,g.z]);if(R.cal.length>=50){const s=R.cal.reduce((a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],[0,0,0]);R.u=norm(s);$('#calOv')?.classList.remove('on')}return}
   if(!R.senOK){R.senOK=true;senChip()}
   const tilt=()=>{const gn=norm([g.x,g.y,g.z]),u=R.u,c=[u[1]*gn[2]-u[2]*gn[1],u[2]*gn[0]-u[0]*gn[2],u[0]*gn[1]-u[1]*gn[0]],f=norm([-u[2]*u[0],-u[2]*u[1],1-u[2]*u[2]]),ang=Math.acos(Math.max(-1,Math.min(1,dot(gn,u))))*R2D;return Math.max(-70,Math.min(70,ang*Math.sign(dot(c,f)||1)))};
+  gFeed(e);
   if(R.test){R.lean=.7*R.lean+.3*tilt();R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean);return}
   /* stopped or walking pace: gravity shows the real tilt (side stand, leaning on a foot), shown live but never counted */
   const still=R.speed<1.5;if(still!==R.still){R.still=still;senChip()}if(still){R.lean=.8*R.lean+.2*tilt();return}
@@ -2404,6 +2528,27 @@ function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.las
   const a=e.acceleration;if(a&&a.x!=null&&Math.abs(R.accel)>1.2&&Math.abs(wUp)<.08){const av=[a.x,a.y,a.z],k=dot(av,R.u),p=av.map((x,i)=>(x-k*R.u[i])*Math.sign(R.accel));R.f=R.f.map((x,i)=>x+p[i]);R.fn++}
   if(R.fn>40){const f=norm(R.f.map((x,i)=>x-dot(R.f,R.u)*R.u[i]));R.lean=.98*(R.lean+dot(wv,f)*dt)+.02*kin}else R.lean=.9*R.lean+.1*kin;
   if(v<1.5)R.lean*=.9;R.lean=Math.max(-70,Math.min(70,R.lean));leanMax()}
+/* G-force: the phone's own motion sensors give acceleration with gravity taken out (iPhone + Android). Smoothed over ~0.3 s so
+   road buzz and bumps don't count; the max only counts while moving >15 km/h with a good GPS fix, like max lean. No accelerometer
+   reading -> estimate the cornering G from the lean angle (tan(lean)). */
+function gFeed(e){const a=e&&e.acceleration;let gv;if(a&&a.x!=null)gv=Math.hypot(a.x,a.y,a.z)/9.81;else gv=Math.tan(Math.min(65,Math.abs(R.lean))*D2R);gUpd(Math.min(3,gv),.06)}
+function gUpd(gv,k){R.gs=(R.gs||0)*(1-k)+gv*k;if(R.test||(!R.still&&R.speed*3.6>15&&(R.gpsAcc==null||R.gpsAcc<=30)))R.gMax=Math.max(R.gMax||0,R.gs)}
+/* track laps: the start/finish line is where the ride started; a lap counts when you come back within 30 m after being 150 m away */
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lapB')){e.stopPropagation();lapMark()}},true);
+function lapClock(){return R.demo?R.demoT:(Date.now()-R.t0)/1000}
+function lapPt(lat,lng,ts){if(R.mode!=='track'||!R.on)return;if(!R.sf){R.sf=[lat,lng];return}const d=hav(R.sf,[lat,lng]);if(d>150)R.away=true;else if(R.away&&d<30)lapMark(ts)}
+function lapMark(ts){if(R.mode!=='track')return;ts=ts==null?lapClock():ts;const lt=ts-R.lapT0;if(lt<8)return;const best=R.laps.length?Math.min(...R.laps):Infinity;R.laps.push(+lt.toFixed(1));R.lapT0=ts;R.away=false;
+  const el=$('#laps');if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}toast(`Lap ${R.laps.length} · ${lapF(lt)}${lt<best&&R.laps.length>1?' · best lap':''}`)}
+function lapF(x){if(x==null||!isFinite(x))return '–';const m=Math.floor(x/60),sec=x-m*60;return m+':'+(sec<10?'0':'')+sec.toFixed(1)}
+/* demo track day: 3 laps of a made-up circuit near the Dubai Autodrome, speed and lean from the corner radius */
+function demoTrack(){const o=[25.0495,55.2387],M=111320,cosL=Math.cos(o[0]*D2R);const N=720,pts=[];
+  for(let i=0;i<N;i++){const t=i/N*2*Math.PI;pts.push([520*Math.cos(t)+140*Math.cos(2*t)-60*Math.sin(3*t),300*Math.sin(t)+90*Math.sin(2*t)+40*Math.cos(3*t)])}
+  const seg=[],rad=[];for(let i=0;i<N;i++){const a=pts[(i-1+N)%N],b=pts[i],c=pts[(i+1)%N];seg.push(Math.hypot(c[0]-b[0],c[1]-b[1]));const cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);const A=Math.hypot(b[0]-a[0],b[1]-a[1]),B=Math.hypot(c[0]-b[0],c[1]-b[1]),C=Math.hypot(c[0]-a[0],c[1]-a[1]);rad.push(cr?A*B*C/(2*cr):1e6)}
+  let v=rad.map(r=>Math.min(52,Math.sqrt(9.81*Math.tan(50*D2R)*Math.abs(r))));for(let p=0;p<3;p++){for(let i=0;i<N;i++){const j=(i+1)%N;v[j]=Math.min(v[j],Math.sqrt(v[i]*v[i]+2*6*seg[i]))}for(let i=N-1;i>=0;i--){const j=(i+1)%N;v[i]=Math.min(v[i],Math.sqrt(v[j]*v[j]+2*9*seg[i]))}}
+  const tr=[];let T=0,acc=0;for(let lap=0;lap<3;lap++){const f=1-[0,.035,.015][lap];for(let i=0;i<N;i++){const vi=v[i]*f;const dt=seg[i]/vi;T+=dt;acc+=dt;if(acc>=.5){acc=0;const P=pts[i];const ln=Math.atan(vi*vi/(9.81*rad[i]))*R2D;tr.push([+(o[0]+P[1]/M).toFixed(6),+(o[1]+P[0]/(M*cosL)).toFixed(6),Math.round(T*10)/10,Math.round(vi*3.6),Math.round(-ln)])}}}
+  tr.push([tr[0][0],tr[0][1],Math.round(T*10)/10+.5,tr[tr.length-1][3],0]);let i=0;R.demoT=0;
+  R.timer=setInterval(()=>{if(i>=tr.length)return recFinish();const p=tr[i++];const pv=tr[i-2];const sp0=R.speed;R.speed=p[3]/3.6;R.lean=R.lean*.5+p[4]*.5;leanMax();if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=p[2];
+    const lg=pv?Math.max(-1.2,Math.min(1.2,(R.speed-sp0)/Math.max(.3,p[2]-pv[2])/9.81)):0;gUpd(Math.hypot(Math.tan(Math.abs(R.lean)*D2R),lg),.5);R.pts.push([p[0],p[1],Math.round(p[2]),p[3],p[4]]);lapPt(p[0],p[1],p[2])},125)}
 function senChip(){const c=$('#sen');if(!c)return;const ok=R.senOK;c.className='gps sen'+(ok?' ok':' bad');c.querySelector('span').textContent=R.test?(ok?'Tilt phone':'No motion sensor'):ok?(R.still?'Stopped · not counted':'Lean live'):(R.motionDenied?'Motion blocked':'GPS lean only')}
 function leanMax(){if(!R.still&&R.speed*3.6>15&&(R.gpsAcc==null||R.gpsAcc<=30)){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}}
 function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];const g=$('#gps');if(g){R.gpsAcc=c.accuracy;const a=Math.round(c.accuracy),q=a<=10?'Strong':a<=25?'Good':a<=50?'Fair':'Weak';g.className='gps'+(a<=25?' ok':a<=50?'':' bad');g.querySelector('span').textContent='GPS '+q+' ±'+a+' m';g.title='Accuracy from the phone. Satellite count is not available to web apps.'}
@@ -2413,14 +2558,15 @@ function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];con
     if(d>3){R.dist+=d}}
   R.lastHead=c.heading;R.speed=Math.max(0,spd||0);R.speeds.push(R.speed);if(R.speeds.length>3)R.speeds.shift();const med=[...R.speeds].sort((a,b)=>a-b)[Math.floor(R.speeds.length/2)];
   if(c.accuracy<=25&&med*3.6<350)R.top=Math.max(R.top,med*3.6);
+  if(c.accuracy<=30)lapPt(pt[0],pt[1],(t-R.t0)/1000);
   if(!R.last||hav(R.last.pt,pt)>8){R.pts.push([+pt[0].toFixed(5),+pt[1].toFixed(5),Math.round((t-R.t0)/1000),Math.round(R.speed*3.6),Math.round(R.lean)]);R.last={pt,t}}else R.last.t=t}
 function demoRun(){const full=genTrack(mulberry(Date.now()%1e6),'qudra',186,46);const iq=full.findIndex(p=>hav(p,P.qudra)<2500);const s0=Math.max(0,iq-25);const tr=full.slice(s0).map(p=>[p[0],p[1],p[2]-full[s0][2],p[3],p[4]]);let i=0;R.demoT=0;
-  R.timer=setInterval(()=>{if(i>=tr.length)return recFinish();const p=tr[i++];const pv=tr[i-2];R.speed=p[3]/3.6;R.lean=R.lean*.6+p[4]*.4;leanMax();if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=p[2];R.pts.push(p)},125)}
+  R.timer=setInterval(()=>{if(i>=tr.length)return recFinish();const p=tr[i++];const pv=tr[i-2];R.speed=p[3]/3.6;R.lean=R.lean*.6+p[4]*.4;leanMax();gUpd(Math.tan(Math.abs(R.lean)*D2R),.4);if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=p[2];R.pts.push(p)},125)}
 function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(R.tmo);R.tmo=setTimeout(()=>{R.raf=requestAnimationFrame(tick)},500);return}if(R.map&&performance.now()-(R.mt||0)>600){R.mt=performance.now();const tr=R.pts;const mv=$('#rec').classList.contains('mapv');let riders=[];try{riders=liveRiders().filter(r=>!r.me)}catch(_){}
       if(tr.length>1){R.map.set({hi:[{id:'lv',track:tr.slice()}],riders});const l=tr[tr.length-1];const follow=!R.free||performance.now()-R.free>10000;
         if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.cx=MX(l[1]);R.map.cy=MY(l[0]);
           if(mv){let k=tr.length-1,j=k;while(j>0&&Math.hypot(MX(tr[j][1])-MX(l[1]),MY(tr[j][0])-MY(l[0]))*R.map.k<18)j--;if(j<k){const hd=Math.atan2(MX(l[1])-MX(tr[j][1]),-(MY(l[0])-MY(tr[j][0])))*180/Math.PI;let cur=R.map.bear||0,want=-hd,d=((want-cur)%360+540)%360-180;R.map.view(cur+d*.5,48);const off=(R.map.hh||400)*.22/R.map.k,hr=-(R.map.bear||0)*Math.PI/180;R.map.cx+=Math.sin(hr)*off;R.map.cy-=Math.cos(hr)*off}else if(!R.map.tilt)R.map.view(R.map.bear||0,48)}}
-        R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);const lk=Math.round(R.lean*4)+'|'+Math.round(R.maxL)+'|'+Math.round(R.maxR);if(lk!==R._lk){R._lk=lk;drawLean()}}R.raf=requestAnimationFrame(tick)}
+        R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';{const g=$('#kG');if(g){g.textContent=(R.gs||0).toFixed(1);$('#kGm').textContent=(R.gMax||0).toFixed(1)}const lp=$('#kLap');if(lp){lp.textContent=R.laps.length+1;$('#kLT').textContent=lapF(Math.max(0,lapClock()-R.lapT0));$('#kBest').textContent=R.laps.length?lapF(Math.min(...R.laps)):'–'}}$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);const lk=Math.round(R.lean*4)+'|'+Math.round(R.maxL)+'|'+Math.round(R.maxR);if(lk!==R._lk){R._lk=lk;drawLean()}}R.raf=requestAnimationFrame(tick)}
 function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const fs=Math.max(26,Math.min(64,H*.17));const cx=W/2,r=Math.max(40,Math.min(W/2-44,H-fs-86)),cy=Math.min(H-30,(H-(fs+46+r+30))/2+fs+46+r);const u=r*.92;const L=R.lean;const arc=(a0,a1)=>{const p=a=>[cx+r*Math.sin(a*D2R),cy-r*Math.cos(a*D2R)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 0 ${a1>a0?1:0} ${x1} ${y1}`};
   const ticks=[-60,-45,-30,-15,0,15,30,45,60].map(a=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R);return `<line x1="${cx+(r-6)*s}" y1="${cy-(r-6)*c}" x2="${cx+(r+6)*s}" y2="${cy-(r+6)*c}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>${a%30===0&&a?`<text x="${cx+(r-22)*s}" y="${cy-(r-22)*c+4}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.38)">${Math.abs(a)}</text>`:''}`}).join('');
   const bk=S.me.leanStyle==='needle'?needleSVG(cx,cy,r,L):'';leanSprite(el,cx,cy,r,L);const maxMark=(ang,side,v)=>{const sn=Math.sin(ang*D2R),cs=Math.cos(ang*D2R),P=d=>[cx+(r+d)*sn,cy-(r+d)*cs];if(v<3)return ;const[x0,y0]=P(-9),[x1,y1]=P(9),[tx,ty]=P(26);return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${P(0)[0].toFixed(1)}" cy="${P(0)[1].toFixed(1)}" r="5" fill="#fff"/><text x="${Math.max(24,Math.min(W-24,tx)).toFixed(1)}" y="${(ty+5).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="15" fill="#fff">${side} ${Math.round(v)}°</text>`};
@@ -2512,10 +2658,10 @@ function rideDone(r){try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r
     let y0=null;const sh=$('#sheet');const ts=e=>{y0=e.touches[0].clientY},tm=e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy<-50){y0=null;sh.removeEventListener('touchstart',ts);sh.removeEventListener('touchmove',tm);open()}};sh.addEventListener('touchstart',ts,{passive:true});sh.addEventListener('touchmove',tm,{passive:true});
     sh._dUp=()=>{sh.removeEventListener('touchstart',ts);sh.removeEventListener('touchmove',tm)};
     let wy=0;m.addEventListener('wheel',e=>{wy+=e.deltaY;if(wy>60){wy=0;open()}},{passive:true})},()=>{const sh=$('#sheet');sh._dUp&&sh._dUp();toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}})}
-function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Sensor test ended. Nothing saved');return}const b=bike();
+function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Sensor test ended. Nothing saved');return}const b=bike(RIDEBIKE);
   if(R.pts.length<3||R.dist<50){$('#rec').innerHTML=`<div class="rstart"><p style="font-size:18px;color:var(--ink)">That ride was too short to save.</p><button class="btn pri" id="rBack" type="button">Back</button></div>`;$('#rBack').onclick=recIdle;return}
-  const r={id:rid(),bike:b.id,t0:R.t0,track:R.pts,demo:R.demo?1:0,sample:R.demo?1:0};rideStats(r);r.top=Math.max(r.top,Math.round(R.top));r.leanL=Math.max(r.leanL,Math.round(R.maxL));r.leanR=Math.max(r.leanR,Math.round(R.maxR));
-  const st=r.track[0];const far=r.track.reduce((m,p)=>hav(st,p)>hav(st,m)?p:m,st);let pl=null,best=1500;for(const p of S.places){if(hav([p.lat,p.lng],st)<1500)continue;for(const q of r.track){const d=hav([p.lat,p.lng],q);if(d<best){best=d;pl=p}}}if(!pl){pl={id:'pl-'+rid(),name:'',lat:far[0],lng:far[1]};S.places.push(pl)}r.place=pl.id;
+  const r={id:rid(),bike:b.id,t0:R.t0,track:R.pts,demo:R.demo?1:0,sample:R.demo?1:0};rideStats(r);r.top=Math.max(r.top,Math.round(R.top));r.leanL=Math.max(r.leanL,Math.round(R.maxL));r.leanR=Math.max(r.leanR,Math.round(R.maxR));if(R.gMax>.05)r.g=+R.gMax.toFixed(2);if(R.mode==='track'){r.mode='track';r.laps=R.laps.slice()}
+  const st=r.track[0];const far=r.track.reduce((m,p)=>hav(st,p)>hav(st,m)?p:m,st);let pl=null,best=1500;for(const p of S.places){if(hav([p.lat,p.lng],st)<1500)continue;for(const q of r.track){const d=hav([p.lat,p.lng],q);if(d<best){best=d;pl=p}}}if(!pl){pl={id:'pl-'+rid(),name:R.mode==='track'?'Track day':'',lat:far[0],lng:far[1]};S.places.push(pl)}r.place=pl.id;
   S.rides.push(r);save();selDay=ymd(new Date(r.t0));calM=null;$('#rec').classList.remove('on');document.body.style.overflow='';go('home');rideDone(r)}
 
 /* swipe up or down anywhere on the bar (not only the handle) to open or close the shortcuts, glove friendly */
@@ -2533,6 +2679,21 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
   boot();ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','garage','riders'].includes(h)?h:'home');
   window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==VIEW&&['home','rides','live','garage','riders'].includes(v))go(v)})})();
 }
+
+/* 12 (Ali): with a sheet, dialog, cropper or photo viewer up, the page behind must not move when you scroll */
+(()=>{let y=0,on=false;const want=()=>!!document.querySelector('#sheet.on,#modal.on,.crop,.phv.on,.mscrim.on');
+  const set=()=>{const w=want();if(w===on)return;on=w;const b=document.body,st=b.style;
+    if(w){y=window.scrollY;Object.assign(st,{position:'fixed',top:-y+'px',left:'0',right:'0'});b.classList.add('locked')}
+    else{Object.assign(st,{position:'',top:'',left:'',right:''});b.classList.remove('locked');window.scrollTo(0,y)}};
+  const mo=new MutationObserver(set);['#sheet','#modal'].forEach(q=>{const e=document.querySelector(q);e&&mo.observe(e,{attributes:true,attributeFilter:['class']})});mo.observe(document.body,{childList:true,subtree:false});
+  document.addEventListener('touchmove',e=>{if(!on||e.touches.length>1)return;if(e.target.closest('#sbd,#mc,.crop,.phv,canvas,.mapc,input,textarea,.tmenu,[data-scroll]'))return;e.preventDefault()},{passive:false})})();
+/* 17: segmented switches slide their highlight to the new choice, and the content under them slides in from that side */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.seg button');if(!b)return;const sg=b.closest('.seg'),o=sg.querySelector('button.on');if(!o||o===b)return;
+  const r0=o.getBoundingClientRect(),key=[...b.attributes].find(a=>a.name.startsWith('data-'));const sel=key?`.seg button[${key.name}="${CSS.escape(key.value)}"]`:null;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const t=(sel&&document.querySelector(sel))||b;if(!t.isConnected)return;const r1=t.getBoundingClientRect();if(!r1.width)return;
+    const g=document.createElement('i');g.className='segfx';Object.assign(g.style,{left:r1.left+'px',top:r1.top+'px',width:r1.width+'px',height:r1.height+'px',transform:`translate(${r0.left-r1.left}px,${r0.top-r1.top}px) scale(${r0.width/r1.width},${r0.height/r1.height})`});
+    document.body.append(g);t.classList.add('segin');g.getBoundingClientRect();g.style.transform='none';setTimeout(()=>{g.remove();t.classList.remove('segin')},320);
+    const sg2=t.closest('.seg');if(sg2&&sg2.classList.contains('tabs')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const dx=r1.left>r0.left?22:-22;let n=sg2.nextElementSibling,c=0;while(n&&c<6){n.animate([{transform:`translateX(${dx}px)`,opacity:.35},{transform:'none',opacity:1}],{duration:280,easing:'cubic-bezier(.2,.9,.25,1)'});n=n.nextElementSibling;c++}}}))},true);
 </script>
 </body>
 </html>
