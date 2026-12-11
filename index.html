@@ -850,6 +850,17 @@ button,a,[role=button]{touch-action:manipulation}
 .lean .lcal svg{position:static!important;inset:auto!important;width:15px!important;height:15px!important;flex:none;transform:none!important}
 .lean .lcal:active{background:color-mix(in srgb,var(--acc) 35%,transparent)}
 .rec.mapv .lean .lcal{height:28px;padding:0 9px;font-size:11px}
+
+/* recmap: map toggle on the ride screen */
+.rmapt{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:14px;margin:6px 0;font-size:14px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line2);width:100%}
+.rmapt span{flex:1;text-align:left}
+.rmapt .chev{width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .45s cubic-bezier(.2,.9,.25,1);opacity:.7}
+#rec:not(.nomap) .rmapt .chev{transform:rotate(-135deg) translate(-2px,-2px)}
+.rec.mapv .rmapt{display:none}
+#rec:not(.mapv) .rleft .mapc.rlive{transition:max-height .5s cubic-bezier(.2,.9,.25,1),opacity .35s,transform .5s cubic-bezier(.2,.9,.25,1),filter .5s;max-height:70vh;transform-origin:50% 0}
+#rec.nomap:not(.mapv) .rleft .mapc.rlive{max-height:0!important;min-height:0!important;opacity:0;transform:scale(.94) translateY(-10px);filter:blur(6px);border-width:0;pointer-events:none}
+#rec:not(.mapv) .rleft .lean{transition:height .5s cubic-bezier(.2,.9,.25,1)}
+#rec.nomap:not(.mapv) .rleft .lean{height:clamp(220px,38vh,330px)!important}
 </style>
 </head>
 <body>
@@ -1250,7 +1261,7 @@ const MAP_P=900,MAP_TMAX=55;
 class MapView{
   constructor(host,o={}){this.host=host;this.o=o;this.cv=document.createElement('canvas');host.prepend(this.cv);this.ctx=this.cv.getContext('2d');this.k=2**10.5;this.cx=MX(55.32);this.cy=MY(25.0);this.ptrs=new Map();this.layers={};this.bind();this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);MAPVIEWS.add(this);this.resize()}
   destroy(){this.ro.disconnect();MAPVIEWS.delete(this);cancelAnimationFrame(this.raf);this.dead=true}
-  resize(){const r=this.host.getBoundingClientRect();if(!r.width)return;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;this.hw=this.host.clientWidth||r.width/z;this.hh=this.host.clientHeight||r.height/z;this.bear=this.bear||0;this.tilt=this.tilt||0;
+  resize(){const r=this.host.getBoundingClientRect();if(!r.width)return;this._key='';this._ck=0;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;this.hw=this.host.clientWidth||r.width/z;this.hh=this.host.clientHeight||r.height/z;this.bear=this.bear||0;this.tilt=this.tilt||0;
     this._tb=!!(this._tb||this.tilt);const big=this._big=!!(this._big||this.bear||this.tilt);if(big){const L=Math.ceil(Math.hypot(this.hw,this.hh)*(this._tb?1.9:1.02));this.W=this.H=L}else{this.W=this.hw;this.H=this.hh}
     Object.assign(this.cv.style,{width:this.W+'px',height:this.H+'px',left:(this.hw-this.W)/2+'px',top:(this.hh-this.H)/2+'px',transform:big?`perspective(${MAP_P}px) rotateX(${this.tilt}deg) rotateZ(${this.bear}deg)`:''});this.ctl&&this.ctl();this.dpr=Math.min(big?(this._tb?1.25:1.6):2,devicePixelRatio||1);this.cv.width=Math.round(this.W*this.dpr);this.cv.height=Math.round(this.H*this.dpr);if(this.pendingFit){const[b,p]=this.pendingFit;this.pendingFit=null;this.fit(b,p)}cancelAnimationFrame(this.raf);this.raf=0;this.draw()}
   req(){if(this.raf||this.dead)return;this.raf=requestAnimationFrame(()=>{this.raf=0;this.draw()})}
@@ -1299,7 +1310,7 @@ class MapView{
     c.addEventListener('click',e=>{if(this.moved>6)return;this._tapS=scr(e);TAPC=[e.clientX,e.clientY];const p=pos(e);if(this.pick&&this.pick(p))return;if(!this.o.noLm&&lmPick(this,p))return;if(!this.o.onTap)return;this.o.onTap(UNY(this.cy+(p[1]-this.H/2)/this.k),UNX(this.cx+(p[0]-this.W/2)/this.k))})}
   c2w(x,y){return[this.cx+(x-this.W/2)/this.k,this.cy+(y-this.H/2)/this.k]}
   c2s0(G){return G.ref||[this.W/2,this.H/2]}
-  draw(){if(!this.W)return;const ctx=this.ctx;if(Math.log2(this.k)>=11.3&&!MAP.minor)loadMinor();this._ovR=!!this.layers.riders;
+  draw(){if(!this.W||this.H<4)return;const ctx=this.ctx;if(Math.log2(this.k)>=11.3&&!MAP.minor)loadMinor();this._ovR=!!this.layers.riders;
   /* mapperf (Ali: lag): the base map is only redrawn when the view or its data changed; moving riders redraw only the light overlay */
   const L=this.layers,now=performance.now(),key=[this.cx,this.cy,this.k,this.bear,this.tilt,this.W,this.H,this.dpr,MAP.ready,!!MAP.minor,!!MAP.wl,(L.pins||[]).length,(this.srch||[]).length,(L.hi||[]).length,(L.faint||[]).length,(S.lmk||[]).length,Object.keys(L).join(),this._big].join('|');
   const ovOnly=this._ovR&&key===this._key&&now-(this._fullT||0)<4000;
@@ -2120,11 +2131,11 @@ function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$
 function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;const b=$('#rmRe');if(b)b.hidden=true;const f=$('#rmFull');if(f)f.innerHTML=on?'<svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':ICO.full;
   if(R.map){if(on){R.map.k=Math.max(R.map.k,2**14.2)}else{R.map.view(0,0);R.map.k=2**12.6}}
   requestAnimationFrame(()=>{R.map&&R.map.resize();drawLean();R.vfit&&R.vfit();R.mt=0})}
-function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('nomu',!!S.me.hideMusic);$('#rec').innerHTML=`<div class="rtop"><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><button class="mushow" id="muShow" type="button" aria-label="Show music player">${ICO.play}Music</button><b id="kT">0:00</b></div>
+function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('nomu',!!S.me.hideMusic);$('#rec').classList.toggle('nomap',S.me.recMap!==true);$('#rec').innerHTML=`<div class="rtop"><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><button class="mushow" id="muShow" type="button" aria-label="Show music player">${ICO.play}Music</button><b id="kT">0:00</b></div>
   <div class="rmain"><div class="vol" id="vol" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i id="volI"></i><span id="volN"></span>${ICO.vol}</div><div class="rleft">
    <div class="spd"><b id="kS">0</b><span>km/h</span></div>
    <div class="rstats"><div><b id="kTop">0</b><span>top km/h</span></div><div><b id="kD">0.0</b><span>km</span></div><div><b id="kMax">0°</b><span>max lean</span></div></div>
-   <div class="mapc rlive" id="rLive"></div><div class="lean" id="lean"></div>
+   <button class="rmapt" id="rMapT" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Show map</span><b class="chev"></b></button><div class="mapc rlive" id="rLive"></div><div class="lean" id="lean"></div>
    <div class="mublk"><div class="muhd"><div class="track" id="muT">${esc(muTitle())}</div><button class="muhide" id="muHide" type="button" aria-label="Hide music player">Hide</button></div><div class="mus">Synced · ${esc(MSRC.find(x=>x[0]===(S.me.music||'phone'))[1])}</div>
    <div class="skt"><span id="muCur">0:00</span><span id="muDur">0:00</span></div><div class="seek" id="muSk" role="slider" aria-label="Song position" tabindex="0"><i id="muSkI"></i><b id="muSkB"></b></div>
    <div class="music"><button id="muP" type="button" aria-label="Previous song">${ICO.prev}</button><button id="muPl" type="button" aria-label="Play or pause">${MU.on||!aud.paused?ICO.pause:ICO.play}</button><button id="muN" type="button" aria-label="Next song">${ICO.next}</button></div></div>
@@ -2135,7 +2146,7 @@ function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('
   const sk=$('#muSk');const skTo=e=>{const r=sk.getBoundingClientRect();if(!playlist.length){MU.t=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*MU.dur;skDraw();return}if(aud.duration)aud.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*aud.duration;skDraw()};
   sk.onpointerdown=e=>{sk.setPointerCapture(e.pointerId);skTo(e);sk.onpointermove=skTo};sk.onpointerup=sk.onpointercancel=()=>{sk.onpointermove=null};
   sk.onkeydown=e=>{if(!aud.duration)return;if(e.key==='ArrowRight')aud.currentTime+=5;if(e.key==='ArrowLeft')aud.currentTime-=5;skDraw()};skDraw();
-  setVol(aud.volume);const v=$('#vol');const vfit=()=>{const m=$('#rLive');if(!m||!v.isConnected)return;const h=v.parentElement.getBoundingClientRect().bottom-m.getBoundingClientRect().bottom-12;if(h>80)v.style.height=h+'px'};requestAnimationFrame(vfit);setTimeout(vfit,300);window.addEventListener('resize',vfit);R.vfit=vfit;const wake=()=>{v.classList.remove('dim');clearTimeout(R.volT);R.volT=setTimeout(()=>v.classList.add('dim'),1000)};v.addEventListener('pointerdown',wake);v.addEventListener('pointermove',e=>{if(e.buttons)wake()});v.addEventListener('keydown',wake);wake();const setFrom=e=>{const r=v.getBoundingClientRect();setVol(1-(e.clientY-r.top)/r.height)};
+  setVol(aud.volume);const v=$('#vol');const vfit=()=>{const m=$('#rLive');if(!m||!v.isConnected)return;const h=v.parentElement.getBoundingClientRect().bottom-m.getBoundingClientRect().bottom-12;if(h>80)v.style.height=h+'px'};window.__vfit=vfit;requestAnimationFrame(vfit);setTimeout(vfit,300);window.addEventListener('resize',vfit);R.vfit=vfit;const wake=()=>{v.classList.remove('dim');clearTimeout(R.volT);R.volT=setTimeout(()=>v.classList.add('dim'),1000)};v.addEventListener('pointerdown',wake);v.addEventListener('pointermove',e=>{if(e.buttons)wake()});v.addEventListener('keydown',wake);wake();const setFrom=e=>{const r=v.getBoundingClientRect();setVol(1-(e.clientY-r.top)/r.height)};
   v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);setFrom(e);v.onpointermove=setFrom};v.onpointerup=v.onpointercancel=()=>{v.onpointermove=null};
   v.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight')setVol(aud.volume+.05);if(e.key==='ArrowDown'||e.key==='ArrowLeft')setVol(aud.volume-.05)};
   $('#muPl').onclick=()=>{if(!playlist.length){muSim(!MU.on);return}aud.paused?aud.play().catch(()=>toast('Tap play again to start music')):aud.pause()};const muHid=h=>{S.me.hideMusic=h;save();$('#rec').classList.toggle('nomu',h);requestAnimationFrame(()=>{R.vfit&&R.vfit();drawLean();R.map&&R.map.resize&&R.map.resize()})};$('#muHide').onclick=()=>muHid(true);$('#muShow').onclick=()=>muHid(false);
@@ -2198,6 +2209,10 @@ function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=e
 const LFR=[[-35,278,222,251,221],[-22,224,276,192,275],[0,163,317,82,316],[22,216,276,32,275],[35,280,210,25,209]];
 function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr"><i class="lf"></i><i class="lf"></i></div>${el.id==='lean'?'<button class="lcal" id="lCal" type="button" aria-label="Calibrate lean: hold the bike upright and tap"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Calibrate</button>':''}`;h=el.querySelector('.lsvg')}return h}
 /* Calibrate (Ali): with the bike upright and still, tap to re-learn "upright" for this phone mount */
+/* Ride screen map is hidden by default (Ali): ride, minimise, navigate in Google Maps/Waze. Map button slides it in/out. */
+function recMapSet(on){S.me.recMap=on;save();const rc=$('#rec');if(!rc)return;rc.classList.add('mapanim');rc.classList.toggle('nomap',!on);const b=$('#rMapT');if(b){b.setAttribute('aria-expanded',on);b.querySelector('span').textContent=on?'Hide map':'Show map'}
+  setTimeout(()=>{rc.classList.remove('mapanim');R.map&&R.map.resize&&R.map.resize();R.map&&R.map.req();window.__vfit&&window.__vfit()},540);{let n=0;const f=()=>{window.__vfit&&window.__vfit();if(on&&R.map&&n%3===0){R.map.resize&&R.map.resize();R.map.req()}if(++n<34)requestAnimationFrame(f)};f()}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rMapT')){e.stopPropagation();recMapSet(S.me.recMap!==true)}},true);
 function recCalib(){if(!R.on)return;const prev=R.u;R.cal=[];R.u=null;R.lean=0;R.f=[0,0,0];R.fn=0;if(R.test){R.maxL=0;R.maxR=0}
   const ov=$('#calOv');if(ov){ov.querySelector('b').textContent='Calibrating';ov.querySelector('span').textContent='Keep the bike upright and still';ov.classList.add('on')}
   const t0=performance.now();const chk=()=>{if(R.u){toast('Lean calibrated · upright is now 0°');return}if(performance.now()-t0>3000){R.u=prev||[0,0,1];ov&&ov.classList.remove('on');toast('No motion sensor data · kept the old centre');return}setTimeout(chk,150)};setTimeout(chk,150)}
