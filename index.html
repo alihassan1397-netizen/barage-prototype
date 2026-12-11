@@ -1740,7 +1740,9 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
     <button class="glass" id="qLog" type="button">${ICO.book}<b>Log</b><span>Everything, by date</span></button>
   </div>
   <h2>This week <small>${esc(b.name)}</small></h2>
-  <div class="stats"><div><b>${fmt(wk.km)}</b><span>km ridden</span></div><div><b>${wk.rides}</b><span>ride${wk.rides===1?'':'s'}</span></div><div><b>${wk.top?fmt(wk.top):'–'}</b><span>top km/h</span></div></div>`;
+  <div class="stats"><div><b>${fmt(wk.km)}</b><span>km ridden</span></div><div><b>${wk.rides}</b><span>ride${wk.rides===1?'':'s'}</span></div><div><b>${wk.top?fmt(wk.top):'–'}</b><span>top km/h</span></div></div>
+  <h2>All-time leaderboard</h2><div id="hBoard">${boardHTML()}</div>`;
+  {const hb=$('#hBoard'),hbR=()=>{hb.innerHTML=boardHTML();boardWire(hb,hbR)};boardWire(hb,hbR)}
     $('#hBike').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
     tapMenu([r.left,r.bottom],`<div class="tmh"><span>Main bike</span></div>${S.bikes.map(x=>`<button type="button" class="tmb${x.id===b.id?' on':''}" data-bk="${x.id}"><span class="tbp">${bikePic(x)}</span><span class="tbn">${esc(x.name)}</span>${x.id===b.id?'<i>✓</i>':''}</button>`).join('')}<button type="button" class="tmd" data-bk="+">＋ Add a bike</button>`,
       m=>m.querySelectorAll('[data-bk]').forEach(el=>el.onclick=()=>{closeTMenu();const id=el.dataset.bk;if(id==='+')return bikeEdit();if(id===S.me.cur)return;S.me.cur=id;save();render();toast(bike().name+' is now your main bike')}),true)};
