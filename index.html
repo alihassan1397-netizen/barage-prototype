@@ -840,6 +840,11 @@ button,a,[role=button]{touch-action:manipulation}
 .rec:not(.mapv) .slst>span{font-size:clamp(15px,5.2vw,22px);letter-spacing:.08em}
 .rec:not(.mapv).stopon .slst{width:calc(100% - 24px - 72px - env(safe-area-inset-left) - env(safe-area-inset-right))}
 .av{overflow:hidden}.av>img{display:block}
+
+/* idle sway at ~0° lean */
+@keyframes lidle{0%{transform:rotate(-1.2deg) translateY(0)}50%{transform:rotate(0deg) translateY(-1.5px)}100%{transform:rotate(1.2deg) translateY(0)}}
+.lean .lspr.idle{animation:lidle 2.8s ease-in-out infinite alternate}
+.lean .lspr{transition:none}
 </style>
 </head>
 <body>
@@ -1140,7 +1145,14 @@ function drawMap0(ctx,W,H,v,o={}){
   ctx.fillStyle='#0a1118';ctx.fillRect(0,0,W,H);
   const px=1/k;
   const line=(a)=>{let lx=X(a[0]),ly=Y(a[1]);ctx.moveTo(lx,ly);const n=a.length;for(let i=2;i<n;i+=2){const x=X(a[i]),y=Y(a[i+1]);if(i===n-2||Math.abs(x-lx)+Math.abs(y-ly)>.8){ctx.lineTo(x,y);lx=x;ly=y}}};
-  const polys=(L,col)=>{ctx.fillStyle=col;ctx.beginPath();for(const p of L){if(!vis(p.b))continue;for(const r of p.r){line(r);ctx.closePath()}}ctx.fill('evenodd')};
+  const PAD=60,bx0=-PAD,by0=-PAD,bx1=W+PAD,by1=H+PAD;
+  /* mapperf: clip big land/water rings to the (padded) screen (Sutherland-Hodgman) so huge polygons don't cost a full path every frame */
+  const clipR=(a)=>{let pts=[];let lx=1e9,ly=1e9;const n=a.length;for(let i=0;i<n;i+=2){const x=X(a[i]),y=Y(a[i+1]);if(i===0||i===n-2||Math.abs(x-lx)+Math.abs(y-ly)>.8){pts.push(x,y);lx=x;ly=y}}
+    let inAll=true;for(let i=0;i<pts.length;i+=2){const x=pts[i],y=pts[i+1];if(x<bx0||x>bx1||y<by0||y>by1){inAll=false;break}}if(inAll)return pts;
+    const edge=(P,ins,isx)=>{const o=[];const m=P.length;if(!m)return o;let px=P[m-2],py=P[m-1],pin=ins(px,py);for(let i=0;i<m;i+=2){const x=P[i],y=P[i+1],cin=ins(x,y);if(cin!==pin){const t=isx(px,py,x,y);o.push(t[0],t[1])}if(cin)o.push(x,y);px=x;py=y;pin=cin}return o};
+    pts=edge(pts,(x)=>x>=bx0,(ax,ay,bx,by)=>[bx0,ay+(by-ay)*(bx0-ax)/(bx-ax)]);pts=edge(pts,(x)=>x<=bx1,(ax,ay,bx,by)=>[bx1,ay+(by-ay)*(bx1-ax)/(bx-ax)]);
+    pts=edge(pts,(x,y)=>y>=by0,(ax,ay,bx,by)=>[ax+(bx-ax)*(by0-ay)/(by-ay),by0]);pts=edge(pts,(x,y)=>y<=by1,(ax,ay,bx,by)=>[ax+(bx-ax)*(by1-ay)/(by-ay),by1]);return pts};
+  const polys=(L,col)=>{ctx.fillStyle=col;ctx.beginPath();for(const p of L){if(!vis(p.b))continue;for(const r of p.r){const q=clipR(r);if(q.length<6)continue;ctx.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)ctx.lineTo(q[i],q[i+1]);ctx.closePath()}}ctx.fill('evenodd')};
   if(MAP.ready){polys(z<4.5?MAP.w110:MAP.w50,'#202125');ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.beginPath();for(const l of MAP.wb)if(vis(l.b))line(l.a);ctx.stroke();{const[a,b,c,d]=MAP.bb;if(vis(MAP.bb)){ctx.fillStyle='#0a1118';ctx.fillRect(X(a),Y(b),(c-a)*k,(d-b)*k)}}polys(MAP.land,'#202125');polys(MAP.sand,'#201e1b');polys(MAP.park,'#141b16');polys(MAP.water,'#0b1b28');
     ctx.lineCap='round';ctx.lineJoin='round';const ws=Math.max(.45,Math.min(3,2**((z-11)*.5)));
     const minorIdx=new Map();if(MAP.minor&&z>=11.3){const{G,cw,ch,cells}=MAP.grid,[bx0,by0]=MAP.bb;const gx0=Math.max(0,Math.floor((vx0-bx0)/cw)),gx1=Math.min(G-1,Math.floor((vx1-bx0)/cw)),gy0=Math.max(0,Math.floor((vy0-by0)/ch)),gy1=Math.min(G-1,Math.floor((vy1-by0)/ch));const seen=new Set();for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++)for(const id of cells[gy*G+gx]){if(seen.has(id))continue;seen.add(id);const c=Math.floor(id/1e7);(minorIdx.get(c)||minorIdx.set(c,[]).get(c)).push(MAP.roads[c][id%1e7])}}
@@ -1208,7 +1220,7 @@ function drawRidersOv(v){v.host._mv=v;let ov=v.ov;const on=v._ovR;
       if(!LB.some(b=>b[0]<bx[2]&&b[2]>bx[0]&&b[1]<bx[3]&&b[3]>bx[1])){LB.push(bx);ctx.fillStyle='rgba(8,8,10,.78)';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx[0],bx[1],w,35,8):ctx.rect(bx[0],bx[1],w,35);ctx.fill();lab(t1,x,by+10+5,'#fff');ctx.font='800 13px "Barlow Condensed",sans-serif';lab(t2,x,by+31,acc)}}}}
 /* Rider marker (Ali): a rounded-square tile with the rider's profile picture (or initials on their colour),
    white rim (green for you), a short pointer down to the exact spot, soft shadow. Tap anywhere on the tile. */
-const TIMG={};function timg(src,v){if(!src)return null;let im=TIMG[src];if(!im){im=TIMG[src]=new Image();im.onload=()=>MAPVIEWS.forEach(m=>m.req());im.src=src}return im.complete&&im.naturalWidth?im:null}
+const ACCC={t:0,v:''};const TIMG={};function timg(src,v){if(!src)return null;let im=TIMG[src];if(!im){im=TIMG[src]=new Image();im.onload=()=>MAPVIEWS.forEach(m=>m.req());im.src=src}return im.complete&&im.naturalWidth?im:null}
 function riderTile(ctx,v,r,x,y,s,acc){const tl=(v.tilt||0),W=40*s,lift=(10+tl*.25)*s,top=y-lift-W,rad=W*.3;
   const src=(r.me?safeImg(S.me.avatar):safeImg((RIDERS.find(q=>q.id===r.id)||{}).avatar))||DEFAV;const im=timg(src,v);
   ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=12*s;ctx.shadowOffsetY=4*s;
@@ -1282,7 +1294,20 @@ class MapView{
     c.addEventListener('click',e=>{if(this.moved>6)return;this._tapS=scr(e);TAPC=[e.clientX,e.clientY];const p=pos(e);if(this.pick&&this.pick(p))return;if(!this.o.noLm&&lmPick(this,p))return;if(!this.o.onTap)return;this.o.onTap(UNY(this.cy+(p[1]-this.H/2)/this.k),UNX(this.cx+(p[0]-this.W/2)/this.k))})}
   c2w(x,y){return[this.cx+(x-this.W/2)/this.k,this.cy+(y-this.H/2)/this.k]}
   c2s0(G){return G.ref||[this.W/2,this.H/2]}
-  draw(){if(!this.W)return;const ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);if(Math.log2(this.k)>=11.3&&!MAP.minor)loadMinor();this._ovR=!!this.layers.riders;drawMap(ctx,this.W,this.H,this,{...this.layers,acc:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#d39a55'});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}drawRidersOv(this);if(this.layers.riders)this.req()}
+  draw(){if(!this.W)return;const ctx=this.ctx;if(Math.log2(this.k)>=11.3&&!MAP.minor)loadMinor();this._ovR=!!this.layers.riders;
+  /* mapperf (Ali: lag): the base map is only redrawn when the view or its data changed; moving riders redraw only the light overlay */
+  const L=this.layers,now=performance.now(),key=[this.cx,this.cy,this.k,this.bear,this.tilt,this.W,this.H,this.dpr,MAP.ready,!!MAP.minor,!!MAP.wl,(L.pins||[]).length,(this.srch||[]).length,(L.hi||[]).length,(L.faint||[]).length,(S.lmk||[]).length,Object.keys(L).join(),this._big].join('|');
+  const ovOnly=this._ovR&&key===this._key&&now-(this._fullT||0)<4000;
+  if(ovOnly){drawRidersOv(this);if(L.riders)this.req();return}
+  /* mapperf: while the view is moving, re-use the last full frame (shifted/scaled bitmap) and do a full redraw at most every 140 ms */
+  const base=()=>this._big?`perspective(${MAP_P}px) rotateX(${this.tilt}deg) rotateZ(${this.bear}deg)`:'';
+  const sameRot=this._ck&&this._cb===this.bear&&this._ct===this.tilt&&this._cw===this.cv.width&&this._chh===this.cv.height;
+  if(sameRot&&now-(this._fullT||0)<120&&key!==this._key){const s2=this.k/this._ck,tx=(this._ccx-this.cx)*this.k,ty=(this._ccy-this.cy)*this.k;
+    this.cv.style.transform=`${base()} translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${s2.toFixed(5)})`;this._shifted=true;
+    drawRidersOv(this);clearTimeout(this._tt);this._tt=setTimeout(()=>this.req(),130);if(L.riders)this.req();return}
+  if(this._shifted){this.cv.style.transform=base();this._shifted=false}
+  this._key=key;this._fullT=now;if(!ACCC.t||now-ACCC.t>1500){ACCC.v=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#d39a55';ACCC.t=now}
+  ctx.setTransform(this.dpr,0,0,this.dpr,0,0);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:ACCC.v});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}{const w=this.cv.width,h=this.cv.height;this._ccx=this.cx;this._ccy=this.cy;this._ck=this.k;this._cb=this.bear;this._ct=this.tilt;this._cw=w;this._chh=h}drawRidersOv(this);if(this.layers.riders)this.req()}
 }
 function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth</span>`);
   host.querySelector('[data-a="3d"]').onclick=()=>v.anim({t:v.tilt?0:45});host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
@@ -2170,12 +2195,16 @@ function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML
 /* Lean rider (Ali's 121-pose reference, -60..60 deg, one frame per degree in lean/atlas.webp, 11x11 cells of 260x177,
    ground contact at 130,162). Two layers blend between neighbouring degrees so the motion is continuous. */
 const LAT={"w": 260, "h": 177, "ax": 130, "ay": 162, "cols": 6, "aw": 1560, "ah": 885, "d": [-60.0, -55.9, -53.2, -51.8, -48.5, -45.0, -41.6, -38.2, -33.3, -25.8, -21.3, -15.1, -10.0, -7.0, 0.0, 9.0, 19.9, 20.4, 22.8, 27.2, 29.4, 32.3, 37.0, 43.5, 50.4, 50.6, 60.0]};
+/* leanfix2 (Ali: crossfades looked doubled, no idle at 0): one crisp pose at a time from the consistent LEFT chain
+   (measured tyre tilt), mirrored for right leans, then rotated about the tyre contact so the bike sits exactly at L.
+   Near 0 the rider gently sways/bobs (idle). */
+const LPOSE=[[14,-2.4],[13,-9],[12,-15.6],[11,-20.6],[10,-24.2],[9,-25.3],[8,-27.4],[7,-30.9],[6,-33.3],[5,-35.5],[4,-37.4],[3,-40.1]];
 function leanSprite(el,cx,cy,r,L){const sp=el.querySelector('.lspr');if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
-  const D=LAT.d,Lc=Math.max(D[0],Math.min(D[D.length-1],L));let i=0;while(i<D.length-2&&Lc>D[i+1])i++;const t=Math.max(0,Math.min(1,(Lc-D[i])/((D[i+1]-D[i])||1)));
-  const sc=r*1.05/120;const [a,b]=sp.children;
-  const set=(e,k,op)=>{e.style.backgroundPosition=`${-(k%LAT.cols)*LAT.w}px ${-Math.floor(k/LAT.cols)*LAT.h}px`;e.style.opacity=op.toFixed(3);
-    e.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) scale(${sc.toFixed(4)}) translate(${-LAT.ax}px,${-LAT.ay}px)`};
-  set(a,i,1);set(b,i+1,t)}
+  const A=Math.min(65,Math.abs(L)),side=L>0?-1:1,tt=A*.68;let best=LPOSE[0];for(const q of LPOSE)if(Math.abs(-q[1]-tt)<Math.abs(-best[1]-tt))best=q;
+  const k=best[0],rot=(A+best[1])*(L>0?1:-1),sc=r*1.05/120;const [a,b]=sp.children;b.style.opacity='0';
+  a.style.opacity='1';a.style.backgroundPosition=`${-(k%LAT.cols)*LAT.w}px ${-Math.floor(k/LAT.cols)*LAT.h}px`;
+  a.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${(sc*side).toFixed(4)},${sc.toFixed(4)}) translate(${-LAT.ax}px,${-LAT.ay}px)`;
+  sp.style.transformOrigin=`${cx.toFixed(1)}px ${cy.toFixed(1)}px`;sp.classList.toggle('idle',A<3)}
 function needleSVG(cx,cy,r,L){const t=Math.max(-65,Math.min(65,L))*D2R,sn=Math.sin(t),cs=Math.cos(t),x=cx+(r-16)*sn,y=cy-(r-16)*cs,px=cs*7,py=sn*7;
   return `<path d="M${(cx-px).toFixed(1)} ${(cy-py).toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)} L${(cx+px).toFixed(1)} ${(cy+py).toFixed(1)} Z" fill="var(--acc)"/><circle cx="${cx}" cy="${cy}" r="16" fill="#1a1a1e" stroke="rgba(255,255,255,.5)" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="5" fill="#fff"/>`}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lean')){S.me.leanStyle=S.me.leanStyle==='needle'?'bike':'needle';save();drawLean();toast(S.me.leanStyle==='needle'?'Lean gauge: needle':'Lean gauge: bike')}});
