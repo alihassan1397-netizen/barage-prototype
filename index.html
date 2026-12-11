@@ -805,6 +805,12 @@ button,a,[role=button]{touch-action:manipulation}
 .npcp u{text-decoration:none;opacity:.6}
 .nplis{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:18px;background:color-mix(in srgb,var(--np) 18%,transparent);border:1px solid color-mix(in srgb,var(--np) 60%,transparent);color:#fff;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap}
 .npc.cmp .nplis{height:30px;font-size:12px;padding:0 10px}
+.tmenu{position:fixed;z-index:60;width:190px;padding:6px;border-radius:16px;background:rgba(22,22,26,.82);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--glb,rgba(255,255,255,.14));box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transform:scale(.85);transition:opacity .16s,transform .18s cubic-bezier(.2,.9,.3,1.2)}
+.tmenu.on{opacity:1;transform:none}
+.tmenu .tmh{padding:6px 8px 6px;display:flex;flex-direction:column;gap:1px}.tmenu .tmh b{font:800 15px/1.15 "Barlow Condensed",sans-serif;letter-spacing:.02em;text-transform:uppercase}.tmenu .tmh span{font-size:11px;color:var(--mut,#999)}
+.tmenu a,.tmenu .tmd{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:0 8px;border-radius:10px;color:#fff;text-decoration:none;font-size:14px;font-weight:600;background:none;border:0;text-align:left}
+.tmenu a:active,.tmenu .tmd:active{background:rgba(255,255,255,.1)}.tmenu a+a{border-top:1px solid rgba(255,255,255,.06)}
+.tmenu .mi{width:24px;height:24px;border-radius:7px;font-size:12px}.tmenu .tmd{justify-content:center;color:var(--mut,#aaa);font-size:12px;min-height:32px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -1112,15 +1118,37 @@ function drawMap0(ctx,W,H,v,o={}){
     ctx.fillStyle='#000';ctx.font='900 9px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillText(l.kind==='Landmark'?'★':'◆',x,y-17);
     if(z>=10.2){ctx.font='800 14px "Barlow Condensed",sans-serif';lab(l.n.toUpperCase(),x,y-34,lc,'center')}}
   /* live riders */
-  if(o.riders){const t=performance.now();const LB=[];for(const r of o.riders){const x=X(r.x),y=Y(r.y);if(x<-30||x>W+30||y<-30||y>H+30)continue;const ph=(t/1400+r.ph)%1;ctx.beginPath();ctx.arc(x,y,16+ph*18,0,7);ctx.strokeStyle=`rgba(${r.me?'91,212,111':'255,255,255'},${(1-ph)*.5})`;ctx.lineWidth=2;ctx.stroke();
+  if(o.riders&&!v._ovR){const t=performance.now();const LB=[];v._rh=[];for(const r of o.riders){const x=X(r.x),y=Y(r.y);if(x<-30||x>W+30||y<-30||y>H+30)continue;const ph=(t/1400+r.ph)%1;ctx.beginPath();ctx.arc(x,y,16+ph*18,0,7);ctx.strokeStyle=`rgba(${r.me?'91,212,111':'255,255,255'},${(1-ph)*.5})`;ctx.lineWidth=2;ctx.stroke();
     /* 3D: when the map is tilted, riders stand up off the ground like pins (billboard: undo map rotation + tilt squash), with a ground shadow */
     const tl=(v.tilt||0),st3=16+tl*.6;ctx.save();ctx._noUp=true;
     if(st3){ctx.beginPath();ctx.ellipse(x+2,y+1,13,5+8*Math.min(1,tl/30),0,0,7);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();ctx.translate(x,y);ctx.rotate(-(v.bear||0)*Math.PI/180);ctx.scale(1,1/Math.max(.45,Math.cos(tl*Math.PI/180)));
       const g=ctx.createLinearGradient(-2,0,2,0);g.addColorStop(0,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,.95)');ctx.strokeStyle=g;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-st3);ctx.stroke();ctx.translate(-x,-y-st3)}
-    orb(ctx,x,y,16,r.color);ctx.font='800 13px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(r.ini,x,y+1);ctx.font='800 14px "Barlow Condensed",sans-serif';if(r.me){lab(r.demo?'YOU (DEMO SPOT)':'YOU',x,y+29,'#fff','center')}else{const t1='@'+r.h,t2='TOP '+r.top+' KM/H'+(r.to?'  → '+r.to.toUpperCase():'');ctx.font='800 13px "Barlow Condensed",sans-serif';const w2=ctx.measureText(t2).width;ctx.font='800 15px "Barlow Condensed",sans-serif';const w=Math.max(ctx.measureText(t1).width,w2)+10,bx=[x-w/2,y-54,x+w/2,y-19];
+    v._rh.push({id:r.id,x,y,R:20});orb(ctx,x,y,16,r.color);ctx.font='800 13px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(r.ini,x,y+1);ctx.font='800 14px "Barlow Condensed",sans-serif';if(r.me){lab(r.demo?'YOU (DEMO SPOT)':'YOU',x,y+29,'#fff','center')}else{const t1='@'+r.h,t2='TOP '+r.top+' KM/H'+(r.to?'  → '+r.to.toUpperCase():'');ctx.font='800 13px "Barlow Condensed",sans-serif';const w2=ctx.measureText(t2).width;ctx.font='800 15px "Barlow Condensed",sans-serif';const w=Math.max(ctx.measureText(t1).width,w2)+10,bx=[x-w/2,y-54,x+w/2,y-19];
   if(!LB.some(b=>b[0]<bx[2]&&b[2]>bx[0]&&b[1]<bx[3]&&b[3]>bx[1])){LB.push(bx);ctx.fillStyle='rgba(8,8,10,.78)';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx[0],bx[1],w,35,8):ctx.rect(bx[0],bx[1],w,35);ctx.fill();lab(t1,x,y-44,'#fff','center');ctx.font='800 13px "Barlow Condensed",sans-serif';lab(t2,x,y-28,o.acc,'center')}}ctx.restore();ctx._noUp=false}}
 }
 /* 3D rider head: shaded sphere with rim light and specular, so riders read as standing pins, not flat dots */
+/* Riders on a rotated/tilted map: drawn on an untransformed overlay so heads stay perfectly round and labels upright.
+   Each canvas point is projected through the same perspective/rotateX/rotateZ as the map; size shrinks with distance (true 3D). */
+function c2s(v,px,py){const t=(v.tilt||0)*Math.PI/180,b=(v.bear||0)*Math.PI/180,P=MAP_P,X=px-v.W/2,Y=py-v.H/2;
+  const x=X*Math.cos(b)-Y*Math.sin(b),y=X*Math.sin(b)+Y*Math.cos(b),d=P-y*Math.sin(t);if(d<60)return null;const s=P/d;return[(v.hw||v.W)/2+x*s,(v.hh||v.H)/2+y*Math.cos(t)*s,s]}
+function drawRidersOv(v){v.host._mv=v;let ov=v.ov;const on=v._ovR;
+  if(!on){if(ov&&ov._dirty){ov.getContext('2d').clearRect(0,0,ov.width,ov.height);ov._dirty=false}return}
+  if(!ov){ov=v.ov=document.createElement('canvas');ov.className='rov';Object.assign(ov.style,{position:'absolute',left:0,top:0,width:'100%',height:'100%',pointerEvents:'none'});v.cv.after(ov)}
+  const hw=v.hw||v.W,hh=v.hh||v.H,dpr=Math.min(2,devicePixelRatio||1);if(ov.width!==Math.round(hw*dpr)||ov.height!==Math.round(hh*dpr)){ov.width=Math.round(hw*dpr);ov.height=Math.round(hh*dpr)}
+  const ctx=ov.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,hw,hh);ov._dirty=true;
+  const L=v.layers.riders||[],tl=(v.tilt||0),ct=Math.cos(tl*Math.PI/180),acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d',t=performance.now();
+  const lab=(s,x,y,col)=>{ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)};
+  const P=[];for(const r of L){const q=c2s(v,(r.x-v.cx)*v.k+v.W/2,(r.y-v.cy)*v.k+v.H/2);if(!q)continue;const[x,y,s0]=q;if(x<-40||x>hw+40||y<-80||y>hh+40)continue;P.push({r,x,y,s:Math.max(.62,Math.min(1.25,s0))})}
+  P.sort((a,b)=>a.y-b.y);v._rh=[];const LB=[];
+  /* ground layer first (pulse + shadow), then pins far to near so near ones overlap far ones */
+  for(const p of P){const{r,x,y,s}=p,ph=(t/1400+(r.ph||0))%1;ctx.beginPath();ctx.ellipse(x,y,(16+ph*18)*s,(16+ph*18)*s*ct,0,0,7);ctx.strokeStyle=`rgba(${r.me?'91,212,111':'255,255,255'},${(1-ph)*.5})`;ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x+2*s,y+1,13*s,13*s*ct,0,0,7);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill()}
+  for(const p of P){const{r,x,y,s}=p,st=(16+tl*.6)*s,hy=y-st,R=16*s;
+    const g=ctx.createLinearGradient(x-2,0,x+2,0);g.addColorStop(0,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,.95)');ctx.strokeStyle=g;ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,hy);ctx.stroke();
+    orb(ctx,x,hy,R,r.color);v._rh.push({id:r.id,x,y:hy,R});ctx.font=`800 ${Math.round(13*s)}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(r.ini,x,hy+4*s);
+    if(r.me){ctx.font='800 14px "Barlow Condensed",sans-serif';lab(r.demo?'YOU (DEMO SPOT)':'YOU',x,y+18)}
+    else{const t1='@'+r.h,t2='TOP '+r.top+' KM/H'+(r.to?'  → '+r.to.toUpperCase():'');ctx.font='800 13px "Barlow Condensed",sans-serif';const w2=ctx.measureText(t2).width;ctx.font='800 15px "Barlow Condensed",sans-serif';const w=Math.max(ctx.measureText(t1).width,w2)+10,by=hy-R-40,bx=[x-w/2,by,x+w/2,by+35];
+      if(!LB.some(b=>b[0]<bx[2]&&b[2]>bx[0]&&b[1]<bx[3]&&b[3]>bx[1])){LB.push(bx);ctx.fillStyle='rgba(8,8,10,.78)';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx[0],bx[1],w,35,8):ctx.rect(bx[0],bx[1],w,35);ctx.fill();lab(t1,x,by+10+5,'#fff');ctx.font='800 13px "Barlow Condensed",sans-serif';lab(t2,x,by+31,acc)}}}}
 function orb(ctx,x,y,R,col){
   const g=ctx.createRadialGradient(x-R*.38,y-R*.42,R*.1,x,y,R);g.addColorStop(0,'#fff');g.addColorStop(.18,col);g.addColorStop(.75,col);g.addColorStop(1,'rgba(0,0,0,.85)');
   ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fillStyle=g;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();
@@ -1174,10 +1202,10 @@ class MapView{
       G=null};
     c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
     c.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){this.view(this.bear,this.tilt-e.deltaY*.08);return}if(e.altKey){this.view(this.bear+e.deltaY*.2,this.tilt);return}const p=pos(e);this.zoomAt(Math.exp(-e.deltaY*.0018),p[0],p[1])},{passive:false});
-    c.addEventListener('click',e=>{if(this.moved>6)return;const p=pos(e);if(this.pick&&this.pick(p))return;if(!this.o.noLm&&lmPick(this,p))return;if(!this.o.onTap)return;this.o.onTap(UNY(this.cy+(p[1]-this.H/2)/this.k),UNX(this.cx+(p[0]-this.W/2)/this.k))})}
+    c.addEventListener('click',e=>{if(this.moved>6)return;this._tapS=scr(e);TAPC=[e.clientX,e.clientY];const p=pos(e);if(this.pick&&this.pick(p))return;if(!this.o.noLm&&lmPick(this,p))return;if(!this.o.onTap)return;this.o.onTap(UNY(this.cy+(p[1]-this.H/2)/this.k),UNX(this.cx+(p[0]-this.W/2)/this.k))})}
   c2w(x,y){return[this.cx+(x-this.W/2)/this.k,this.cy+(y-this.H/2)/this.k]}
   c2s0(G){return G.ref||[this.W/2,this.H/2]}
-  draw(){if(!this.W)return;const ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);if(Math.log2(this.k)>=11.3&&!MAP.minor)loadMinor();drawMap(ctx,this.W,this.H,this,{...this.layers,acc:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#d39a55'});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}if(this.layers.riders)this.req()}
+  draw(){if(!this.W)return;const ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);if(Math.log2(this.k)>=11.3&&!MAP.minor)loadMinor();this._ovR=!!((this.bear||this.tilt)&&this.layers.riders);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#d39a55'});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}drawRidersOv(this);if(this.layers.riders)this.req()}
 }
 function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth</span>`);
   host.querySelector('[data-a="3d"]').onclick=()=>v.anim({t:v.tilt?0:45});host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
@@ -1351,8 +1379,9 @@ function npBtn(){const off=(S.me.npSrc||'off')==='off';return `<button type="but
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.npt');if(!b)return;const on=(S.me.npSrc||'off')!=='off';if(on){S.me.npLast=S.me.npSrc;S.me.npSrc='off'}else S.me.npSrc=S.me.npLast||'spotify';save();toast(S.me.npSrc==='off'?'Your music is hidden':'Riders can see what you play while riding');render()});
 const NPSRC={spotify:['Spotify','#1ed760'],apple:['Apple Music','#fa2d48']};
 function npCard(id,compact){const ridingNow=!!LIVE_ROUTES[id];const n=NOWP[id];if(!ridingNow||!n)return '';const[sn,sc]=NPSRC[n.src];
-  const q=encodeURIComponent(n.t+' '+n.a),url=n.src==='apple'?'https://music.apple.com/search?term='+q:'https://open.spotify.com/search/'+q;
-  return `<div class="npc${compact?' cmp':''}"><button class="npcp" type="button" data-npcopy="${esc(n.t+' – '+n.a)}" aria-label="Copy song name"><span class="eq" style="--np:${sc}"><i></i><i></i><i></i></span><div class="sp"><span class="npl">Riding now · on ${sn}</span><b>${esc(n.t)}</b><span class="npa">${esc(n.a)} · <u>tap to copy</u></span></div></button><a class="nplis" href="${url}" target="_blank" rel="noopener" style="--np:${sc}">Listen on ${sn}</a></div>`}
+  const q=encodeURIComponent(n.t+' '+n.a),mine=['spotify','apple'].includes(S.me.music)?S.me.music:(['spotify','apple'].includes(S.me.npSrc)?S.me.npSrc:''),url=mine==='apple'?'https://music.apple.com/search?term='+q:'https://open.spotify.com/search/'+q,[mn,mc]=mine?NPSRC[mine]:['',''];
+  return `<div class="npc${compact?' cmp':''}"><button class="npcp" type="button" data-npcopy="${esc(n.t+' – '+n.a)}" aria-label="Copy song name"><span class="eq" style="--np:${sc}"><i></i><i></i><i></i></span><div class="sp"><span class="npl">Riding now · on ${sn}</span><b>${esc(n.t)}</b><span class="npa">${esc(n.a)} · <u>tap to copy</u></span></div></button>${mine?`<a class="nplis" href="${url}" target="_blank" rel="noopener" style="--np:${mc}">Play in ${mn}</a>`:`<button class="nplis" type="button" data-npconn style="--np:#888">Connect your music app to play</button>`}</div>`}
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-npconn]');if(!c)return;e.stopPropagation();closeSheet&&closeSheet();setTimeout(settings,250);toast('Pick Spotify or Apple Music under Music')},true);
 /* now playing: tap the song to copy "Title – Artist"; Listen on opens the same song search in that app (native: exact track link from the share) */
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-npcopy]');if(!c)return;e.stopPropagation();const t=c.dataset.npcopy;const ok=()=>toast('Copied: '+t);
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{fallbackCopy(t);ok()});else{fallbackCopy(t);ok()}},true);
@@ -1536,18 +1565,18 @@ function top5Draw(){const el=$('#top5');if(!el)return;const rows=[...RIDERS.filt
   el.innerHTML=`<h4>Today's top 5<small style="flex:1;text-align:right;white-space:nowrap">resets ${hh}h ${mm}m</small><button type="button" class="t5x" aria-label="Tuck away">‹</button></h4>${rows.map((r,i)=>`<button type="button" data-t5="${r.id}" class="${r.me?'me':''}"><i>${i+1}</i><span>@${esc(r.h)}</span><b>${fmt(r.km,r.km<10?1:0)} km</b></button>`).join('')}`;
   const tx=el.querySelector('.t5x');if(tx)tx.onclick=e=>{e.stopPropagation();LV.t5mini=1;top5Draw()};
   $$('[data-t5]',el).forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.t5;if(id==='me')return go('riders');LIVE_ROUTES[id]?riderPop(id):riderSheet(id)})}
-function lmSeed(){if(S.lmSeeded)return;S.lmSeeded=1;S.lmReq=S.lmReq||[];S.lmReq.push({id:'rq-jais',n:'Jebel Jais viewpoint',kind:'Ride destination',note:'Best twisties in the UAE, cool air at the top',photo:'',lat:25.9478,lng:56.1293,by:'omar.r',t:Date.now()-36e5,st:'pending'});save()}
+function lmSeed(){if(!LM_SUGGEST||S.lmSeeded)return;S.lmSeeded=1;S.lmReq=S.lmReq||[];S.lmReq.push({id:'rq-jais',n:'Jebel Jais viewpoint',kind:'Ride destination',note:'Best twisties in the UAE, cool air at the top',photo:'',lat:25.9478,lng:56.1293,by:'omar.r',t:Date.now()-36e5,st:'pending'});save()}
 function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.onclick=()=>lmSuggest())},0);const L0=S.me.live||{},vis=!!L0.on;const el=$('#v-live');
   el.innerHTML=`<div class="lvtop"><h1 style="margin:0">Live</h1><span class="sp"></span>${bellBtn()}<div class="seg"><button type="button" data-g2="vis" class="${vis?'on':''}">Visible</button><button type="button" data-g2="ghost" class="${vis?'':'on'}">👻 Ghost</button></div></div>
   <div class="mut small" style="margin:4px 0 10px">${vis?'Riders you '+(L0.who==='all'?'and everyone else':'follow')+' can see you. (Demo spot: location is blocked in this preview.)':'Ghost mode: nobody sees you. You still see riders who share.'}</div>
   <div style="display:flex;margin:0 0 10px">${npBtn()}</div>
   <div class="mapc lvmap" id="lvMap"><span class="mapbadge glass" id="lvB"></span><div class="top5" id="top5" data-keep-pop></div>${LV.pinMode?'<div class="pinbar glass" data-keep-pop>Tap the map to drop a meetup pin <button class="btn sm" id="pinX" type="button">Cancel</button></div>':''}</div>
-  <button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button><div class="list" id="lvList" style="margin-top:10px"></div>
+  ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}<div class="list" id="lvList" style="margin-top:10px"></div>
   <p class="note">Riders here are samples moving on real roads. Tap one on the map or in the list.</p>
   <h2>Lifetime leaderboard</h2><div id="lvBoard">${boardHTML()}</div>`;
   const lbR=()=>{$('#lvBoard').innerHTML=boardHTML();boardWire($('#lvBoard'),lbR)};boardWire($('#lvBoard'),lbR);
   liveMap=new MapView($('#lvMap'),{onTap:(lat,lng)=>{if(LV.pinMode){LV.pin={lat,lng,name:'Meetup pin'};LV.pinMode=false;const r=RIDERS.find(x=>x.id===LV.pinFor);toast('Pin dropped. @'+(r?r.handle:'rider')+' can see it now');rLive();setTimeout(pinPop,350);return}
-    const v=liveMap,L=liveRiders();let best=null,bd=30;for(const r of L){if(r.me)continue;const d=Math.hypot((r.x-v.cx)*v.k+v.W/2-((MX(lng)-v.cx)*v.k+v.W/2),(r.y-v.cy)*v.k+v.H/2-((MY(lat)-v.cy)*v.k+v.H/2));if(d<bd){bd=d;best=r}}
+    const v=liveMap,L=liveRiders();let best=null,bd=30;if(v._rh&&v._tapS){const[tx,ty]=v._ovR?v._tapS:v.s2c(v._tapS[0],v._tapS[1]);let hd=1e9;for(const h of v._rh){const d=Math.hypot(h.x-tx,h.y-ty);if(d<h.R+6&&d<hd&&h.id!=='me'){hd=d;best=L.find(r=>r.id===h.id)}}if(best)return riderPop(best.id)}for(const r of L){if(r.me)continue;const d=Math.hypot((r.x-v.cx)*v.k+v.W/2-((MX(lng)-v.cx)*v.k+v.W/2),(r.y-v.cy)*v.k+v.H/2-((MY(lat)-v.cy)*v.k+v.H/2));if(d<bd){bd=d;best=r}}
     if(LV.pin){const d=Math.hypot((MX(LV.pin.lng)-MX(lng))*v.k,(MY(LV.pin.lat)-MY(lat))*v.k+12);if(d<26)return pinPop()}
     if(best)riderPop(best.id)}});
   mapControls($('#lvMap'),liveMap);
@@ -1748,10 +1777,19 @@ const LMK_BASE=[{id:'lm-le-qudra',n:'Last Exit Al Qudra',kind:'Landmark',lat:24.
  {id:'lm-le-e11a',n:'Last Exit E11 (Abu Dhabi-bound)',kind:'Landmark',lat:24.89451,lng:54.93969,note:'On Sheikh Zayed Road towards Abu Dhabi.'}];
 const LMK_KINDS=['Landmark','Ride destination','Meet spot','Cafe stop','Scenic road'];
 function lmAll(){return [...LMK_BASE,...(S.lmk||[])]}
-function isAdmin(){return S.me.admin!==false} /* prototype: you are the admin. Native: admin role on the server */
+const LM_SUGGEST=false; /* Ali 2026-12-11: 'Suggest a place' removed for now; flip to true to bring it back */
+function isAdmin(){return LM_SUGGEST&&S.me.admin!==false} /* prototype: you are the admin. Native: admin role on the server */
 function lmPending(){return (S.lmReq||[]).filter(r=>r.st==='pending')}
-function lmPick(v,p){if(Math.log2(v.k)<9)return false;let best=null,bd=30;for(const l of lmAll()){const x=(MX(l.lng)-v.cx)*v.k+v.W/2,y=(MY(l.lat)-v.cy)*v.k+v.H/2-12,d=Math.hypot(x-p[0],y-p[1]);if(d<bd){bd=d;best=l}}if(!best)return false;lmPop(best);return true}
-function lmPop(l){pop(`${l.photo?`<img src="${esc(safeImg(l.photo))}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-bottom:10px">`:''}<div class="ph"><b>${esc(l.n)}</b><span>${esc(l.kind||'Landmark')}${l.by?' · suggested by @'+esc(l.by):''}</span></div>${l.note?`<p class="mut small" style="margin:4px 0 10px">${esc(l.note)}</p>`:''}${mapsRows({lat:l.lat,lng:l.lng,name:l.n})}<div class="phint">Swipe away to close</div>`)}
+function lmPick(v,p){if(Math.log2(v.k)<9)return false;let best=null,bd=30;for(const l of lmAll()){const x=(MX(l.lng)-v.cx)*v.k+v.W/2,y=(MY(l.lat)-v.cy)*v.k+v.H/2-12,d=Math.hypot(x-p[0],y-p[1]);if(d<bd){bd=d;best=l}}if(!best)return false;lmPop(best,TAPC);return true}
+/* Ali: tapping a place on the map opens a small menu right next to it (not a big sheet). Details (photo/note) one tap further. */
+let TAPC=null,TMENU=null;
+function closeTMenu(){const m=TMENU;if(!m)return;TMENU=null;document.removeEventListener('pointerdown',m._out,true);m.classList.remove('on');setTimeout(()=>m.remove(),180)}
+function tapMenu(at,html,onMount){closeTMenu();closePop();const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1,m=document.createElement('div');m.className='tmenu';m.setAttribute('role','menu');m.innerHTML=html;document.body.append(m);TMENU=m;
+  const vw=innerWidth/z,vh=innerHeight/z,x=at[0]/z,y=at[1]/z,w=m.offsetWidth,h=m.offsetHeight;let left=x+14,top=y-h/2;if(left+w>vw-8)left=x-14-w;left=Math.max(8,Math.min(vw-w-8,left));top=Math.max(8+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0),Math.min(vh-h-8,top));
+  m.style.left=left+'px';m.style.top=top+'px';m.style.transformOrigin=(left>x?'0':'100%')+' '+Math.max(0,Math.min(h,y-top))+'px';requestAnimationFrame(()=>m.classList.add('on'));
+  m._out=e=>{if(!m.contains(e.target))closeTMenu()};setTimeout(()=>document.addEventListener('pointerdown',m._out,true),0);m.addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(closeTMenu,150)});onMount&&onMount(m);return m}
+function lmPop(l,at){if(at){const ll=l.lat.toFixed(5)+','+l.lng.toFixed(5);tapMenu(at,`<div class="tmh"><b>${esc(l.n)}</b><span>${esc(l.kind||'Landmark')}</span></div><a href="https://www.google.com/maps/dir/?api=1&destination=${ll}" target="_blank" rel="noopener"><span class="mi g">G</span>Google Maps</a><a href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener"><span class="mi w">W</span>Waze</a><a href="https://maps.apple.com/?daddr=${ll}" target="_blank" rel="noopener"><span class="mi a"></span>Apple Maps</a>${l.note||l.photo||l.by?'<button type="button" class="tmd">Details</button>':''}`,m=>{const d=m.querySelector('.tmd');d&&(d.onclick=()=>{closeTMenu();lmPop(l)})});return}
+  pop(`${l.photo?`<img src="${esc(safeImg(l.photo))}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-bottom:10px">`:''}<div class="ph"><b>${esc(l.n)}</b><span>${esc(l.kind||'Landmark')}${l.by?' · suggested by @'+esc(l.by):''}</span></div>${l.note?`<p class="mut small" style="margin:4px 0 10px">${esc(l.note)}</p>`:''}${mapsRows({lat:l.lat,lng:l.lng,name:l.n})}<div class="phint">Swipe away to close</div>`)}
 function lmSuggest(pre){pre=pre||{};let ph='',at=pre.lat?{lat:pre.lat,lng:pre.lng}:null,mv=null;
   sheet(`<div class="sh"><h3>Suggest a place</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <p class="mut small" style="margin:-4px 0 12px">A landmark or a great ride destination. It goes to the Barage team and shows on everyone's map once approved.</p>
@@ -1802,7 +1840,7 @@ function mapSearch(q){q=(q||'').trim().toLowerCase();if(q.length<2||!MAPD)return
   for(const r of MAPD.rnames||[])add(r[0],r[1],r[2],'Road',0);
   return out.sort((a,b)=>a.sc-b.sc||a.n.length-b.n.length).slice(0,8)}
 function placePop(r,v){const p={lat:r.lat,lng:r.lng,name:r.n};const use=v.o.onTap&&v.host.id==='eMap'?'<button class="btn pri wide" type="button" id="mUse" style="margin:4px 0 10px">Use this spot</button>':'';
-  pop(`<div class="ph"><b>${esc(r.n)}</b><span>${esc(r.kind||'Selected place')} · ${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}</span></div>${use}${mapsRows(p)}<button class="btn wide" id="mLm" type="button" style="margin-top:8px">Suggest as landmark</button><div class="phint">Swipe away to close</div>`,e=>{const lm=e.querySelector('#mLm');if(lm)lm.onclick=()=>{closePop();lmSuggest({n:r.n,lat:r.lat,lng:r.lng})};const u=e.querySelector('#mUse');if(u)u.onclick=()=>{closePop();v.o.onTap(r.lat,r.lng,r.n)};$$('a',e).forEach(a=>a.addEventListener('click',()=>setTimeout(closePop,250)))})}
+  pop(`<div class="ph"><b>${esc(r.n)}</b><span>${esc(r.kind||'Selected place')} · ${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}</span></div>${use}${mapsRows(p)}${LM_SUGGEST?'<button class="btn wide" id="mLm" type="button" style="margin-top:8px">Suggest as landmark</button>':''}<div class="phint">Swipe away to close</div>`,e=>{const lm=e.querySelector('#mLm');if(lm)lm.onclick=()=>{closePop();lmSuggest({n:r.n,lat:r.lat,lng:r.lng})};const u=e.querySelector('#mUse');if(u)u.onclick=()=>{closePop();v.o.onTap(r.lat,r.lng,r.n)};$$('a',e).forEach(a=>a.addEventListener('click',()=>setTimeout(closePop,250)))})}
 function navChooser(p,label){pop(`<div class="ph"><b>${esc(label)}</b><span>${esc(p.name||'')}</span></div>${mapsRows(p)}<div class="phint">Swipe away to close</div>`,e=>$$('a',e).forEach(a=>a.addEventListener('click',()=>setTimeout(closePop,250))))}
 /* ---------- small popup: swipe away or tap outside to dismiss; the page stays scrollable ---------- */
 let POP=null;
