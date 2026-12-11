@@ -823,6 +823,10 @@ button,a,[role=button]{touch-action:manipulation}
 .tmenu .tmb+.tmb{border-top:1px solid rgba(255,255,255,.06)}.tmenu .tmb.on{background:rgba(255,255,255,.06)}.tmenu .tmb:active{background:rgba(255,255,255,.1)}
 .tmenu .tbp{position:relative;width:52px;height:32px;flex:none;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.04)}.tmenu .tbp img,.tmenu .tbp svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .tmenu .tbn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmenu .tmb i{font-style:normal;color:var(--acc)}
+.stage.jrn{touch-action:none}.stage.jrn .cv{will-change:transform}
+.stage.jrn .pin{transform:scale(var(--iz,1))!important}
+.jzr{position:absolute;right:12px;top:12px;z-index:6;min-width:40px;height:32px;padding:0 10px;border-radius:16px;background:rgba(20,20,24,.7);border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:800;font-size:13px}
+.stage:not(.jrn) .jzr{display:none}
 </style>
 </head>
 <body>
@@ -962,7 +966,7 @@ function seed(){
   S.log.push({id:rid(),bike:'b-charmax',date:day(3),text:'Slight clutch drag when cold. Check cable adjustment next weekend.',sample:1});
   save()}
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable]'))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea,[contenteditable]'))e.preventDefault()});
-['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));let lastTE=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTE<300&&!e.target.closest('input,textarea,select,.mapc,canvas'))e.preventDefault();lastTE=n},{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('.mapc'))e.preventDefault()},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));let lastTE=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTE<300&&!e.target.closest('input,textarea,select,.mapc,canvas'))e.preventDefault();lastTE=n},{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('.mapc,.stage.jrn'))e.preventDefault()},{passive:false});
 /* kbdSwipe: swipe down anywhere (or tap outside a field) closes the keyboard, like the Claude app; that swipe doesn't also close the sheet */
 (()=>{let y0=null,x0=0,eat=false;const typing=()=>{const a=document.activeElement;return a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable]')};
   document.addEventListener('touchstart',e=>{eat=false;if(e.touches.length!==1||!typing()){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX},{capture:true,passive:true});
@@ -1066,6 +1070,25 @@ async function cutout(file){const sess=await loadCutter();const bm0=await create
 
 /* background removal on upload: returns a transparent PNG data URL (falls back to the plain photo) */
 async function cutPng(file,max){try{const r=await cutout(file);const bm=await createImageBitmap(r.blob);const k=Math.min(1,max/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return encImg(c,true)}catch(e){console.warn('cutout failed',e);return null}}
+/* Journal zoom (Ali): in journal mode pinch / double-tap / drag the bike to look closer; dots are inside #cv so they stay pinned,
+   and are counter-scaled so they keep their size. Leaving the journal resets to 1x. */
+const JZ={z:1,x:0,y:0,moved:0};
+function jZoomWire(st,cv,on){if(!st||!cv)return;const apply=()=>{cv.style.transform=JZ.z>1.01?`translate(${JZ.x}px,${JZ.y}px) scale(${JZ.z})`:'';cv.style.setProperty('--iz',1/JZ.z);st.classList.toggle('zoomed',JZ.z>1.01);const r=st.querySelector('.jzr');r&&(r.hidden=JZ.z<=1.01)};
+  if(!on){JZ.z=1;JZ.x=JZ.y=0;apply();return}
+  cv.style.transformOrigin='0 0';if(!st.querySelector('.jzr')){const b=document.createElement('button');b.type='button';b.className='jzr';b.textContent='1×';b.onclick=e=>{e.stopPropagation();anim(1,0,0)};st.append(b)}
+  const W=()=>cv.offsetWidth,H=()=>cv.offsetHeight,clamp=()=>{JZ.z=Math.max(1,Math.min(5,JZ.z));JZ.x=Math.min(0,Math.max(W()*(1-JZ.z),JZ.x));JZ.y=Math.min(0,Math.max(H()*(1-JZ.z),JZ.y))};
+  const zoomAt=(f,px,py)=>{const z0=JZ.z;JZ.z=Math.max(1,Math.min(5,z0*f));const k=JZ.z/z0;JZ.x=px-(px-JZ.x)*k;JZ.y=py-(py-JZ.y)*k;clamp();apply()};
+  const anim=(z,x,y)=>{const f={z:JZ.z,x:JZ.x,y:JZ.y},t0=performance.now();cv.style.transition='none';const st2=n=>{const q=Math.min(1,(n-t0)/240),e=1-Math.pow(1-q,3);JZ.z=f.z+(z-f.z)*e;JZ.x=f.x+(x-f.x)*e;JZ.y=f.y+(y-f.y)*e;apply();if(q<1)requestAnimationFrame(st2)};requestAnimationFrame(st2)};
+  const P=new Map();let g=null,lastTap=0;const loc=e=>{const r=st.getBoundingClientRect();return[e.clientX-r.left-cv.offsetLeft,e.clientY-r.top-cv.offsetTop]};
+  st.onpointerdown=e=>{if(e.target.closest('.jzr,.stools'))return;if(e.isPrimary){P.clear();JZ.moved=0}P.set(e.pointerId,loc(e));
+    if(P.size===2){const[a,b]=[...P.values()];g={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};JZ.moved=99}
+    else{const now=performance.now(),q=loc(e);if(now-lastTap<280&&!e.target.closest('.pin')){lastTap=0;JZ.moved=99;if(JZ.z>1.01)anim(1,0,0);else{const z=2.5;anim(z,Math.min(0,Math.max(W()*(1-z),q[0]-q[0]*z)),Math.min(0,Math.max(H()*(1-z),q[1]-q[1]*z)))}}else lastTap=now}};
+  st.onpointermove=e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId),q=loc(e);P.set(e.pointerId,q);
+    if(P.size>=2&&g){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(g.d>8)zoomAt(Math.max(.85,Math.min(1.18,d/g.d)),m[0],m[1]);JZ.x+=m[0]-g.m[0];JZ.y+=m[1]-g.m[1];clamp();apply();g={d,m};return}
+    const dx=q[0]-o[0],dy=q[1]-o[1];JZ.moved+=Math.abs(dx)+Math.abs(dy);if(JZ.z>1.01&&JZ.moved>6){JZ.x+=dx;JZ.y+=dy;clamp();apply()}};
+  const up=e=>{P.delete(e.pointerId);if(P.size<2)g=null};st.onpointerup=st.onpointercancel=up;
+  st.onwheel=e=>{e.preventDefault();const q=loc(e);zoomAt(Math.exp(-e.deltaY*.002),q[0],q[1])};
+  apply()}
 function bikePic(b){const src=safeImg(b.photo);return src?`<img src="${esc(src)}" alt="${esc(b.name)}">`:bikeSVG(b.color)}
 /* journal = your own plan pins: what you still want to spend on. Done -> sent to the log as spent; or deleted */
 function jpinsOf(b){if(!b.jpins){b.jpins=(b.pins||[]).map(p=>({id:p.id,n:p.n,x:p.x,y:p.y,cost:0,note:''}));save()}return b.jpins}
@@ -1274,7 +1297,7 @@ function render(){theme();if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;ap
   row.addEventListener('pointerup',end);row.addEventListener('pointercancel',end);addEventListener('resize',()=>dockLens());setTimeout(()=>dockLens(),50)})();
 
 /* swipe left / right anywhere on a page to switch tabs, like Instagram */
-(()=>{let st=null;const blocked=t=>t.closest('input,select,textarea,canvas,.mapc,.chips,.phrow,.seg,.vol,.seek,.dock,.fab,#rec,#sheet,.modal,.pop,.lean,[data-noswipe],.stage.adding');
+(()=>{let st=null;const blocked=t=>t.closest('input,select,textarea,canvas,.mapc,.chips,.phrow,.seg,.vol,.seek,.dock,.fab,#rec,#sheet,.modal,.pop,.lean,[data-noswipe],.stage.adding,.stage.jrn');
   const cur=()=>$('#v-'+VIEW);const lens=()=>$('.drow .lens');
   addEventListener('touchstart',e=>{if(e.touches.length!==1||blocked(e.target)||document.querySelector('#sheet.on,#modal.on,#rec.on'))return;const t=e.touches[0];st={x:t.clientX,y:t.clientY,t:performance.now(),lock:0}},{passive:true});
   addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
@@ -1367,9 +1390,10 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   $('#hMe').onclick=()=>{go('riders')};$('#hSet').onclick=settings;$('#hSvc').onclick=$('#qSvc').onclick=()=>svcSheet(b);$('#hRem')&&($('#hRem').onclick=()=>remSheet(b));
   $('#qOdo').onclick=()=>odoSheet(b);$('#qLog').onclick=()=>logSheet(b);
   $('#hPin')&&($('#hPin').onclick=()=>{adding=!adding;rHome()});$('#hJrn')&&($('#hJrn').onclick=e=>{e.stopPropagation();JCH=Date.now();jrn=!jrn;rHome()});
-  $('#stage').onclick=e=>{if(!adding)return;if(e.target.closest('.stools'))return;const r=$('#cv').getBoundingClientRect();const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(x<0||x>100||y<0||y>100)return;adding=false;
+  jZoomWire($('#stage'),$('#cv'),jrn||adding);
+  $('#stage').onclick=e=>{if(JZ.moved>6){JZ.moved=0;return}if(!adding)return;if(e.target.closest('.stools'))return;const r=$('#cv').getBoundingClientRect();const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(x<0||x>100||y<0||y>100)return;adding=false;
     jEdit(b,null,{x:+x.toFixed(2),y:+y.toFixed(2)})};
-  $$('.pin',$('#stage')).forEach(p=>p.onclick=e=>{if(adding)return;e.stopPropagation();jEdit(b,p.dataset.p)});
+  $$('.pin',$('#stage')).forEach(p=>p.onclick=e=>{if(JZ.moved>6){JZ.moved=0;e.stopPropagation();return}if(adding)return;e.stopPropagation();jEdit(b,p.dataset.p)});
   if(mapMode==='rides'){
   $('#cP').onclick=()=>{calM=calM[1]?[calM[0],calM[1]-1]:[calM[0]-1,11];drawCal()};
   $('#cN').onclick=()=>{calM=calM[1]<11?[calM[0],calM[1]+1]:[calM[0]+1,0];drawCal()};
