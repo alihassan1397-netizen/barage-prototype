@@ -1492,9 +1492,13 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 #v-home .rv.rv-in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){#v-home .rv{opacity:1;transform:none;transition:none}}
 /* first screen: photo, dots, odometer and service chip only; tiles start below the fold */
-#v-home .qa{margin-top:clamp(12px,calc(100svh - var(--dockh,88px) - 470px),260px)!important}
+#v-home .qa{margin-top:12px!important}
 /* RIDE sits right above the tab bar (safe area was counted twice on iPhone) */
 .fab{bottom:calc(var(--dockh,80px) - 4px)!important}
+
+/* cinfix (Ali 22:27): club chat bar without the black block */
+.cin{background:none!important;box-shadow:none!important}
+.cin input{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.22)!important}
 </style>
 </head>
 <body>
@@ -3548,7 +3552,7 @@ function rgvInit(){const rc=$('#rec');if(!rc||$('#rgvB'))return;rc.insertAdjacen
 /* typing in a number box replaces the value instead of adding to it (Ali's odometer became 1,138,351) */
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[type=number],input[inputmode=numeric],input[inputmode=decimal],#qK'))setTimeout(()=>{try{t.select()}catch(_){}},0)});
 /* Home: clean first screen; everything under the odometer slides in as you scroll to it (Ali 22:20Z) */
-function homeReveal(){const h=$('#v-home');if(!h||!('IntersectionObserver' in window))return;const els=[...h.children].filter(e=>e.matches('.svrow,.qa,h2,.stats,#hBoard,.card,.list'));
+function homeReveal(){const h=$('#v-home');if(!h||!('IntersectionObserver' in window))return;const els=[...h.children].filter(e=>e.matches('h2,.stats,#hBoard,.card,.list'));
   if(!homeReveal.io)homeReveal.io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('rv-in');homeReveal.io.unobserve(e.target)}},{rootMargin:'0px 0px -8% 0px',threshold:.12});
   els.forEach(e=>{if(e.classList.contains('rv'))return;e.classList.add('rv');homeReveal.io.observe(e)})}
 new MutationObserver(()=>homeReveal()).observe(document.body,{childList:true,subtree:false});
