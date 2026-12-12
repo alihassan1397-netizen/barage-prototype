@@ -1233,7 +1233,7 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .view.vout .hpb,.view.in-r .hpb,.view.in-l .hpb{opacity:0!important;transition:none}
 
 /* full-screen riding map on the 3D map (Ali): speed box bottom left, map controls visible, exit/recenter top left */
-.m3me{width:40px;height:40px}
+.m3me{width:46px;height:46px}
 .rec:not(.mapv) .rlive .mapctl,.rec:not(.mapv) .rlive .mapattr{display:none!important}
 .rec.mapv .rlive .mapctl{display:flex!important;flex-direction:column;top:auto!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + 100px)!important;gap:8px!important;z-index:3}
 .rec .rlive .mapctl [data-a=full],.rec .rlive .mapctl [data-a=fit]{display:none!important}
@@ -1243,6 +1243,31 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .rec.mapv .spd{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 96px)!important;left:12px!important;border-radius:6px!important;padding:8px 18px 6px!important;min-width:128px;text-align:center!important;background:rgba(10,10,12,.9)!important}
 .rec.mapv .spd b{font-size:60px!important;line-height:1}
 .rec.mapv .vol{bottom:calc(env(safe-area-inset-bottom) + 230px)!important;height:26vh!important}
+
+/* bike switch motion */
+.bsw-r,.bsw-l{animation:bswR .5s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--bi,0) * 45ms)}
+.bsw-l{animation-name:bswL}
+@keyframes bswR{from{transform:translateX(38px);opacity:0}}@keyframes bswL{from{transform:translateX(-38px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bsw-r,.bsw-l{animation:none}}
+/* photo backdrop reaches the real screen edges: no hard line 16px in from each side */
+#v-home{margin-left:-16px!important;margin-right:-16px!important;padding-left:16px!important;padding-right:16px!important}
+.hpb{width:calc(100vw + 160px)!important}
+.hpf{border:0!important}
+
+/* RIDE knocked loose */
+#recBtn{touch-action:none}
+#recBtn.loose{transition:none!important;will-change:translate,rotate}
+#recBtn.loose.kback{transition:translate .46s cubic-bezier(.3,1.35,.5,1),rotate .46s cubic-bezier(.3,1.35,.5,1)!important}
+#recBtn.kdrag{cursor:grabbing}
+.kslot{position:fixed;z-index:20;border-radius:24px;border:2px dashed rgba(255,255,255,.24);opacity:0;transition:opacity .3s,border-color .2s,background-color .2s;pointer-events:none}
+.kslot.on{opacity:1}.kslot.near{border-color:var(--acc);background-color:color-mix(in srgb,var(--acc) 14%,transparent)}
+.kdmg{position:absolute;inset:0;pointer-events:none;z-index:2;transition:opacity .6s}
+.kdmg svg{width:100%;height:100%;display:block}
+.kdmg g{opacity:0;transition:opacity .15s}
+.kdmg[data-l="1"] .d1,.kdmg[data-l="2"] .d1,.kdmg[data-l="2"] .d2,.kdmg[data-l="3"] g{opacity:1}
+.kdmg.fade{opacity:0}
+#recBtn.khit .kst,#recBtn.khit .ksb{animation:kHit .22s ease-out}
+@keyframes kHit{30%{transform:translate(2px,-1px)}60%{transform:translate(-2px,1px)}}
 </style>
 </head>
 <body>
@@ -1880,7 +1905,7 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   {const hb=$('#hBoard'),hbR=()=>{hb.innerHTML=boardHTML();boardWire(hb,hbR)};boardWire(hb,hbR)}
     $('#hBike').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
     tapMenu([r.left,r.bottom],`<div class="tmh"><span>Main bike</span></div>${S.bikes.map(x=>`<button type="button" class="tmb${x.id===b.id?' on':''}" data-bk="${x.id}"><span class="tbp">${bikePic(x)}</span><span class="tbn">${esc(x.name)}</span>${x.id===b.id?'<i>✓</i>':''}</button>`).join('')}<button type="button" class="tmd" data-bk="+">＋ Add a bike</button>`,
-      m=>m.querySelectorAll('[data-bk]').forEach(el=>el.onclick=()=>{closeTMenu();const id=el.dataset.bk;if(id==='+')return bikeEdit();if(id===S.me.cur)return;S.me.cur=id;save();render();toast(bike().name+' is now your main bike')}),true)};
+      m=>m.querySelectorAll('[data-bk]').forEach(el=>el.onclick=()=>{closeTMenu();const id=el.dataset.bk;if(id==='+')return bikeEdit();if(id===S.me.cur)return;{const n=S.bikes.length,a=S.bikes.findIndex(x=>x.id===S.me.cur),z=S.bikes.findIndex(x=>x.id===id);homePhoto.ent=z>a?'r':'l';bikeSwitch(id,z>a?1:-1)}toast(bike().name+' is now your main bike')}),true)};
   $('#hMe').onclick=()=>{go('riders')};$('#hSet').onclick=settings;$('#hSvc').onclick=$('#qSvc').onclick=()=>svcSheet(b);$('#hRem')&&($('#hRem').onclick=()=>remSheet(b));
   $('#qOdo').onclick=()=>odoSheet(b);$('#qLog').onclick=()=>logSheet(b);
   $('#hPin')&&($('#hPin').onclick=()=>{adding=!adding;rHome()});$('#hJrn')&&($('#hJrn').onclick=e=>{e.stopPropagation();JCH=Date.now();jrn=!jrn;rHome()});
@@ -2956,9 +2981,9 @@ class Map3D{
   view(b,t){this.map&&this.map.easeTo({bearing:-(b||0),pitch:t||0,duration:500})}
   get hh(){return this.host.clientHeight}
   /* ride mode: follow the rider, heading-up when full screen (Ali: "facing forward navigating") */
-  follow(lat,lng,hd,full){const m=this.map;if(!m||!this.loaded)return;const H=this.host.clientHeight;const o={center:[lng,lat],duration:650,easing:t=>t,padding:{top:full?Math.round(H*.38):0,bottom:0,left:0,right:0}};
-    if(full!==this._fm){this._fm=full;m.jumpTo({zoom:full?16.4:15,pitch:full?62:45,bearing:full&&hd!=null?hd:0})}
-    if(full&&hd!=null){let cur=m.getBearing(),d=((hd-cur)%360+540)%360-180;o.bearing=cur+d}
+  follow(lat,lng,hd,full){const m=this.map;if(!m||!this.loaded)return;const H=this.host.clientHeight;const o={center:[lng,lat],duration:650,easing:t=>t,padding:{top:Math.round(H*(full?.38:.30)),bottom:0,left:0,right:0}};
+    if(full!==this._fm){this._fm=full;m.jumpTo({zoom:full?16.4:16,pitch:full?62:58,bearing:hd!=null?hd:m.getBearing()})}
+    if(hd!=null){let cur=m.getBearing(),d=((hd-cur)%360+540)%360-180;o.bearing=cur+d}
     m.easeTo(o)}
   anim(o){if(!this.map)return;const e={duration:700};if(o.t!=null)e.pitch=o.t?Math.max(55,o.t):0;if(o.b!=null)e.bearing=-o.b;this.map.easeTo(e)}
   zoomAt(f){this.map&&this.map.easeTo({zoom:this.map.getZoom()+Math.log2(f),duration:350})}
@@ -2971,7 +2996,7 @@ class Map3D{
           m=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([r.lng,r.lat]).addTo(this.map);this.mk.set(r.id,m)}else m.setLngLat([r.lng,r.lat])}
       for(const[id,m]of this.mk)if(!seen.has(id)){m.remove();this.mk.delete(id)}}
     if(d.track){const tr=d.track,c=tr.map(q=>[q[1],q[0]]);const s=this.map.getSource('trk');s&&s.setData(m3FC(c.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}]:[]));
-      const l=c[c.length-1];if(l){if(!this.meMk){const el=document.createElement('div');el.className='m3me';el.innerHTML='<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="17" fill="#fff"/><circle cx="20" cy="20" r="14" fill="var(--acc,#ff2d3d)"/><path d="M20 9l7.5 18L20 23l-7.5 4z" fill="#fff"/></svg>';this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(l).addTo(this.map)}else this.meMk.setLngLat(l);if(d.hd!=null)this.meMk.setRotation(d.hd)}}
+      const l=c[c.length-1];if(l){if(!this.meMk){const el=document.createElement('div');el.className='m3me';el.innerHTML='<svg viewBox="0 0 48 48" width="46" height="46" aria-label="You"><path d="M24 3C37 3 45 13 45 27c0 8-2 14-5 18-5-2.5-10.5-4-16-4S13 42.5 8 45c-3-4-5-10-5-18C3 13 11 3 24 3z" fill="#fff"/><path d="M24 6.3c11 0 17.8 8.5 17.8 20.7 0 6.6-1.4 11.4-3.2 14.3C34 39.3 29 38 24 38s-10 1.3-14.6 3.3C7.6 38.4 6.2 33.6 6.2 27 6.2 14.8 13 6.3 24 6.3z" fill="var(--acc,#ff2d3d)"/><path d="M6.4 23.6l5.4-1.3 1 8.4-5.6 3C6.5 30.6 6.2 27 6.4 23.6zM41.6 23.6l-5.4-1.3-1 8.4 5.6 3c.7-3.1 1-6.7.8-10.1z" fill="#0b0b0d"/><path d="M14 11.8Q24 7.6 34 11.8l-2 3Q24 12 16 14.8z" fill="#0b0b0d"/><path d="M24 18.5l8 11h-4.2L24 24.3l-3.8 5.2H16z" fill="#fff"/></svg>';this.meMk=new ml.Marker({element:el,rotationAlignment:'viewport',pitchAlignment:'viewport',anchor:'bottom',offset:[0,6]}).setLngLat(l).addTo(this.map)}else this.meMk.setLngLat(l);}}
     const pin=d.pins&&d.pins[0];if(pin){if(!this.pinMk){const el=document.createElement('div');el.className='m3pin';el.innerHTML='<b>M</b><span>Meetup</span>';el.onclick=e=>{e.stopPropagation();window.pinPop&&pinPop()};this.pinMk=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([pin.lng,pin.lat]).addTo(this.map)}else this.pinMk.setLngLat([pin.lng,pin.lat])}
     else if(this.pinMk){this.pinMk.remove();this.pinMk=null}}
   lmDraw(){const ml=M3.lib;for(const l of lmAll()){const el=document.createElement('div');el.className='m3lm';el.innerHTML=`<svg viewBox="0 0 24 30" width="22" height="28"><path d="M12 29s10-10.4 10-17.5A10 10 0 0 0 2 11.5C2 18.6 12 29 12 29z" fill="#ff2d3d"/><circle cx="12" cy="11.5" r="6.2" fill="#141416"/><path d="M12 15.2s-3.4-2.1-3.4-4.4a1.9 1.9 0 0 1 3.4-1.1 1.9 1.9 0 0 1 3.4 1.1c0 2.3-3.4 4.4-3.4 4.4z" fill="#ff2d3d"/></svg><span>${esc(l.n)}</span>`;
@@ -2997,12 +3022,76 @@ class Map3D{
     if(Math.abs(dx)<70){f.style.transition='transform .35s cubic-bezier(.22,1,.36,1),opacity .35s';f.style.transform='';f.style.opacity='';return}
     const dir=dx<0?1:-1,n=S.bikes.length,i=S.bikes.findIndex(x=>x.id===S.me.cur),nb=S.bikes[((i<0?0:i)+dir+n)%n];
     f.style.transition='transform .22s cubic-bezier(.4,0,1,1),opacity .22s';f.style.transform=`translateX(${dx<0?'-115%':'115%'}) rotate(${dx<0?-6:6}deg)`;f.style.opacity='0';
-    setTimeout(()=>{homePhoto.ent=dir>0?'r':'l';S.me.cur=nb.id;save();render()},200)};
+    setTimeout(()=>{homePhoto.ent=dir>0?'r':'l';bikeSwitch(nb.id,dir)},200)};
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#v-home .hph .hpf')&&st===null&&document.querySelector('#v-home .hpf')?.style.transform)e.preventDefault()},true)})();
 
 /* heading of travel from the last ~15 m of track (degrees clockwise from north) */
 function trHead(tr){const l=tr[tr.length-1];for(let j=tr.length-2;j>=0;j--){const q=tr[j];if(hav([q[0],q[1]],[l[0],l[1]])>15){const y=Math.sin((l[1]-q[1])*D2R)*Math.cos(l[0]*D2R),x=Math.cos(q[0]*D2R)*Math.sin(l[0]*D2R)-Math.sin(q[0]*D2R)*Math.cos(l[0]*D2R)*Math.cos((l[1]-q[1])*D2R);return(Math.atan2(y,x)*R2D+360)%360}}return null}
+
+/* bike switch (Ali): odometer rolls from the old bike's reading, numbers count to the new values, blocks slide in from the swipe side */
+function bfPath(e,root){const p=[];while(e&&e!==root){p.push([...e.parentNode.children].indexOf(e));e=e.parentNode}return p.join('.')}
+const BF_SKIP='.hph,.drum,#hBoard,.top';
+function bfTexts(v){const o=[],w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const e=n.parentElement;if(!e||e.closest(BF_SKIP)||!/\d/.test(n.nodeValue))continue;o.push([bfPath(e,v)+':'+[...e.childNodes].indexOf(n),n])}return o}
+function bikeSnap(){const v=$('#v-home'),m={};if(!v||VIEW!=='home')return m;bfTexts(v).forEach(([k,n])=>m[k]=n.nodeValue);return m}
+function bikeSwitch(id,dir){const old=S.me.cur,snap=bikeSnap();if(old in ODO_SHOWN)ODO_SHOWN[id]=ODO_SHOWN[old];S.me.cur=id;save();render();if(VIEW!=='home')return;
+  const v=$('#v-home');if(!v)return;const cls=dir>0?'bsw-r':'bsw-l';
+  const kids=[...v.children].filter(e=>!e.matches('.hph,#stage')&&getComputedStyle(e).display!=='none');
+  kids.forEach((e,i)=>{const k=e.matches('.top')?$('#hBike',e):e;if(!k)return;k.style.setProperty('--bi',e.matches('.top')?0:i);k.classList.add(cls);setTimeout(()=>k.classList.remove(cls),1100)});
+  const NUM=/\d[\d,]*(?:\.\d+)?/g,sk=t=>t.replace(NUM,'#'),val=x=>+x.replace(/,/g,'');
+  bfTexts(v).forEach(([key,e])=>{const t=e.nodeValue,o=snap[key];if(!o||o===t||!/\d/.test(t)||sk(o)!==sk(t))return;
+    const a=(o.match(NUM)||[]).map(val),parts=t.match(NUM)||[],z=parts.map(val),t0=performance.now(),D=700;
+    const step=now=>{if(!e.isConnected)return;const k=Math.min(1,(now-t0)/D),q=1-Math.pow(1-k,3);let i=0;
+      e.nodeValue=k>=1?t:t.replace(NUM,s=>{const dec=(s.split('.')[1]||'').length,x=a[i]+(z[i]-a[i])*q;i++;const r=+x.toFixed(dec);return (s.includes(',')||o.includes(','))&&Math.abs(r)>=1000?r.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}):r.toFixed(dec)});
+      if(k<1)requestAnimationFrame(step)};
+    e.nodeValue=o;requestAnimationFrame(step)})}
+
+/* RIDE knocked loose (Ali): a hard flick snaps the switch off its mount; it flies, bounces off the screen edges and picks up flat scuffs and cracks.
+   While loose, flick it again to play with it. Hold and drag it back onto the dashed slot to mount it. A plain tap still starts a ride. */
+(()=>{const B=$('#recBtn');if(!B)return;
+  const L={on:false,x:0,y:0,a:0,vx:0,vy:0,va:0,hits:0,raf:0,home:null,lt:0};let slot=null,tr=null,swallow=0;
+  const DMG='<svg viewBox="0 0 84 118" preserveAspectRatio="none" aria-hidden="true"><g class="d1" stroke="rgba(255,255,255,.38)" stroke-width="1.2" stroke-linecap="round"><path d="M8 20l10-6M11 26l7-4M69 97l9-5M68 103l6-3"/></g><g class="d2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M84 30L70 36 64 46 55 49 50 60" stroke="#140607" stroke-width="2"/><path d="M64 46l4 9M55 49l-6-5" stroke="#140607" stroke-width="1.3"/><path d="M84 32L70.8 37.6 65.2 47.6 56.2 50.6 51.3 60.6" stroke="rgba(255,255,255,.22)" stroke-width=".9"/></g><g class="d3"><path d="M0 93V118H15L10 108 6 104z" fill="#0a0a0c"/><path d="M0 60l10 6 4 12 8 4" fill="none" stroke="#140607" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 6l6 4M28 12l4 2" stroke="rgba(255,255,255,.32)" stroke-width="1.2" stroke-linecap="round"/></g></svg>';
+  const homeRect=()=>{const t=B.style.translate,ro=B.style.rotate;B.style.translate='';B.style.rotate='';const r=B.getBoundingClientRect();B.style.translate=t;B.style.rotate=ro;return r};
+  const put=()=>{B.style.translate=`${L.x.toFixed(1)}px ${L.y.toFixed(1)}px`;B.style.rotate=`${L.a.toFixed(1)}deg`};
+  const near=()=>Math.hypot(L.x,L.y)<70;
+  const dmg=()=>{let d=B.querySelector('.kdmg');if(!d){d=document.createElement('span');d.className='kdmg';d.innerHTML=DMG;B.appendChild(d)}d.classList.remove('fade');d.dataset.l=Math.min(3,L.hits)};
+  const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(_){}};
+  const impact=f=>{L.hits++;dmg();buzz(Math.min(40,8+f));B.classList.remove('khit');void B.offsetWidth;B.classList.add('khit')};
+  function tick(now){const k=L.lt?Math.min(3,(now-L.lt)/16.7):1;L.lt=now;
+    L.x+=L.vx*k;L.y+=L.vy*k;L.a+=L.va*k;
+    const r=L.home,w=r.width,h=r.height,rad=L.a*Math.PI/180,c=Math.abs(Math.cos(rad)),s=Math.abs(Math.sin(rad)),ex=(w*c+h*s)/2,ey=(w*s+h*c)/2,
+      cx=r.left+w/2+L.x,cy=r.top+h/2+L.y,W=innerWidth,H=innerHeight;let hit=0;
+    if(cx-ex<0){L.x+=ex-cx;if(L.vx<0){hit=-L.vx;L.vx=-L.vx*.55;L.va+=L.vy*.35}}
+    if(cx+ex>W){L.x-=cx+ex-W;if(L.vx>0){hit=L.vx;L.vx=-L.vx*.55;L.va-=L.vy*.35}}
+    if(cy-ey<6){L.y+=6-(cy-ey);if(L.vy<0){hit=Math.max(hit,-L.vy);L.vy=-L.vy*.55;L.va-=L.vx*.35}}
+    if(cy+ey>H){L.y-=cy+ey-H;if(L.vy>0){hit=Math.max(hit,L.vy);L.vy=-L.vy*.55;L.va+=L.vx*.35}}
+    const f=Math.pow(.982,k);L.vx*=f;L.vy*=f;L.va*=Math.pow(.965,k);L.va=Math.max(-30,Math.min(30,L.va));
+    if(hit>9)impact(hit);put();
+    if(Math.hypot(L.vx,L.vy)<.12&&Math.abs(L.va)<.15){L.raf=0;L.lt=0;return}
+    L.raf=requestAnimationFrame(tick)}
+  const launch=(vx,vy)=>{L.vx=Math.max(-70,Math.min(70,vx*16));L.vy=Math.max(-70,Math.min(70,vy*16));L.va+=(vx-vy)*5+(Math.random()-.5)*6;if(!L.raf){L.lt=0;L.raf=requestAnimationFrame(tick)}};
+  function knock(vx,vy){L.home=homeRect();L.on=true;L.x=L.y=L.a=0;L.va=0;B.classList.add('loose');
+    if(!slot){slot=document.createElement('div');slot.className='kslot';slot.setAttribute('aria-hidden','true');document.body.appendChild(slot)}
+    const r=L.home;Object.assign(slot.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});slot.classList.add('on');
+    impact(14);buzz([18,30,12]);launch(vx,vy)}
+  function mount(now){cancelAnimationFrame(L.raf);L.raf=0;L.vx=L.vy=L.va=0;L.x=L.y=0;L.a=Math.round(L.a/360)*360;
+    const done=()=>{L.on=false;L.a=0;B.classList.remove('loose','kback');B.style.translate='';B.style.rotate='';slot&&slot.classList.remove('on','near');const d=B.querySelector('.kdmg');if(d){d.classList.add('fade');setTimeout(()=>{if(!L.on){d.remove();L.hits=0}},650)}};
+    if(now)return done();B.classList.add('kback');put();buzz([10,40,22]);setTimeout(done,480)}
+  B.addEventListener('pointerdown',e=>{if(B.classList.contains('live'))return;tr={id:e.pointerId,pts:[[e.clientX,e.clientY,e.timeStamp]],sx:e.clientX,sy:e.clientY,ox:L.x,oy:L.y,drag:false};
+    if(L.on){cancelAnimationFrame(L.raf);L.raf=0;L.vx=L.vy=L.va=0}try{B.setPointerCapture(e.pointerId)}catch(_){}});
+  B.addEventListener('pointermove',e=>{if(!tr||e.pointerId!==tr.id)return;tr.pts.push([e.clientX,e.clientY,e.timeStamp]);if(tr.pts.length>10)tr.pts.shift();
+    if(!L.on)return;const dx=e.clientX-tr.sx,dy=e.clientY-tr.sy;if(!tr.drag&&Math.hypot(dx,dy)>6){tr.drag=true;B.classList.add('kdrag')}
+    if(tr.drag){L.x=tr.ox+dx;L.y=tr.oy+dy;L.a*=.9;put();slot&&slot.classList.toggle('near',near())}});
+  const up=e=>{if(!tr||e.pointerId!==tr.id)return;const t=tr;tr=null;B.classList.remove('kdrag');
+    const p=t.pts,last=p[p.length-1];let i=p.length-1;while(i>0&&last[2]-p[i-1][2]<90)i--;const f=p[i],dt=Math.max(8,last[2]-f[2]),vx=(last[0]-f[0])/dt,vy=(last[1]-f[1])/dt,sp=Math.hypot(vx,vy),moved=Math.hypot(last[0]-t.sx,last[1]-t.sy);
+    if(moved>8)swallow=performance.now();
+    if(!L.on){if(e.type==='pointerup'&&sp>1.3&&moved>30)knock(vx,vy);return}
+    if(t.drag){if(near()&&sp<1.2)return mount();if(sp>.2)launch(vx,vy)}};
+  B.addEventListener('pointerup',up);B.addEventListener('pointercancel',up);
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#recBtn')&&performance.now()-swallow<450){e.stopImmediatePropagation();e.preventDefault()}},true);
+  new MutationObserver(()=>{if(L.on&&B.classList.contains('live'))mount(true)}).observe(B,{attributes:true,attributeFilter:['class']});
+  addEventListener('resize',()=>{if(L.on){const o=L.home;L.home=homeRect();if(slot){const r=L.home;Object.assign(slot.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}L.x+=o.left-L.home.left;L.y+=o.top-L.home.top;if(!L.raf){L.lt=0;L.raf=requestAnimationFrame(tick)}}});
+  window._rideLoose=L})();
 
 }
 
