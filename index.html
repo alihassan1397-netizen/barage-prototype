@@ -1508,11 +1508,15 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .lvloc.busy svg{animation:lvspin 1s linear infinite;color:var(--acc)}
 @keyframes lvspin{to{transform:rotate(360deg)}}
 
-/* homegap: This Week glides up to attach; sections below slide in */
-#v-home .hgap{transition:margin-top .7s cubic-bezier(.22,1,.36,1),opacity .6s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
+/* homegap v2: slide-up of the sections below the tiles */
+#v-home .rv{opacity:1!important;transform:none!important}
+#v-home>.qa~*{transition:transform .75s cubic-bezier(.16,1,.3,1) var(--hwd,0ms),opacity .55s ease var(--hwd,0ms)}
+#v-home.hw-pre>.qa~*{transform:translateY(var(--hwo,0px))!important;opacity:0!important}
+#v-home.hw-notr>.qa~*{transition:none!important}
 #v-home{overflow-anchor:none}
-#v-home .rv{transform:translateY(56px) scale(.97);transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
-#v-home .rv.rv-in{transform:none}
+/* Ali 22:48: one frame size for every bike (photo or not) so switching never moves the page */
+.hpf,.hpadd{aspect-ratio:16/10!important}
+@media (prefers-reduced-motion:reduce){#v-home>.qa~*{transition:none}}
 
 /* perf1: pre-blurred glow, no live filter */
 .hpb.pre{filter:saturate(1.2)!important;transform:none!important}
@@ -3680,16 +3684,21 @@ function lvLocWire(){const b=$('#lvLoc');if(!b)return;
     if(!navigator.geolocation){toast('Location is not available on this device');return}
     b.classList.add('busy');navigator.geolocation.getCurrentPosition(p=>{b.classList.remove('busy');goTo(p.coords.latitude,p.coords.longitude)},()=>{b.classList.remove('busy');toast('Turn on location to find yourself on the map')},{enableHighAccuracy:true,timeout:8000,maximumAge:30000})}}
 
-/* homegap (Ali 22:26-22:31): first screen ends at the tiles; This Week waits below the fold, and on the first scroll it slides up and attaches under the tiles */
+/* homegap v2 (Ali 22:26-22:47): first screen ends at the tiles. Everything below waits pushed down (transform only, no layout
+   change) and slides up into place on the first scroll, staggered. */
 const HG={att:0};
-function homeGap(){try{hpbPre()}catch(_){}const q=document.querySelector('#v-home .qa');const h=q&&q.nextElementSibling;if(!h)return;if(!q.offsetParent){HG.att=0;homeReveal.ok&&homeReveal.ok.clear();return}
-  if(HG.att){if(h.dataset.hg!=='a'){h.dataset.hg='a';h.style.removeProperty('margin-top')}return}
-  h.classList.add('hgap');h.dataset.hg='g';h.style.transition='none';h.style.removeProperty('margin-top');
-  const dk=document.querySelector('.dock'),dh=dk?dk.getBoundingClientRect().height:80,top=q.getBoundingClientRect().bottom+window.scrollY,base=parseFloat(getComputedStyle(h).marginTop)||0;
-  const need=window.innerHeight-dh-top+28;if(need>base)h.style.setProperty('margin-top',Math.round(need)+'px','important');void h.offsetHeight;h.style.transition=''}
-function homeAttach(){if(HG.att)return;const q=document.querySelector('#v-home .qa');if(!q||!q.offsetParent)return;HG.att=1;const h=q.nextElementSibling;if(h){h.dataset.hg='a';h.style.removeProperty('margin-top')}}
+function homeGap(){try{hpbPre()}catch(_){}const v=document.querySelector('#v-home'),q=v&&v.querySelector('.qa');if(!q)return;if(!q.offsetParent){HG.att=0;homeReveal.ok&&homeReveal.ok.clear();return}
+  const sib=[];for(let e=q.nextElementSibling;e;e=e.nextElementSibling)sib.push(e);
+  if(HG.att){v.classList.remove('hw-pre');return}
+  const dk=document.querySelector('.dock'),dh=dk?dk.getBoundingClientRect().height:80,qb=q.getBoundingClientRect().bottom+window.scrollY;
+  const off=Math.max(0,Math.round(window.innerHeight-dh-qb+40));v.style.setProperty('--hwo',off+'px');
+  sib.forEach((e,i)=>e.style.setProperty('--hwd',Math.min(6,i)*70+'ms'));
+  if(off>0&&!v.classList.contains('hw-pre')){v.classList.add('hw-notr','hw-pre');void v.offsetHeight;v.classList.remove('hw-notr')}}
+function homeAttach(){if(HG.att)return;const v=document.querySelector('#v-home');if(!v||!v.offsetParent)return;HG.att=1;v.classList.remove('hw-pre')}
 {let t=0;const hg=()=>{clearTimeout(t);t=setTimeout(homeGap,60)};new MutationObserver(hg).observe(document.body,{childList:true,subtree:true});window.addEventListener('resize',hg);document.addEventListener('load',e=>{if(e.target.closest&&e.target.closest('#v-home'))hg()},true);
- window.addEventListener('scroll',()=>{if(window.scrollY>4)homeAttach()},{passive:true})}
+ window.addEventListener('scroll',()=>{if(window.scrollY>2)homeAttach()},{passive:true});
+ let y0=null;document.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});document.addEventListener('touchmove',e=>{if(y0!=null&&y0-e.touches[0].clientY>8&&document.querySelector('#v-home')?.offsetParent)homeAttach()},{passive:true});
+ document.addEventListener('wheel',e=>{if(e.deltaY>0&&document.querySelector('#v-home')?.offsetParent)homeAttach()},{passive:true})}
 
 /* hpheal (Ali 22:31): never leave the bike photo swiped away with only the blur behind it */
 function hpHeal(){document.querySelectorAll('#v-home .hpf,#v-home .hpadd').forEach(x=>{if(x.style.transform||x.style.opacity){x.style.transition='transform .35s cubic-bezier(.22,1,.36,1),opacity .35s';x.style.transform='';x.style.opacity=''}})}
