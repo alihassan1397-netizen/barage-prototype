@@ -2232,13 +2232,11 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
    <div class="lrail" data-keep-pop>
     ${bellBtn().replace('class="ibtn glass bell"','class="rb bell"').replace('</button>','<small>Alerts</small></button>')}
     <button type="button" class="rb${pbOn?' on':''}" id="lrPb" aria-label="Pass-by alerts ${pbOn?'on':'off'}"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M3 19a4 4 0 0 1 8 0M13 19a4 4 0 0 1 8 0"/>${pbOn?'<path d="M10.5 4.5 12 3l1.5 1.5"/>':'<path d="M3 3l18 18"/>'}</svg><small>Pass-by</small></button>
-    <button type="button" class="rb${npOn?' on':''}" id="lrMu" aria-label="${npOn?'Music shared: tap to hide':'Music hidden: tap to share'}"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>${npOn?'':'<path d="M3 3l18 18"/>'}</svg><small>Music</small></button>
     <button type="button" class="rb" id="lrRi" aria-label="Riders and leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><small>Riders</small></button>
    </div>${gvsHTML('lvgv')}</div>
   ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}`;
   $('#lvSr').onclick=e=>{e.stopPropagation();findRidersSheet()};
   $('#lrPb').onclick=()=>{S.me.passAlert=S.me.passAlert===false;save();toast(S.me.passAlert!==false?'Pass-by alerts on':'Pass-by alerts off');lrSync()};
-  $('#lrMu').onclick=e=>{e.stopPropagation();const on=(S.me.npSrc||'off')!=='off';if(on){S.me.npLast=S.me.npSrc;S.me.npSrc='off'}else S.me.npSrc=S.me.npLast||'spotify';save();toast(S.me.npSrc==='off'?'Your music is hidden':'Riders can see what you play while riding');lrSync()};
   gvsWire(el);
   $('#lrRi').onclick=()=>{sheet(`<div class="sh"><div class="sp"><h3>Riders out now</h3><div class="mut small">Samples moving on real roads. Tap one to find them on the map.</div></div><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div><div class="list" id="lvList"></div><h2>Lifetime leaderboard</h2><div id="lvBoard">${boardHTML()}</div>`,m=>{$('#sx',m).onclick=closeSheet;const lbR=()=>{$('#lvBoard').innerHTML=boardHTML();boardWire($('#lvBoard'),lbR)};boardWire($('#lvBoard'),lbR);upd()})};
   const lvOpts={onTap:(lat,lng)=>{if(LV.pinMode){LV.pin={lat,lng,name:'Meetup pin'};LV.pinMode=false;const r=RIDERS.find(x=>x.id===LV.pinFor);toast('Pin dropped. @'+(r?r.handle:'rider')+' can see it now');rLive();setTimeout(pinPop,350);return}
