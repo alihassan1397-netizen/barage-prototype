@@ -1182,6 +1182,20 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .hpadd svg{width:30px;height:30px;color:var(--acc)}.hpadd b{font-size:16px}.hpadd span{font-size:13px;color:var(--mut)}
 .gbp.ph .gbw{display:none}.gbp.ph::after{display:none}
 .gbp.ph img{inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ===== tab bar option C: full-width race dash (Ali 2026-12-12); press/drag lens unchanged ===== */
+.dock{left:0!important;right:0!important;translate:none!important;width:auto!important;bottom:0!important;border-radius:0!important;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)!important;background:#0d0d0f!important;border-top:2px solid var(--acc)!important}
+.dock::after{display:none!important}
+.dock .drow{justify-content:space-around}
+.dock .drow button{border-radius:0!important;font-family:var(--cond)!important;text-transform:uppercase!important;letter-spacing:.1em!important;font-size:12px!important;font-weight:700!important}
+.drow .lens{border-radius:0!important;background:rgba(255,255,255,.06)!important;box-shadow:inset 0 -3px 0 var(--acc)!important}
+.drow .lens.held{border-radius:2px!important}
+.botfade{display:none!important}
+
+.dock{max-width:none!important;margin:0!important}
+.dock .drow{width:100%;max-width:560px;margin:0 auto}
+.dock.held{transform:none!important}
+.fab.ksw.live{border-radius:4px!important}
 </style>
 </head>
 <body>
