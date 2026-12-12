@@ -1109,6 +1109,61 @@ body.locked{overflow:hidden}
 #rec.novol #vol,#rec.novol .vol{display:none!important}
 #rec.novol .rmain{grid-template-columns:minmax(0,1fr)!important}
 .rec.novol:not(.mapv).stopon .slst{width:calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))!important}
+
+/* ===== rec2: recorder fixes, ride bar, motion (Ali 2026-12-12) ===== */
+.lean .lspr svg.lvec{width:var(--lw,500px)!important;height:var(--lh,356px)!important}
+#rec.novol:not(.mapv) .rleft>.lean,#rec.novol:not(.mapv) .rleft>.mublk{margin-left:0!important}
+#rec .murow{position:relative;height:0;flex:none;z-index:4;margin:0!important}
+#rec .murow .mushow{position:absolute;left:0;top:6px;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:20px;font-size:14px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line2);transition:opacity .28s ease,transform .38s cubic-bezier(.22,1,.36,1)}
+#rec .murow .mushow:active{transform:scale(.94)}
+#rec:not(.nomu) .murow .mushow{opacity:0;transform:translateY(-8px) scale(.9);pointer-events:none}
+#rec.mapv .murow{display:none!important}
+#rec:not(.mapv) .rleft{min-height:0}
+#rec.nomap:not(.nomu):not(.mapv) .rleft>.lean{flex:1 1 0!important;height:auto!important;min-height:120px!important;margin-bottom:0!important}
+#rec:not(.nomap):not(.nomu):not(.mapv) .rleft .mapc.rlive{min-height:64px!important}
+#rec:not(.mapv):not(.nomu) .mublk{margin-right:86px}
+#rec:not(.mapv) .mublk .music{margin-right:0!important}
+#rec:not(.nomu) .mublk{animation:muIn .44s cubic-bezier(.22,1,.36,1) both}
+#rec .mublk.muout{animation:muOut .21s cubic-bezier(.4,0,1,1) both}
+@keyframes muIn{from{opacity:0;transform:translateY(28px)}}
+@keyframes muOut{to{opacity:0;transform:translateY(28px)}}
+.rec.rin{animation:recUp .46s cubic-bezier(.22,1,.36,1)}
+@keyframes recUp{from{transform:translateY(100%);border-radius:28px}}
+.rec{will-change:auto}
+/* ride active bar */
+.fab.ksw{transition:width .5s cubic-bezier(.22,1,.36,1),height .5s cubic-bezier(.22,1,.36,1),border-radius .5s cubic-bezier(.22,1,.36,1)!important}
+.fab.ksw .kbar{display:none}
+.fab.ksw.live{width:min(calc(100vw - 24px),524px)!important;height:62px!important;border-radius:20px!important}
+.fab.ksw.live .kact{display:none!important}
+.fab.ksw.live .kbar{position:absolute;inset:0;display:flex;align-items:center;gap:6px;padding:0 14px 0 16px;animation:kbIn .4s .12s cubic-bezier(.22,1,.36,1) both}
+@keyframes kbIn{from{opacity:0;transform:translateY(6px)}}
+.kbar .kbt{display:flex;align-items:center;gap:9px;flex:1.4;min-width:0}
+.kbar .kbt i{width:9px;height:9px;border-radius:50%;background:#5bd46f;flex:none}
+.kbar .kbt>span,.kbar .kbs{display:flex;flex-direction:column;line-height:1.05;min-width:0}
+.kbar .kbs{flex:1;align-items:center}
+.kbar em,.kbar b{font-style:normal;font-family:var(--cond);font-weight:800;font-size:21px;color:#fff;font-variant-numeric:tabular-nums}
+.kbar small{font-family:var(--cond);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.8);white-space:nowrap}
+.kbar .kbc{flex:none;margin-left:2px}
+body.rbar .view.on::after{content:'';display:block;height:76px}
+/* page + panel motion */
+.view.in-r>*,.view.in-l>*{animation:none!important}
+.view.in-r{animation:vInR .42s cubic-bezier(.22,1,.36,1) both}
+.view.in-l{animation:vInL .42s cubic-bezier(.22,1,.36,1) both}
+@keyframes vInR{from{transform:translateX(34%);opacity:0}to{transform:none;opacity:1}}
+@keyframes vInL{from{transform:translateX(-34%);opacity:0}to{transform:none;opacity:1}}
+.view.vout{display:block!important;position:fixed!important;left:0;right:0;z-index:1;pointer-events:none;margin:0 auto}
+.view.vout.out-l{animation:vOutL .42s cubic-bezier(.22,1,.36,1) both}
+.view.vout.out-r{animation:vOutR .42s cubic-bezier(.22,1,.36,1) both}
+@keyframes vOutL{to{transform:translateX(-22%) scale(.97);opacity:0}}
+@keyframes vOutR{to{transform:translateX(22%) scale(.97);opacity:0}}
+.sheet{transition:transform .5s cubic-bezier(.32,.72,0,1)!important}
+.scrim{transition:opacity .4s ease!important}
+#sheet.fresh #sbd>*{animation:shIn .5s cubic-bezier(.22,1,.36,1) both}
+#sheet.fresh #sbd>*:nth-child(2){animation-delay:.04s}#sheet.fresh #sbd>*:nth-child(3){animation-delay:.08s}#sheet.fresh #sbd>*:nth-child(4){animation-delay:.12s}#sheet.fresh #sbd>*:nth-child(5){animation-delay:.16s}#sheet.fresh #sbd>*:nth-child(n+6){animation-delay:.2s}
+@keyframes shIn{from{opacity:0;transform:translateY(18px)}}
+.modal .mc{transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s!important}
+.modal:not(.on) .mc{opacity:0}
+@media (prefers-reduced-motion:reduce){.view.in-r,.view.in-l,.view.vout,#sheet.fresh #sbd>*,.rec.rin,.mublk{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1299,7 +1354,7 @@ function theme(hex){hex=/^#[0-9a-f]{6}$/i.test(hex||'')?hex:(S&&S.me&&S.me.accen
 /* ---------- toast, sheet, modal ---------- */
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 let sheetClose=null;
-function sheet(html,onMount,onClose){SHEET_DOWN=null;$('#sbd').innerHTML=html;$('#sbd').scrollTop=0;$('#sheet').classList.add('on');$('#scrim').classList.add('on');sheetClose=onClose||null;onMount&&onMount($('#sbd'))}
+function sheet(html,onMount,onClose){SHEET_DOWN=null;$('#sbd').innerHTML=html;$('#sbd').scrollTop=0;{const sh=$('#sheet');const was=sh.classList.contains('on');sh.classList.add('on');if(!was){sh.classList.remove('fresh');void sh.offsetWidth;sh.classList.add('fresh');clearTimeout(sheet.t);sheet.t=setTimeout(()=>sh.classList.remove('fresh'),800)}}$('#scrim').classList.add('on');sheetClose=onClose||null;onMount&&onMount($('#sbd'))}
 let SHEET_DOWN=null;function closeSheet(how){const sd=SHEET_DOWN;SHEET_DOWN=null;if(how==='d'&&sd)setTimeout(sd,0);$('#sheet').style.transform='';$('#sheet').classList.remove('on');setTimeout(()=>{if(!$('#sheet').classList.contains('on'))$('#sbd').innerHTML=''},450);$('#scrim').classList.remove('on');const f=sheetClose;sheetClose=null;f&&f()}
 $('#scrim').onclick=()=>closeSheet();
 /* drag down to dismiss: sheets (from the handle, header or the top of the content) and dialogs */
@@ -1632,7 +1687,7 @@ function drawPins(ctx,v){const X=x=>(x-v.cx)*v.k+v.W/2,Y=y=>(y-v.cy)*v.k+v.H/2;f
 /* ---------- navigation ---------- */
 let VIEW='home';
 const VORD=['home','rides','live','garage','riders'];
-function go(v,how){const dir=Math.sign(VORD.indexOf(v)-VORD.indexOf(VIEW));if(v!=='live')stopLive();closePop();VIEW=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.dock [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.dockLens&&dockLens();render();window.scrollTo(0,0);const nv=$('#v-'+v);if(nv&&dir){nv.classList.remove('in-l','in-r');void nv.offsetWidth;nv.classList.add(dir>0?'in-r':'in-l');clearTimeout(go.t);go.t=setTimeout(()=>nv.classList.remove('in-l','in-r'),450)}try{history.replaceState(null,'','#'+v)}catch(_){}}
+function go(v,how){const dir=Math.sign(VORD.indexOf(v)-VORD.indexOf(VIEW));{const ov=$('#v-'+VIEW);if(ov&&dir&&v!==VIEW&&!matchMedia('(prefers-reduced-motion: reduce)').matches){$$('.view.vout').forEach(e=>e.classList.remove('vout','out-l','out-r'));ov.style.top=(-scrollY)+'px';ov.classList.add('vout',dir>0?'out-l':'out-r');clearTimeout(go.o);go.o=setTimeout(()=>{ov.classList.remove('vout','out-l','out-r');ov.style.top=''},440)}}if(v!=='live')stopLive();closePop();VIEW=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.dock [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.dockLens&&dockLens();render();window.scrollTo(0,0);const nv=$('#v-'+v);if(nv&&dir){nv.classList.remove('in-l','in-r');void nv.offsetWidth;nv.classList.add(dir>0?'in-r':'in-l');clearTimeout(go.t);go.t=setTimeout(()=>nv.classList.remove('in-l','in-r'),450)}try{history.replaceState(null,'','#'+v)}catch(_){}}
 $$('.dock [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 const GHOST='<svg viewBox="0 0 24 24"><path d="M6 20V11a6 6 0 0 1 12 0v9l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6Z" fill="#f4f4f5"/><circle cx="10" cy="11" r="1.3" fill="#111"/><circle cx="14" cy="11" r="1.3" fill="#111"/></svg>';
 function liveBadge(){const on=!!(S.me.live&&S.me.live.on);$$('.lvb').forEach(b=>{if(b.dataset.on===String(on))return;b.dataset.on=String(on);b.className='lvb '+(on?'vis':'gh');b.innerHTML=on?'<i></i>':GHOST;const btn=b.closest('[data-v]');if(btn){btn.setAttribute('aria-label',on?'Live, your location is visible':'Live, ghost mode, your location is hidden');btn.title=on?'You are visible on the live map':'Ghost mode: your location is hidden'}})}
@@ -2462,11 +2517,11 @@ function recOpen(){POP&&closePop();$('#rec').classList.add('on');document.body.c
 function recClose(){recStop(true);$('#rec').classList.remove('on');document.body.classList.remove('recup');document.body.style.overflow='';render()}
 /* Ride active (Ali): minimise the ride page, keep recording, use the whole app; the RIDE switch shows RIDE ACTIVE + time and brings you back */
 function recMin(){if(!R.on)return;R.min=true;closePop&&POP&&closePop();$('#rec').classList.remove('on');document.body.classList.remove('recup');document.body.style.overflow='';rideBtnUpd();render()}
-function recRestore(){POP&&closePop();R.min=false;$('#rec').classList.add('on');document.body.classList.add('recup');document.body.style.overflow='hidden';rideBtnUpd();requestAnimationFrame(()=>{R.map&&R.map.resize();drawLean();R.vfit&&R.vfit();R.mt=0})}
-function rideBtnUpd(){const b=$('#recBtn');if(!b)return;let k=b.querySelector('.kact');if(!k){k=document.createElement('span');k.className='kact';k.innerHTML='<span class="kat"><i></i><em id="rbT">0:00</em></span><span class="kab"><b>RIDE</b><small>ACTIVE</small></span>';b.appendChild(k)}
+function recRestore(){POP&&closePop();R.min=false;$('#rec').classList.add('on');{const rc=$('#rec');rc.classList.remove('rin');void rc.offsetWidth;rc.classList.add('rin');setTimeout(()=>rc.classList.remove('rin'),600)}document.body.classList.add('recup');document.body.style.overflow='hidden';rideBtnUpd();requestAnimationFrame(()=>{R.map&&R.map.resize();drawLean();R.vfit&&R.vfit();R.mt=0})}
+function rideBtnUpd(){const b=$('#recBtn');if(!b)return;let k=b.querySelector('.kact');if(!k){k=document.createElement('span');k.className='kact';k.innerHTML='<span class="kat"><i></i><em id="rbT">0:00</em></span><span class="kab"><b>RIDE</b><small>ACTIVE</small></span>';b.appendChild(k);const kb=document.createElement('span');kb.className='kbar';kb.innerHTML='<span class="kbt"><i></i><span><em id="rbT2">0:00</em><small>Ride active</small></span></span><span class="kbs"><b id="rbS">0</b><small>km/h</small></span><span class="kbs"><b id="rbD">0.0</b><small>km</small></span><span class="kbs"><b id="rbL">0°</b><small>lean</small></span><svg class="kbc" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>';b.appendChild(kb)}
   const on=!!(R.on&&R.min);b.classList.toggle('live',on);b.setAttribute('aria-label',on?'Ride active: back to the ride page':'Start a ride');clearInterval(rideBtnUpd.t);
-  if(on){const up=()=>{const e=$('#rbT');if(e)e.textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000)};up();rideBtnUpd.t=setInterval(up,1000)}}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rMin')){e.stopPropagation();recMin()}},true);
+  document.body.classList.toggle('rbar',on);if(on){const up=()=>{const c=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000),e=$('#rbT');if(e)e.textContent=c;const f=(i,v)=>{const x=document.getElementById(i);if(x&&x.textContent!==v)x.textContent=v};f('rbT2',c);f('rbS',String(Math.round((R.speed||0)*3.6)));f('rbD',((R.dist||0)/1000).toFixed(1));f('rbL',Math.round(Math.abs(R.lean||0))+'°')};up();rideBtnUpd.t=setInterval(up,500)}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rMin')){e.stopPropagation();recMinAnim()}},true);
 $('#recBtn').onclick=()=>{const btn=$('#recBtn');if(R.on){recRestore();return}if(btn.dataset.busy)return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return recOpen();
   btn.dataset.busy=1;btn.classList.remove('ksw-go');void btn.offsetWidth;btn.classList.add('ksw-go');try{navigator.vibrate&&navigator.vibrate([12,40,18])}catch(_){}
@@ -2509,12 +2564,12 @@ function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$
 function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;const b=$('#rmRe');if(b)b.hidden=true;const f=$('#rmFull');if(f)f.innerHTML=on?'<svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':ICO.full;
   if(R.map){if(on){R.map.k=Math.max(R.map.k,2**14.2)}else{R.map.view(0,0);R.map.k=2**12.6}}
   requestAnimationFrame(()=>{R.map&&R.map.resize();drawLean();R.vfit&&R.vfit();R.mt=0})}
-function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('novol',!!S.me.noVol);$('#rec').classList.toggle('nomu',!!S.me.hideMusic);$('#rec').classList.toggle('nomap',S.me.recMap!==true);$('#rec').innerHTML=`<div class="rtop"><button class="rmin" id="rMin" type="button" aria-label="Use the app while riding"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><button class="mushow" id="muShow" type="button" aria-label="Show music player">${ICO.play}Music</button><b id="kT">0:00</b></div>
+function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('novol',!!S.me.noVol);$('#rec').classList.toggle('nomu',!!S.me.hideMusic);$('#rec').classList.toggle('nomap',S.me.recMap!==true);$('#rec').innerHTML=`<div class="rtop"><button class="rmin" id="rMin" type="button" aria-label="Use the app while riding"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><b id="kT">0:00</b></div>
   <div class="rmain"><div class="vol" id="vol" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i id="volI"></i><span id="volN"></span>${ICO.vol}</div><div class="rleft">
    <div class="spd"><b id="kS">0</b><span>km/h</span></div>
    ${R.mode==='track'?`<div class="laps" id="laps"><div><span>Lap</span><b id="kLap">1</b></div><div class="lt"><span>Lap time</span><b id="kLT">0:00.0</b></div><div><span>Best</span><b id="kBest">–</b></div><button type="button" class="lapb" id="lapB">LAP</button></div>`:''}
    <div class="rstats"><div><b id="kTop">0</b><span>top km/h</span></div><div><b id="kD">0.0</b><span>km</span></div><div><b id="kMax">0°</b><span>max lean</span></div><div><b id="kG">0.0</b><span>G · max <em id="kGm">0.0</em></span></div></div>
-   <button class="rmapt" id="rMapT" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Show map</span><b class="chev"></b></button><div class="mapc rlive" id="rLive"></div><div class="lean" id="lean"></div>
+   <button class="rmapt" id="rMapT" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Show map</span><b class="chev"></b></button><div class="mapc rlive" id="rLive"></div><div class="murow"><button class="mushow" id="muShow" type="button" aria-label="Show music player"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</button></div><div class="lean" id="lean"></div>
    <div class="mublk"><div class="muhd"><div class="track" id="muT">${esc(muTitle())}</div><button class="muhide" id="muHide" type="button" aria-label="Hide music player">Hide</button></div><div class="mus">Synced · ${esc(MSRC.find(x=>x[0]===(S.me.music||'phone'))[1])}</div>
    <div class="skt"><span id="muCur">0:00</span><span id="muDur">0:00</span></div><div class="seek" id="muSk" role="slider" aria-label="Song position" tabindex="0"><i id="muSkI"></i><b id="muSkB"></b></div>
    <div class="music"><button id="muP" type="button" aria-label="Previous song">${ICO.prev}</button><button id="muPl" type="button" aria-label="Play or pause">${MU.on||!aud.paused?ICO.pause:ICO.play}</button><button id="muN" type="button" aria-label="Next song">${ICO.next}</button></div></div>
@@ -2528,7 +2583,7 @@ function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.toggle('
   setVol(aud.volume);const v=$('#vol');const vfit=()=>{const m=$('#rLive');if(!m||!v.isConnected)return;const h=v.parentElement.getBoundingClientRect().bottom-m.getBoundingClientRect().bottom-12;if(h>80)v.style.height=h+'px'};window.__vfit=vfit;requestAnimationFrame(vfit);setTimeout(vfit,300);window.addEventListener('resize',vfit);R.vfit=vfit;const wake=()=>{v.classList.remove('dim');clearTimeout(R.volT);R.volT=setTimeout(()=>v.classList.add('dim'),1000)};v.addEventListener('pointerdown',wake);v.addEventListener('pointermove',e=>{if(e.buttons)wake()});v.addEventListener('keydown',wake);wake();const setFrom=e=>{const r=v.getBoundingClientRect();setVol(1-(e.clientY-r.top)/r.height)};
   v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);setFrom(e);v.onpointermove=setFrom};v.onpointerup=v.onpointercancel=()=>{v.onpointermove=null};
   v.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight')setVol(aud.volume+.05);if(e.key==='ArrowDown'||e.key==='ArrowLeft')setVol(aud.volume-.05)};
-  $('#muPl').onclick=()=>{if(!playlist.length){muSim(!MU.on);return}aud.paused?aud.play().catch(()=>toast('Tap play again to start music')):aud.pause()};const muHid=h=>{S.me.hideMusic=h;save();$('#rec').classList.toggle('nomu',h);requestAnimationFrame(()=>{R.vfit&&R.vfit();drawLean();R.map&&R.map.resize&&R.map.resize()})};$('#muHide').onclick=()=>muHid(true);$('#muShow').onclick=()=>muHid(false);
+  $('#muPl').onclick=()=>{if(!playlist.length){muSim(!MU.on);return}aud.paused?aud.play().catch(()=>toast('Tap play again to start music')):aud.pause()};const muHid=h=>{const rc=$('#rec'),mb=rc.querySelector('.mublk');if(h&&mb&&!rc.classList.contains('nomu')&&!muHid.b){muHid.b=1;mb.classList.add('muout');setTimeout(()=>{muHid.b=0;mb.classList.remove('muout');muSet(h)},210);return}muSet(h)};const muSet=h=>{const rc=$('#rec'),ln=$('#lean'),b0=ln&&ln.getBoundingClientRect();S.me.hideMusic=h;save();rc.classList.toggle('nomu',h);R.vfit&&R.vfit();drawLean();R.map&&R.map.resize&&R.map.resize();if(ln&&b0&&b0.height&&ln.animate){const b1=ln.getBoundingClientRect();if(b1.height){const sc=b0.height/b1.height,dy=(b0.top+b0.height/2)-(b1.top+b1.height/2);ln.animate([{transform:`translateY(${dy}px) scale(${sc})`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'})}}};$('#muHide').onclick=()=>muHid(true);$('#muShow').onclick=()=>muHid(false);
   $('#muN').onclick=()=>playlist.length?song(pi+1):muSkip(1);$('#muP').onclick=()=>playlist.length?(aud.currentTime>3?aud.currentTime=0:song(pi-1)):(MU.t>3?(MU.t=0,skDraw()):muSkip(-1));
   const st=$('#stop'),kn=$('#slK'),fl=$('#slF'),rec=$('#rec');let sx=null,mx=0,tt=0;
   /* STOP knob sits bottom-right; touching it stretches the bar out to the left ("slide left to stop"), drag the knob all the way left to end the ride (Ali) */
@@ -2603,17 +2658,17 @@ function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(
       if(tr.length>1){R.map.set({hi:[{id:'lv',track:tr.slice()}],riders});const l=tr[tr.length-1];const follow=!R.free||performance.now()-R.free>10000;
         if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.cx=MX(l[1]);R.map.cy=MY(l[0]);
           if(mv){let k=tr.length-1,j=k;while(j>0&&Math.hypot(MX(tr[j][1])-MX(l[1]),MY(tr[j][0])-MY(l[0]))*R.map.k<18)j--;if(j<k){const hd=Math.atan2(MX(l[1])-MX(tr[j][1]),-(MY(l[0])-MY(tr[j][0])))*180/Math.PI;let cur=R.map.bear||0,want=-hd,d=((want-cur)%360+540)%360-180;R.map.view(cur+d*.5,48);const off=(R.map.hh||400)*.22/R.map.k,hr=-(R.map.bear||0)*Math.PI/180;R.map.cx+=Math.sin(hr)*off;R.map.cy-=Math.cos(hr)*off}else if(!R.map.tilt)R.map.view(R.map.bear||0,48)}}
-        R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';{const g=$('#kG');if(g){g.textContent=(R.gs||0).toFixed(1);$('#kGm').textContent=(R.gMax||0).toFixed(1)}const lp=$('#kLap');if(lp){lp.textContent=R.laps.length+1;$('#kLT').textContent=lapF(Math.max(0,lapClock()-R.lapT0));$('#kBest').textContent=R.laps.length?lapF(Math.min(...R.laps)):'–'}}$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);const lk=Math.round(R.lean*4)+'|'+Math.round(R.maxL)+'|'+Math.round(R.maxR);if(lk!==R._lk){R._lk=lk;drawLean()}}R.raf=requestAnimationFrame(tick)}
-function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const fs=Math.max(26,Math.min(64,H*.17));const cx=W/2,r=Math.max(40,Math.min(W/2-44,H-fs-86)),cy=Math.min(H-30,(H-(fs+46+r+30))/2+fs+46+r);const u=r*.92;const L=R.lean;const arc=(a0,a1)=>{const p=a=>[cx+r*Math.sin(a*D2R),cy-r*Math.cos(a*D2R)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 0 ${a1>a0?1:0} ${x1} ${y1}`};
+        R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';{const g=$('#kG');if(g){g.textContent=(R.gs||0).toFixed(1);$('#kGm').textContent=(R.gMax||0).toFixed(1)}const lp=$('#kLap');if(lp){lp.textContent=R.laps.length+1;$('#kLT').textContent=lapF(Math.max(0,lapClock()-R.lapT0));$('#kBest').textContent=R.laps.length?lapF(Math.min(...R.laps)):'–'}}$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);const lk=Math.round(leanSm()*10)+'|'+leanSm.n+'|'+Math.round(R.maxL)+'|'+Math.round(R.maxR);if(lk!==R._lk){R._lk=lk;drawLean()}}R.raf=requestAnimationFrame(tick)}
+function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const fs=Math.max(26,Math.min(64,H*.17));const cx=W/2,r=Math.max(40,Math.min(W/2-44,H-fs-86)),cy=Math.min(H-30,(H-(fs+46+r+30))/2+fs+46+r);const u=r*.92;const L=leanSm.o!=null?leanSm.o:R.lean;const N=leanSm.n!=null?leanSm.n:Math.abs(Math.round(L));const arc=(a0,a1)=>{const p=a=>[cx+r*Math.sin(a*D2R),cy-r*Math.cos(a*D2R)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 0 ${a1>a0?1:0} ${x1} ${y1}`};
   const ticks=[-60,-45,-30,-15,0,15,30,45,60].map(a=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R);return `<line x1="${cx+(r-6)*s}" y1="${cy-(r-6)*c}" x2="${cx+(r+6)*s}" y2="${cy-(r+6)*c}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>${a%30===0&&a?`<text x="${cx+(r-22)*s}" y="${cy-(r-22)*c+4}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.38)">${Math.abs(a)}</text>`:''}`}).join('');
   const bk=S.me.leanStyle==='needle'?needleSVG(cx,cy,r,L):'';leanSprite(el,cx,cy,r,L);const maxMark=(ang,side,v)=>{const sn=Math.sin(ang*D2R),cs=Math.cos(ang*D2R),P=d=>[cx+(r+d)*sn,cy-(r+d)*cs];if(v<3)return ;const[x0,y0]=P(-9),[x1,y1]=P(9),[tx,ty]=P(26);return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${P(0)[0].toFixed(1)}" cy="${P(0)[1].toFixed(1)}" r="5" fill="#fff"/><text x="${Math.max(24,Math.min(W-24,tx)).toFixed(1)}" y="${(ty+5).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="15" fill="#fff">${side} ${Math.round(v)}°</text>`};
-  leanHost(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}"><line x1="${cx-r-10}" y1="${cy}" x2="${cx+r+10}" y2="${cy}" stroke="rgba(255,255,255,.14)" stroke-width="2"/><path d="${arc(-65,65)}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10" stroke-linecap="round"/><path d="${arc(0,Math.max(-65,Math.min(65,L)))}" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round"/>${ticks}${bk}<text x="${cx}" y="${Math.max(fs+2,cy-r-46)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="${fs}" font-weight="800" fill="#fff">${Math.abs(Math.round(L))}°</text>${maxMark(-Math.min(65,R.maxL),"L",R.maxL)}${maxMark(Math.min(65,R.maxR),"R",R.maxR)}</svg>`;
+  const _k=[W,H,L.toFixed(1),N,Math.round(R.maxL),Math.round(R.maxR),S.me.leanStyle].join();if(el._k!==_k||!el.querySelector('.lsvg svg')){el._k=_k;leanHost(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}"><line x1="${cx-r-10}" y1="${cy}" x2="${cx+r+10}" y2="${cy}" stroke="rgba(255,255,255,.14)" stroke-width="2"/><path d="${arc(-65,65)}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10" stroke-linecap="round"/><path d="${arc(0,Math.max(-65,Math.min(65,L)))}" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round"/>${ticks}${bk}<text x="${cx}" y="${Math.max(fs+2,cy-r-46)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="${fs}" font-weight="800" fill="#fff">${N}°</text>${maxMark(-Math.min(65,R.maxL),"L",R.maxL)}${maxMark(Math.min(65,R.maxR),"R",R.maxR)}</svg>`}
   /* angle line (Ali): thin line from the bike's core out to the meter, on the current lean angle */
   {const t=el.querySelector('.ltop');if(t){t.innerHTML='';}if(0){const a=Math.max(-65,Math.min(65,L))*D2R,sn=Math.sin(a),cs=Math.cos(a),d0=S.me.leanStyle==='needle'?18:r*.3,P=d=>[(cx+d*sn).toFixed(1),(cy-d*cs).toFixed(1)];const[x0,y0]=P(d0),[x1,y1]=P(r-7);
     t.setAttribute('viewBox',`0 0 ${W} ${H}`);t.innerHTML=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/><circle cx="${x0}" cy="${y0}" r="3.2" fill="var(--acc)" stroke="#fff" stroke-width="1.2"/><circle cx="${x1}" cy="${y1}" r="4" fill="#fff"/>`}}}
 /* rider frames: rear view at -35,-22,0,22,35 deg; [width,height,contactX,contactY] */
 const LFR=[[-35,278,222,251,221],[-22,224,276,192,275],[0,163,317,82,316],[22,216,276,32,275],[35,280,210,25,209]];
-function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr"><i class="lf"></i><i class="lf"></i><svg class="lvec" viewBox="0 0 420 276" aria-hidden="true"><path class="ls"/><path class="lw"/><path class="lr"/></svg></div><svg class="ltop" aria-hidden="true"></svg>${el.id==='lean'?'<button class="lcal" id="lCal" type="button" aria-label="Calibrate lean: hold the bike upright and tap"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Calibrate</button>':''}`;h=el.querySelector('.lsvg')}return h}
+function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr"><i class="lf"></i><i class="lf"></i><svg class="lvec" viewBox="-40 -40 500 356" aria-hidden="true"><path class="ls"/><path class="lw"/><path class="lr"/></svg></div><svg class="ltop" aria-hidden="true"></svg>${el.id==='lean'?'<button class="lcal" id="lCal" type="button" aria-label="Calibrate lean: hold the bike upright and tap"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Calibrate</button>':''}`;h=el.querySelector('.lsvg')}return h}
 /* Calibrate (Ali): with the bike upright and still, tap to re-learn "upright" for this phone mount */
 /* Ride screen map is hidden by default (Ali): ride, minimise, navigate in Google Maps/Waze. Map button slides it in/out. */
 function recMapSet(on){S.me.recMap=on;save();const rc=$('#rec');if(!rc)return;rc.classList.add('mapanim');rc.classList.toggle('nomap',!on);const b=$('#rMapT');if(b){b.setAttribute('aria-expanded',on);b.querySelector('span').textContent=on?'Hide map':'Show map'}
@@ -2646,7 +2701,7 @@ function leanSprite(el,cx,cy,r,L){const sp=el.querySelector('.lspr');if(!sp)retu
   for(const e of sp.querySelectorAll('.lf'))e.style.opacity='0';sv.style.display='block';
   const A=Math.min(65,Math.abs(L)),q=leanPose(A,sv._q),side=L>0?-1:1,rot=(A+q[2])*(L>0?1:-1),sc=r*.6/250*(LPK[q[5]]||1);sv._q=q;
   if(sv._id!==q[5]){sv._id=q[5];sv.querySelector('.lw').setAttribute('d',q[3]);sv.querySelector('.lr').setAttribute('d',q[4]);sv.querySelector('.ls').setAttribute('d',q[6]||'')}
-  sv.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${(sc*side).toFixed(4)},${sc.toFixed(4)}) translate(${-q[0]}px,${-q[1]}px)`;
+  {const wv=(500*sc).toFixed(1)+'px',hv=(356*sc).toFixed(1)+'px';if(sv._w!==wv){sv._w=wv;sv.style.setProperty('--lw',wv);sv.style.setProperty('--lh',hv)}}sv.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${side},1) translate(${(-(q[0]+40)*sc).toFixed(2)}px,${(-(q[1]+40)*sc).toFixed(2)}px)`;
   sp.style.transformOrigin=`${cx.toFixed(1)}px ${cy.toFixed(1)}px`;const id=sp._idle?A<4.5:A<2.5;sp._idle=id;sp.style.setProperty('--ia',id?1:0)}
 function leanSpriteBmp(el,cx,cy,r,L){const sp=el.querySelector('.lspr');if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
   const A=Math.min(65,Math.abs(L)),side=L>0?-1:1,tt=A*.68;let best=LPOSE[0];for(const q of LPOSE)if(Math.abs(-q[1]-tt)<Math.abs(-best[1]-tt))best=q;
@@ -2715,6 +2770,32 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
   try{await loadMap(n=>{const i=$('#ldI');if(i)i.style.width=Math.min(100,n/13150)+'%'})}catch(e){$('#ldT').textContent='Could not load the map data. Reload to try again.';return}
   boot();ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','garage','riders'].includes(h)?h:'home');
   window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==VIEW&&['home','rides','live','garage','riders'].includes(v))go(v)})})();
+/* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
+   Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
+function leanSm(){const now=performance.now();let dt=(now-(leanSm.t||now))/1000;leanSm.t=now;dt=Math.min(.1,Math.max(0,dt));
+  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:still?.55:.22;let v=leanSm.v==null?raw:leanSm.v;
+  v+=(raw-v)*(dt>0?1-Math.exp(-dt/tau):1);leanSm.v=v;
+  const a=Math.abs(v),dz=still?2.6:1.4,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
+  const o=v*k;leanSm.o=o;const n=leanSm.n==null?Math.round(Math.abs(o)):leanSm.n;
+  if(Math.abs(Math.abs(o)-n)>.8)leanSm.n=Math.round(Math.abs(o));else leanSm.n=n;return o}
+
+/* minimise with motion (Ali): chevron or swipe down slides the ride page away; the RIDE bar takes over */
+function recMinAnim(from){const rc=$('#rec');if(!R.on||!rc)return;if(recMinAnim.b)return;recMinAnim.b=1;const y=from||0;
+  rc.style.transition='none';rc.style.transform=`translateY(${y}px)`;void rc.offsetWidth;
+  rc.style.transition='transform .34s cubic-bezier(.4,0,.2,1),opacity .34s ease,border-radius .34s';rc.style.transform='translateY(100%)';rc.style.borderRadius='28px';
+  setTimeout(()=>{recMin();rc.style.transition='';rc.style.transform='';rc.style.opacity='';rc.style.borderRadius='';recMinAnim.b=0},330)}
+(()=>{const rc=$('#rec');if(!rc)return;let y0=null,x0=0,dy=0,act=false,t0=0,last=0,lt=0;
+  const no='.vol,.seek,.mapc,.stopfab,.slst,#slK,#slF,.rbc,.lapb,input,button,canvas';
+  rc.addEventListener('touchstart',e=>{y0=null;act=false;if(!R.on||rc.classList.contains('mapv')||rc.classList.contains('stopon')||e.touches.length>1)return;if(e.target.closest&&e.target.closest(no))return;
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=last=performance.now();lt=y0;dy=0},{passive:true});
+  rc.addEventListener('touchmove',e=>{if(y0==null)return;const t=e.touches[0],d=t.clientY-y0,dx=t.clientX-x0;
+    if(!act){if(d>12&&d>Math.abs(dx)*1.3){act=true;rc.style.transition='none'}else if(Math.abs(dx)>14||d<-12){y0=null;return}else return}
+    e.preventDefault();dy=Math.max(0,d);const now=performance.now();if(now-last>40){lt=t.clientY;last=now}
+    rc.style.transform=`translateY(${dy}px)`;rc.style.borderRadius=Math.min(28,dy/6)+'px'},{passive:false});
+  const end=e=>{if(!act){y0=null;return}act=false;const ch=e.changedTouches&&e.changedTouches[0],v=ch?(ch.clientY-lt)/Math.max(16,performance.now()-last):0;y0=null;
+    if(dy>innerHeight*.18||v>.6)recMinAnim(dy);else{rc.style.transition='transform .4s cubic-bezier(.22,1,.36,1),border-radius .4s,opacity .4s';rc.style.transform='';rc.style.borderRadius='';rc.style.opacity='';setTimeout(()=>{rc.style.transition=''},420)}};
+  rc.addEventListener('touchend',end);rc.addEventListener('touchcancel',end)})();
+
 }
 
 /* 12 (Ali): with a sheet, dialog, cropper or photo viewer up, the page behind must not move when you scroll */
@@ -2731,6 +2812,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     const g=document.createElement('i');g.className='segfx';Object.assign(g.style,{left:r1.left+'px',top:r1.top+'px',width:r1.width+'px',height:r1.height+'px',transform:`translate(${r0.left-r1.left}px,${r0.top-r1.top}px) scale(${r0.width/r1.width},${r0.height/r1.height})`});
     document.body.append(g);t.classList.add('segin');g.getBoundingClientRect();g.style.transform='none';setTimeout(()=>{g.remove();t.classList.remove('segin')},320);
     const sg2=t.closest('.seg');if(sg2&&sg2.classList.contains('tabs')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const dx=r1.left>r0.left?22:-22;let n=sg2.nextElementSibling,c=0;while(n&&c<6){n.animate([{transform:`translateX(${dx}px)`,opacity:.35},{transform:'none',opacity:1}],{duration:280,easing:'cubic-bezier(.2,.9,.25,1)'});n=n.nextElementSibling;c++}}}))},true);
+
 </script>
 </body>
 </html>
