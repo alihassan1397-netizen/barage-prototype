@@ -1309,13 +1309,10 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .mmn{display:flex;flex-direction:column;gap:8px}
 
 /* own map cursor: tyre + arrow (Ali) */
-.m3cur{width:30px;height:86px;pointer-events:none}
-.m3cur svg{display:block;overflow:visible}
-.m3cur .m3ar{opacity:0;transform:translateY(7px) scale(.55);transform-origin:15px 22px;transition:opacity .35s ease,transform .45s cubic-bezier(.3,1.4,.5,1)}
-.m3cur.mv .m3ar{opacity:1;transform:none}
-.m3cur.mv .m3tr{animation:m3roll var(--rd,.3s) linear infinite}
-@keyframes m3roll{to{transform:translateY(-6px)}}
-@media (prefers-reduced-motion:reduce){.m3cur.mv .m3tr{animation:none}}
+.m3cur{width:80px;height:80px;pointer-events:none}
+.m3cur svg{display:block}
+.m3cur .m3bm{opacity:.8;transition:opacity .4s}
+.m3cur.mv .m3bm{opacity:1}
 
 /* rider wake: three chevrons trailing behind, fading out */
 .m3wk{width:30px;height:130px;pointer-events:none;opacity:0;transition:opacity .6s}
@@ -1348,6 +1345,19 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 /* ride screen: music controls removed (sharing what you listen to stays on Live, profiles and Settings) */
 #rec .murow,#rec .mublk,#rec .mushow{display:none!important}
 #rec.nomu:not(.mapv) .rleft .lean{margin-bottom:84px}
+
+/* Ghost / Visible slider: flat 2D pill, knob slides */
+.gvs{position:absolute;z-index:6;display:grid;grid-template-columns:1fr 1fr;align-items:center;width:212px;height:54px;padding:4px;border-radius:27px;background:#141519;border:1.5px solid #2c2e35;color:#9a9ca3;font:700 13px/1 var(--fc,inherit);letter-spacing:.08em;text-transform:uppercase;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.gvs .gk{position:absolute;left:4px;top:4px;bottom:4px;width:calc(50% - 4px);border-radius:23px;background:#3b3e46;transition:transform .32s cubic-bezier(.3,1.35,.5,1),background .25s}
+.gvs.on .gk{transform:translateX(100%);background:#1fae55}
+.gvs span{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;height:100%;transition:color .25s}
+.gvs .g0{color:#fff}.gvs.on .g0{color:#7d7f86}.gvs.on .g1{color:#fff}
+.gvs .g0 svg{width:18px;height:18px}.gvs.on .g0 svg path{fill:#7d7f86}
+.gvs .g1 b{width:9px;height:9px;border-radius:50%;background:#5c5f66;transition:background .25s}.gvs.on .g1 b{background:#fff}
+.gvs:active .gk{transform:scaleX(1.06)}.gvs.on:active .gk{transform:translateX(100%) scaleX(1.06)}
+.lvgv{left:12px;bottom:calc(var(--dockh,88px) + 14px)}
+#rec .rgv{display:none}
+#rec.mapv .rgv{display:grid;position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 200px);z-index:4}
 </style>
 </head>
 <body>
@@ -2200,7 +2210,8 @@ function logSheet(b){let f='all';const draw=()=>{
 
 /* ---------- LIVE MAP tab: tap a rider to invite, navigate once they accept, drop a meetup pin ---------- */
 let liveMap=null,liveTick=0;const LV={inv:{},pin:null,pinFor:null,pinMode:false,sel:null};
-function stopLive(){clearInterval(liveTick);liveTick=0;liveMap&&liveMap.destroy();liveMap=null}
+function camOf(v){try{return v.camGet?v.camGet():{cx:v.cx,cy:v.cy,k:v.k,bear:v.bear||0,tilt:v.tilt||0}}catch(e){return null}}
+function stopLive(){clearInterval(liveTick);liveTick=0;if(liveMap){const c=camOf(liveMap);if(c)LV.cam=c;liveMap.destroy()}liveMap=null;LV.upd=null}
 
 /* today's distance, resets at local midnight */
 function hash32(t){let h=2166136261;for(const c of t){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -2219,17 +2230,16 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
   const pbOn=S.me.passAlert!==false,npOn=(S.me.npSrc||'off')!=='off';
   el.innerHTML=`<div class="mapc lvmap lvfs" id="lvMap"><div class="lvtop" data-keep-pop><div class="lvhd"><b>Live</b><span id="lvB"></span></div><button type="button" class="lvsr" id="lvSr" aria-label="Search riders"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search riders</span></button></div><div class="top5" id="top5" data-keep-pop></div>${LV.pinMode?'<div class="pinbar glass" data-keep-pop>Tap the map to drop a meetup pin <button class="btn sm" id="pinX" type="button">Cancel</button></div>':''}
    <div class="lrail" data-keep-pop>
-    <button type="button" class="rb${vis?' on vis':''}" id="lrGh" aria-label="${vis?'Visible: tap for Ghost mode':'Ghost mode: tap to be visible'}">${vis?'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24"><path d="M5 20V10a7 7 0 0 1 14 0v10l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.6z"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor"/></svg>'}<small>${vis?'Visible':'Ghost'}</small></button>
     ${bellBtn().replace('class="ibtn glass bell"','class="rb bell"').replace('</button>','<small>Alerts</small></button>')}
     <button type="button" class="rb${pbOn?' on':''}" id="lrPb" aria-label="Pass-by alerts ${pbOn?'on':'off'}"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M3 19a4 4 0 0 1 8 0M13 19a4 4 0 0 1 8 0"/>${pbOn?'<path d="M10.5 4.5 12 3l1.5 1.5"/>':'<path d="M3 3l18 18"/>'}</svg><small>Pass-by</small></button>
     <button type="button" class="rb${npOn?' on':''}" id="lrMu" aria-label="${npOn?'Music shared: tap to hide':'Music hidden: tap to share'}"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>${npOn?'':'<path d="M3 3l18 18"/>'}</svg><small>Music</small></button>
     <button type="button" class="rb" id="lrRi" aria-label="Riders and leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><small>Riders</small></button>
-   </div></div>
+   </div>${gvsHTML('lvgv')}</div>
   ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}`;
   $('#lvSr').onclick=e=>{e.stopPropagation();findRidersSheet()};
-  $('#lrPb').onclick=()=>{S.me.passAlert=S.me.passAlert===false;save();toast(S.me.passAlert!==false?'Pass-by alerts on':'Pass-by alerts off');rLive()};
-  $('#lrMu').onclick=e=>{e.stopPropagation();const on=(S.me.npSrc||'off')!=='off';if(on){S.me.npLast=S.me.npSrc;S.me.npSrc='off'}else S.me.npSrc=S.me.npLast||'spotify';save();toast(S.me.npSrc==='off'?'Your music is hidden':'Riders can see what you play while riding');rLive()};
-  $('#lrGh').onclick=()=>{const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';L.on=!L.on;save();toast(L.on?'You are visible to everyone on Barage':'Ghost mode on. Nobody can see you. You still see riders who share');if(L.on)passDemo();rLive()};
+  $('#lrPb').onclick=()=>{S.me.passAlert=S.me.passAlert===false;save();toast(S.me.passAlert!==false?'Pass-by alerts on':'Pass-by alerts off');lrSync()};
+  $('#lrMu').onclick=e=>{e.stopPropagation();const on=(S.me.npSrc||'off')!=='off';if(on){S.me.npLast=S.me.npSrc;S.me.npSrc='off'}else S.me.npSrc=S.me.npLast||'spotify';save();toast(S.me.npSrc==='off'?'Your music is hidden':'Riders can see what you play while riding');lrSync()};
+  gvsWire(el);
   $('#lrRi').onclick=()=>{sheet(`<div class="sh"><div class="sp"><h3>Riders out now</h3><div class="mut small">Samples moving on real roads. Tap one to find them on the map.</div></div><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div><div class="list" id="lvList"></div><h2>Lifetime leaderboard</h2><div id="lvBoard">${boardHTML()}</div>`,m=>{$('#sx',m).onclick=closeSheet;const lbR=()=>{$('#lvBoard').innerHTML=boardHTML();boardWire($('#lvBoard'),lbR)};boardWire($('#lvBoard'),lbR);upd()})};
   const lvOpts={onTap:(lat,lng)=>{if(LV.pinMode){LV.pin={lat,lng,name:'Meetup pin'};LV.pinMode=false;const r=RIDERS.find(x=>x.id===LV.pinFor);toast('Pin dropped. @'+(r?r.handle:'rider')+' can see it now');rLive();setTimeout(pinPop,350);return}
     const v=liveMap,L=liveRiders();let best=null,bd=30;if(v._rh&&v._tapS){const[tx,ty]=v._ovR?v._tapS:v.s2c(v._tapS[0],v._tapS[1]);let hd=1e9;for(const h of v._rh){const d=Math.hypot(h.x-tx,h.y-ty);if(d<h.R+6&&d<hd&&h.id!=='me'){hd=d;best=L.find(r=>r.id===h.id)}}if(best)return riderPop(best.id)}for(const r of L){if(r.me)continue;const d=Math.hypot((r.x-v.cx)*v.k+v.W/2-((MX(lng)-v.cx)*v.k+v.W/2),(r.y-v.cy)*v.k+v.H/2-((MY(lat)-v.cy)*v.k+v.H/2));if(d<bd){bd=d;best=r}}
@@ -2248,8 +2258,8 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
     const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};const ll=$('#lvList');if(ll)ll.innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" >${avR(r)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${Math.round(r.spd)} km/h now · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
     $$('#lvList [data-lr]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.lr);closeSheet();liveMap.k=2**12.5;liveMap.cx=r.x;liveMap.cy=r.y;liveMap.req();setTimeout(()=>riderPop(r.id),300)})};
   liveMap.o.fit=()=>{const L=liveRiders().filter(r=>!r.me||!r.demo);let b=[1e9,1e9,-1e9,-1e9];for(const r of L.length?L:liveRiders()){b[0]=Math.min(b[0],r.x);b[1]=Math.min(b[1],r.y);b[2]=Math.max(b[2],r.x);b[3]=Math.max(b[3],r.y)}liveMap.fit(b,70)};
-  upd();liveMap.o.fit();liveTick=setInterval(upd,1000);
-  $$('[data-g2]',el).forEach(x=>x.onclick=()=>{const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';const want=x.dataset.g2==='vis';if(L.on===want)return;L.on=want;save();toast(want?'You are visible on the live map':'Ghost mode on. Nobody can see you');if(want)passDemo();rLive()});
+  LV.upd=upd;upd();{const c=LV.cam,m3=!!liveMap.camGet;if(c&&m3&&c.m3)liveMap.camSet(c);else if(c&&!m3&&!c.m3){liveMap.cx=c.cx;liveMap.cy=c.cy;liveMap.k=c.k;if(c.bear||c.tilt){liveMap.bear=c.bear;liveMap.tilt=c.tilt;liveMap.resize()}else liveMap.req()}else liveMap.o.fit()}liveTick=setInterval(upd,1000);
+  $$('[data-g2]',el).forEach(x=>x.onclick=()=>gvsSet(x.dataset.g2==='vis'));
   $('#pinX')&&($('#pinX').onclick=()=>{LV.pinMode=false;rLive()})}
 function riderAtTap(v,lat,lng){const L=liveRiders();if(v._rh&&v._tapS){const[tx,ty]=v._ovR?v._tapS:v.s2c(v._tapS[0],v._tapS[1]);let hd=1e9,b=null;for(const h of v._rh){const d=Math.hypot(h.x-tx,h.y-ty);if(d<h.R+8&&d<hd&&h.id!=='me'){hd=d;b=h.id}}if(b)return b}
   let best=null,bd=34;for(const r of L){if(r.me)continue;const d=Math.hypot((r.x-MX(lng))*v.k,(r.y-MY(lat))*v.k);if(d<bd){bd=d;best=r.id}}return best}
@@ -2739,6 +2749,7 @@ async function recStart(demo,test){Object.assign(R,{mode:S.me.rideMode==='track'
 function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$('#rec').insertAdjacentHTML('beforeend',`<button class="lntog" id="lnTog" type="button" aria-label="Show or hide lean gauge"></button>`);const lt=$('#lnTog'),lset=()=>{const off=S.me.mapLean===false;$('#rec').classList.toggle('nolean',off);lt.innerHTML=off?`${ICO.lean}<span>Lean</span>`:'<span>Hide</span>';lt.classList.toggle('off',off)};lset();lt.onclick=()=>{S.me.mapLean=S.me.mapLean===false;save();lset()};
   h.insertAdjacentHTML('beforeend',`<div class="rmb"><button class="glass" id="rmFull" type="button" aria-label="Riding map full screen">${ICO.full}</button><button class="glass" id="rmRe" type="button" hidden>Recenter</button></div>`);
   $('#rmFull').onclick=e=>{e.stopPropagation();setMapV(!$('#rec').classList.contains('mapv'))};
+  if(!$('#rec .rgv')){$('#rec').insertAdjacentHTML('beforeend',gvsHTML('rgv'));gvsWire($('#rec'))}
   $('#rmRe').onclick=e=>{e.stopPropagation();R.free=0;$('#rmRe').hidden=true;R.mt=0};
   h.addEventListener('pointerdown',e=>{if(e.target.closest('.rmb'))return;R.free=performance.now();const b=$('#rmRe');if(b)b.hidden=false},true);
   h.addEventListener('wheel',()=>{R.free=performance.now();const b=$('#rmRe');if(b)b.hidden=false},true)}
@@ -3032,8 +3043,8 @@ function m3Style(D){const acc=getComputedStyle(document.documentElement).getProp
 
 /* own position cursor (Ali's design): top view of a tyre, arrow ahead only while moving, tread rolls with speed */
 let M3CID=0;
-function m3Cursor(){const id='m3cc'+(++M3CID),el=document.createElement('div');el.className='m3cur';let tr='';for(let y=15;y<=69;y+=6)tr+=`M7 ${y+5}L12.4 ${y}M17.6 ${y}L23 ${y+5}`;
-  el.innerHTML=`<svg viewBox="0 0 30 86" width="30" height="86" aria-label="You"><defs><clipPath id="${id}"><rect x="7.5" y="25" width="15" height="36" rx="7.5"/></clipPath></defs><path class="m3ar" d="M15 1.5L28.5 23.5 15 17 1.5 23.5z" fill="#fff" stroke="#0b0b0d" stroke-width="1.3" stroke-linejoin="round"/><rect x="7.5" y="25" width="15" height="36" rx="7.5" fill="#fff" stroke="#0b0b0d" stroke-width="1.3"/><g clip-path="url(#${id})"><path class="m3tr" d="${tr}" fill="none" stroke="#0b0b0d" stroke-width="1.7" stroke-linecap="round"/></g><path d="M15 27.5v31" stroke="#0b0b0d" stroke-width="1.4" stroke-linecap="round"/></svg>`;return el}
+function m3Cursor(){const id='m3cc'+(++M3CID),el=document.createElement('div');el.className='m3cur';
+  el.innerHTML=`<svg viewBox="0 0 80 80" width="80" height="80" aria-label="You"><defs><radialGradient id="${id}" cx="40" cy="40" r="36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1a73e8" stop-opacity=".8"/><stop offset="1" stop-color="#1a73e8" stop-opacity="0"/></radialGradient></defs><circle class="m3acc" cx="40" cy="40" r="22" fill="#1a73e8" fill-opacity=".14"/><path class="m3bm" d="M40 40L19.4 10.5A36 36 0 0 1 60.6 10.5Z" fill="url(#${id})"/><circle cx="40" cy="40" r="11.5" fill="#fff"/><circle cx="40" cy="40" r="8.5" fill="#1a73e8"/></svg>`;return el}
 function m3Move(el,kmh){if(!el)return;const on=el.classList.contains('mv');const v=+kmh||0;if(!on&&v>4)el.classList.add('mv');else if(on&&v<2)el.classList.remove('mv');el.style.setProperty('--rd',Math.max(.07,Math.min(.6,9/Math.max(v,1))).toFixed(3)+'s')}
 class Map3D{
   constructor(host,o={}){this.host=host;this.o=o;this.hw=false;this.tilt=0;this.bear=0;this.W=host.clientWidth;this.H=host.clientHeight;this.mk=new Map();this.lm=[];this.pinMk=null;this.dead=false;
@@ -3043,7 +3054,7 @@ class Map3D{
       const m=this.map=new ml.Map({container:this.el,style:m3Style(D),center:[55.2,25.1],zoom:10,pitch:55,bearing:-12,maxPitch:75,attributionControl:false,dragRotate:true,pitchWithRotate:true,touchPitch:true,fadeDuration:0,antialias:true});
       this.hw=true;m.on('move',()=>{this.tilt=m.getPitch();this.bear=-m.getBearing();this.ctl&&this.ctl();this.lab()});m.on('resize',()=>{this.W=this.host.clientWidth;this.H=this.host.clientHeight;this.lab()});
       m.on('click',e=>{if(e.originalEvent&&e.originalEvent.target&&e.originalEvent.target.closest&&e.originalEvent.target.closest('.m3r,.m3lm,.m3pin'))return;window.TAPC=[e.originalEvent.clientX,e.originalEvent.clientY];this.o.onTap&&this.o.onTap(e.lngLat.lat,e.lngLat.lng)});
-      m.on('load',()=>{this.loaded=true;if(this._cx!=null||this._k!=null)setTimeout(()=>this.req(),0);m.getCanvasContainer().insertBefore(this.cv,m.getCanvas().nextSibling);this.lab();this.lmDraw();if(this._q){const q=this._q;this._q=null;this.set(q)}if(this._fit){const f=this._fit;this._fit=null;this.fit(...f)}
+      m.on('load',()=>{this.loaded=true;if(this._cx!=null||this._k!=null)setTimeout(()=>this.req(),0);m.getCanvasContainer().insertBefore(this.cv,m.getCanvas().nextSibling);this.lab();this.lmDraw();if(this._q){const q=this._q;this._q=null;this.set(q)}if(this._fit){const f=this._fit;this._fit=null;this.fit(...f)}if(this._cam){const c=this._cam;this._cam=null;this.camSet(c)}
         m.on('zoomend',()=>this.lmVis());m.on('moveend',()=>this.lo());setTimeout(()=>this.lo(),400);this.lmVis();setTimeout(()=>this.minor(),900)});
       m.on('error',e=>{console.warn('map3d',e&&e.error)});setTimeout(()=>{if(!this.loaded&&!this.dead){M3.bad=true;this.fail=true;this.destroy();this.o.onFail&&this.o.onFail()}},15000);this.ctl&&this.ctl()});
     this.ready.catch(()=>{M3.bad=true;this.fail=true;this.o.onFail&&this.o.onFail()})}
@@ -3074,6 +3085,8 @@ class Map3D{
     m.easeTo(o)}
   anim(o){if(!this.map)return;const e={duration:700};if(o.t!=null)e.pitch=o.t?Math.max(55,o.t):0;if(o.b!=null)e.bearing=-o.b;this.map.easeTo(e)}
   zoomAt(f){this.map&&this.map.easeTo({zoom:this.map.getZoom()+Math.log2(f),duration:350})}
+  camGet(){const m=this.map;if(!m||!this.loaded)return this._cam||null;const c=m.getCenter();return{m3:1,c:[c.lng,c.lat],z:m.getZoom(),b:m.getBearing(),p:m.getPitch()}}
+  camSet(c){if(!c)return;if(!this.map||!this.loaded){this._cam=c;this._fit=null;return}this.map.jumpTo({center:c.c,zoom:c.z,bearing:c.b,pitch:c.p})}
   fit(b,pad){if(!this.map||!this.loaded){this._fit=[b,pad];return}const p=pad||60;this.map.fitBounds([[UNX(b[0]),UNY(b[3])],[UNX(b[2]),UNY(b[1])]],{padding:{top:p+60,bottom:p+40,left:p,right:p+40},maxZoom:13.5,pitch:this.map.getPitch(),bearing:this.map.getBearing(),duration:0})}
 
   /* riders glide between GPS fixes instead of jumping, and leave a fading arrow wake behind them (Ali) */
@@ -3085,7 +3098,7 @@ class Map3D{
       this._ga=act&&this.map?requestAnimationFrame(loop):0};this._ga=requestAnimationFrame(loop)}}
   wake(id,at,hd,on){const ml=M3.lib;this.wk=this.wk||new Map();let w=this.wk.get(id);
     if(!w){const el=document.createElement('div');el.className='m3wk';el.innerHTML='<svg viewBox="0 0 30 130" width="30" height="130" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 80l9-9 9 9"/><path d="M7 94l8-8 8 8" style="animation-delay:.2s"/><path d="M8 108l7-7 7 7" style="animation-delay:.4s"/></g></svg>';
-      w=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat(at).addTo(this.map);this.wk.set(id,w)}
+      w=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'viewport',anchor:'center'}).setLngLat(at).addTo(this.map);this.wk.set(id,w)}
     if(hd!=null)w.setRotation(hd);w.getElement().classList.toggle('on',!!on)}
   fly(lat,lng,z){this.map&&this.map.easeTo({center:[lng,lat],zoom:z||14.5,duration:900})}
   set(d){if(!this.map||!this.loaded){this._q=d;return}const ml=M3.lib;
@@ -3308,6 +3321,21 @@ function routeDraw(mv,r){if(!mv||!r.track||r.track.length<3||matchMedia('(prefer
   const f=now=>{if(rideMap!==mv)return;const k=Math.max(0,Math.min(1,(now-T0)/D)),q=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     if(k>=1){mv.set({hi:[r],marks:1});mv.req&&mv.req();return}mv.set({hi:[{...r,track:full.slice(0,Math.max(2,Math.round(N*q)))}],marks:0});mv.req&&mv.req();requestAnimationFrame(f)};
   mv.set({hi:[{...r,track:full.slice(0,2)}],marks:0});requestAnimationFrame(f)}
+
+
+/* Ghost / Visible slider (Ali 21:18Z): flat 2D, bottom-left, ghost by default, toggles in place */
+function gvsOn(){return !!(S.me.live&&S.me.live.on)}
+function gvsHTML(cls){const on=gvsOn();return `<button type="button" class="gvs ${cls}${on?' on':''}" role="switch" aria-checked="${on}" aria-label="Location: ${on?'Visible to everyone':'Ghost, hidden'}" data-keep-pop><i class="gk"></i><span class="g0">${GHOST}Ghost</span><span class="g1"><b></b>Visible</span></button>`}
+function gvsSync(){const on=gvsOn();$$('.gvs').forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.setAttribute('aria-label','Location: '+(on?'Visible to everyone':'Ghost, hidden'))})}
+function gvsSet(want){const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';if(!!L.on===want)return;L.on=want;save();toast(want?'You are visible to everyone on Barage':'Ghost mode on. Nobody can see you. You still see riders who share');if(want)passDemo();gvsSync();liveBadge();LV.upd&&LV.upd()}
+function gvsWire(root){$$('.gvs',root).forEach(b=>{if(b._w)return;b._w=1;let x0=null,mv=0;
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();x0=e.clientX;mv=0});
+  b.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0;if(Math.abs(dx)>18&&!mv){mv=1;gvsSet(dx>0)}});
+  b.addEventListener('pointerup',()=>{x0=null});
+  b.addEventListener('click',e=>{e.stopPropagation();if(mv){mv=0;return}gvsSet(!gvsOn())})})}
+function lrSync(){const pb=$('#lrPb'),mu=$('#lrMu');const pbOn=S.me.passAlert!==false,npOn=(S.me.npSrc||'off')!=='off';
+  if(pb){pb.classList.toggle('on',pbOn);pb.setAttribute('aria-label','Pass-by alerts '+(pbOn?'on':'off'));pb.querySelector('svg').innerHTML='<circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M3 19a4 4 0 0 1 8 0M13 19a4 4 0 0 1 8 0"/>'+(pbOn?'<path d="M10.5 4.5 12 3l1.5 1.5"/>':'<path d="M3 3l18 18"/>')}
+  if(mu){mu.classList.toggle('on',npOn);mu.setAttribute('aria-label',npOn?'Music shared: tap to hide':'Music hidden: tap to share');mu.querySelector('svg').innerHTML='<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'+(npOn?'':'<path d="M3 3l18 18"/>')}}
 
 }
 
