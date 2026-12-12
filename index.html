@@ -1513,6 +1513,46 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 #v-home{overflow-anchor:none}
 #v-home .rv{transform:translateY(56px) scale(.97);transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
 #v-home .rv.rv-in{transform:none}
+
+/* perf1: pre-blurred glow, no live filter */
+.hpb.pre{filter:saturate(1.2)!important;transform:none!important}
+
+/* leanbar: exit full screen icon dead centre */
+.rmb #rmFull{display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;line-height:0!important}
+.rmb #rmFull svg{display:block;margin:0!important;flex:none}
+
+/* leanrig: original jointed rider on a fixed bike */
+.lean .lspr .lf{display:none!important}
+.lean .lspr svg.lrig{position:absolute!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:1px!important;height:1px!important;overflow:visible!important;pointer-events:none}
+
+/* gbt (Ali 22:43): Main bike tag readable on any bike colour or photo */
+.gbt{background:rgba(8,8,10,.78)!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.22)!important;font-weight:800!important;text-shadow:none!important;opacity:1!important;-webkit-text-fill-color:#fff!important}
+
+/* lvgv2: big Ghost/Visible bottom-left (folds out upwards), locate above it */
+.lvfs .lgvbl{position:absolute;left:12px;bottom:calc(var(--dockh,88px) + 34px);z-index:7;flex-direction:column-reverse;width:84px;border-radius:20px;background:rgba(14,14,17,.9);border:1.5px solid rgba(255,255,255,.14)}
+.lvfs .lgvbl .rcur{height:78px;gap:6px;font-size:13px}
+.lvfs .lgvbl .rcur svg{width:30px;height:30px}
+.lvfs .lgvbl.on{border-color:#1fae55}
+.lvfs .lgvbl.on .rcur{color:#3ddc7a}
+.lvfs .lgvbl .ro{transform:translateY(10px)}
+.lvfs .lgvbl.open .ro{height:64px;transform:none}
+.lvfs .lgvbl.open .rcur{border-bottom:0;border-top:1px solid rgba(255,255,255,.1)}
+.lvloc{left:22px!important;bottom:calc(var(--dockh,88px) + 128px)!important}
+.lvfs .lgvbl.open~.lvloc{opacity:0;pointer-events:none}
+
+/* curzoom (Ali 22:45): own arrow scales with map zoom */
+.m3cur svg{transform:scale(var(--cz,1));transform-origin:50% 50%;transition:transform .12s linear}
+
+/* lvtop2: compact live chip + round search */
+.lvtop{right:auto!important;flex-direction:row-reverse;gap:10px!important}
+.lvtop .lvhd{display:flex!important;align-items:center!important;gap:8px!important;height:44px;padding:0 16px 0 14px!important;border-radius:22px!important;background:rgba(14,14,17,.82)!important}
+.lvtop .lvhd>b{display:none!important}
+.lvtop .lvhd span{display:flex;align-items:center;gap:6px;font-size:13px!important;color:#c9cad0!important;font-weight:600;white-space:nowrap}
+.lvtop .lvhd span i{width:8px;height:8px;border-radius:50%;background:#2fd36b;flex:none}
+.lvtop .lvhd span b{font-family:var(--cond,inherit);font-weight:800;font-size:17px;color:#fff;letter-spacing:.02em}
+.lvsr{flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;justify-content:center!important;border-radius:50%!important;background:rgba(14,14,17,.82)!important}
+.lvsr span{display:none!important}
+.lvsr svg{width:20px!important;height:20px!important}
 </style>
 </head>
 <body>
@@ -2385,11 +2425,10 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
   const pbOn=S.me.passAlert!==false,npOn=(S.me.npSrc||'off')!=='off';
   el.innerHTML=`<div class="mapc lvmap lvfs" id="lvMap"><div class="lvtop" data-keep-pop><div class="lvhd"><b>Live</b><span id="lvB"></span></div><button type="button" class="lvsr" id="lvSr" aria-label="Search riders"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search riders</span></button></div><div class="top5" id="top5" data-keep-pop></div>${LV.pinMode?'<div class="pinbar glass" data-keep-pop>Tap the map to drop a meetup pin <button class="btn sm" id="pinX" type="button">Cancel</button></div>':''}
    <div class="lrail" data-keep-pop>
-    ${gvbHTML('lgvb')}
     ${bellBtn().replace('class="ibtn glass bell"','class="rb bell"').replace('</button>','<small>Alerts</small></button>')}
     <button type="button" class="rb${pbOn?' on':''}" id="lrPb" aria-label="Pass-by alerts ${pbOn?'on':'off'}"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M3 19a4 4 0 0 1 8 0M13 19a4 4 0 0 1 8 0"/>${pbOn?'<path d="M10.5 4.5 12 3l1.5 1.5"/>':'<path d="M3 3l18 18"/>'}</svg><small>Pass-by</small></button>
     <button type="button" class="rb" id="lrRi" aria-label="Riders and leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><small>Riders</small></button>
-   </div>${gvsHTML('lvgv')}<button type="button" class="lvloc" id="lvLoc" data-keep-pop aria-label="Go to my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+   </div>${gvsHTML('lvgv')}${gvbHTML('lgvb lgvbl')}<button type="button" class="lvloc" id="lvLoc" data-keep-pop aria-label="Go to my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
   ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}`;
   $('#lvSr').onclick=e=>{e.stopPropagation();findRidersSheet()};
   $('#lrPb').onclick=()=>{S.me.passAlert=S.me.passAlert===false;save();toast(S.me.passAlert!==false?'Pass-by alerts on':'Pass-by alerts off');lrSync()};
@@ -2408,7 +2447,7 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
    mc.addEventListener('pointermove',e=>{if(p0&&Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>12){p0=null;tuck()}});
    mc.addEventListener('pointerup',()=>p0=null);}
   var upd=()=>{if(!liveMap||document.hidden)return;const L=liveRiders();const pins=LV.pin?[{...LV.pin,k:'M',c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),n:'Meetup'}]:null;liveMap.set({riders:(liveMap.follow&&!L.some(r=>r.me))?[...L,{id:'me',me:1,lat:(myLive||{lat:P.home[0]}).lat,lng:(myLive||{lng:P.home[1]}).lng,spd:0}]:L,pins,hi:[],faint:[]});
-    $('#lvB').textContent=`${L.filter(r=>!r.me).length} riders out now`;top5Draw();
+    {const n=L.filter(r=>!r.me).length;$('#lvB').innerHTML=`<i></i><b>${n}</b> riding now`}top5Draw();
     const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};const ll=$('#lvList');if(ll)ll.innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" >${avR(r)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${Math.round(r.spd)} km/h now · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
     $$('#lvList [data-lr]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.lr);closeSheet();liveMap.k=2**12.5;liveMap.cx=r.x;liveMap.cy=r.y;liveMap.req();setTimeout(()=>riderPop(r.id),300)})};
   liveMap.o.fit=()=>{const L=liveRiders().filter(r=>!r.me||!r.demo);let b=[1e9,1e9,-1e9,-1e9];for(const r of L.length?L:liveRiders()){b[0]=Math.min(b[0],r.x);b[1]=Math.min(b[1],r.y);b[2]=Math.max(b[2],r.x);b[3]=Math.max(b[3],r.y)}liveMap.fit(b,70)};
@@ -2443,7 +2482,7 @@ function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab===
   <h2>All rides</h2>
   ${rs.length?`<div class="row rselbar" style="margin:4px 0 10px">${rideSel?`<b class="cond" style="font-size:18px">${rideSel.size} selected</b><span class="sp"></span><button class="btn sm" id="rsAll" type="button">${rideSel.size===rs.length?'None':'All'}</button><button class="btn sm danger" id="rsDel" type="button"${rideSel.size?'':' disabled'}>Delete</button><button class="btn sm" id="rsX" type="button">Done</button>`:`<span class="mut small">${rs.length} ride${rs.length===1?'':'s'}</span><span class="sp"></span><button class="btn sm" id="rsOn" type="button">Select</button>`}</div>`:''}
   ${rs.length?`<div class="grid${rideSel?' selm':''}">${rs.map(r=>{const d=new Date(r.t0);return `<button class="rc${rideSel&&rideSel.has(r.id)?' sel':''}" data-r="${r.id}" type="button">${rideSel?`<i class="rck">${rideSel.has(r.id)?'✓':''}</i>`:''}<div class="mp"><canvas data-th="${r.id}"></canvas>${r.mode==='track'?'<span class="trk">Track</span>':''}${(r.photos||[]).length?`<span class="phn">${ICO.cam}${r.photos.length}</span>`:''}</div><div class="bd"><div class="d">${niceS(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}</div><div class="t">${esc(placeName(r.place)||'Ride')}</div><div class="m"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${Math.max(r.leanL,r.leanR)}°</b><span>lean</span></div><div><b>${fmt(r.top)}</b><span>km/h</span></div></div></div></button>`}).join('')}</div>`:'<div class="empty">No rides yet. Tap the red RIDE button to record one.</div>'}`;
-  requestAnimationFrame(()=>$$('#v-rides [data-th]').forEach(c=>{const r=S.rides.find(x=>x.id===c.dataset.th);r&&thumbCard(c,r)}));
+  thQueue();
   {if(!selDay){const l=[...S.rides].sort((x,y)=>y.t0-x.t0)[0];selDay=ymd(l?new Date(l.t0):new Date())}if(!calM){const d=parseYmd(selDay);calM=[d.getFullYear(),d.getMonth()]}homeMap&&homeMap.destroy();homeMap=new MapView($('#hMap'));mapControls($('#hMap'),homeMap);drawCal();drawDay(true);wireCal()}
   phWire($('#v-rides'),rs,rRides);$$('#v-rides [data-rk]').forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
   const q=k=>$('#'+k,$('#v-rides'));q('rsOn')&&(q('rsOn').onclick=()=>{rideSel=new Set();rRides()});q('rsX')&&(q('rsX').onclick=()=>{rideSel=null;rRides()});
@@ -2999,8 +3038,18 @@ function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];con
   if(c.accuracy<=25&&med*3.6<350)R.top=Math.max(R.top,med*3.6);
   if(c.accuracy<=30)lapPt(pt[0],pt[1],(t-R.t0)/1000);
   if(!R.last||hav(R.last.pt,pt)>8){R.pts.push([+pt[0].toFixed(5),+pt[1].toFixed(5),Math.round((t-R.t0)/1000),Math.round(R.speed*3.6),Math.round(R.lean)]);R.last={pt,t}}else R.last.t=t}
-function demoRun(){const full=genTrack(mulberry(Date.now()%1e6),'qudra',186,46);const iq=full.findIndex(p=>hav(p,P.qudra)<2500);const s0=Math.max(0,iq-25);const tr=full.slice(s0).map(p=>[p[0],p[1],p[2]-full[s0][2],p[3],p[4]]);let i=0;R.demoT=0;
-  R.timer=setInterval(()=>{if(i>=tr.length)return recFinish();const p=tr[i++];const pv=tr[i-2];R.speed=p[3]/3.6;R.lean=R.lean*.6+p[4]*.4;leanMax();gUpd(Math.tan(Math.abs(R.lean)*D2R),.4);if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=p[2];R.pts.push(p)},125)}
+const MLOOP=[[25.07477,55.13315],[25.07516,55.13306],[25.07531,55.13307],[25.07563,55.13356],[25.07586,55.13427],[25.07591,55.13463],[25.07622,55.13554],[25.07658,55.13596],[25.07674,55.13608],[25.07814,55.13669],[25.07883,55.13716],[25.07945,55.13787],[25.08022,55.13918],[25.0806,55.1398],[25.08069,55.13992],[25.08088,55.14015],[25.0815,55.14078],[25.08237,55.14145],[25.08326,55.14253],[25.08377,55.14289],[25.0845,55.14305],[25.08542,55.14284],[25.08633,55.1429],[25.0871,55.1434],[25.08753,55.14402],[25.088,55.14535],[25.08838,55.14586],[25.08881,55.14627],[25.08895,55.14687],[25.08865,55.14725],[25.08837,55.14759],[25.08747,55.14873],[25.08728,55.14898],[25.08722,55.14906],[25.08634,55.14988],[25.08503,55.15017],[25.08482,55.15015],[25.08382,55.14985],[25.08279,55.14896],[25.08252,55.14858],[25.08102,55.14669],[25.08075,55.14638],[25.08068,55.14629],[25.08049,55.14606],[25.07868,55.14395],[25.0783,55.14355],[25.07802,55.14328],[25.07764,55.14289],[25.07727,55.14251],[25.07702,55.14225],[25.07471,55.14018],[25.07447,55.13996],[25.07397,55.13949],[25.07368,55.13924],[25.07361,55.13918],[25.07337,55.13898],[25.07294,55.13862],[25.07266,55.13839],[25.07042,55.13638],[25.06991,55.13591],[25.0698,55.13581],[25.06906,55.13515],[25.06874,55.13482],[25.06867,55.13461],[25.06873,55.13438],[25.06916,55.13388],[25.06923,55.13362],[25.06963,55.13381],[25.06975,55.13392],[25.07009,55.13424],[25.07027,55.13425],[25.07216,55.13191],[25.0724,55.13163],[25.07249,55.13173],[25.07269,55.13194],[25.07355,55.13227],[25.07385,55.13232],[25.07441,55.13242],[25.07501,55.13277],[25.07487,55.13305],[25.07477,55.13315]];
+/* Ali 22:42: demo ride = two laps around Dubai Marina on the real loop road (OSM via Overture), town speeds */
+function demoRun(){if(MAPD&&MAPD.routes&&!MAPD.routes.mloop)MAPD.routes.mloop=MLOOP.concat(MLOOP.slice(1),MLOOP.slice(1,4));
+  let full;try{full=genTrack(mulberry(Date.now()%1e6),'mloop',72,34)}catch(_){full=null}
+  if(!full||full.length<10){full=genTrack(mulberry(Date.now()%1e6),'qudra',186,46)}
+  const vmax=Math.max(...full.map(p=>p[3]))||1,f=Math.min(1,74/vmax);
+  const tr=full.map(p=>[p[0],p[1],Math.round(p[2]/f),Math.round(p[3]*f),p[4]]);let i=1,T=0;R.demoT=0;const SPD=4;
+  /* real-time-ish: the demo clock runs 4x and positions are interpolated between route points, so the arrow glides instead of hopping 100 m */
+  R.timer=setInterval(()=>{T+=.125*SPD;while(i<tr.length&&tr[i][2]<T)i++;if(i>=tr.length)return recFinish();const a=tr[i-1],b=tr[i],k=b[2]>a[2]?(T-a[2])/(b[2]-a[2]):1,L=(x,y)=>x+(y-x)*k;
+    const p=[+L(a[0],b[0]).toFixed(6),+L(a[1],b[1]).toFixed(6),Math.round(T),Math.round(L(a[3],b[3])),Math.round(L(a[4],b[4]))];const pv=R.pts[R.pts.length-1];
+    R.speed=p[3]/3.6;R.lean=R.lean*.85+p[4]*.15;leanMax();gUpd(Math.tan(Math.abs(R.lean)*D2R),.4);if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=T;
+    if(!pv||hav(pv,p)>4)R.pts.push(p)},125)}
 function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(R.tmo);R.tmo=setTimeout(()=>{R.raf=requestAnimationFrame(tick)},500);return}if(R.map&&performance.now()-(R.mt||0)>600){R.mt=performance.now();const tr=R.pts;const mv=$('#rec').classList.contains('mapv');let riders=[];try{riders=liveRiders().filter(r=>!r.me)}catch(_){}
       if(tr.length<=1&&R.here&&R.map.follow&&!R.demo){R.map.set({riders,track:[R.here],kmh:R.speed*3.6});if(!R.free||performance.now()-R.free>10000)R.map.follow(R.here[0],R.here[1],null,mv)}
       if(tr.length>1&&R.map.follow){const hd=trHead(tr);R.map.set({riders,track:tr,hd,kmh:R.speed*3.6});const l=tr[tr.length-1];const follow=!R.free||performance.now()-R.free>10000;if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.follow(l[0],l[1],hd,mv)}}
@@ -3045,7 +3094,55 @@ function leanPose(A,cur){const sit=LPS.filter(q=>q[2]>-15),hang=LPS.filter(q=>q[
   if(!hangOn){if(cur&&!wasHang){const up=cur===sit[0];return (up?A<10:A<6)?sit[0]:sit[sit.length-1]}return A<8?sit[0]:sit[sit.length-1]}
   const tt=22+(A-20)*.7,d=q=>Math.abs(-q[2]-tt);let b=hang[0];for(const q of hang)if(d(q)<d(b))b=q;
   if(wasHang&&hang.includes(cur)&&d(cur)-d(b)<2.5)return cur;return b}
-function leanSprite(el,cx,cy,r,L){const sp=el.querySelector('.lspr');if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
+/* leanRig (Ali 22:38): original rear-view superbike + separate rider rig. The bike is one fixed drawing that rolls by L
+   about the tyre contact; the rider is jointed (hips, torso, head, arms, legs) and every joint moves continuously with
+   the angle, so each degree has its own pose. Units: contact = (0,0), y up is negative, ~330 units tall. */
+function leanRig(L){L=isFinite(L)?Math.max(-65,Math.min(65,L)):0;const s=L<0?-1:1,A=Math.abs(L),t=Math.min(1,A/55),e=t*t*(3-2*t),D=Math.PI/180;
+  const n=v=>v.toFixed(1),rot=(p,a)=>[p[0]*Math.cos(a*D)-p[1]*Math.sin(a*D),p[0]*Math.sin(a*D)+p[1]*Math.cos(a*D)],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],P=p=>n(p[0])+' '+n(p[1]);
+  const W='#f2f2f4',K='#0d0d10',R='var(--acc,#ff2d3d)',o=`fill="${K}" stroke="${W}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"`;
+  const tube=(pts,w)=>{const d='M'+pts.map(P).join(' L');return `<path d="${d}" fill="none" stroke="${W}" stroke-width="${w+6.4}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${K}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`};
+  /* rider joints (bike frame) */
+  const H=[s*44*e,-204+7*e],phi=s*24*e;                        /* hips slide to the inside, upper body rolls further in */
+  const Sh=add(H,rot([s*4*e,-74],phi));                         /* shoulder centre */
+  const Hd=add(Sh,rot([s*12*e,-30+4*e],phi*1.15));               /* helmet centre: head goes lower and further inside */
+  const shL=add(Sh,rot([-40,4],phi)),shR=add(Sh,rot([40,4],phi));
+  const hdL=[-80,-224],hdR=[80,-224];                           /* hands on the clip-ons (bike frame, fixed) */
+  const inL=s<0,elb=(sh,hd,side,inside)=>{const m=[(sh[0]+hd[0])/2,(sh[1]+hd[1])/2];return add(m,[side*(10+(inside?10*e:0)),8+(inside?18*e:-4*e)])};
+  const elL=elb(shL,hdL,-1,inL),elR=elb(shR,hdR,1,!inL);
+  const hpL=add(H,rot([-22,2],phi*.4)),hpR=add(H,rot([22,2],phi*.4));
+  const kIn=[s*(60+64*e),-166+40*e],kOut=[-s*(54-8*e),-170+2*e];  /* inside knee opens out and drops, outside knee hugs the tank */
+  const knL=inL?kIn:kOut,knR=inL?kOut:kIn,pgL=[-42,-116],pgR=[42,-116];
+  const ftL=add(pgL,[inL?-6*e:0,0]),ftR=add(pgR,[!inL?6*e:0,0]);
+  let g='';
+  /* bike, back to front */
+  g+=`<path d="M-34 -122 C-72 -126 -86 -156 -80 -188 L-58 -206 L58 -206 L80 -188 C86 -156 72 -126 34 -122 Z" ${o}/>`;           /* fairing lowers */
+  g+=`<path d="M-58 -206 L-24 -246 L24 -246 L58 -206 Z" ${o}/>`;                                                                 /* tank */
+  g+=`<path d="M-96 -232 L-20 -226 M20 -226 L96 -232" stroke="${W}" stroke-width="7" stroke-linecap="round" fill="none"/>`;       /* clip-ons */
+  /* rider: arms, torso, helmet, legs */
+  g+=tube([shL,elL,hdL],17)+tube([shR,elR,hdR],17);
+  g+=`<circle cx="${n(hdL[0])}" cy="${n(hdL[1])}" r="9" ${o}/><circle cx="${n(hdR[0])}" cy="${n(hdR[1])}" r="9" ${o}/>`;
+  g+=tube([hpL,knL,ftL],24)+tube([hpR,knR,ftR],24);
+  {const a=add(H,rot([-36,6],phi*.5)),b=add(H,rot([36,6],phi*.5)),c=add(Sh,rot([46,0],phi)),d=add(Sh,rot([-46,0],phi)),w1=add(H,rot([-30,-34],phi*.8)),w2=add(H,rot([30,-34],phi*.8));
+   g+=`<path d="M${P(a)} C${P(add(w1,[-6,0]))} ${P(add(d,[-4,18]))} ${P(d)} Q${P(add(Sh,rot([0,-14],phi)))} ${P(c)} C${P(add(c,[4,18]))} ${P(add(w2,[6,0]))} ${P(b)} Q${P(add(H,[0,16]))} ${P(a)} Z" ${o}/>`;   /* back */
+   const sp1=add(Sh,rot([0,4],phi)),sp2=add(H,rot([0,-10],phi*.6));g+=`<path d="M${P(sp1)} L${P(sp2)}" stroke="${W}" stroke-width="2.4" stroke-opacity=".55" fill="none"/>`;   /* suit spine seam */
+   const h1=add(Sh,rot([-30,-6],phi)),h2=add(Sh,rot([30,-6],phi));g+=`<path d="M${P(h1)} Q${P(add(Sh,rot([0,-26],phi)))} ${P(h2)}" fill="none" stroke="${W}" stroke-width="2.4" stroke-opacity=".55"/>`;}  /* aero hump */
+  g+=`<g transform="translate(${n(Hd[0])} ${n(Hd[1])}) rotate(${n(phi*1.15)})"><path d="M-28 6 C-30 -20 -16 -34 0 -34 C16 -34 30 -20 28 6 C25 24 -25 24 -28 6 Z" ${o}/><path d="M-13 -33 L13 -33 L10 -40 L-10 -40 Z" fill="${W}"/><path d="M-23 11 Q0 19 23 11" fill="none" stroke="${W}" stroke-width="2.4" stroke-opacity=".55"/></g>`;  /* helmet + spoiler */
+  /* tail, tyre, exhaust, boots */
+  g+=`<path d="M-30 -126 L30 -126 L24 -200 Q0 -208 -24 -200 Z" ${o}/>`;
+  g+=`<path d="M-19 -176 L19 -176 Q21 -170 17 -166 L-17 -166 Q-21 -170 -19 -176 Z" fill="${R}"/>`;
+  g+=`<path d="M34 -122 L60 -130 Q66 -116 60 -100 L34 -98 Z" ${o}/>`;
+  g+=`<path d="M-25 -104 L-25 -30 Q-25 0 0 0 Q25 0 25 -30 L25 -104 Z" ${o}/><path d="M-9 -92 L-9 -24 M9 -92 L9 -24" stroke="${W}" stroke-width="2" stroke-opacity=".4"/>`;
+  g+=`<path d="M-40 -126 L40 -126 L34 -104 L-34 -104 Z" ${o}/>`;
+  g+=`<rect x="${n(ftL[0]-11)}" y="${n(ftL[1]-10)}" width="22" height="22" rx="6" ${o}/><rect x="${n(ftR[0]-11)}" y="${n(ftR[1]-10)}" width="22" height="22" rx="6" ${o}/>`;
+  return `<g transform="rotate(${n(L)})">${g}</g>`}
+
+function leanSprite(el,cx,cy,r,L){let sp=el.querySelector('.lspr');if(!sp){leanHost(el);sp=el.querySelector('.lspr')}if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
+  let sv=sp.querySelector('svg.lrig');if(!sv){sp.insertAdjacentHTML('beforeend','<svg class="lrig" aria-hidden="true"></svg>');sv=sp.querySelector('svg.lrig')}
+  for(const e of sp.querySelectorAll('.lf,.lvec'))e.style.display='none';
+  const sc=r*.62/250,Lr=Math.round((isFinite(L)?L:0)*4)/4,k=Lr+'|'+sc.toFixed(3);if(sv._k!==k){sv._k=k;sv.innerHTML=`<g transform="scale(${sc.toFixed(4)})">${leanRig(Lr)}</g>`}
+  sv.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px)`;sp.style.transformOrigin=`${cx.toFixed(1)}px ${cy.toFixed(1)}px`;
+  const A=Math.abs(Lr),id=sp._idle?A<4.5:A<2.5;sp._idle=id;sp.style.setProperty('--ia',id?1:0)}
+function leanSpriteOld(el,cx,cy,r,L){const sp=el.querySelector('.lspr');if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
   const sv=sp.querySelector('.lvec');if(!LPS||!sv)return leanSpriteBmp(el,cx,cy,r,L);
   for(const e of sp.querySelectorAll('.lf'))e.style.opacity='0';sv.style.display='block';
   const A=Math.min(65,Math.abs(L)),q=leanPose(A,sv._q),side=L>0?-1:1,rot=(A+q[2])*(L>0?1:-1),sc=r*.74/250*(LPK[q[5]]||1);sv._q=q;
@@ -3211,7 +3308,7 @@ class Map3D{
       this.hw=true;m.on('dragstart',()=>{this._drag=1;this._folT=0});m.on('dragend',()=>{this._drag=0});m.on('move',()=>{this.tilt=m.getPitch();this.bear=-m.getBearing();this.ctl&&this.ctl();this.lab()});m.on('resize',()=>{this.W=this.host.clientWidth;this.H=this.host.clientHeight;this.lab()});
       m.on('click',e=>{if(e.originalEvent&&e.originalEvent.target&&e.originalEvent.target.closest&&e.originalEvent.target.closest('.m3r,.m3lm,.m3pin'))return;window.TAPC=[e.originalEvent.clientX,e.originalEvent.clientY];this.o.onTap&&this.o.onTap(e.lngLat.lat,e.lngLat.lng)});
       m.on('load',()=>{this.loaded=true;if(this._cx!=null||this._k!=null)setTimeout(()=>this.req(),0);m.getCanvasContainer().insertBefore(this.cv,m.getCanvas().nextSibling);this.lab();this.lmDraw();if(this._q){const q=this._q;this._q=null;this.set(q)}if(this._fit){const f=this._fit;this._fit=null;this.fit(...f)}if(this._cam){const c=this._cam;this._cam=null;this.camSet(c)}
-        m.on('zoomend',()=>this.lmVis());m.on('moveend',()=>this.lo());setTimeout(()=>this.lo(),400);this.lmVis();setTimeout(()=>this.minor(),900)});
+        m.on('zoomend',()=>this.lmVis());{const cz=()=>{const z=m.getZoom(),k=Math.max(.42,Math.min(1.1,Math.pow(2,(z-16.2)*.42)));const c=m.getContainer();const v=k.toFixed(2);if(c._cz!==v){c._cz=v;c.style.setProperty('--cz',v)}};m.on('zoom',cz);cz()}m.on('moveend',()=>this.lo());setTimeout(()=>this.lo(),400);this.lmVis();setTimeout(()=>this.minor(),900)});
       m.on('error',e=>{console.warn('map3d',e&&e.error)});setTimeout(()=>{if(!this.loaded&&!this.dead){M3.bad=true;this.fail=true;this.destroy();this.o.onFail&&this.o.onFail()}},15000);this.ctl&&this.ctl()});
     this.ready.catch(()=>{M3.bad=true;this.fail=true;this.o.onFail&&this.o.onFail()})}
   minor(){if(this.dead||!this.map)return;const go=d=>{if(this.dead||!this.map)return;const s=this.map.getSource('minor');s&&s.setData(d)};
@@ -3241,18 +3338,22 @@ class Map3D{
     if(!this.meMk)this.meGo([lng,lat],hd)}
   /* one animation loop moves your arrow AND the camera together, so neither jumps between GPS fixes (Ali 22:01Z) */
   /* snap your position to the nearest road within 25 m, so the arrow rides the road instead of wobbling beside it (Ali 22:16Z) */
+  trDraw(){const m=this.map;if(!m||!m.getSource('trk'))return;if(!m.getSource('trkH')){try{m.addSource('trkH',{type:'geojson',data:m3FC([])});const L=m.getLayer('trk');m.addLayer({id:'trkH',type:'line',source:'trkH',paint:{'line-color':L?m.getPaintProperty('trk','line-color'):'#ff2d3d','line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}},m.getLayer('trk')?undefined:undefined)}catch(_){return}}
+    const T=this._tr,ln=c=>m3FC(c.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}]:[]);
+    if(this._trDirty){this._trDirty=0;m.getSource('trk').setData(ln(T))}
+    const last=T[T.length-1],mp=this._mp;if(!last||!mp)return;const k=mp[0].toFixed(7)+mp[1].toFixed(7)+T.length;if(k===this._trK)return;this._trK=k;m.getSource('trkH').setData(ln([last,mp]))}
   snap(p,hd){const D=this.D;if(!D)return p;const cs=.004;if(!this._si||this._siN!==(M3.minor?2:1)){const idx=new Map(),add=f=>{const c=f.geometry&&f.geometry.coordinates;if(!c)return;for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],x0=Math.floor(Math.min(a[0],b[0])/cs),x1=Math.floor(Math.max(a[0],b[0])/cs),y0=Math.floor(Math.min(a[1],b[1])/cs),y1=Math.floor(Math.max(a[1],b[1])/cs);if((x1-x0+1)*(y1-y0+1)>40)continue;for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+','+y;let l=idx.get(k);if(!l)idx.set(k,l=[]);l.push(a[0],a[1],b[0],b[1])}}};
       D.roads.features.forEach(add);if(M3.minor)M3.minor.features.forEach(add);this._si=idx;this._siN=M3.minor?2:1}
     const kx=Math.cos(p[1]*Math.PI/180)*111320,ky=111320,cx=Math.floor(p[0]/cs),cy=Math.floor(p[1]/cs);const lim=this._off>=2?7:12;let best=null,bd=lim*lim;
     for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++){const l=this._si.get(x+','+y);if(!l)continue;for(let i=0;i<l.length;i+=4){const ax=(l[i]-p[0])*kx,ay=(l[i+1]-p[1])*ky,bx=(l[i+2]-p[0])*kx,by=(l[i+3]-p[1])*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=t<0?0:t>1?1:t;const qx=ax+dx*t,qy=ay+dy*t,d=qx*qx+qy*qy;if(d<bd){if(hd!=null&&L>1){const sh=(Math.atan2(dx,dy)*180/Math.PI+360)%360;let da=Math.abs(((hd-sh)%360+540)%360-180);da=Math.min(da,180-da);if(da>35)continue}bd=d;best=[p[0]+qx/kx,p[1]+qy/ky]}}}
     this._off=best?0:(this._off||0)+1;return best||p}
-  meGo(to,hd){const now=performance.now();try{to=this.snap(to,this._mv?hd:null)}catch(_){}if(this._mp){const q=this._mt||this._mp;if(Math.hypot((to[0]-q[0])*Math.cos(to[1]*Math.PI/180),to[1]-q[1])*111320<3){if(hd!=null)this._hdT=hd;return}}if(!this._mp)this._mp=to;const f=this._mp,dm=Math.hypot((to[0]-f[0])*Math.cos(to[1]*Math.PI/180),to[1]-f[1])*111320;
+  meGo(to,hd){const now=performance.now();try{to=this.snap(to,this._mv?hd:null)}catch(_){}if(this._mp){const q=this._mt||this._mp;if(Math.hypot((to[0]-q[0])*Math.cos(to[1]*Math.PI/180),to[1]-q[1])*111320<3){if(hd!=null)this._hdT=hd;return}}if(this._tr){const q0=this._mt||this._mp;if(q0){this._tr.push(q0.slice());this._trDirty=1}}if(!this._mp)this._mp=to;const f=this._mp,dm=Math.hypot((to[0]-f[0])*Math.cos(to[1]*Math.PI/180),to[1]-f[1])*111320;
     if(dm>2000){this._mp=to;this._mf=null}else{this._mf=f.slice();this._mt=to;this._m0=now;this._md=Math.max(250,Math.min(2000,now-(this._mlu||now-1000)))}this._mlu=now;
     if(hd!=null)this._hdT=hd;if(this._hdC==null)this._hdC=this._hdT!=null?this._hdT:0;
     if(!this._ml){let last=now;const loop=t=>{if(this.dead||!this.map){this._ml=0;return}const dt=Math.min(.1,(t-last)/1000);last=t;
         if(this._mf){const k=Math.min(1,(t-this._m0)/this._md);this._mp=[this._mf[0]+(this._mt[0]-this._mf[0])*k,this._mf[1]+(this._mt[1]-this._mf[1])*k];if(k>=1)this._mf=null}
         if(this._hdT!=null){const d=((this._hdT-this._hdC)%360+540)%360-180;this._hdC+=d*Math.min(1,dt*2.6)}
-        if(this.meMk){this.meMk.setLngLat(this._mp);this.meMk.setRotation(this._hdC)}
+        if(this.meMk){this.meMk.setLngLat(this._mp);this.meMk.setRotation(this._hdC)}if(this._tr)this.trDraw();
         if(this._folT&&t-this._folT<2500&&!this._drag)this.map.jumpTo({center:this._mp,bearing:this._hdC,padding:this._pad});
         this._ml=requestAnimationFrame(loop)};this._ml=requestAnimationFrame(loop)}}
   anim(o){if(!this.map)return;const e={duration:700};if(o.t!=null)e.pitch=o.t?Math.max(55,o.t):0;if(o.b!=null)e.bearing=-o.b;this.map.easeTo(e)}
@@ -3280,7 +3381,7 @@ class Map3D{
           el.addEventListener('click',e=>{e.stopPropagation();window.TAPC=[e.clientX,e.clientY];if(r.me)return;document.querySelectorAll('.m3r.lbon').forEach(x=>x!==el&&x.classList.remove('lbon'));el.classList.add('lbon');document.querySelectorAll('.m3wk.sel').forEach(x=>x.classList.remove('sel'));const wk=this.wk&&this.wk.get(r.id),we=wk&&wk.getElement();we&&we.classList.add('sel');clearTimeout(el._lt);el._lt=setTimeout(()=>{el.classList.remove('lbon');we&&we.classList.remove('sel')},8000);riderPop(r.id)});
           m=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([r.lng,r.lat]).addTo(this.map);m._p=[r.lng,r.lat];this.mk.set(r.id,m)}else this.glide(r.id,m,[r.lng,r.lat],r.spd)}
       for(const[id,m]of this.mk)if(!seen.has(id)){m.remove();this.mk.delete(id);const w=this.wk&&this.wk.get(id);if(w){w.remove();this.wk.delete(id)}}}
-    if(d.track){const tr=d.track,c=tr.map(q=>[q[1],q[0]]);const s=this.map.getSource('trk');s&&s.setData(m3FC(c.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}]:[]));
+    if(d.track){const tr=d.track,c=tr.map(q=>[q[1],q[0]]);if(!this._tr||c.length<=1||c.length<(this._trN||0)){this._tr=[];this._trDirty=1}this._trN=c.length;
       const l=c[c.length-1];if(l){if(!this.meMk){const el=m3Cursor();this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'viewport',anchor:'center'}).setLngLat(this._mp||l).addTo(this.map)}this._mv=(d.kmh||0)>8;this.meGo(l,d.hd);m3Move(this.meMk.getElement(),d.kmh);}}
     const pin=d.pins&&d.pins[0];if(pin){if(!this.pinMk){const el=document.createElement('div');el.className='m3pin';el.innerHTML='<b>M</b><span>Meetup</span>';el.onclick=e=>{e.stopPropagation();window.pinPop&&pinPop()};this.pinMk=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([pin.lng,pin.lat]).addTo(this.map)}else this.pinMk.setLngLat([pin.lng,pin.lat])}
     else if(this.pinMk){this.pinMk.remove();this.pinMk=null}}
@@ -3320,7 +3421,7 @@ const BF_SKIP='.hph,.drum,#hBoard,.top';
 function bfTexts(v){const o=[],w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const e=n.parentElement;if(!e||e.closest(BF_SKIP)||!/\d/.test(n.nodeValue))continue;o.push([bfPath(e,v)+':'+[...e.childNodes].indexOf(n),n])}return o}
 function bikeSnap(){const v=$('#v-home'),m={};if(!v||VIEW!=='home')return m;bfTexts(v).forEach(([k,n])=>m[k]=n.nodeValue);return m}
 function bfTexts2(v){const o=[],w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const e=n.parentElement;if(!e||e.closest('.hph,.drum,#hBoard')||!n.nodeValue.trim())continue;o.push([bfPath(e,v)+':'+[...e.childNodes].indexOf(n),n])}return o}
-function bikeSwitch(id,dir){const old=S.me.cur,snap=bikeSnap(),snapT={};{const v0=$('#v-home');if(v0&&VIEW==='home')bfTexts2(v0).forEach(([k,n])=>snapT[k]=n.nodeValue)}if(old in ODO_SHOWN)ODO_SHOWN[id]=ODO_SHOWN[old];S.me.cur=id;save();render();if(VIEW!=='home')return;
+function bikeSwitch(id,dir){const old=S.me.cur,snap=bikeSnap(),snapT={};{const v0=$('#v-home');if(v0&&VIEW==='home')bfTexts2(v0).forEach(([k,n])=>snapT[k]=n.nodeValue)}if(old in ODO_SHOWN)ODO_SHOWN[id]=ODO_SHOWN[old];const hp0=(document.querySelector('#v-home .hph')||{}).offsetHeight||0;homeReveal.keep=1;S.me.cur=id;save();render();homeReveal.keep=0;if(VIEW!=='home')return;hpFlip(hp0);
   const v=$('#v-home');if(!v)return;
   /* Ali: nothing slides out and back; only what changed morphs in place (numbers count, changed words cross-fade) */
   bfTexts2(v).forEach(([key,e])=>{const o=snapT[key];if(o==null||o===e.nodeValue||/\d/.test(e.nodeValue))return;const el=e.parentElement;if(!el)return;el.classList.remove('bswt');void el.offsetWidth;el.classList.add('bswt');setTimeout(()=>el.classList.remove('bswt'),500)});
@@ -3528,9 +3629,9 @@ function mvInit(){const rc=$('#rec');if(!rc||$('#mvBox'))return;
    <div class="mved l"><i id="mvEL"></i></div><div class="mved r"><i id="mvER"></i></div>
    <svg class="mvarc" viewBox="-130 -12 260 84"><path d="M-110 70A130 130 0 0 1 110 70" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3"/><path id="mvAf" fill="none" stroke="#ff2d3d" stroke-width="7" stroke-linecap="butt"/><path d="M0 -6v14" stroke="#fff" stroke-width="2"/><circle id="mvAd" r="7" fill="#ff2d3d" stroke="#fff" stroke-width="2"/></svg>
   </div>`);
-  const L=$('#mvL');L.onclick=e=>{e.stopPropagation();const i=(MVL.indexOf(S.me.mvLean||'bar')+1)%MVL.length;S.me.mvLean=MVL[i];save();mvMode();toast('Lean: '+MVLN[MVL[i]])};
+  const L=$('#mvL');L.onclick=null;
   mvMode();let last=0;const loop=t=>{if(!document.body.contains(L))return;requestAnimationFrame(loop);if(!rc.classList.contains('mapv'))return;mvLean();if(t-last>200){last=t;mvStats()}};requestAnimationFrame(loop)}
-function mvMode(){const rc=$('#rec');if(!rc)return;const m=S.me.mvLean||'bar';MVL.forEach(k=>rc.classList.toggle('mvl-'+k,k===m))}
+function mvMode(){const rc=$('#rec');if(!rc)return;const m='bar';MVL.forEach(k=>rc.classList.toggle('mvl-'+k,k===m))}
 function mvStats(){const g=id=>{const e=$('#'+id);return e?e.textContent:''};const sp=$('#mvS');if(!sp)return;sp.textContent=g('kS');$('#mvT').textContent=g('kT');$('#mvD').textContent=g('kD');$('#mvM').textContent=Math.round(Math.max(R.maxL||0,R.maxR||0))+'°'}
 function mvLean(){const a=window._mvA!=null?window._mvA:((typeof leanSm!=='undefined'&&leanSm.o!=null)?leanSm.o:(R.lean||0)),A=Math.abs(a),f=Math.min(1,A/60),side=a<-0.5?'L':a>0.5?'R':'';
   $('#mvLn').textContent=Math.round(A)+'°';$('#mvLs').textContent=side;$('#mvLn').dataset.s=side;
@@ -3567,8 +3668,8 @@ function rgvInit(){const rc=$('#rec');if(!rc||$('#rgvB'))return;rc.insertAdjacen
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[type=number],input[inputmode=numeric],input[inputmode=decimal],#qK'))setTimeout(()=>{try{t.select()}catch(_){}},0)});
 /* Home: clean first screen; everything under the odometer slides in as you scroll to it (Ali 22:20Z) */
 function homeReveal(){const h=$('#v-home');if(!h||!('IntersectionObserver' in window))return;const els=[...h.children].filter(e=>e.matches('h2,.stats,#hBoard,.card,.list'));
-  if(!homeReveal.io)homeReveal.io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('rv-in');homeReveal.io.unobserve(e.target)}},{rootMargin:'0px 0px -8% 0px',threshold:.12});
-  els.forEach(e=>{if(e.classList.contains('rv'))return;e.classList.add('rv');homeReveal.io.observe(e)})}
+  if(!homeReveal.io)homeReveal.io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('rv-in');homeReveal.ok&&homeReveal.ok.add(+e.target.dataset.rvi);homeReveal.io.unobserve(e.target)}},{rootMargin:'0px 0px -8% 0px',threshold:.12});
+  homeReveal.ok=homeReveal.ok||new Set();els.forEach((e,i)=>{if(e.classList.contains('rv'))return;if(homeReveal.ok.has(i)){e.classList.add('rv','rv-in');return}e.classList.add('rv');e.dataset.rvi=i;homeReveal.io.observe(e)})}
 new MutationObserver(()=>homeReveal()).observe(document.body,{childList:true,subtree:false});
 setInterval(()=>{const h=$('#v-home');if(h&&h.classList.contains('on'))homeReveal()},700);
 
@@ -3581,7 +3682,7 @@ function lvLocWire(){const b=$('#lvLoc');if(!b)return;
 
 /* homegap (Ali 22:26-22:31): first screen ends at the tiles; This Week waits below the fold, and on the first scroll it slides up and attaches under the tiles */
 const HG={att:0};
-function homeGap(){const q=document.querySelector('#v-home .qa');const h=q&&q.nextElementSibling;if(!h)return;if(!q.offsetParent){HG.att=0;return}
+function homeGap(){try{hpbPre()}catch(_){}const q=document.querySelector('#v-home .qa');const h=q&&q.nextElementSibling;if(!h)return;if(!q.offsetParent){HG.att=0;homeReveal.ok&&homeReveal.ok.clear();return}
   if(HG.att){if(h.dataset.hg!=='a'){h.dataset.hg='a';h.style.removeProperty('margin-top')}return}
   h.classList.add('hgap');h.dataset.hg='g';h.style.transition='none';h.style.removeProperty('margin-top');
   const dk=document.querySelector('.dock'),dh=dk?dk.getBoundingClientRect().height:80,top=q.getBoundingClientRect().bottom+window.scrollY,base=parseFloat(getComputedStyle(h).marginTop)||0;
@@ -3593,6 +3694,28 @@ function homeAttach(){if(HG.att)return;const q=document.querySelector('#v-home .
 /* hpheal (Ali 22:31): never leave the bike photo swiped away with only the blur behind it */
 function hpHeal(){document.querySelectorAll('#v-home .hpf,#v-home .hpadd').forEach(x=>{if(x.style.transform||x.style.opacity){x.style.transition='transform .35s cubic-bezier(.22,1,.36,1),opacity .35s';x.style.transform='';x.style.opacity=''}})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)hpHeal()});
+
+/* perf1 (Ali 22:35 "changing tabs is very laggy") */
+const TH_C=new Map();let thJob=0;
+function thKey(c,r){return r.id+':'+c.clientWidth+'x'+c.clientHeight+':'+(r.km||0)+':'+(r.bike||'')}
+function thQueue(){const gen=++thJob;requestAnimationFrame(()=>{const L=[];$$('#v-rides [data-th]').forEach(c=>{const r=S.rides.find(x=>x.id===c.dataset.th);if(!r)return;const k=thKey(c,r),hit=TH_C.get(k);
+    if(hit){c.width=hit.width;c.height=hit.height;c.getContext('2d').drawImage(hit,0,0)}else L.push([c,r,k])});
+  if(!L.length)return;let i=0;const step=()=>{if(gen!==thJob)return;const t0=performance.now();while(i<L.length&&performance.now()-t0<8){const[c,r,k]=L[i++];if(!c.isConnected)continue;try{thumbCard(c,r);if(c.width){const cp=document.createElement('canvas');cp.width=c.width;cp.height=c.height;cp.getContext('2d').drawImage(c,0,0);TH_C.set(k,cp);if(TH_C.size>80)TH_C.delete(TH_C.keys().next().value)}}catch(_){}}
+    if(i<L.length)requestAnimationFrame(step)};setTimeout(()=>requestAnimationFrame(step),VIEW==='rides'?360:0)})}
+/* Home photo glow: pre-blurred tiny copy instead of a live 28px CSS blur (iPhone repaints that on every page slide) */
+const HPB_C=new Map();
+function hpbPre(){document.querySelectorAll('.hpb:not([data-pre])').forEach(el=>{const m=/url\(["']?(.*?)["']?\)/.exec(el.style.backgroundImage||'');if(!m)return;const src=m[1];el.dataset.pre='1';
+  const apply=u=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('pre')};if(HPB_C.has(src))return apply(HPB_C.get(src));
+  const im=new Image();im.onload=()=>{try{const r=im.naturalWidth/im.naturalHeight||1.5,a=document.createElement('canvas');a.width=14;a.height=Math.max(6,Math.round(14/r));a.getContext('2d').drawImage(im,0,0,a.width,a.height);
+    const b=document.createElement('canvas');b.width=72;b.height=Math.max(30,Math.round(72/r));const g=b.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(a,0,0,b.width,b.height);g.fillStyle='rgba(0,0,0,.48)';g.fillRect(0,0,b.width,b.height);
+    const u=b.toDataURL('image/jpeg',.8);HPB_C.set(src,u);apply(u)}catch(_){}};im.src=src})}
+
+/* bikesmooth: the photo block glides to the new bike's height instead of snapping */
+function hpFlip(h0){const h=document.querySelector('#v-home .hph');if(!h||!h0)return;h.style.height=h0+'px';
+  const go=()=>{if(!h.isConnected)return;h.style.transition='none';h.style.height='auto';const h1=h.getBoundingClientRect().height;h.style.height=h0+'px';void h.offsetHeight;
+    if(Math.abs(h1-h0)<2){h.style.height='';h.style.transition='';return}
+    h.style.transition='height .42s cubic-bezier(.22,1,.36,1)';h.style.height=h1+'px';setTimeout(()=>{if(h.isConnected){h.style.transition='';h.style.height='';try{homeGap()}catch(_){}}},470)};
+  const im=h.querySelector('.hpf img');if(im&&!im.complete){im.addEventListener('load',()=>requestAnimationFrame(go),{once:true});setTimeout(()=>{if(h.style.height===h0+'px'&&!h.style.transition)go()},900)}else setTimeout(()=>requestAnimationFrame(go),30)}
 
 }
 
