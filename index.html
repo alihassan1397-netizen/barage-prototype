@@ -1251,7 +1251,8 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 @media (prefers-reduced-motion:reduce){.bsw-r,.bsw-l{animation:none}}
 /* photo backdrop reaches the real screen edges: no hard line 16px in from each side */
 #v-home{margin-left:-16px!important;margin-right:-16px!important;padding-left:16px!important;padding-right:16px!important}
-.hpb{width:calc(100vw + 160px)!important}
+.hpb{width:100vw!important;top:-90px!important;height:calc(100% + 250px)!important;-webkit-mask-image:radial-gradient(closest-side,#000 55%,rgba(0,0,0,.7) 80%,transparent 100%)!important;mask-image:radial-gradient(closest-side,#000 55%,rgba(0,0,0,.7) 80%,transparent 100%)!important}
+.view.vout .hpb,.view.in-r .hpb,.view.in-l .hpb{transition:opacity .25s ease!important}
 .hpf{border:0!important}
 
 /* RIDE knocked loose */
@@ -1268,6 +1269,63 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .kdmg.fade{opacity:0}
 #recBtn.khit .kst,#recBtn.khit .ksb{animation:kHit .22s ease-out}
 @keyframes kHit{30%{transform:translate(2px,-1px)}60%{transform:translate(-2px,1px)}}
+
+/* clubs */
+.clubs{display:flex;flex-direction:column;gap:8px}
+.club{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--steel,#151518);border:1px solid var(--line2,rgba(255,255,255,.08));cursor:pointer}
+.club:active{transform:scale(.985)}
+.club b{display:block;font-size:16px;line-height:1.2}
+.club .tag.creq{background:var(--acc)!important;color:#fff}
+.cbav{width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--cc);color:#fff;overflow:hidden}
+.cbav img{width:100%;height:100%;object-fit:cover;display:block}
+.cbav .i{width:24px;height:24px;stroke:#fff}
+.cbav.lg{width:60px;height:60px;border-radius:17px}.cbav.lg .i{width:30px;height:30px}
+.cbav.xl{width:84px;height:84px;border-radius:22px}.cbav.xl .i{width:40px;height:40px}
+.clbio{margin:-2px 0 10px;color:var(--mut);font-size:14px;line-height:1.4}
+.clrow{margin:0 0 12px;gap:8px}
+.cltabs{margin:4px 0 12px}
+.cbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#fff;font-style:normal;font-size:11px;font-weight:800;margin-left:4px}
+.cllock{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:22px 16px;border-radius:14px;border:1px dashed var(--line2,rgba(255,255,255,.14));margin-bottom:12px}
+.cllock .i{width:26px;height:26px;opacity:.7}.cllock span{color:var(--mut);font-size:13px}
+.li.cmem,.li.crq{display:flex;align-items:center;gap:10px}
+.cmav{padding:0;border:0;background:none;flex:none}
+.tag.cown{background:var(--acc)!important;color:#fff}.tag.cadm{border:1px solid var(--acc);color:#fff;background:transparent!important}
+.chat{display:flex;flex-direction:column;gap:8px;padding:4px 0 8px;min-height:180px}
+.cday{align-self:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:6px 0 2px}
+.cmsg{display:flex;align-items:flex-end;gap:8px;max-width:86%;animation:cmIn .3s cubic-bezier(.22,1,.36,1) both}
+.cmsg .av{width:30px;height:30px}
+.cmsg.me{align-self:flex-end;flex-direction:row-reverse}
+.cbub{padding:8px 12px;border-radius:16px 16px 16px 4px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;gap:2px;min-width:0}
+.cmsg.me .cbub{border-radius:16px 16px 4px 16px;background:var(--acc)}
+.cbub b{font-size:12px;color:var(--mut)}.cbub span{font-size:15px;line-height:1.35;overflow-wrap:anywhere}.cbub em{font-style:normal;font-size:10.5px;opacity:.6;align-self:flex-end}
+@keyframes cmIn{from{opacity:0;transform:translateY(8px)}}
+.cin{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0 calc(env(safe-area-inset-bottom) + 6px);background:linear-gradient(180deg,transparent,var(--bg,#0b0b0d) 30%)}
+.cin input{flex:1;min-width:0;height:48px;border-radius:24px;padding:0 16px;font-size:16px}
+.cin .btn{height:48px;border-radius:24px;padding:0 18px}
+.clpic{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.clbadge{margin:0 0 12px}.clbadge .cpk{gap:8px;margin-top:8px;flex-wrap:wrap}
+.csw{width:36px;height:36px;border-radius:10px;background:var(--cc);border:2px solid transparent}
+.csw.on{border-color:#fff}
+.cic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:2px solid transparent;color:#fff}
+.cic .i{width:22px;height:22px}.cic.on{border-color:var(--acc)}
+.mmn{display:flex;flex-direction:column;gap:8px}
+
+/* own map cursor: tyre + arrow (Ali) */
+.m3cur{width:30px;height:86px;pointer-events:none}
+.m3cur svg{display:block;overflow:visible}
+.m3cur .m3ar{opacity:0;transform:translateY(7px) scale(.55);transform-origin:15px 22px;transition:opacity .35s ease,transform .45s cubic-bezier(.3,1.4,.5,1)}
+.m3cur.mv .m3ar{opacity:1;transform:none}
+.m3cur.mv .m3tr{animation:m3roll var(--rd,.3s) linear infinite}
+@keyframes m3roll{to{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.m3cur.mv .m3tr{animation:none}}
+
+/* rider wake: three chevrons trailing behind, fading out */
+.m3wk{width:30px;height:130px;pointer-events:none;opacity:0;transition:opacity .6s}
+.m3wk.on{opacity:1}
+.m3wk path{opacity:.0}
+.m3wk.on path{animation:m3wk 1.2s linear infinite}
+@keyframes m3wk{0%{opacity:0}25%{opacity:.8}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.m3wk.on path{animation:none;opacity:.4}}
 </style>
 </head>
 <body>
@@ -2163,7 +2221,7 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
    mc.addEventListener('pointerdown',e=>{p0=inT5(e)?null:[e.clientX,e.clientY]});
    mc.addEventListener('pointermove',e=>{if(p0&&Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>12){p0=null;tuck()}});
    mc.addEventListener('pointerup',()=>p0=null);}
-  var upd=()=>{if(!liveMap||document.hidden)return;const L=liveRiders();const pins=LV.pin?[{...LV.pin,k:'M',c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),n:'Meetup'}]:null;liveMap.set({riders:L,pins,hi:[],faint:[]});
+  var upd=()=>{if(!liveMap||document.hidden)return;const L=liveRiders();const pins=LV.pin?[{...LV.pin,k:'M',c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),n:'Meetup'}]:null;liveMap.set({riders:(liveMap.follow&&!L.some(r=>r.me))?[...L,{id:'me',me:1,lat:(myLive||{lat:P.home[0]}).lat,lng:(myLive||{lng:P.home[1]}).lng,spd:0}]:L,pins,hi:[],faint:[]});
     $('#lvB').textContent=`${L.filter(r=>!r.me).length} riders out now`;top5Draw();
     const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};const ll=$('#lvList');if(ll)ll.innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" >${avR(r)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${Math.round(r.spd)} km/h now · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
     $$('#lvList [data-lr]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.lr);closeSheet();liveMap.k=2**12.5;liveMap.cx=r.x;liveMap.cy=r.y;liveMap.req();setTimeout(()=>riderPop(r.id),300)})};
@@ -2186,7 +2244,8 @@ function pinPop(){if(!LV.pin)return;const r=RIDERS.find(x=>x.id===LV.pinFor);
   <div class="pacts"><button class="btn wide" id="pinDel" type="button">Remove pin</button></div>`,e=>{$('#pinDel',e).onclick=()=>{LV.pin=null;closePop();rLive()};$$('a',e).forEach(a=>a.addEventListener('click',()=>setTimeout(closePop,250)))})}
 /* ---------- RIDES ---------- */
 let rideF='all',rideMap=null;
-function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab==='mine'?'on':''}" data-rk="mine" type="button">My rides</button><button class="${rideTab==='group'?'on':''}" data-rk="group" type="button">Group rides</button></div>`;
+function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab==='mine'?'on':''}" data-rk="mine" type="button">My rides</button><button class="${rideTab==='group'?'on':''}" data-rk="group" type="button">Group rides</button><button class="${rideTab==='clubs'?'on':''}" data-rk="clubs" type="button">Clubs</button></div>`;
+  if(rideTab==='clubs'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`<h1>Rides</h1>${tabsR}${clubsBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});bindClubs(el);return}
   if(rideTab==='group'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`<h1>Rides</h1>${tabsR}${evBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$('#evN').onclick=evCreate;$$('[data-ef]',el).forEach(x=>x.onclick=()=>{evF=x.dataset.ef;rRides()});bindEvents(el);return}
   const rs=ridesOf(rideF==='all'?null:rideF);const a=agg(rs);
   $('#v-rides').innerHTML=`<h1>Rides</h1>${tabsR}
@@ -2502,9 +2561,9 @@ function bindEvents(root){$$('.ev',root).forEach(card=>{const e=S.events.find(x=
   $('[data-host]',card).onclick=()=>e.host==='me'?(go('riders')):riderSheet(e.host);
   $('[data-share]',card).onclick=()=>shareEv(e);
   const i=$('[data-in]',card);i&&(i.onclick=()=>{const g=e.going.includes('me');e.going=g?e.going.filter(x=>x!=='me'):[...e.going,'me'];save();toast(g?'Removed from '+e.title:'You\'re in. See you at '+e.meet.name);render()})})}
-function evCreate(){const t=new Date(Date.now()+2*864e5);const e={id:'ev-'+rid(),title:'',host:'me',t:0,meet:null,dest:null,pace:'Steady',notes:'',going:['me']};let pick='meet';
+function evCreate(o){o=o&&o.club?o:{};const t=new Date(Date.now()+2*864e5);const e={id:'ev-'+rid(),title:'',host:'me',t:0,meet:null,dest:null,pace:'Steady',notes:'',going:['me']};if(o.club)e.club=o.club;let pick='meet';
   const opts=sel=>SPOTS.map(s=>`<option value="${s.id}"${s.id===sel?' selected':''}>${esc(s.name)}</option>`).join('')+'<option value="map">Pin on the map below</option>';
-  sheet(`<div class="sh"><h3>New group ride</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
+  sheet(`<div class="sh"><h3>${o.club?'New club ride':'New group ride'}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <label class="fld"><span>Ride name</span><input id="eT" maxlength="48" placeholder="Sunrise Qudra run"></label>
   <div class="g2"><label class="fld"><span>Date</span><input id="eD" type="date" value="${ymd(t)}"></label><label class="fld"><span>Meetup time</span><input id="eH" type="time" value="06:00"></label></div>
   <div class="g2"><label class="fld"><span>Meetup</span><select id="eM">${opts('sp-quoz')}</select></label><label class="fld"><span>Destination</span><select id="eX">${opts('sp-qudra')}</select></label></div>
@@ -2522,8 +2581,8 @@ function evCreate(){const t=new Date(Date.now()+2*864e5);const e={id:'ev-'+rid()
    const segs=()=>$$('[data-pk]',m).forEach(b=>b.classList.toggle('on',b.dataset.pk===pick));$$('[data-pk]',m).forEach(b=>b.onclick=()=>{pick=b.dataset.pk;segs()});
    $('#sx',m).onclick=closeSheet;
    $('#eS',m).onclick=()=>{const ti=$('#eT',m).value.trim();if(!ti)return $('#eT',m).focus();const[hh,mm]=($('#eH',m).value||'06:00').split(':').map(Number);const d=parseYmd($('#eD',m).value||ymd(t));d.setHours(hh,mm);
-     Object.assign(e,{title:ti,t:d.getTime(),pace:$('#eP',m).value,notes:$('#eN',m).value.trim()});S.events.push(e);save();closeSheet();rideTab='group';evF='up';go('rides');setTimeout(()=>shareEv(e),500)}},()=>{evMap&&evMap.destroy();evMap=null})}
-function evBody(){let body='';const now=Date.now()-3*3600e3;let L=S.events.filter(e=>evF==='mine'?(e.host==='me'||e.going.includes('me')):e.t>=now).sort((x,y)=>evF==='mine'?y.t-x.t:x.t-y.t);
+     Object.assign(e,{title:ti,t:d.getTime(),pace:$('#eP',m).value,notes:$('#eN',m).value.trim()});S.events.push(e);save();if(e.club){toast('Posted to '+(clubById(e.club)?.name||'the club'));return clubSheet(e.club,'rides')}closeSheet();rideTab='group';evF='up';go('rides');setTimeout(()=>shareEv(e),500)}},()=>{evMap&&evMap.destroy();evMap=null})}
+function evBody(){let body='';const now=Date.now()-3*3600e3;let L=S.events.filter(e=>!e.club||evF==='mine').filter(e=>evF==='mine'?(e.host==='me'||e.going.includes('me')):e.t>=now).sort((x,y)=>evF==='mine'?y.t-x.t:x.t-y.t);
     body=`<button class="newev" id="evN" type="button"><span>${ICO.plus}</span><div><b>Start a group ride</b><small>Time, meetup and destination in one link. No more WhatsApp threads.</small></div></button>
     <div class="chips" style="margin:14px 0 10px"><button class="chip${evF==='up'?' on':''}" data-ef="up" type="button">Upcoming near Dubai</button><button class="chip${evF==='mine'?' on':''}" data-ef="mine" type="button">Mine</button></div>
     <div class="evs">${L.map(evCard).join('')||'<div class="empty">No group rides yet. Start one.</div>'}</div>
@@ -2755,7 +2814,7 @@ function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];con
 function demoRun(){const full=genTrack(mulberry(Date.now()%1e6),'qudra',186,46);const iq=full.findIndex(p=>hav(p,P.qudra)<2500);const s0=Math.max(0,iq-25);const tr=full.slice(s0).map(p=>[p[0],p[1],p[2]-full[s0][2],p[3],p[4]]);let i=0;R.demoT=0;
   R.timer=setInterval(()=>{if(i>=tr.length)return recFinish();const p=tr[i++];const pv=tr[i-2];R.speed=p[3]/3.6;R.lean=R.lean*.6+p[4]*.4;leanMax();gUpd(Math.tan(Math.abs(R.lean)*D2R),.4);if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=p[2];R.pts.push(p)},125)}
 function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(R.tmo);R.tmo=setTimeout(()=>{R.raf=requestAnimationFrame(tick)},500);return}if(R.map&&performance.now()-(R.mt||0)>600){R.mt=performance.now();const tr=R.pts;const mv=$('#rec').classList.contains('mapv');let riders=[];try{riders=liveRiders().filter(r=>!r.me)}catch(_){}
-      if(tr.length>1&&R.map.follow){const hd=trHead(tr);R.map.set({riders,track:tr,hd});const l=tr[tr.length-1];const follow=!R.free||performance.now()-R.free>10000;if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.follow(l[0],l[1],hd,mv)}}
+      if(tr.length>1&&R.map.follow){const hd=trHead(tr);R.map.set({riders,track:tr,hd,kmh:R.speed*3.6});const l=tr[tr.length-1];const follow=!R.free||performance.now()-R.free>10000;if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.follow(l[0],l[1],hd,mv)}}
       else if(tr.length>1){R.map.set({hi:[{id:'lv',track:tr.slice()}],riders});const l=tr[tr.length-1];const follow=!R.free||performance.now()-R.free>10000;
         if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.cx=MX(l[1]);R.map.cy=MY(l[0]);
           if(mv){let k=tr.length-1,j=k;while(j>0&&Math.hypot(MX(tr[j][1])-MX(l[1]),MY(tr[j][0])-MY(l[0]))*R.map.k<18)j--;if(j<k){const hd=Math.atan2(MX(l[1])-MX(tr[j][1]),-(MY(l[0])-MY(tr[j][0])))*180/Math.PI;let cur=R.map.bear||0,want=-hd,d=((want-cur)%360+540)%360-180;R.map.view(cur+d*.5,48);const off=(R.map.hh||400)*.22/R.map.k,hr=-(R.map.bear||0)*Math.PI/180;R.map.cx+=Math.sin(hr)*off;R.map.cy-=Math.cos(hr)*off}else if(!R.map.tilt)R.map.view(R.map.bear||0,48)}}
@@ -2948,6 +3007,12 @@ function m3Style(D){const acc=getComputedStyle(document.documentElement).getProp
         'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0,13.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}},
       {id:'bldlo',type:'fill-extrusion',source:'bldlo',minzoom:13.5,paint:{'fill-extrusion-color':'#1d2134','fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,14.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}}],
     light:{anchor:'viewport',color:'#ffffff',intensity:.35,position:[1.2,200,40]}}}
+
+/* own position cursor (Ali's design): top view of a tyre, arrow ahead only while moving, tread rolls with speed */
+let M3CID=0;
+function m3Cursor(){const id='m3cc'+(++M3CID),el=document.createElement('div');el.className='m3cur';let tr='';for(let y=15;y<=69;y+=6)tr+=`M7 ${y+5}L12.4 ${y}M17.6 ${y}L23 ${y+5}`;
+  el.innerHTML=`<svg viewBox="0 0 30 86" width="30" height="86" aria-label="You"><defs><clipPath id="${id}"><rect x="7.5" y="25" width="15" height="36" rx="7.5"/></clipPath></defs><path class="m3ar" d="M15 1.5L28.5 23.5 15 17 1.5 23.5z" fill="#fff" stroke="#0b0b0d" stroke-width="1.3" stroke-linejoin="round"/><rect x="7.5" y="25" width="15" height="36" rx="7.5" fill="#fff" stroke="#0b0b0d" stroke-width="1.3"/><g clip-path="url(#${id})"><path class="m3tr" d="${tr}" fill="none" stroke="#0b0b0d" stroke-width="1.7" stroke-linecap="round"/></g><path d="M15 27.5v31" stroke="#0b0b0d" stroke-width="1.4" stroke-linecap="round"/></svg>`;return el}
+function m3Move(el,kmh){if(!el)return;const on=el.classList.contains('mv');const v=+kmh||0;if(!on&&v>4)el.classList.add('mv');else if(on&&v<2)el.classList.remove('mv');el.style.setProperty('--rd',Math.max(.07,Math.min(.6,9/Math.max(v,1))).toFixed(3)+'s')}
 class Map3D{
   constructor(host,o={}){this.host=host;this.o=o;this.hw=false;this.tilt=0;this.bear=0;this.W=host.clientWidth;this.H=host.clientHeight;this.mk=new Map();this.lm=[];this.pinMk=null;this.dead=false;
     this.el=document.createElement('div');this.el.className='m3';host.prepend(this.el);this.el._m3=this;
@@ -2988,15 +3053,28 @@ class Map3D{
   anim(o){if(!this.map)return;const e={duration:700};if(o.t!=null)e.pitch=o.t?Math.max(55,o.t):0;if(o.b!=null)e.bearing=-o.b;this.map.easeTo(e)}
   zoomAt(f){this.map&&this.map.easeTo({zoom:this.map.getZoom()+Math.log2(f),duration:350})}
   fit(b,pad){if(!this.map||!this.loaded){this._fit=[b,pad];return}const p=pad||60;this.map.fitBounds([[UNX(b[0]),UNY(b[3])],[UNX(b[2]),UNY(b[1])]],{padding:{top:p+60,bottom:p+40,left:p,right:p+40},maxZoom:13.5,pitch:this.map.getPitch(),bearing:this.map.getBearing(),duration:0})}
+
+  /* riders glide between GPS fixes instead of jumping, and leave a fading arrow wake behind them (Ali) */
+  glide(id,m,to,spd){const now=performance.now(),from=m._p||to,lat=to[1]*Math.PI/180,dx=(to[0]-from[0])*Math.cos(lat),dy=to[1]-from[1],dm=Math.hypot(dx,dy)*111320;
+    if(dm>1500||dm<.3){m._p=to;m._to=null;m.setLngLat(to);if(dm>1500)this.wake(id,to,null,0);else if(this.wk&&this.wk.get(id))this.wk.get(id).setLngLat(to);return}
+    m._from=from;m._to=to;m._t0=now;m._dur=Math.max(300,Math.min(3000,now-(m._lu||now-1000)));m._lu=now;
+    const hd=(Math.atan2(dx,dy)*180/Math.PI+360)%360;this.wake(id,from,hd,(spd==null?dm:spd)>3);
+    if(!this._ga){const loop=t=>{let act=0;for(const[rid,mk]of this.mk){if(!mk._to)continue;const k=Math.min(1,(t-mk._t0)/mk._dur),p=[mk._from[0]+(mk._to[0]-mk._from[0])*k,mk._from[1]+(mk._to[1]-mk._from[1])*k];mk._p=p;mk.setLngLat(p);const w=this.wk&&this.wk.get(rid);w&&w.setLngLat(p);if(k<1)act=1;else mk._to=null}
+      this._ga=act&&this.map?requestAnimationFrame(loop):0};this._ga=requestAnimationFrame(loop)}}
+  wake(id,at,hd,on){const ml=M3.lib;this.wk=this.wk||new Map();let w=this.wk.get(id);
+    if(!w){const el=document.createElement('div');el.className='m3wk';el.innerHTML='<svg viewBox="0 0 30 130" width="30" height="130" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 80l9-9 9 9"/><path d="M7 94l8-8 8 8" style="animation-delay:.2s"/><path d="M8 108l7-7 7 7" style="animation-delay:.4s"/></g></svg>';
+      w=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat(at).addTo(this.map);this.wk.set(id,w)}
+    if(hd!=null)w.setRotation(hd);w.getElement().classList.toggle('on',!!on)}
   fly(lat,lng,z){this.map&&this.map.easeTo({center:[lng,lat],zoom:z||14.5,duration:900})}
   set(d){if(!this.map||!this.loaded){this._q=d;return}const ml=M3.lib;
     if(d.riders){const seen=new Set();for(const r of d.riders){seen.add(r.id);let m=this.mk.get(r.id);
-        if(!m){const el=document.createElement('div');el.className='m3r'+(r.me?' me':'');el.innerHTML=`${r.me?'':`<div class="m3lb"><b>@${esc(r.h||'')}</b><small>TOP ${esc(String(r.top||''))} KM/H${r.to?' → '+esc(r.to):''}</small></div>`}<div class="m3t">${avR(r)}<i></i></div><em></em>`;
+        if(!m&&r.me){const el=m3Cursor();m=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'viewport',anchor:'center'}).setLngLat([r.lng,r.lat]).addTo(this.map);this.mk.set(r.id,m)}else if(m&&r.me)m.setLngLat([r.lng,r.lat]);if(r.me){if(r.hd!=null)m.setRotation(r.hd);m3Move(m.getElement(),r.kmh??r.spd);continue}
+        if(!m){const el=document.createElement('div');el.className='m3r';el.innerHTML=`${r.me?'':`<div class="m3lb"><b>@${esc(r.h||'')}</b><small>TOP ${esc(String(r.top||''))} KM/H${r.to?' → '+esc(r.to):''}</small></div>`}<div class="m3t">${avR(r)}<i></i></div><em></em>`;
           el.addEventListener('click',e=>{e.stopPropagation();window.TAPC=[e.clientX,e.clientY];if(!r.me)riderPop(r.id)});
-          m=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([r.lng,r.lat]).addTo(this.map);this.mk.set(r.id,m)}else m.setLngLat([r.lng,r.lat])}
-      for(const[id,m]of this.mk)if(!seen.has(id)){m.remove();this.mk.delete(id)}}
+          m=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([r.lng,r.lat]).addTo(this.map);m._p=[r.lng,r.lat];this.mk.set(r.id,m)}else this.glide(r.id,m,[r.lng,r.lat],r.spd)}
+      for(const[id,m]of this.mk)if(!seen.has(id)){m.remove();this.mk.delete(id);const w=this.wk&&this.wk.get(id);if(w){w.remove();this.wk.delete(id)}}}
     if(d.track){const tr=d.track,c=tr.map(q=>[q[1],q[0]]);const s=this.map.getSource('trk');s&&s.setData(m3FC(c.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}]:[]));
-      const l=c[c.length-1];if(l){if(!this.meMk){const el=document.createElement('div');el.className='m3me';el.innerHTML='<svg viewBox="0 0 48 48" width="46" height="46" aria-label="You"><path d="M24 3C37 3 45 13 45 27c0 8-2 14-5 18-5-2.5-10.5-4-16-4S13 42.5 8 45c-3-4-5-10-5-18C3 13 11 3 24 3z" fill="#fff"/><path d="M24 6.3c11 0 17.8 8.5 17.8 20.7 0 6.6-1.4 11.4-3.2 14.3C34 39.3 29 38 24 38s-10 1.3-14.6 3.3C7.6 38.4 6.2 33.6 6.2 27 6.2 14.8 13 6.3 24 6.3z" fill="var(--acc,#ff2d3d)"/><path d="M6.4 23.6l5.4-1.3 1 8.4-5.6 3C6.5 30.6 6.2 27 6.4 23.6zM41.6 23.6l-5.4-1.3-1 8.4 5.6 3c.7-3.1 1-6.7.8-10.1z" fill="#0b0b0d"/><path d="M14 11.8Q24 7.6 34 11.8l-2 3Q24 12 16 14.8z" fill="#0b0b0d"/><path d="M24 18.5l8 11h-4.2L24 24.3l-3.8 5.2H16z" fill="#fff"/></svg>';this.meMk=new ml.Marker({element:el,rotationAlignment:'viewport',pitchAlignment:'viewport',anchor:'bottom',offset:[0,6]}).setLngLat(l).addTo(this.map)}else this.meMk.setLngLat(l);}}
+      const l=c[c.length-1];if(l){if(!this.meMk){const el=m3Cursor();this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'viewport',anchor:'center'}).setLngLat(l).addTo(this.map)}else this.meMk.setLngLat(l);if(d.hd!=null)this.meMk.setRotation(d.hd);m3Move(this.meMk.getElement(),d.kmh);}}
     const pin=d.pins&&d.pins[0];if(pin){if(!this.pinMk){const el=document.createElement('div');el.className='m3pin';el.innerHTML='<b>M</b><span>Meetup</span>';el.onclick=e=>{e.stopPropagation();window.pinPop&&pinPop()};this.pinMk=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([pin.lng,pin.lat]).addTo(this.map)}else this.pinMk.setLngLat([pin.lng,pin.lat])}
     else if(this.pinMk){this.pinMk.remove();this.pinMk=null}}
   lmDraw(){const ml=M3.lib;for(const l of lmAll()){const el=document.createElement('div');el.className='m3lm';el.innerHTML=`<svg viewBox="0 0 24 30" width="22" height="28"><path d="M12 29s10-10.4 10-17.5A10 10 0 0 0 2 11.5C2 18.6 12 29 12 29z" fill="#ff2d3d"/><circle cx="12" cy="11.5" r="6.2" fill="#141416"/><path d="M12 15.2s-3.4-2.1-3.4-4.4a1.9 1.9 0 0 1 3.4-1.1 1.9 1.9 0 0 1 3.4 1.1c0 2.3-3.4 4.4-3.4 4.4z" fill="#ff2d3d"/></svg><span>${esc(l.n)}</span>`;
@@ -3092,6 +3170,105 @@ function bikeSwitch(id,dir){const old=S.me.cur,snap=bikeSnap();if(old in ODO_SHO
   new MutationObserver(()=>{if(L.on&&B.classList.contains('live'))mount(true)}).observe(B,{attributes:true,attributeFilter:['class']});
   addEventListener('resize',()=>{if(L.on){const o=L.home;L.home=homeRect();if(slot){const r=L.home;Object.assign(slot.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}L.x+=o.left-L.home.left;L.y+=o.top-L.home.top;if(!L.raf){L.lt=0;L.raf=requestAnimationFrame(tick)}}});
   window._rideLoose=L})();
+
+/* ---------- CLUBS (Ali): create, join or request, admins approve, up to 3 admins, club picture, club-only group rides, members-only chat ---------- */
+const CLUB_MAX_ADM=3,CLUB_COLS=['#c8102e','#d9822b','#2d7d9a','#3f9b5a','#7a4fd0','#5d6470'],CLUB_ICOS=['moon','sun','bolt','road','flame','trophy'];
+function seedClubs(){const m=(min)=>Date.now()-min*60e3;return[
+  {id:'c1',name:'Last Exit Night Riders',city:'Dubai',bio:'Late rides out of Last Exit Al Khawaneej. Chill pace, everyone gets home.',color:'#c8102e',ico:'moon',photo:'',open:false,owner:'me',admins:['me'],members:['me','r2','r4'],reqs:['r3','r5'],sample:1,
+   chat:[{u:'r2',t:m(190),x:'Who is out Thursday night?'},{u:'r4',t:m(176),x:'I am in. Leaving Khawaneej around 10.'},{u:'me',t:m(160),x:'Same. See you at Last Exit.'}]},
+  {id:'c2',name:'Qudra Morning Crew',city:'Dubai',bio:'Sunrise loops to Al Qudra every weekend. Coffee at the lakes after.',color:'#d9822b',ico:'sun',photo:'',open:true,owner:'r2',admins:['r2','r1'],members:['r2','r1','r4','me'],reqs:[],sample:1,
+   chat:[{u:'r2',t:m(900),x:'Saturday sunrise loop is up in club rides. Meet at Al Quoz 5:30.'},{u:'r1',t:m(860),x:'Bringing extra water for everyone.'}]},
+  {id:'c3',name:'Italian Twins UAE',city:'Abu Dhabi',bio:'For riders of Italian twins. Track days, mountain runs and long lunches.',color:'#3f9b5a',ico:'bolt',photo:'',open:false,owner:'r1',admins:['r1'],members:['r1','r5'],reqs:[],sample:1,chat:[{u:'r1',t:m(3000),x:'Welcome to the club.'}]},
+  {id:'c4',name:'Sharjah Weekend Wanderers',city:'Sharjah',bio:'Easy weekend rides around Sharjah and the east coast.',color:'#2d7d9a',ico:'road',photo:'',open:true,owner:'r3',admins:['r3'],members:['r3','r5'],reqs:[],sample:1,chat:[]}]}
+function clubsInit(){if(!S.clubs){S.clubs=seedClubs();const t=new Date(),at=(d,h,mi)=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+d,h,mi).getTime(),sp=id=>{const x=SPOTS.find(q=>q.id===id)||SPOTS[0];return{name:x.name,lat:x.lat,lng:x.lng}};
+  if(!S.events.some(e=>e.id==='ce1'))S.events.push({id:'ce1',club:'c1',title:'Thursday night Hatta run',host:'r2',t:at(3,22,0),meet:sp('sp-khaw'),dest:sp('sp-hatta'),pace:'Steady',notes:'Full tank at Last Exit. Regroup at the Madam roundabout.',going:['r2','r4'],sample:1});
+  if(!S.events.some(e=>e.id==='ce2'))S.events.push({id:'ce2',club:'c2',title:'Saturday sunrise loop',host:'r2',t:at(1,5,30),meet:sp('sp-quoz'),dest:sp('sp-qudra'),pace:'Chill',notes:'Club only. Coffee at the lakes.',going:['r2','r1','me'],sample:1});
+  save()}return S.clubs}
+const clubById=id=>clubsInit().find(c=>c.id===id);
+const cMem=c=>c.members.includes('me'),cAdm=c=>c.admins.includes('me'),cReq=c=>c.reqs.includes('me');
+function clubAv(c,cls=''){return `<span class="cbav ${cls}" style="--cc:${esc(c.color||'#c8102e')}">${c.photo&&safeImg(c.photo)?`<img src="${esc(safeImg(c.photo))}" alt="">`:(ICO[c.ico]||ICO.road)}</span>`}
+function clubMeta(c){return `${c.members.length} member${c.members.length===1?'':'s'} · ${esc(c.city||'UAE')} · ${c.open?'Open':'Approval needed'}`}
+function clubAct(c){if(cMem(c))return cAdm(c)?`<span class="tag ${c.reqs.length?'creq':''}">${c.reqs.length?c.reqs.length+' request'+(c.reqs.length===1?'':'s'):(c.owner==='me'?'Owner':'Admin')}</span>`:'<span class="tag">Member</span>';
+  return cReq(c)?'<button class="btn sm" type="button" data-cj disabled>Requested</button>':`<button class="btn sm pri" type="button" data-cj>${c.open?'Join':'Request'}</button>`}
+function clubCard(c){return `<div class="club" data-club="${c.id}" role="button" tabindex="0">${clubAv(c)}<div class="sp"><b>${esc(c.name)}</b><span class="mut small">${clubMeta(c)}</span></div>${clubAct(c)}</div>`}
+function clubsBody(){const L=clubsInit(),mine=L.filter(cMem),rest=L.filter(c=>!cMem(c));
+  return `<button class="newev" id="clN" type="button"><span>${ICO.plus}</span><div><b>Create a club</b><small>Your crew, its own rides and its own chat.</small></div></button>
+  <h2>Your clubs</h2><div class="clubs">${mine.map(clubCard).join('')||'<div class="empty">You are not in a club yet. Join one below or start your own.</div>'}</div>
+  <h2>Find clubs</h2><div class="clubs">${rest.map(clubCard).join('')||'<div class="empty">No other clubs yet.</div>'}</div>
+  <p class="note">Clubs, members and chats here are samples. In the prototype a closed sample club accepts your request after a few seconds.</p>`}
+function clubRefresh(id,tab){if(VIEW==='rides'&&rideTab==='clubs')rRides();if(id&&$('#sheet').classList.contains('on')&&$('#sbd .clsh')?.dataset.c===id)clubSheet(id,tab||clubSheet.tab)}
+function clubJoin(c){if(cMem(c)||cReq(c))return;
+  if(c.open){c.members.push('me');save();banner({kind:'Clubs',title:'You joined '+c.name,body:'Club rides and the chat are open to you now'});return clubRefresh(c.id)}
+  c.reqs.push('me');save();toast('Request sent to the admins');clubRefresh(c.id);
+  if(c.sample)setTimeout(()=>{if(!cReq(c))return;c.reqs=c.reqs.filter(x=>x!=='me');c.members.push('me');save();banner({kind:'Clubs',title:c.name+' accepted you',body:'You can see club rides and chat now'});clubRefresh(c.id)},5000)}
+function bindClubs(root){$('#clN',root)&&($('#clN',root).onclick=()=>clubForm());
+  $$('.club',root).forEach(el=>{const c=clubById(el.dataset.club);el.onclick=e=>{if(e.target.closest('[data-cj]')){e.stopPropagation();return clubJoin(c)}clubSheet(c.id)};el.onkeydown=e=>{if(e.key==='Enter')clubSheet(c.id)}})}
+function chatHTML(c){let last='';return c.chat.map(m=>{const d=new Date(m.t),day=ymd(d),me=m.u==='me',p=who(m.u);const sep=day!==last?`<div class="cday">${day===ymd(new Date())?'Today':niceS(d)}</div>`:'';last=day;
+  if(m.u==='sys')return sep+`<div class="cday csys">${esc(m.x)}</div>`;return sep+`<div class="cmsg${me?' me':''}">${me?'':`<button class="cmav" type="button" data-u="${m.u}" aria-label="${esc(p.name)}">${avOf(p)}</button>`}<div class="cbub">${me?'':`<b>${esc(p.name)}</b>`}<span>${esc(m.x)}</span><em>${hm(d)}</em></div></div>`}).join('')||'<div class="empty">No messages yet. Say hi to the club.</div>'}
+function clubSheet(id,tab){const c=clubById(id);if(!c)return;const mem=cMem(c),adm=cAdm(c);tab=mem?(tab||clubSheet.tab||'rides'):'about';clubSheet.tab=tab;
+  const evs=S.events.filter(e=>e.club===id).sort((a,b)=>a.t-b.t);const up=evs.filter(e=>e.t>=Date.now()-3*3600e3);
+  const head=`<div class="sh clsh" data-c="${c.id}">${clubAv(c,'lg')}<div class="sp"><h3>${esc(c.name)}</h3><div class="mut small">${clubMeta(c)}</div></div><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
+   ${c.bio?`<p class="clbio">${esc(c.bio)}</p>`:''}
+   <div class="row clrow">${mem?`${adm?'<button class="btn sm" id="clE" type="button">Edit club</button>':''}<button class="btn sm" id="clL" type="button">Leave club</button>`:clubAct(c).replace('data-cj','id="clJ" data-cj')}<span class="sp"></span><div class="going mini">${c.members.slice(0,5).map(u=>avOf(who(u))).join('')}</div></div>`;
+  let body='';
+  if(!mem)body=`<div class="cllock">${ICO.moon.replace('class="i"','class="i" aria-hidden="true"')}<b>Members only</b><span>Club rides and the club chat open once you are in${c.open?'.':' and an admin accepts you.'}</span></div>
+    <h2>Members</h2><div class="list">${c.members.map(u=>memRow(c,u,false)).join('')}</div>`;
+  else{const tabs=`<div class="seg tabs cltabs"><button class="${tab==='rides'?'on':''}" data-ct="rides" type="button">Rides</button><button class="${tab==='chat'?'on':''}" data-ct="chat" type="button">Chat</button><button class="${tab==='members'?'on':''}" data-ct="members" type="button">Members${adm&&c.reqs.length?` <i class="cbadge">${c.reqs.length}</i>`:''}</button></div>`;
+    if(tab==='rides')body=tabs+`<button class="newev" id="clR" type="button"><span>${ICO.plus}</span><div><b>Start a club ride</b><small>Only ${esc(c.name)} members see it.</small></div></button><div class="evs" style="margin-top:12px">${up.map(evCard).join('')||'<div class="empty">No club rides coming up. Start one.</div>'}</div>`;
+    if(tab==='chat')body=tabs+`<div class="chat" id="clC">${chatHTML(c)}</div><div class="cin"><input id="clT" maxlength="500" placeholder="Message ${esc(c.name)}" enterkeyhint="send" autocomplete="off"><button class="btn pri" id="clS" type="button" aria-label="Send">Send</button></div>`;
+    if(tab==='members')body=tabs+(adm&&c.reqs.length?`<h2>Requests to join</h2><div class="list">${c.reqs.map(u=>{const p=who(u);return `<div class="li crq">${avOf(p)}<div class="sp"><b>${esc(p.name)}</b><span class="mut small">@${esc(p.handle||'')}${p.bikes?' · '+esc(p.bikes[0]):''}</span></div><button class="btn sm" type="button" data-rd="${u}">Decline</button><button class="btn sm pri" type="button" data-ra="${u}">Accept</button></div>`}).join('')}</div>`:'')+
+      `<h2>Members · ${c.members.length}</h2><div class="list">${c.members.map(u=>memRow(c,u,adm)).join('')}</div><p class="note">Up to ${CLUB_MAX_ADM} admins, the creator included. Admins accept requests, post club rides and edit the club.</p>`}
+  sheet(head+body,m=>{$('#sx',m).onclick=closeSheet;
+    $('#clJ',m)&&($('#clJ',m).onclick=()=>clubJoin(c));
+    $('#clE',m)&&($('#clE',m).onclick=()=>clubForm(c.id));
+    $('#clL',m)&&($('#clL',m).onclick=()=>clubLeave(c));
+    $$('[data-ct]',m).forEach(b=>b.onclick=()=>clubSheet(id,b.dataset.ct));
+    $('#clR',m)&&($('#clR',m).onclick=()=>evCreate({club:id}));
+    tab==='rides'&&mem&&bindEvents(m);
+    $$('[data-u]',m).forEach(b=>b.onclick=e=>{e.stopPropagation();const u=b.dataset.u;if(u!=='me'&&RIDERS.some(r=>r.id===u))riderSheet(u)});
+    $$('[data-ra]',m).forEach(b=>b.onclick=()=>{const u=b.dataset.ra;c.reqs=c.reqs.filter(x=>x!==u);if(!c.members.includes(u))c.members.push(u);c.chat.push({u:'sys',t:Date.now(),x:who(u).name+' joined the club'});save();toast(who(u).name+' is in');clubSheet(id,'members');clubRefresh()});
+    $$('[data-rd]',m).forEach(b=>b.onclick=()=>{const u=b.dataset.rd;c.reqs=c.reqs.filter(x=>x!==u);save();toast('Request declined');clubSheet(id,'members');clubRefresh()});
+    $$('[data-mm]',m).forEach(b=>b.onclick=e=>{e.stopPropagation();memMenu(c,b.dataset.mm)});
+    const C=$('#clC',m);if(C){requestAnimationFrame(()=>{const sb=$('#sbd');sb.scrollTop=sb.scrollHeight});const T=$('#clT',m);
+      const send=()=>{const x=T.value.trim();if(!x)return;c.chat.push({u:'me',t:Date.now(),x});save();T.value='';C.innerHTML=chatHTML(c);const sb=$('#sbd');sb.scrollTo({top:sb.scrollHeight,behavior:'smooth'});$$('[data-u]',C).forEach(b=>b.onclick=()=>{const u=b.dataset.u;if(RIDERS.some(r=>r.id===u))riderSheet(u)});T.focus()};
+      $('#clS',m).onclick=send;T.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}}}})}
+function memRow(c,u,adm){const p=who(u),own=c.owner===u,isA=c.admins.includes(u);return `<div class="li cmem"><button class="cmav" type="button" data-u="${u}" aria-label="${esc(p.name)}">${avOf(p)}</button><div class="sp"><b>${esc(p.name)}${u==='me'?' (you)':''}</b><span class="mut small">${p.handle?'@'+esc(p.handle):''}</span></div>${own?'<span class="tag cown">Owner</span>':isA?'<span class="tag cadm">Admin</span>':''}${adm&&u!=='me'&&!own?`<button class="ibtn" type="button" data-mm="${u}" aria-label="Member options">${ICO.gear}</button>`:''}</div>`}
+function memMenu(c,u){const p=who(u),isA=c.admins.includes(u),full=c.admins.length>=CLUB_MAX_ADM;
+  modal(`<p style="margin:0 0 4px;font-size:17px"><b>${esc(p.name)}</b></p><p class="mut small" style="margin:0 0 14px">${isA?'Admin':'Member'} of ${esc(c.name)}</p>
+   <div class="mmn">${isA?'<button class="btn wide" id="mA" type="button">Remove as admin</button>':`<button class="btn wide" id="mA" type="button"${full?' disabled':''}>Make admin</button>${full?`<p class="mut small" style="margin:4px 0 0">This club already has ${CLUB_MAX_ADM} admins, the most it can have.</p>`:''}`}
+   <button class="btn wide danger" id="mR" type="button">Remove from club</button><button class="btn wide" id="mN" type="button">Cancel</button></div>`,m=>{
+   $('#mN',m).onclick=closeModal;
+   $('#mA',m).onclick=()=>{if(isA)c.admins=c.admins.filter(x=>x!==u);else{if(c.admins.length>=CLUB_MAX_ADM)return;c.admins.push(u)}save();closeModal();toast(isA?p.name+' is no longer an admin':p.name+' is now an admin');clubSheet(c.id,'members')};
+   $('#mR',m).onclick=()=>{closeModal();ask('Remove '+p.name+' from '+c.name+'?','Remove',()=>{c.members=c.members.filter(x=>x!==u);c.admins=c.admins.filter(x=>x!==u);save();clubSheet(c.id,'members');clubRefresh()})}})}
+function clubLeave(c){const own=c.owner==='me',others=c.members.filter(x=>x!=='me');
+  ask(own&&!others.length?'You are the only member. Leaving deletes '+c.name+'.':own?'Leave '+c.name+'? Ownership passes to '+who(c.admins.find(x=>x!=='me')||others[0]).name+'.':'Leave '+c.name+'?',own&&!others.length?'Delete club':'Leave',()=>{
+    if(own&&!others.length){S.clubs=S.clubs.filter(x=>x!==c);S.events=S.events.filter(e=>e.club!==c.id)}
+    else{c.members=others;c.admins=c.admins.filter(x=>x!=='me');if(own){c.owner=c.admins[0]||others[0];if(!c.admins.includes(c.owner))c.admins.unshift(c.owner)}}
+    save();closeSheet();toast('You left '+c.name);clubRefresh()})}
+function clubForm(id){const c0=id?clubById(id):null;const d=c0?{...c0}:{name:'',city:S.me.city||'Dubai',bio:'',color:CLUB_COLS[0],ico:'moon',photo:'',open:false};let ph=d.photo,col=d.color,ico=d.ico;
+  const prev=()=>clubAv({color:col,ico,photo:ph},'xl');
+  sheet(`<div class="sh"><h3>${c0?'Edit club':'New club'}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
+  <div class="clpic"><div id="cPv">${prev()}</div><div class="sp"><button class="btn sm" id="cPh" type="button">${ICO.cam} ${ph?'Change picture':'Add a club picture'}</button>${ph?'<button class="btn sm" id="cPx" type="button" style="margin-top:6px">Use a badge instead</button>':''}</div></div>
+  <div class="clbadge"${ph?' hidden':''}><span class="mut small">No picture? Pick a badge</span><div class="row cpk">${CLUB_COLS.map(x=>`<button type="button" class="csw${x===col?' on':''}" data-col="${x}" style="--cc:${x}" aria-label="Colour"></button>`).join('')}</div><div class="row cpk">${CLUB_ICOS.map(x=>`<button type="button" class="cic${x===ico?' on':''}" data-ico="${x}" aria-label="${x}">${ICO[x]}</button>`).join('')}</div></div>
+  <label class="fld"><span>Club name</span><input id="cN" maxlength="40" value="${esc(d.name)}" placeholder="Last Exit Night Riders"></label>
+  <label class="fld"><span>City</span><input id="cC" maxlength="30" value="${esc(d.city)}"></label>
+  <label class="fld"><span>About</span><textarea id="cB" maxlength="200" placeholder="What the club rides, where and how fast">${esc(d.bio)}</textarea></label>
+  <div class="fld"><span>Who can join</span><div class="seg" id="cO"><button class="${d.open?'on':''}" data-o="1" type="button">Anyone</button><button class="${d.open?'':'on'}" data-o="0" type="button">Admins approve</button></div></div>
+  <button class="btn pri wide" id="cS" type="button">${c0?'Save club':'Create club'}</button>${c0&&c0.owner==='me'?'<button class="btn wide danger" id="cD" type="button" style="margin-top:8px">Delete club</button>':''}`,m=>{
+   let open=d.open;$('#sx',m).onclick=()=>c0?clubSheet(c0.id):closeSheet();
+   const pv=()=>{$('#cPv',m).innerHTML=prev()};
+   $('#cPh',m).onclick=async()=>{const[f]=await pick('#fAv');if(!f)return;try{const x=await cropImg(f,{aspect:1,max:480,round:1,title:'Club picture'});if(!x)return;ph=x;pv();$('.clbadge',m).hidden=true;$('#cPh',m).innerHTML=ICO.cam+' Change picture'}catch(_){toast('Could not read that photo')}};
+   $('#cPx',m)&&($('#cPx',m).onclick=()=>{ph='';pv();$('.clbadge',m).hidden=false;$('#cPx',m).remove()});
+   $$('[data-col]',m).forEach(b=>b.onclick=()=>{col=b.dataset.col;$$('[data-col]',m).forEach(x=>x.classList.toggle('on',x===b));pv()});
+   $$('[data-ico]',m).forEach(b=>b.onclick=()=>{ico=b.dataset.ico;$$('[data-ico]',m).forEach(x=>x.classList.toggle('on',x===b));pv()});
+   $$('[data-o]',m).forEach(b=>b.onclick=()=>{open=b.dataset.o==='1';$$('[data-o]',m).forEach(x=>x.classList.toggle('on',x===b))});
+   $('#cD',m)&&($('#cD',m).onclick=()=>ask('Delete '+c0.name+'? Its rides and chat go too.','Delete club',()=>{S.clubs=S.clubs.filter(x=>x!==c0);S.events=S.events.filter(e=>e.club!==c0.id);save();closeSheet();toast('Club deleted');clubRefresh()}));
+   $('#cS',m).onclick=()=>{const nm=$('#cN',m).value.trim();if(!nm)return $('#cN',m).focus();
+     if(clubsInit().some(x=>x!==c0&&x.name.toLowerCase()===nm.toLowerCase())){toast('A club with that name already exists');return $('#cN',m).focus()}
+     const v={name:nm,city:$('#cC',m).value.trim(),bio:$('#cB',m).value.trim(),color:col,ico,photo:ph,open};
+     let c=c0;if(c)Object.assign(c,v);else{c=Object.assign({id:'c'+rid(),owner:'me',admins:['me'],members:['me'],reqs:[],chat:[]},v);S.clubs.push(c)}
+     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage is full. Try a smaller picture.');if(!c0)S.clubs.pop();return}
+     toast(c0?'Club saved':'Club created');rideTab='clubs';if(VIEW==='rides')rRides();clubSheet(c.id,'members')}})}
 
 }
 
