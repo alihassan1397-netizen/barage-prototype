@@ -3281,22 +3281,23 @@ function m3Style(D){const acc=getComputedStyle(document.documentElement).getProp
   const rw=(a,b)=>['interpolate',['exponential',1.6],['zoom'],8,a,18,b];
   return{version:8,sources:{world:{type:'geojson',data:D.world,maxzoom:8},land:{type:'geojson',data:D.land},water:{type:'geojson',data:D.water},park:{type:'geojson',data:D.park},sand:{type:'geojson',data:D.sand},
       roads:{type:'geojson',data:D.roads,tolerance:.5},bld:{type:'geojson',data:D.bld,tolerance:.3},bldlo:{type:'geojson',data:m3FC([]),tolerance:.4},minor:{type:'geojson',data:m3FC([]),tolerance:.5},trk:{type:'geojson',data:m3FC([])}},
-    layers:[{id:'bg',type:'background',paint:{'background-color':'#0f1424'}},
-      {id:'world',type:'fill',source:'world',paint:{'fill-color':'#1f2335','fill-antialias':false}},
-      {id:'land',type:'fill',source:'land',paint:{'fill-color':'#222638','fill-antialias':false}},
-      {id:'sand',type:'fill',source:'sand',paint:{'fill-color':'#272836'}},
-      {id:'park',type:'fill',source:'park',paint:{'fill-color':'#25372f'}},
-      {id:'water',type:'fill',source:'water',paint:{'fill-color':'#0f1424','fill-antialias':false}},
-      {id:'minor',type:'line',source:'minor',minzoom:13,paint:{'line-color':'#363b52','line-width':rw(.3,7)}},
-      {id:'r3',type:'line',source:'roads',filter:['==',['get','c'],3],minzoom:10,paint:{'line-color':'#41465f','line-width':rw(.4,9)},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'r2',type:'line',source:'roads',filter:['==',['get','c'],2],paint:{'line-color':'#4b516b','line-width':rw(.6,12)},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'r1',type:'line',source:'roads',filter:['==',['get','c'],1],paint:{'line-color':'#575e7a','line-width':rw(.8,15)},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'r0',type:'line',source:'roads',filter:['==',['get','c'],0],paint:{'line-color':'#656c89','line-width':rw(1.1,20)},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'trk',type:'line',source:'trk',paint:{'line-color':acc,'line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'bld',type:'fill-extrusion',source:'bld',minzoom:12,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#1b1f31',60,'#22273c',200,'#2a3049',500,'#333a57'],
+    layers:[{id:'bg',type:'background',paint:{'background-color':'#18191b'}},
+      {id:'world',type:'fill',source:'world',paint:{'fill-color':'#3e3e40','fill-antialias':false}},
+      {id:'land',type:'fill',source:'land',paint:{'fill-color':'#414143','fill-antialias':false}},
+      {id:'sand',type:'fill',source:'sand',paint:{'fill-color':'#3b3b3d'}},
+      {id:'park',type:'fill',source:'park',paint:{'fill-color':'#363a37'}},
+      {id:'water',type:'fill',source:'water',paint:{'fill-color':'#18191b','fill-antialias':false}},
+      {id:'minor',type:'line',source:'minor',minzoom:13,paint:{'line-color':'#8d8c91','line-width':rw(.4,10)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'r3',type:'line',source:'roads',filter:['==',['get','c'],3],minzoom:10,paint:{'line-color':'#929196','line-width':rw(.6,13)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'r2',type:'line',source:'roads',filter:['==',['get','c'],2],paint:{'line-color':'#9c9ba0','line-width':rw(.8,17)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'r1',type:'line',source:'roads',filter:['==',['get','c'],1],paint:{'line-color':'#a7a7aa','line-width':rw(1,24)},layout:{'line-cap':'round','line-join':'round'}},{id:'r1i',type:'line',source:'roads',filter:['==',['get','c'],1],minzoom:12,paint:{'line-color':'#77767b','line-width':rw(.6,17)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'r0',type:'line',source:'roads',filter:['==',['get','c'],0],paint:{'line-color':'#c9c9cc','line-width':rw(1.4,32)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'bld',type:'fill-extrusion',source:'bld',minzoom:12,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#232326',60,'#28282b',200,'#2e2e31',500,'#353539'],
         'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0,13.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}},
-      {id:'bldlo',type:'fill-extrusion',source:'bldlo',minzoom:13.5,paint:{'fill-extrusion-color':'#1d2134','fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,14.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}}],
-    light:{anchor:'viewport',color:'#ffffff',intensity:.35,position:[1.2,200,40]}}}
+      {id:'bldlo',type:'fill-extrusion',source:'bldlo',minzoom:13.5,paint:{'fill-extrusion-color':'#242427','fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,14.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}},
+      /* route drawn above the buildings, like a nav app, so towers never hide it */
+      {id:'trkG',type:'line',source:'trk',paint:{'line-color':'#9b4dff','line-width':['interpolate',['linear'],['zoom'],10,8,17,26],'line-opacity':.35,'line-blur':['interpolate',['linear'],['zoom'],10,4,17,12]},layout:{'line-cap':'round','line-join':'round'}},{id:'trk',type:'line',source:'trk',paint:{'line-color':'#9b4dff','line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}}],
+    light:{anchor:'viewport',color:'#ffffff',intensity:.28,position:[1.2,200,40]}}}
 
 /* own position cursor (Ali's design): top view of a tyre, arrow ahead only while moving, tread rolls with speed */
 let M3CID=0;
@@ -3342,7 +3343,7 @@ class Map3D{
     if(!this.meMk)this.meGo([lng,lat],hd)}
   /* one animation loop moves your arrow AND the camera together, so neither jumps between GPS fixes (Ali 22:01Z) */
   /* snap your position to the nearest road within 25 m, so the arrow rides the road instead of wobbling beside it (Ali 22:16Z) */
-  trDraw(){const m=this.map;if(!m||!m.getSource('trk'))return;if(!m.getSource('trkH')){try{m.addSource('trkH',{type:'geojson',data:m3FC([])});const L=m.getLayer('trk');m.addLayer({id:'trkH',type:'line',source:'trkH',paint:{'line-color':L?m.getPaintProperty('trk','line-color'):'#ff2d3d','line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}},m.getLayer('trk')?undefined:undefined)}catch(_){return}}
+  trDraw(){const m=this.map;if(!m||!m.getSource('trk'))return;if(!m.getSource('trkH')){try{m.addSource('trkH',{type:'geojson',data:m3FC([])});const L=m.getLayer('trk');m.addLayer({id:'trkHG',type:'line',source:'trkH',paint:{'line-color':'#9b4dff','line-width':['interpolate',['linear'],['zoom'],10,8,17,26],'line-opacity':.35,'line-blur':['interpolate',['linear'],['zoom'],10,4,17,12]},layout:{'line-cap':'round','line-join':'round'}});m.addLayer({id:'trkH',type:'line',source:'trkH',paint:{'line-color':L?m.getPaintProperty('trk','line-color'):'#ff2d3d','line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}},m.getLayer('trk')?undefined:undefined)}catch(_){return}}
     const T=this._tr,ln=c=>m3FC(c.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}]:[]);
     if(this._trDirty){this._trDirty=0;m.getSource('trk').setData(ln(T))}
     const last=T[T.length-1],mp=this._mp;if(!last||!mp)return;const k=mp[0].toFixed(7)+mp[1].toFixed(7)+T.length;if(k===this._trK)return;this._trK=k;m.getSource('trkH').setData(ln([last,mp]))}
