@@ -3015,9 +3015,9 @@ function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.las
   if(!R.senOK){R.senOK=true;senChip()}
   const tilt=()=>{const gn=norm([g.x,g.y,g.z]),u=R.u,c=[u[1]*gn[2]-u[2]*gn[1],u[2]*gn[0]-u[0]*gn[2],u[0]*gn[1]-u[1]*gn[0]],f=norm([-u[2]*u[0],-u[2]*u[1],1-u[2]*u[2]]),ang=Math.acos(Math.max(-1,Math.min(1,dot(gn,u))))*R2D;return Math.max(-70,Math.min(70,ang*Math.sign(dot(c,f)||1)))};
   gFeed(e);
-  if(R.test){R.lean=.7*R.lean+.3*tilt();R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean);return}
+  if(R.test){R.lean=.4*R.lean+.6*tilt();R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean);return}
   /* stopped or walking pace: gravity shows the real tilt (side stand, leaning on a foot), shown live but never counted */
-  const still=R.speed<1.5;if(still!==R.still){R.still=still;senChip()}if(still){R.lean=.8*R.lean+.2*tilt();return}
+  const still=R.speed<1.5;if(still!==R.still){R.still=still;senChip()}if(still){R.lean=.5*R.lean+.5*tilt();return}
   const w=e.rotationRate;if(!w||w.alpha==null)return;R.gyro=true;const wv=[w.beta,w.gamma,w.alpha];
   const v=R.speed,wUp=dot(wv,R.u)*D2R;const kin=-Math.atan(v*wUp/9.81)*R2D;
   const a=e.acceleration;if(a&&a.x!=null&&Math.abs(R.accel)>1.2&&Math.abs(wUp)<.08){const av=[a.x,a.y,a.z],k=dot(av,R.u),p=av.map((x,i)=>(x-k*R.u[i])*Math.sign(R.accel));R.f=R.f.map((x,i)=>x+p[i]);R.fn++}
@@ -3030,7 +3030,7 @@ function onMotionC(e,g,dt){const m=R.mc,gn=norm([g.x,g.y,g.z]),tg=mcTilt(gn,m);i
   if(R.mcChk&&R.mcChk.length<60&&R.speed<1){R.mcChk.push(Math.acos(Math.min(1,dot(gn,m.u)))*R2D);if(R.mcChk.length===60&&Math.min(...R.mcChk)>25)toast('The phone sits at a new angle in the mount. Tap the calibrate button for an accurate lean')}
   const w=e.rotationRate,hw=!!(w&&w.alpha!=null&&m.k);let rate=0;if(hw){R.gyro=true;rate=(w.beta*m.f[0]+w.gamma*m.f[1]+w.alpha*m.f[2])*m.k}
   const still=R.test||R.speed<1.5;if(!R.test&&still!==R.still){R.still=still;senChip()}
-  if(still){if(hw)R.lean+=rate*dt;R.lean+=(tg-R.lean)*Math.min(1,dt/(hw?.25:.05))}
+  if(still){if(hw)R.lean+=rate*dt;R.lean+=(tg-R.lean)*Math.min(1,dt/(hw?.25:.03))}
   else if(hw){R.lean+=rate*dt;if(m.up){const yaw=(w.beta*m.up[0]+w.gamma*m.up[1]+w.alpha*m.up[2])*m.k*D2R,kin=-Math.atan(R.speed*yaw/9.81)*R2D;R.lean+=(kin-R.lean)*Math.min(1,dt/2.5)}else R.lean-=R.lean*Math.min(1,dt/8)}
   else{const kin=-Math.atan(R.speed*((w&&w.alpha!=null)?dot([w.beta,w.gamma,w.alpha],R.u)*D2R:0)/9.81)*R2D;R.lean=.9*R.lean+.1*kin}
   R.lean=Math.max(-70,Math.min(70,R.lean));if(R.test){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}else leanMax()}
@@ -3305,9 +3305,9 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
 function leanSm(){const now=performance.now();let dt=(now-(leanSm.t||now))/1000;leanSm.t=now;dt=Math.min(.1,Math.max(0,dt));
-  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:R.mc?(still?.08:.05):still?.3:.12;let v=leanSm.v==null?raw:leanSm.v;
+  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:R.mc?(still?.04:.04):.05;let v=leanSm.v==null?raw:leanSm.v;
   v+=(raw-v)*(dt>0?1-Math.exp(-dt/tau):1);leanSm.v=v;
-  const a=Math.abs(v),dz=R.mc?(still?1.6:1):still?2.6:1.4,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
+  const a=Math.abs(v),dz=R.mc?(still?1:.6):still?1.4:1,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
   const o=v*k;leanSm.o=o;const n=leanSm.n==null?Math.round(Math.abs(o)):leanSm.n;
   if(Math.abs(Math.abs(o)-n)>.8)leanSm.n=Math.round(Math.abs(o));else leanSm.n=n;return o}
 
