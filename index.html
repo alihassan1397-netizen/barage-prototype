@@ -3875,10 +3875,26 @@ setInterval(()=>{const h=$('#v-home');if(h&&h.classList.contains('on'))homeRevea
 function lvMePut(lat,lng,hd,spd){const v=liveMap,ml=M3.lib;if(!v||!v.map||!ml)return;if(v.mk&&v.mk.get('me'))return;
   if(!v._locMk||!v._locMk.getElement().isConnected)v._locMk=ownReg(new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([lng,lat]).addTo(v.map));else v._locMk.setLngLat([lng,lat]);
   const mk=v._locMk;if(hd!=null&&!isNaN(hd))mk._gHd=hd;mk._spd=spd||0;ownLoop()}
-function lvMeWatch(){if(LV.wp!=null||!navigator.geolocation)return;const go=()=>{if(LV.wp!=null)return;LV.wp=navigator.geolocation.watchPosition(p=>{const c=p.coords;lvMePut(c.latitude,c.longitude,c.heading,(c.speed||0)*3.6)},()=>{},{enableHighAccuracy:true,maximumAge:5000})};
+function lvMeWatch(){if(LV.wp!=null||!navigator.geolocation)return;const go=()=>{if(LV.wp!=null)return;LV.wp=navigator.geolocation.watchPosition(p=>{const c=p.coords;myLive={lat:c.latitude,lng:c.longitude,t:Date.now()};lvMePut(c.latitude,c.longitude,c.heading,(c.speed||0)*3.6)},()=>{},{enableHighAccuracy:true,maximumAge:5000})};
   try{navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state==='granted')go()}).catch(()=>{})}catch(_){}}
+
+/* Live map follow-me (Ali 16:21Z Dec 14) */
+function lvOwnMk(v){return (v&&v.mk&&v.mk.get('me'))||(v&&v._locMk)||null}
+function lvFolStop(){if(!LV.fol)return;LV.fol=0;const b=$('#lvLoc');if(b){b.classList.remove('fol');b.setAttribute('aria-label','Go to my location')}}
+function lvFolStart(lat,lng){const v=liveMap,m=v&&v.map;if(!m)return false;
+  if(!m._folHook){m._folHook=1;const brk=e=>{if(e&&e.originalEvent)lvFolStop()};m.on('dragstart',brk);m.on('rotatestart',brk)}
+  try{lvMePut(lat,lng)}catch(_){}const mk=lvOwnMk(v),p=mk?mk.getLngLat():{lng,lat};
+  const hd=mk&&mk._rc!=null?mk._rc:(mk&&mk.getRotation&&mk.getRotation()?mk.getRotation():(CMP.hd!=null?CMP.hd:m.getBearing())),H=v.host.clientHeight||m.getContainer().clientHeight||600;
+  LV.folPad={top:Math.round(H*.36),bottom:0,left:0,right:0};LV.fol=1;LV.folE=1;
+  const b=$('#lvLoc');if(b){b.classList.add('fol');b.setAttribute('aria-label','Following you')}
+  m.easeTo({center:[p.lng,p.lat],zoom:16.4,pitch:62,bearing:hd,padding:LV.folPad,duration:900});clearTimeout(LV.folTo);LV.folTo=setTimeout(()=>{LV.folE=0},950);lvFolLoop();return true}
+function lvFolLoop(){if(LV.folR)return;const f=()=>{LV.folR=0;if(!LV.fol)return;const v=liveMap,m=v&&v.map;
+    if(m&&!LV.folE&&!document.hidden&&VIEW==='live'&&!m.isMoving()){const mk=lvOwnMk(v);if(mk){const p=mk.getLngLat(),c=m.getCenter(),hd=mk._rc!=null?mk._rc:(mk.getRotation?mk.getRotation():m.getBearing()),db=Math.abs(((hd-m.getBearing())%360+540)%360-180);
+      if(Math.abs(c.lng-p.lng)>2e-7||Math.abs(c.lat-p.lat)>2e-7||db>.05)m.jumpTo({center:[p.lng,p.lat],bearing:hd,padding:LV.folPad})}}
+    else if(m&&!LV.folE&&m.isMoving()&&!m._folJ){/* user pinch/tilt in progress: keep the arrow centred after it ends */}
+    LV.folR=requestAnimationFrame(f)};LV.folR=requestAnimationFrame(f)}
 function lvLocWire(){const b=$('#lvLoc');if(!b)return;lvMeWatch();if(myLive&&myLive.lat)setTimeout(()=>lvMePut(myLive.lat,myLive.lng),1500);
-  const goTo=(lat,lng)=>{const v=liveMap;if(!v)return;if(v.fly){v.fly(lat,lng,15.5);try{const ml=M3.lib;if(v.map&&ml){lvMePut(lat,lng)}}catch(_){}}else{v.cx=MX(lng);v.cy=MY(lat);v.anim?v.anim({k:2**14.5},500):(v.k=2**14.5,v.req())}};
+  const goTo=(lat,lng)=>{const v=liveMap;if(!v)return;if(v.map&&lvFolStart(lat,lng))return;if(v.fly){v.fly(lat,lng,15.5);try{const ml=M3.lib;if(v.map&&ml){lvMePut(lat,lng)}}catch(_){}}else{v.cx=MX(lng);v.cy=MY(lat);v.anim?v.anim({k:2**14.5},500):(v.k=2**14.5,v.req())}};
   b.onclick=e=>{e.stopPropagation();if(LV.t5mini===undefined||!LV.t5mini){LV.t5mini=1;try{top5Draw()}catch(_){}}
     if(myLive&&myLive.lat&&Date.now()-(myLive.t||0)<6e4){goTo(myLive.lat,myLive.lng);return}
     if(!navigator.geolocation){toast('Location is not available on this device');return}
@@ -4401,6 +4417,13 @@ body[data-tag="5"] .m3rl b{-webkit-text-stroke:0;color:#0b0b0d;font-style:italic
 .m3rl .tgk{display:block;font-style:normal;font-family:var(--cond);font-weight:700;font-size:11px;line-height:1;margin-top:2px;color:#fff;text-align:center;white-space:nowrap;-webkit-text-stroke:2.5px rgba(5,5,6,.85);paint-order:stroke fill;font-variant-numeric:tabular-nums}
 .m3rl .tgk:empty{display:none}
 body[data-tag="4"] .m3rl .tgk{-webkit-text-stroke:0;color:#e9fff2}
+
+/* follow-me state (Ali 16:21Z Dec 14) */
+#lvLoc.fol{background:var(--acc,#ff2d3d)!important;border-color:var(--acc,#ff2d3d)!important;color:#fff!important}
+
+/* lvlow (Ali 16:22Z Dec 14) */
+.lvfs .lgvbl{bottom:calc(var(--dockh,80px) - 4px)!important}
+.lvfs .lvloc,#lvLoc.lvloc{bottom:calc(calc(var(--dockh,80px) - 4px) + 94px)!important}
 </style>
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
