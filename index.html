@@ -4026,16 +4026,43 @@ function lr5Map(V,A,pi){
   if(V===5)return LR5PW(A,[[0,0],[28,20],[50,40],[62,46]]);
   return A}
 const LR5TK=[0,0,14,8,10,12];/* tuck: rider rotated back toward the bike about the seat, degrees at 60 */
-function lr5Rider(L,w1,w2,w3,HV){const RG0=(typeof window!=='undefined'&&window.LR5RG!=null)?window.LR5RG:3,V=lr5V(),A=Math.abs(L),G=[];let hb=null,hl=null,tt=null,Ak=A;
+
+/* Lean Lab joints (his rig, metres, x right / y up / z forward), side=-1 = left lean */
+function llTL(a){const th=a*Math.PI/180;return .255*Math.cos(th)+Math.sqrt((.074*Math.cos(th))**2+(.1025*Math.sin(th))**2)-.329*Math.cos(th)}
+function llJ(A){const sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)},a=-A,side=-1,h=sm((A-24)/31),k=sm((A-24)/29),S=590;
+  const hip=[side*.105*h,.86-.025*h,-.38],chest=[side*.235*h,1.105-.11*h,-.03+.055*h],head=[side*.31*h,1.29-.16*h,.085+.055*h];
+  const pr=p=>[30+S*p[0],-S*(p[1]*.9975+p[2]*.07)],J={hip:pr(hip),chest:pr(chest),head:pr(head)};
+  const s=-1,knee=[s*(.229+.17*k)+hip[0]*.3,.665-.035*k,.025+.05*k];
+  {const th=A*Math.PI/180,lift=llTL(a),cl=.073;const wy=knee[1]*Math.cos(th)-Math.abs(knee[0])*Math.sin(th)+lift;if(wy<cl)knee[0]=s*Math.max(.25,(knee[1]*Math.cos(th)+lift-cl)/Math.max(.01,Math.sin(th)))}
+  J.ithigh=pr([hip[0]-.102,hip[1]-.045,hip[2]-.008]);J.iknee=pr(knee);J.othigh=pr([hip[0]+.102,hip[1]-.045,hip[2]-.008]);return J}
+const LL0=llJ(0);
+/* per part: pivot in frame coords on his upright drawing */
+const LLP={0:[105,-607],1:[-62,-805],2:[30,-909],3:[30,-640],4:[30,-598],5:[122,-805],6:[-112,-374],7:[-46,-607]};
+const LLH={1:[-165,-540],5:[228,-540],0:[137,-246],6:[-75,-246]};
+function llMove(A){const J=llJ(A),d=(k)=>[J[k][0]-LL0[k][0],J[k][1]-LL0[k][1]],ang=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
+  const dHip=d('hip'),dCh=d('chest'),dHd=d('head'),sp=ang(J.hip,J.chest)-ang(LL0.hip,LL0.chest),hd=ang(J.chest,J.head)-ang(LL0.chest,LL0.head);
+  const R=(p,c,t)=>{const co=Math.cos(t),si=Math.sin(t),x=p[0]-c[0],y=p[1]-c[1];return [c[0]+co*x-si*y,c[1]+si*x+co*y]};
+  const m={};m[3]={c:LLP[3],t:sp,d:dHip};m[4]={c:LLP[4],t:sp*.5,d:dHip};m[2]={c:LLP[2],t:hd,d:dHd};
+  /* shoulders ride on the torso; arms turn so the gloves stay on the grips */
+  for(const pi of [1,5]){const sh=R(LLP[pi],LLP[3],sp),s2=[sh[0]+dHip[0],sh[1]+dHip[1]],h=LLH[pi],t=ang(s2,h)-ang(LLP[pi],h);m[pi]={c:LLP[pi],t,d:[s2[0]-LLP[pi][0],s2[1]-LLP[pi][1]]}}
+  /* outside leg: hip moves, boot stays on the peg */
+  {const t0=[LLP[0][0]+dHip[0],LLP[0][1]+dHip[1]],h=LLH[0];m[0]={c:LLP[0],t:ang(t0,h)-ang(LLP[0],h),d:dHip}}
+  /* inside thigh opens like his knee; calf hangs from the thigh and points at the peg */
+  {const t=ang(J.ithigh,J.iknee)-ang(LL0.ithigh,LL0.iknee);m[7]={c:LLP[7],t,d:dHip};
+   const kn=R(LLP[6],LLP[7],t),k2=[kn[0]+dHip[0],kn[1]+dHip[1]],h=LLH[6];m[6]={c:LLP[6],t:ang(k2,h)-ang(LLP[6],h),d:[k2[0]-LLP[6][0],k2[1]-LLP[6][1]]}}
+  return m}
+function lr5Rider(L,w1,w2,w3,HV){const RG0=(typeof window!=='undefined'&&window.LR5RG!=null)?window.LR5RG:5,V=lr5V(),A=Math.abs(L),G=[];let hb=null,hl=null,tt=null,Ak=A;
   const gT=(LR5TK[V]||0)*Math.pow(Math.min(A,60)/60,1.5)*Math.PI/180,wh=lr5W(lr5Map(V,A,4)),Th=LR5[4].T,px=wh[0]*Th[0][0]+wh[1]*Th[1][0]+wh[2]*Th[2][0],py=wh[0]*Th[0][1]+wh[1]*Th[1][1]+wh[2]*Th[2][1],gc=Math.cos(gT),gs=Math.sin(gT);
   const ki=Math.min(61,Math.floor(A)),kf=Math.min(1,A-ki),KK=LR5KT[ki]+(LR5KT[ki+1]-LR5KT[ki])*kf,th=(36.87-A)*Math.PI/180,ux=-Math.sin(th),uy=-Math.cos(th),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
-  LR5.forEach((pt,pi)=>{const Ap=lr5Map(V,A,pi),w=lr5W(Ap),RG=(typeof window!=='undefined'&&window.LR5RG!=null)?window.LR5RG:3,wr=RG===4?(()=>{const t=Math.max(0,Math.min(1,(Ap-35)/15)),u=t*t*(3-2*t);return [1-u+u*w[0],u*w[1],u*w[2]]})():RG===3?[1,0,0]:RG===2?[0,1,0]:RG&&Ap<20?[0,1,0]:w;if(pi===3)Ak=Ap;const T=pt.T,cA=T[1];let cx=0,cy=0,an=0,ls=0;for(let k=0;k<3;k++){cx+=w[k]*T[k][0];cy+=w[k]*T[k][1];an+=w[k]*T[k][2];ls+=w[k]*T[k][3]}
+  const LM=RG0===5?llMove(A):null;LR5.forEach((pt,pi)=>{const Ap=lr5Map(V,A,pi),w=RG0===5?[1,0,0]:lr5W(Ap),RG=(typeof window!=='undefined'&&window.LR5RG!=null)?window.LR5RG:5,wr=RG===5?[1,0,0]:RG===4?(()=>{const t=Math.max(0,Math.min(1,(Ap-35)/15)),u=t*t*(3-2*t);return [1-u+u*w[0],u*w[1],u*w[2]]})():RG===3?[1,0,0]:RG===2?[0,1,0]:RG&&Ap<20?[0,1,0]:w;if(pi===3)Ak=Ap;const T=pt.T,cA=T[1];let cx=0,cy=0,an=0,ls=0;for(let k=0;k<3;k++){cx+=w[k]*T[k][0];cy+=w[k]*T[k][1];an+=w[k]*T[k][2];ls+=w[k]*T[k][3]}
     const s=Math.exp(ls),co=Math.cos(an)*s,si=Math.sin(an)*s;let h='';
     const PP=pt.P.map(P=>P.s.map(u=>{const r=u.r,n=r[0].length;const q=[];for(let j=0;j<n;j+=2){const x=wr[0]*r[0][j]+wr[1]*r[1][j]+wr[2]*r[2][j]-cA[0],y=wr[0]*r[0][j+1]+wr[1]*r[1][j+1]+wr[2]*r[2][j+1]-cA[1];q.push(cx+co*x-si*y,cy+si*x+co*y)}return q}));
     if(gT&&pi!==6&&pi!==7)for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const x=q[j]-px,y=q[j+1]-py;q[j]=px+gc*x-gs*y;q[j+1]=py+gs*x+gc*y}
+    if(LM&&LM[pi]){const mv=LM[pi],co=Math.cos(mv.t),si=Math.sin(mv.t);for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){
+      const fx=.8*q[j]-.6*q[j+1]-276,fy=.6*q[j]+.8*q[j+1]-1157,x=fx-mv.c[0],y=fy-mv.c[1],gx=mv.c[0]+co*x-si*y+mv.d[0]-1*0,gy=mv.c[1]+si*x+co*y+mv.d[1],ux=gx+276,uy=gy+1157;q[j]=.8*ux+.6*uy;q[j+1]=-.6*ux+.8*uy}}
     const pr=f=>{let m=f>0?-1e9:1e9;for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const v=q[j]*ux+q[j+1]*uy;m=f>0?Math.max(m,v):Math.min(m,v)}return m};
     if(pi===3)tt=pr(1);
-    let k5=1;if(pi===5){if(!V&&RG0<3)k5=KK;else if(tt!=null){const top=pr(1),b=pr(-1),o=top-tt,E=-35,g=sm((A-2)/6)*(1-sm((Ap-33)/9)),tg=tt+Math.min(o,E+(o-E)*(1-g));k5=Math.max(.62,Math.min(1,(tg-b)/(top-b)))}}
+    let k5=1;if(pi===5&&RG0!==5){if(!V&&RG0<3)k5=KK;else if(tt!=null){const top=pr(1),b=pr(-1),o=top-tt,E=-35,g=sm((A-2)/6)*(1-sm((Ap-33)/9)),tg=tt+Math.min(o,E+(o-E)*(1-g));k5=Math.max(.62,Math.min(1,(tg-b)/(top-b)))}}
     if(pi===5&&k5<.999){const b=pr(-1);
       for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const e=(1-k5)*(q[j]*ux+q[j+1]*uy-b);q[j]-=e*ux;q[j+1]-=e*uy}}
     pt.P.forEach((P,pn)=>{const pts=PP[pn];let d='';P.s.forEach((u,un)=>{const q=pts[un];for(let j=0;j<q.length;j+=2)d+=(j?'L':'M')+q[j].toFixed(1)+' '+q[j+1].toFixed(1);if(u.c)d+='Z'});
@@ -4045,7 +4072,7 @@ function lr5Rider(L,w1,w2,w3,HV){const RG0=(typeof window!=='undefined'&&window.
   if(HV&&LR2_H[HV]&&hb&&hl){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let j=0;j+1<hb.length;j+=2){x0=Math.min(x0,hb[j]);x1=Math.max(x1,hb[j]);y0=Math.min(y0,hb[j+1]);y1=Math.max(y1,hb[j+1])}
     const ax=hl[0],ay=hl[1],bx=hl[hl.length-2],by=hl[hl.length-1];G[2][1]=leanHelm(HV,(x0+x1)/2,(y0+y1)/2+6,Math.atan2(by-ay,bx-ax)*180/Math.PI,Math.hypot(bx-ax,by-ay)/204*1.08,w1,w2,w3)}
   /* overlap copies of the torso and helmet dissolve as the torso leaves upright (in key space), so the layering change never pops */
-  const f=1-sm((Ak-1)/9),ov=f>.01?`<g opacity="${f.toFixed(3)}">${G[3][1]}${G[2][1]}</g>`:'';
+  const f=RG0===5?1:1-sm((Ak-1)/9),ov=f>.01?`<g opacity="${f.toFixed(3)}">${G[3][1]}${G[2][1]}</g>`:'';
   return `<g transform="matrix(.8 .6 -.6 .8 -276 -1157)">${G.slice(0,6).map(g=>g[1]).join('')}${ov}${G[6][1]}${G[7][1]}</g>`}
 function leanArt(L,h,sw,hv,bs,rs,by){L=isFinite(L)?Math.max(-62,Math.min(62,L)):0;const NP=/-?\d+(?:\.\d+)?/g;const HV=hv!=null?hv:((typeof S!=='undefined'&&S.me&&S.me.helmet)||'d');
   if(!LR2_R)LR2_R=LR2_MO.map(([d,t])=>({d,f:d.match(NP).map(Number),t:t.match(NP).map(Number)}));
