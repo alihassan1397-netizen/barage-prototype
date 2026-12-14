@@ -1557,6 +1557,18 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .lvsr{flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;justify-content:center!important;border-radius:50%!important;background:rgba(14,14,17,.82)!important}
 .lvsr span{display:none!important}
 .lvsr svg{width:20px!important;height:20px!important}
+.mcal{position:absolute;inset:0;z-index:30;background:#09090b;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 18px);opacity:0;transform:translateY(16px);transition:opacity .22s ease,transform .22s ease;text-align:center}
+.mcal.on{opacity:1;transform:none}
+.mcal .mc-top{display:flex;align-items:center;gap:10px;text-align:left}.mcal .mc-top b{font-family:var(--cond);font-weight:800;font-size:22px;text-transform:uppercase}.mcal .mc-top .sp{flex:1}
+.mcal .mc-viz{position:relative;flex:1;min-height:180px;display:grid;place-items:center}.mcal .mc-rig{width:min(78vw,340px);height:auto;max-height:100%;overflow:visible}
+.mcal .mc-ang{position:absolute;left:0;right:0;bottom:4px;font-family:var(--cond);font-weight:800;font-size:44px;font-variant-numeric:tabular-nums}
+.mcal .mc-dots{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}.mcal .mc-dots i{width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}.mcal .mc-dots i.on{background:rgba(255,255,255,.55)}.mcal .mc-dots i.ok{background:var(--acc,#ff2d3d)}
+.mcal h3{font-family:var(--cond);font-weight:800;font-size:30px;text-transform:uppercase;margin:0 0 6px}.mcal p{margin:0 auto;max-width:340px}
+.mcal .mc-warn{min-height:20px;color:#ffb020;font-weight:600;margin-top:6px}
+.mcal .mc-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px auto 14px;width:min(100%,340px)}.mcal .mc-bar i{display:block;height:100%;width:0;background:var(--acc,#ff2d3d)}
+.mcal .mc-end{display:none;gap:10px;justify-content:center}.mcal.done .mc-end{display:flex}.mcal.done .mc-bar{opacity:.0}
+.rstart .mcbtn{display:block;width:min(100%,320px);margin:4px auto 10px}
+.rstart .mcst b{color:var(--acc,#ff2d3d)}
 </style>
 </head>
 <body>
@@ -2922,17 +2934,17 @@ function recIdle(){if(!RIDEBIKE||!S.bikes.some(x=>x.id===RIDEBIKE))RIDEBIKE=S.me
   <p class="rmh">${mode==='track'?'Lap timer on. A lap counts each time you pass the spot where you started. You can also tap LAP.':'Road ride: route, distance, lean and G-force.'}</p>
   <button class="go" id="rGo" type="button"><i>${mode==='track'?'TRACK':'RIDE'}<small>START</small></i></button>
   ${S.bikes.length>1?`<div class="rbk" id="rBk">${S.bikes.map(x=>`<button type="button" class="rbc${x.id===RIDEBIKE?' on':''}" data-rb="${x.id}" style="--c:${esc(x.color)}"><span class="rbp">${bikePic(x)}</span><span class="rbt"><b>${esc(bikeDisp(x))}</b><small>${fmt(odoNow(x.id).km)} km</small></span></button>`).join('')}</div><div class="rbd">${S.bikes.map(x=>`<i class="${x.id===RIDEBIKE?'on':''}"></i>`).join('')}</div>`:''}
-  <p>Mount the phone, keep the bike upright for a second while Barage learns the mount, then ride. Slide to stop when you finish.</p>
-  <div class="rsec"><button class="btn sm" id="rTest" type="button">Test sensors</button><button class="btn sm ghost" id="rDemo" type="button">Demo ride</button></div><p class="note" id="rPerm"></p>
-  <p class="note" id="rMsg"></p></div>`;
+  <p id="rHow"></p>
+  <button class="btn mcbtn" id="rCal" type="button">Calibrate mount</button><div class="rsec"><button class="btn sm" id="rTest" type="button">Test sensors</button><button class="btn sm ghost" id="rDemo" type="button">Demo ride</button></div><p class="note mcst" id="rCalS"></p><p class="note" id="rPerm"></p>
+  <p class="note" id="rMsg"></p></div>`;mcStat();$('#rCal').onclick=()=>mountCal(RIDEBIKE);
   $('#rX').onclick=recClose;$$('#rec [data-rm]').forEach(x=>x.onclick=()=>{S.me.rideMode=x.dataset.rm;save();recIdle()});
   {const bk=$('#rBk');if(bk){const cards=[...bk.querySelectorAll('[data-rb]')],cen=c=>c.offsetLeft+c.offsetWidth/2-bk.clientWidth/2;const cur=cards.find(c=>c.dataset.rb===RIDEBIKE);if(cur)bk.scrollLeft=cen(cur);
-    const pickNear=()=>{let best=null,bd=1e9;cards.forEach(c=>{const d=Math.abs(cen(c)-bk.scrollLeft);if(d<bd){bd=d;best=c}});if(!best)return;if(best.dataset.rb!==RIDEBIKE){RIDEBIKE=best.dataset.rb;const n=$('#rBkN');n&&(n.textContent=bikeDisp(bike(RIDEBIKE)))}
+    const pickNear=()=>{let best=null,bd=1e9;cards.forEach(c=>{const d=Math.abs(cen(c)-bk.scrollLeft);if(d<bd){bd=d;best=c}});if(!best)return;if(best.dataset.rb!==RIDEBIKE){RIDEBIKE=best.dataset.rb;const n=$('#rBkN');n&&(n.textContent=bikeDisp(bike(RIDEBIKE)));mcStat()}
       cards.forEach((c,i)=>{c.classList.toggle('on',c===best);const d=$$('#rec .rbd i')[i];d&&d.classList.toggle('on',c===best)})};
     let st=0;bk.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(pickNear,90)},{passive:true});cards.forEach(c=>c.onclick=()=>bk.scrollTo({left:cen(c),behavior:'smooth'}))}}
   $('#rGo').onclick=()=>recStart(false);$('#rDemo').onclick=()=>recStart(true);$('#rTest').onclick=()=>recStart(false,true);
   try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='granted'?'Location allowed':q.state==='denied'?'Location is blocked for this site. iPhone: Settings > Privacy & Security > Location Services > Safari Websites > While Using':'Barage will ask for location and motion access when you start'}).catch(()=>{})}catch(_){}}
-async function recStart(demo,test){Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null});leanSm.v=null;leanSm.n=null;leanSm.o=0;
+async function recStart(demo,test){Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;
   if(!demo){let ok=!!navigator.geolocation;try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){R.motionDenied=true;throw 0}}}catch(_){R.motionDenied=true}
     /* only a refusal stops the ride; a slow first fix (indoors, cold start) just shows "Searching for GPS" */
     let why='';if(ok){await new Promise(res=>{navigator.geolocation.getCurrentPosition(pp=>{R.fix0=pp;res()},e=>{if(e.code===1){ok=false;why='denied'}res()},{enableHighAccuracy:true,timeout:8000})})}
@@ -2940,7 +2952,7 @@ async function recStart(demo,test){Object.assign(R,{mode:S.me.rideMode==='track'
     R.watch=navigator.geolocation.watchPosition(onFix,()=>{},{enableHighAccuracy:true,maximumAge:0});window.addEventListener('devicemotion',onMotion)}
   try{R.wake=await navigator.wakeLock?.request('screen')}catch(_){}
   recUI();R.map=(S.me.map3d!==false&&m3OK())?new Map3D($('#rLive'),{onFail:()=>{if(!R.on)return;const h=$('#rLive');h.querySelectorAll('.mapctl,.mapattr').forEach(e=>e.remove());R.map=new MapView(h,{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});R.map.k=2**12.6;R.mt=0}}):new MapView($('#rLive'),{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});if(R.map.follow){mapControls($('#rLive'),R.map);R.map.o.fit=()=>{R.free=0;R.mt=0;const b=$('#rmRe');if(b)b.hidden=true}}R.map.k=2**12.6;if(R.demo){const q=P.qudra;R.map.cx=MX(q[1]);R.map.cy=MY(q[0])}rideMapUI()
-  if(!demo){setTimeout(senChip,2500);if(R.fix0){try{onFix(R.fix0)}catch(_){}}}if(demo){R.u=[0,0,1];R.mode==='track'?demoTrack():demoRun()}else{$('#calOv').classList.add('on');setTimeout(()=>{if(!R.on||R.u)return;if(R.calBest&&R.calBest.w<6){R.u=R.calBest.u;R.lean=0}$('#calOv')?.classList.remove('on');if(!R.u)toast('Lean starts once the phone sits still in its mount')},8000)}
+  if(!demo){setTimeout(senChip,2500);if(R.fix0){try{onFix(R.fix0)}catch(_){}}}if(demo){R.u=[0,0,1];R.mode==='track'?demoTrack():demoRun()}else if(R.mc){R.u=R.mc.u;R.mcChk=[]}else{$('#calOv').classList.add('on');setTimeout(()=>{if(!R.on||R.u)return;if(R.calBest&&R.calBest.w<6){R.u=R.calBest.u;R.lean=0}$('#calOv')?.classList.remove('on');if(!R.u)toast('Lean starts once the phone sits still in its mount')},8000)}
   R.raf=requestAnimationFrame(tick)}
 /* riding map view: map fills the screen, heading-up 3D follow, speed + lean + volume + slide-to-stop on top, other riders shown */
 function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$('#rec').insertAdjacentHTML('beforeend',`<button class="lntog" id="lnTog" type="button" aria-label="Show or hide lean gauge"></button>`);const lt=$('#lnTog'),lset=()=>{const off=S.me.mapLean===false;$('#rec').classList.toggle('nolean',off);lt.innerHTML=off?`${ICO.lean}<span>Lean</span>`:'<span>Hide</span>';lt.classList.toggle('off',off)};lset();lt.onclick=()=>{S.me.mapLean=S.me.mapLean===false;save();lset()};
@@ -2998,6 +3010,7 @@ aud.onended=()=>song(pi+1);aud.onplay=aud.onpause=()=>{const b=$('#muPl');if(b)b
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
 function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.lastT=now;if(!(dt>0&&dt<.2))dt=.016;
   const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
+  if(R.mc&&R.u)return onMotionC(e,g,dt);
   if(!R.u){R.cal.push(norm([g.x,g.y,g.z]));if(R.cal.length>60)R.cal.shift();if(R.cal.length>=60){const mu=norm(R.cal.reduce((a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],[0,0,0]));let w=0;for(const v of R.cal)w=Math.max(w,Math.acos(Math.min(1,dot(v,mu)))*R2D);if(!R.calBest||w<R.calBest.w)R.calBest={w,u:mu};if(w<2.5){R.u=mu;R.lean=0;$('#calOv')?.classList.remove('on')}}return}
   if(!R.senOK){R.senOK=true;senChip()}
   const tilt=()=>{const gn=norm([g.x,g.y,g.z]),u=R.u,c=[u[1]*gn[2]-u[2]*gn[1],u[2]*gn[0]-u[0]*gn[2],u[0]*gn[1]-u[1]*gn[0]],f=norm([-u[2]*u[0],-u[2]*u[1],1-u[2]*u[2]]),ang=Math.acos(Math.max(-1,Math.min(1,dot(gn,u))))*R2D;return Math.max(-70,Math.min(70,ang*Math.sign(dot(c,f)||1)))};
@@ -3010,6 +3023,75 @@ function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.las
   const a=e.acceleration;if(a&&a.x!=null&&Math.abs(R.accel)>1.2&&Math.abs(wUp)<.08){const av=[a.x,a.y,a.z],k=dot(av,R.u),p=av.map((x,i)=>(x-k*R.u[i])*Math.sign(R.accel));R.f=R.f.map((x,i)=>x+p[i]);R.fn++}
   if(R.fn>40){const f=norm(R.f.map((x,i)=>x-dot(R.f,R.u)*R.u[i]));R.lean=.98*(R.lean+dot(wv,f)*dt)+.02*kin}else R.lean=.9*R.lean+.1*kin;
   if(v<1.5)R.lean*=.9;R.lean=Math.max(-70,Math.min(70,R.lean));leanMax()}
+/* calibrated lean (mount calibration, Ali Dec 14). The gyro roll rate about the learned roll axis is integrated straight away, so the
+   gauge moves the moment the bike starts to tip (no waiting for GPS or the turn to build up). Drift is pulled back by gravity when
+   stopped (exact there) and, while riding, gently by turn physics atan(v*yawRate/g) with a 2.5 s time constant. */
+function onMotionC(e,g,dt){const m=R.mc,gn=norm([g.x,g.y,g.z]),tg=mcTilt(gn,m);if(!R.senOK){R.senOK=true;senChip()}gFeed(e);
+  if(R.mcChk&&R.mcChk.length<60&&R.speed<1){R.mcChk.push(Math.acos(Math.min(1,dot(gn,m.u)))*R2D);if(R.mcChk.length===60&&Math.min(...R.mcChk)>25)toast('The phone sits at a new angle in the mount. Tap the calibrate button for an accurate lean')}
+  const w=e.rotationRate,hw=!!(w&&w.alpha!=null&&m.k);let rate=0;if(hw){R.gyro=true;rate=(w.beta*m.f[0]+w.gamma*m.f[1]+w.alpha*m.f[2])*m.k}
+  const still=R.test||R.speed<1.5;if(!R.test&&still!==R.still){R.still=still;senChip()}
+  if(still){if(hw)R.lean+=rate*dt;R.lean+=(tg-R.lean)*Math.min(1,dt/(hw?.25:.05))}
+  else if(hw){R.lean+=rate*dt;if(m.up){const yaw=(w.beta*m.up[0]+w.gamma*m.up[1]+w.alpha*m.up[2])*m.k*D2R,kin=-Math.atan(R.speed*yaw/9.81)*R2D;R.lean+=(kin-R.lean)*Math.min(1,dt/2.5)}else R.lean-=R.lean*Math.min(1,dt/8)}
+  else{const kin=-Math.atan(R.speed*((w&&w.alpha!=null)?dot([w.beta,w.gamma,w.alpha],R.u)*D2R:0)/9.81)*R2D;R.lean=.9*R.lean+.1*kin}
+  R.lean=Math.max(-70,Math.min(70,R.lean));if(R.test){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}else leanMax()}
+function mcTilt(gn,m){return Math.max(-70,Math.min(70,-Math.atan2(dot(gn,m.s),dot(gn,m.u))*R2D))}
+const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+/* MOUNT CALIBRATION wizard: every mount holds the phone at its own angle, so the rider stands the bike upright, tilts it a little
+   left, then right, then upright again. From that Barage learns which way gravity moves inside the phone when THIS bike leans
+   (roll axis), which side is left, and the gyro's sign and units. Saved per bike (b.mount), used at every ride start. */
+const MC={};
+const MCS=[['Hold it upright','Phone in the mount, bike straight up and still. Off the side stand: sit on it or use a paddock stand.',1000],
+  ['Lean it left','Tilt the bike a little to the LEFT, about 5 to 10°, and hold it there.',600],
+  ['Now lean right','Tilt it a little to the RIGHT and hold it there.',600],
+  ['Back to upright','Stand the bike straight again.',500]];
+async function mountCal(bid){if(MC.on)return;bid=bid||RIDEBIKE||S.me.cur;
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const q=await DeviceMotionEvent.requestPermission();if(q!=='granted')throw 0}}catch(_){toast('Motion access is off. Allow it to calibrate the mount');return}
+  const b=bike(bid),ov=document.createElement('div');ov.className='mcal';ov.id='mCal';
+  ov.innerHTML=`<div class="mc-top"><b>Calibrate mount</b><span class="mut">${esc(b?bikeDisp(b):'')}</span><span class="sp"></span><button class="btn sm ghost" id="mcX" type="button">Cancel</button></div>
+  <div class="mc-viz"><svg class="mc-rig" viewBox="-240 -330 480 350" aria-hidden="true"><g id="mcG"></g></svg><div class="mc-ang" id="mcA">0°</div></div>
+  <div class="mc-dots">${MCS.map(()=>'<i></i>').join('')}</div><h3 id="mcH"></h3><p id="mcP" class="mut"></p><p id="mcW" class="mc-warn"></p>
+  <div class="mc-bar"><i id="mcBar"></i></div><div class="mc-end"><button class="btn sm ghost" id="mcRe" type="button">Start again</button><button class="btn sm" id="mcOk" type="button">Done</button></div>`;
+  ($('#rec')||document.body).appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
+  Object.assign(MC,{on:true,bid,ov,lt:0,got:false,raf:0});mcReset();window.addEventListener('devicemotion',mcMotion);
+  $('#mcX').onclick=()=>mcEnd();$('#mcOk').onclick=()=>mcEnd();$('#mcRe').onclick=mcReset;
+  clearTimeout(MC.nod);MC.nod=setTimeout(()=>{if(MC.on&&!MC.got){const w=$('#mcW');if(w)w.textContent=location.hostname.includes('claude')?'Inside Claude the motion sensors are blocked. Open the test site on your phone.':'No motion sensor data from this device.'}},2500);
+  const loop=()=>{if(!MC.on)return;mcDraw();MC.raf=requestAnimationFrame(loop)};loop()}
+function mcReset(){Object.assign(MC,{step:0,buf:[],u:null,gL:null,gR:null,W:[[0,0,0],[0,0,0]],st:0,L:0,m:null,warn:''});MC.ov&&MC.ov.classList.remove('done');mcStepUI()}
+function mcStepUI(){const i=Math.min(MC.step,3),d=MC.step>3;$('#mcH').textContent=d?'Mount learned':MCS[i][0];
+  $('#mcP').textContent=d?`Saved for this bike. Tilt the bike to check: the gauge follows it right away. Recalibrate if you move the mount.`:MCS[i][1];
+  $$('#mCal .mc-dots i').forEach((x,j)=>{x.classList.toggle('on',j<=MC.step);x.classList.toggle('ok',j<MC.step)});MC.ov.classList.toggle('done',d);try{navigator.vibrate&&MC.step&&navigator.vibrate(18)}catch(_){}}
+function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;if(!MC.got){MC.got=true;const w=$('#mcW');if(w)w.textContent=''}
+  const now=performance.now();let dt=(now-(MC.lt||now))/1000;MC.lt=now;if(!(dt>0&&dt<.2))dt=.016;
+  const gn=norm([g.x,g.y,g.z]),w=e.rotationRate;
+  if(MC.step>3){const m=MC.m,hw=w&&w.alpha!=null&&m.k;if(hw)MC.L+=(w.beta*m.f[0]+w.gamma*m.f[1]+w.alpha*m.f[2])*m.k*dt;MC.L+=(mcTilt(gn,m)-MC.L)*Math.min(1,dt/(hw?.25:.05));return}
+  if(w&&w.alpha!=null&&(MC.step===1||MC.step===2)){const W=MC.W[MC.step-1];W[0]+=w.beta*dt;W[1]+=w.gamma*dt;W[2]+=w.alpha*dt}
+  MC.buf.push([now,gn]);while(MC.buf.length&&now-MC.buf[0][0]>300)MC.buf.shift();
+  const mu=norm(MC.buf.reduce((a,x)=>[a[0]+x[1][0],a[1]+x[1][1],a[2]+x[1][2]],[0,0,0]));let spr=0;for(const x of MC.buf)spr=Math.max(spr,Math.acos(Math.min(1,dot(x[1],mu)))*R2D);
+  let ok=spr<1.5&&MC.buf.length>=4,warn='';
+  if(MC.u){const ang=Math.acos(Math.min(1,dot(gn,MC.u)))*R2D;let side=MC.step===1?-1:1;
+    if(MC.gL){const k=dot(gn,MC.u),pr=[gn[0]-k*MC.u[0],gn[1]-k*MC.u[1],gn[2]-k*MC.u[2]],k2=dot(MC.gL,MC.u),pl=[MC.gL[0]-k2*MC.u[0],MC.gL[1]-k2*MC.u[1],MC.gL[2]-k2*MC.u[2]];side=dot(pr,pl)>0?-1:1}
+    MC.L=MC.L+(side*ang-MC.L)*.35;
+    if(MC.step===1){ok=ok&&ang>=3&&ang<=40;if(ang>40)warn='That is a lot. A small tilt is enough.'}
+    else if(MC.step===2){if(ang>=3&&side<0)warn='That is left again. Lean it to the RIGHT.';ok=ok&&ang>=3&&ang<=40&&side>0;if(ang>40)warn='That is a lot. A small tilt is enough.'}
+    else if(MC.step===3)ok=ok&&ang<=2.5}
+  else MC.L*=.8;
+  if(warn!==MC.warn){MC.warn=warn;const el=$('#mcW');if(el)el.textContent=warn}
+  if(!ok){MC.st=0;return}if(!MC.st)MC.st=now;MC.prog=Math.min(1,(now-MC.st)/MCS[MC.step][2]);if(MC.prog<1)return;
+  MC.st=0;MC.prog=0;if(MC.step===0)MC.u=mu;else if(MC.step===1)MC.gL=mu;else if(MC.step===2)MC.gR=mu;else{mcFinish();return}MC.step++;mcStepUI()}
+function mcFinish(){const u=MC.u,P=v=>{const k=dot(v,u);return[v[0]-k*u[0],v[1]-k*u[1],v[2]-k*u[2]]},pL=norm(P(MC.gL)),pR=norm(P(MC.gR));
+  const s=norm(P([pL[0]-pR[0],pL[1]-pR[1],pL[2]-pR[2]])),f=norm(crs(u,s)),m={u,s,f};const tL=mcTilt(MC.gL,m),tR=mcTilt(MC.gR,m);
+  const I1=dot(MC.W[0],f),I2=dot(MC.W[1],f),D1=tL,D2=tR-tL,den=I1*I1+I2*I2;let k=null;
+  if(den>1e-4){k=(D1*I1+D2*I2)/den;const a=Math.abs(k);k=a>.4&&a<2.5?Math.sign(k):a>25&&a<120?Math.sign(k)*R2D:null}
+  const r4=v=>v.map(x=>+x.toFixed(5));m.u=r4(u);m.s=r4(s);m.f=r4(f);m.k=k;m.up=Math.abs(u[2])>.2?r4(u.map(x=>x*Math.sign(u[2]))):null;m.l=+tL.toFixed(1);m.r=+tR.toFixed(1);m.t=Date.now();
+  const b=bike(MC.bid);if(b){b.mount=m;save()}MC.m=m;MC.L=0;
+  if(R.on&&!R.demo&&(MC.bid===RIDEBIKE||!b)){R.mc=m;R.u=m.u;R.mcChk=null;R.lean=0;if(R.test){R.maxL=0;R.maxR=0}$('#calOv')?.classList.remove('on')}
+  MC.step=4;mcStepUI()}
+function mcDraw(){const L=MC.L||0,G=$('#mcG');if(!G)return;const Lr=Math.round(L*4)/4;if(G._k!==Lr){G._k=Lr;G.innerHTML=`<g transform="scale(1.05)">${leanRig(Lr)}</g>`}
+  const a=$('#mcA');if(a){const n=Math.round(Math.abs(L));a.textContent=n+'°'+(n?(L<0?' L':' R'):'')}const bar=$('#mcBar');if(bar)bar.style.width=(MC.step>3?100:(MC.prog||0)*100)+'%'}
+function mcEnd(){MC.on=false;cancelAnimationFrame(MC.raf);clearTimeout(MC.nod);window.removeEventListener('devicemotion',mcMotion);const o=MC.ov;if(o){o.classList.remove('on');setTimeout(()=>o.remove(),250)}MC.ov=null;mcStat()}
+window.BRG_DBG=()=>({R,MC,leanSm});
+function mcStat(){const el=$('#rCalS');if(!el)return;const b=bike(RIDEBIKE),m=b&&b.mount;el.innerHTML=m&&m.s?`<b>Mount calibrated</b> · ${new Date(m.t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${m.k?'':' · no gyro, lean is slower'}`:'Mount not calibrated yet. Takes 20 seconds and makes lean instant and accurate.';
+  const c=$('#rCal');if(c)c.textContent=m&&m.s?'Recalibrate mount':'Calibrate mount';const t=$('#rHow');if(t)t.textContent=m&&m.s?'Mount the phone the same way as when you calibrated, then ride. Slide to stop when you finish.':'Calibrate the mount once for this bike (below), or keep the bike upright for a second at the start while Barage learns it. Slide to stop when you finish.'}
 /* G-force: the phone's own motion sensors give acceleration with gravity taken out (iPhone + Android). Smoothed over ~0.3 s so
    road buzz and bumps don't count; the max only counts while moving >15 km/h with a good GPS fix, like max lean. No accelerometer
    reading -> estimate the cornering G from the lean angle (tan(lean)). */
@@ -3070,7 +3152,7 @@ function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=e
     t.setAttribute('viewBox',`0 0 ${W} ${H}`);t.innerHTML=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/><circle cx="${x0}" cy="${y0}" r="3.2" fill="var(--acc)" stroke="#fff" stroke-width="1.2"/><circle cx="${x1}" cy="${y1}" r="4" fill="#fff"/>`}}}
 /* rider frames: rear view at -35,-22,0,22,35 deg; [width,height,contactX,contactY] */
 const LFR=[[-35,278,222,251,221],[-22,224,276,192,275],[0,163,317,82,316],[22,216,276,32,275],[35,280,210,25,209]];
-function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr"><i class="lf"></i><i class="lf"></i><svg class="lvec" viewBox="-40 -40 500 356" aria-hidden="true"><defs><clipPath id="lsClip"><use href="#lsPath"/></clipPath></defs><path class="ls" id="lsPath"/><path class="lw"/><g class="lhg"></g><path class="lr"/></svg></div><svg class="ltop" aria-hidden="true"></svg>${el.id==='lean'?'<button class="lcal" id="lCal" type="button" aria-label="Calibrate lean: hold the bike upright and tap"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Calibrate</button>':''}`;h=el.querySelector('.lsvg')}return h}
+function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr"><i class="lf"></i><i class="lf"></i><svg class="lvec" viewBox="-40 -40 500 356" aria-hidden="true"><defs><clipPath id="lsClip"><use href="#lsPath"/></clipPath></defs><path class="ls" id="lsPath"/><path class="lw"/><g class="lhg"></g><path class="lr"/></svg></div><svg class="ltop" aria-hidden="true"></svg>${el.id==='lean'?'<button class="lcal" id="lCal" type="button" aria-label="Calibrate the mount: tilt the bike left and right once"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Calibrate</button>':''}`;h=el.querySelector('.lsvg')}return h}
 /* Calibrate (Ali): with the bike upright and still, tap to re-learn "upright" for this phone mount */
 /* Ride screen map is hidden by default (Ali): ride, minimise, navigate in Google Maps/Waze. Map button slides it in/out. */
 function recMapSet(on){S.me.recMap=on;save();const rc=$('#rec');if(!rc)return;rc.classList.add('mapanim');rc.classList.toggle('nomap',!on);const b=$('#rMapT');if(b){b.setAttribute('aria-expanded',on);b.querySelector('span').textContent=on?'Hide map':'Show map'}
@@ -3079,7 +3161,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rM
 function recCalib(){if(!R.on)return;const prev=R.u;R.cal=[];R.u=null;R.calBest=null;R.lean=0;R.f=[0,0,0];R.fn=0;if(R.test){R.maxL=0;R.maxR=0}
   const ov=$('#calOv');if(ov){ov.querySelector('b').textContent='Calibrating';ov.querySelector('span').textContent='Keep the bike upright and still';ov.classList.add('on')}
   const t0=performance.now();const chk=()=>{if(R.u){toast('Lean calibrated · upright is now 0°');return}if(performance.now()-t0>6000){R.u=(R.calBest&&R.calBest.w<6)?R.calBest.u:prev||null;ov&&ov.classList.remove('on');toast('No motion sensor data · kept the old centre');return}setTimeout(chk,150)};setTimeout(chk,150)}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lCal')){e.stopPropagation();recCalib()}},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lCal')){e.stopPropagation();mountCal(RIDEBIKE)}},true);
 /* Lean rider (Ali's 121-pose reference, -60..60 deg, one frame per degree in lean/atlas.webp, 11x11 cells of 260x177,
    ground contact at 130,162). Two layers blend between neighbouring degrees so the motion is continuous. */
 const LAT={"w": 260, "h": 177, "ax": 130, "ay": 162, "cols": 6, "aw": 1560, "ah": 885, "d": [-60.0, -55.9, -53.2, -51.8, -48.5, -45.0, -41.6, -38.2, -33.3, -25.8, -21.3, -15.1, -10.0, -7.0, 0.0, 9.0, 19.9, 20.4, 22.8, 27.2, 29.4, 32.3, 37.0, 43.5, 50.4, 50.6, 60.0]};
@@ -3223,9 +3305,9 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
 function leanSm(){const now=performance.now();let dt=(now-(leanSm.t||now))/1000;leanSm.t=now;dt=Math.min(.1,Math.max(0,dt));
-  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:still?.55:.22;let v=leanSm.v==null?raw:leanSm.v;
+  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:R.mc?(still?.08:.05):still?.3:.12;let v=leanSm.v==null?raw:leanSm.v;
   v+=(raw-v)*(dt>0?1-Math.exp(-dt/tau):1);leanSm.v=v;
-  const a=Math.abs(v),dz=still?2.6:1.4,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
+  const a=Math.abs(v),dz=R.mc?(still?1.6:1):still?2.6:1.4,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
   const o=v*k;leanSm.o=o;const n=leanSm.n==null?Math.round(Math.abs(o)):leanSm.n;
   if(Math.abs(Math.abs(o)-n)>.8)leanSm.n=Math.round(Math.abs(o));else leanSm.n=n;return o}
 
