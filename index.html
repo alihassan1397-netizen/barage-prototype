@@ -3043,8 +3043,7 @@ const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const MC={};
 const MCS=[['Hold it upright','Phone in the mount, bike straight up and still. Off the side stand: sit on it or use a paddock stand.',1000],
   ['Lean it left','Tilt the bike a little to the LEFT, about 5 to 10°, and hold it there.',600],
-  ['Now lean right','Tilt it a little to the RIGHT and hold it there.',600],
-  ['Back to upright','Stand the bike straight again.',500]];
+  ['Now lean right','Tilt it a little to the RIGHT and hold it there.',600]];
 async function mountCal(bid){if(MC.on)return;bid=bid||RIDEBIKE||S.me.cur;
   try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const q=await DeviceMotionEvent.requestPermission();if(q!=='granted')throw 0}}catch(_){toast('Motion access is off. Allow it to calibrate the mount');return}
   const b=bike(bid),ov=document.createElement('div');ov.className='mcal';ov.id='mCal';
@@ -3058,7 +3057,7 @@ async function mountCal(bid){if(MC.on)return;bid=bid||RIDEBIKE||S.me.cur;
   clearTimeout(MC.nod);MC.nod=setTimeout(()=>{if(MC.on&&!MC.got){const w=$('#mcW');if(w)w.textContent=location.hostname.includes('claude')?'Inside Claude the motion sensors are blocked. Open the test site on your phone.':'No motion sensor data from this device.'}},2500);
   const loop=()=>{if(!MC.on)return;mcDraw();MC.raf=requestAnimationFrame(loop)};loop()}
 function mcReset(){Object.assign(MC,{step:0,buf:[],u:null,gL:null,gR:null,W:[[0,0,0],[0,0,0]],st:0,L:0,m:null,warn:''});MC.ov&&MC.ov.classList.remove('done');mcStepUI()}
-function mcStepUI(){const i=Math.min(MC.step,3),d=MC.step>3;$('#mcH').textContent=d?'Mount learned':MCS[i][0];
+function mcStepUI(){const i=Math.min(MC.step,2),d=MC.step>3;$('#mcH').textContent=d?'Mount learned':MCS[i][0];
   $('#mcP').textContent=d?`Saved for this bike. Tilt the bike to check: the gauge follows it right away. Recalibrate if you move the mount.`:MCS[i][1];
   $$('#mCal .mc-dots i').forEach((x,j)=>{x.classList.toggle('on',j<=MC.step);x.classList.toggle('ok',j<MC.step)});MC.ov.classList.toggle('done',d);try{navigator.vibrate&&MC.step&&navigator.vibrate(18)}catch(_){}}
 function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;if(!MC.got){MC.got=true;const w=$('#mcW');if(w)w.textContent=''}
@@ -3068,7 +3067,7 @@ function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)ret
   if(w&&w.alpha!=null&&(MC.step===1||MC.step===2)){const W=MC.W[MC.step-1];W[0]+=w.beta*dt;W[1]+=w.gamma*dt;W[2]+=w.alpha*dt}
   MC.buf.push([now,gn]);while(MC.buf.length&&now-MC.buf[0][0]>300)MC.buf.shift();
   const mu=norm(MC.buf.reduce((a,x)=>[a[0]+x[1][0],a[1]+x[1][1],a[2]+x[1][2]],[0,0,0]));let spr=0;for(const x of MC.buf)spr=Math.max(spr,Math.acos(Math.min(1,dot(x[1],mu)))*R2D);
-  let ok=spr<1.5&&MC.buf.length>=4,warn='';
+  let ok=spr<2.5&&MC.buf.length>=4,warn='';
   if(MC.u){const ang=Math.acos(Math.min(1,dot(gn,MC.u)))*R2D;let side=MC.step===1?-1:1;
     if(MC.gL){const k=dot(gn,MC.u),pr=[gn[0]-k*MC.u[0],gn[1]-k*MC.u[1],gn[2]-k*MC.u[2]],k2=dot(MC.gL,MC.u),pl=[MC.gL[0]-k2*MC.u[0],MC.gL[1]-k2*MC.u[1],MC.gL[2]-k2*MC.u[2]];side=dot(pr,pl)>0?-1:1}
     MC.L=MC.L+(side*ang-MC.L)*.35;
@@ -3078,7 +3077,7 @@ function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)ret
   else MC.L*=.8;
   if(warn!==MC.warn){MC.warn=warn;const el=$('#mcW');if(el)el.textContent=warn}
   if(!ok){MC.st=0;return}if(!MC.st)MC.st=now;MC.prog=Math.min(1,(now-MC.st)/MCS[MC.step][2]);if(MC.prog<1)return;
-  MC.st=0;MC.prog=0;if(MC.step===0)MC.u=mu;else if(MC.step===1)MC.gL=mu;else if(MC.step===2)MC.gR=mu;else{mcFinish();return}MC.step++;mcStepUI()}
+  MC.st=0;MC.prog=0;if(MC.step===0)MC.u=mu;else if(MC.step===1)MC.gL=mu;else{MC.gR=mu;mcFinish();return}MC.step++;mcStepUI()}
 function mcFinish(){const u=MC.u,P=v=>{const k=dot(v,u);return[v[0]-k*u[0],v[1]-k*u[1],v[2]-k*u[2]]},pL=norm(P(MC.gL)),pR=norm(P(MC.gR));
   const s=norm(P([pL[0]-pR[0],pL[1]-pR[1],pL[2]-pR[2]])),f=norm(crs(u,s)),m={u,s,f};const tL=mcTilt(MC.gL,m),tR=mcTilt(MC.gR,m);
   const I1=dot(MC.W[0],f),I2=dot(MC.W[1],f),D1=tL,D2=tR-tL,den=I1*I1+I2*I2;let k=null;
@@ -3088,7 +3087,7 @@ function mcFinish(){const u=MC.u,P=v=>{const k=dot(v,u);return[v[0]-k*u[0],v[1]-
   if(R.on&&!R.demo&&(MC.bid===RIDEBIKE||!b)){R.mc=m;R.u=m.u;R.mcChk=null;R.lean=0;if(R.test){R.maxL=0;R.maxR=0}$('#calOv')?.classList.remove('on')}
   MC.step=4;mcStepUI()}
 function mcDraw(){const L=MC.L||0,G=$('#mcG');if(!G)return;const Lr=Math.round(L*4)/4;if(G._k!==Lr){G._k=Lr;G.innerHTML=`<g transform="scale(1.05)">${leanRig(Lr)}</g>`}
-  const a=$('#mcA');if(a){const n=Math.round(Math.abs(L));a.textContent=n+'°'+(n?(L<0?' L':' R'):'')}const bar=$('#mcBar');if(bar)bar.style.width=(MC.step>3?100:(MC.prog||0)*100)+'%'}
+  const a=$('#mcA');if(a){const n=Math.round(Math.abs(L));a.textContent=n+'°'+(n>=2?(L<0?' L':' R'):'')}const bar=$('#mcBar');if(bar)bar.style.width=(MC.step>3?100:(MC.prog||0)*100)+'%'}
 function mcEnd(){MC.on=false;cancelAnimationFrame(MC.raf);clearTimeout(MC.nod);window.removeEventListener('devicemotion',mcMotion);const o=MC.ov;if(o){o.classList.remove('on');setTimeout(()=>o.remove(),250)}MC.ov=null;mcStat()}
 window.BRG_DBG=()=>({R,MC,leanSm});
 /* slide-to-stop dims after 3 s without a touch (Ali Dec 14); any touch on the ride screen brings it back */
