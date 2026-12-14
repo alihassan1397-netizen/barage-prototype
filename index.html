@@ -1309,7 +1309,7 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .mmn{display:flex;flex-direction:column;gap:8px}
 
 /* own map cursor: tyre + arrow (Ali) */
-.m3cur{width:40px;height:54px;pointer-events:none;will-change:transform;backface-visibility:hidden}
+.m3cur{width:40px;height:45px;pointer-events:none;will-change:transform;backface-visibility:hidden}
 .m3cur svg{display:block}
 
 /* rider wake: three chevrons trailing behind, fading out */
@@ -1545,7 +1545,7 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .lvfs .lgvbl.open~.lvloc{opacity:0;pointer-events:none}
 
 /* curzoom (Ali 22:45): own arrow scales with map zoom */
-.m3cur svg{transform:scale(var(--cz,1)) scaleY(var(--cpy,1));transform-origin:50% 50%;backface-visibility:hidden}
+.m3cur svg{transform:scale(var(--cz,1));transform-origin:50% 50%;backface-visibility:hidden}
 
 /* lvtop2: compact live chip + round search */
 .lvtop{right:auto!important;flex-direction:row-reverse;gap:10px!important}
@@ -2048,7 +2048,7 @@ class MapView{
   this._key=key;this._fullT=now;if(!ACCC.t||now-ACCC.t>1500){ACCC.v=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#d39a55';ACCC.t=now}
   ctx.setTransform(this.dpr,0,0,this.dpr,0,0);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:ACCC.v});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}{const w=this.cv.width,h=this.cv.height;this._ccx=this.cx;this._ccy=this.cy;this._ck=this.k;this._cb=this.bear;this._ct=this.tilt;this._cw=w;this._chh=h}drawRidersOv(this);if(this.layers.riders)this.reqSlow()}
 }
-function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth · build 13 Dec b3</span>`);
+function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth · build 14 Dec c1</span>`);
   host.querySelector('[data-a="3d"]').onclick=()=>v.anim({t:v.tilt?0:45});host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
   const setFull=on=>{host.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';let sc=document.querySelector('.mscrim');if(on){if(!sc){sc=document.createElement('div');sc.className='mscrim';document.body.append(sc)}sc.onclick=()=>setFull(false);requestAnimationFrame(()=>sc.classList.add('on'))}else if(sc){sc.classList.remove('on');setTimeout(()=>sc.remove(),250)}
     const sb=host.querySelector('.msrch');if(sb)sb.hidden=!on;if(!on){v.srch=[];v.req();closePop()}setTimeout(()=>{v.resize();if(!on)v.o.fit&&v.o.fit()},30)};
@@ -3301,8 +3301,19 @@ function m3Style(D){const acc=getComputedStyle(document.documentElement).getProp
 
 /* own position cursor (Ali's design): top view of a tyre, arrow ahead only while moving, tread rolls with speed */
 let M3CID=0;
+/* compass (Ali 14 Dec): own arrow turns with the phone like a maps app when you're not moving; GPS course takes over when riding */
+const CMP={hd:null,on:0,ask:0,raf:0};const OWN=new Set();
+function cmpStart(){if(CMP.on)return;CMP.on=1;const h=e=>{let v=null;if(e.webkitCompassHeading!=null&&!isNaN(e.webkitCompassHeading))v=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)v=360-e.alpha;if(v==null)return;const so=(screen.orientation&&screen.orientation.angle)||0;CMP.hd=((v+so)%360+360)%360;if(OWN.size)ownLoop()};
+  if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',h);else addEventListener('deviceorientation',h)}
+function cmpAsk(){if(CMP.ask)return;CMP.ask=1;try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(_){}}
+cmpStart();
+document.addEventListener('click',e=>{if(!CMP.ask&&e.target&&e.target.closest&&e.target.closest('#lvMap,#rLive,#rec,#lvLoc,[data-v=live]'))cmpAsk()},true);
+function ownReg(mk){if(!mk)return mk;OWN.add(mk);ownLoop();return mk}
+function ownLoop(){if(CMP.raf)return;const f=()=>{CMP.raf=0;let any=0,busy=0;for(const mk of OWN){const el=mk.getElement();if(!el||!el.isConnected){OWN.delete(mk);continue}any=1;
+    const tg=(mk._gHd!=null&&(mk._spd||0)>6)?mk._gHd:(CMP.hd!=null?CMP.hd:mk._gHd);if(tg==null)continue;if(mk._rc==null){mk._rc=tg;mk.setRotation(tg);continue}const d=((tg-mk._rc)%360+540)%360-180;if(Math.abs(d)<.2)continue;busy=1;mk._rc+=d*.2;mk.setRotation(mk._rc)}
+    if(any&&busy)CMP.raf=requestAnimationFrame(f)};CMP.raf=requestAnimationFrame(f)}
 function m3Cursor(){const el=document.createElement('div');el.className='m3cur';
-  el.innerHTML=`<svg viewBox="0 0 60 80" width="40" height="54" aria-label="You"><defs><linearGradient id="m3L${++M3CID}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b75"/><stop offset="1" stop-color="#f02434"/></linearGradient><linearGradient id="m3R${M3CID}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3141f"/><stop offset="1" stop-color="#8e0c16"/></linearGradient></defs><path d="M31 9L7 71 31 60 55 71z" fill="#000" opacity=".28" transform="translate(2 4)"/><path d="M6 62L30 50 30 58 6 70z" fill="#8a0a14"/><path d="M30 50L54 62 54 70 30 58z" fill="#55040b"/><path d="M30 4L6 62 30 50z" fill="url(#m3L${M3CID})"/><path d="M30 4L54 62 30 50z" fill="url(#m3R${M3CID})"/><path d="M30 4L30 50" stroke="#ffd2d6" stroke-width="1.1" opacity=".7"/><path d="M30 4L6 62 6 70 30 58 54 70 54 62z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 62L30 50 54 62" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round" opacity=".55"/></svg>`;return el}
+  el.innerHTML=`<svg viewBox="0 0 50 56" width="40" height="45" aria-label="You"><path d="M25 3L4 50 25 41z" fill="#ff3b49"/><path d="M25 3L46 50 25 41z" fill="#a10f1b"/><path d="M25 3L46 50 25 41 4 50z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>`;return el}
 function m3Move(el,kmh){if(!el)return;const on=el.classList.contains('mv');const v=+kmh||0;if(!on&&v>4)el.classList.add('mv');else if(on&&v<2)el.classList.remove('mv');el.style.setProperty('--rd',Math.max(.07,Math.min(.6,9/Math.max(v,1))).toFixed(3)+'s')}
 class Map3D{
   constructor(host,o={}){this.host=host;this.o=o;this.hw=false;this.tilt=0;this.bear=0;this.W=host.clientWidth;this.H=host.clientHeight;this.mk=new Map();this.lm=[];this.pinMk=null;this.dead=false;
@@ -3357,7 +3368,7 @@ class Map3D{
     if(hd!=null)this._hdT=hd;if(this._hdC==null)this._hdC=this._hdT!=null?this._hdT:0;
     if(!this._ml){let last=now;const loop=t=>{if(this.dead||!this.map){this._ml=0;return}const dt=Math.min(.1,(t-last)/1000);last=t;
         if(this._mf){const k=Math.min(1,(t-this._m0)/this._md);this._mp=[this._mf[0]+(this._mt[0]-this._mf[0])*k,this._mf[1]+(this._mt[1]-this._mf[1])*k];if(k>=1)this._mf=null}
-        if(this._hdT!=null){const d=((this._hdT-this._hdC)%360+540)%360-180;this._hdC+=d*Math.min(1,dt*2.6)}
+        if(!this._mv&&CMP.hd!=null)this._hdT=CMP.hd;if(this._hdT!=null){const d=((this._hdT-this._hdC)%360+540)%360-180;this._hdC+=d*Math.min(1,dt*2.6)}
         if(this.meMk){this.meMk.setLngLat(this._mp);this.meMk.setRotation(this._hdC)}if(this._tr)this.trDraw();
         if(this._folT&&t-this._folT<2500&&!this._drag){this.map.jumpTo({center:this._mp,bearing:this._hdC,padding:this._pad});/* draw the map in this same frame so the arrow and the map never drift apart (flicker, Ali 09:43Z) */try{this.map.redraw()}catch(_){}}
         this._ml=requestAnimationFrame(loop)};this._ml=requestAnimationFrame(loop)}}
@@ -3381,7 +3392,7 @@ class Map3D{
   fly(lat,lng,z){this.map&&this.map.easeTo({center:[lng,lat],zoom:z||14.5,duration:900})}
   set(d){if(!this.map||!this.loaded){this._q=d;return}const ml=M3.lib;
     if(d.riders){const seen=new Set();for(const r of d.riders){seen.add(r.id);let m=this.mk.get(r.id);
-        if(!m&&r.me){const el=m3Cursor();m=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([r.lng,r.lat]).addTo(this.map);this.mk.set(r.id,m)}else if(m&&r.me)m.setLngLat([r.lng,r.lat]);if(r.me){if(r.hd!=null)m.setRotation(r.hd);m3Move(m.getElement(),r.kmh??r.spd);continue}
+        if(!m&&r.me){const el=m3Cursor();m=ownReg(new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([r.lng,r.lat]).addTo(this.map));this.mk.set(r.id,m);if(this._locMk){this._locMk.remove();this._locMk=null}}else if(m&&r.me)m.setLngLat([r.lng,r.lat]);if(r.me){m._gHd=r.hd!=null?r.hd:m._gHd;m._spd=r.kmh??r.spd;ownLoop();m3Move(m.getElement(),r.kmh??r.spd);continue}
         if(!m){const el=document.createElement('div');el.className='m3r';el.innerHTML=`${r.me?'':`<div class="m3lb"><b>@${esc(r.h||'')}</b><small>TOP ${esc(String(r.top||''))} KM/H${r.to?' → '+esc(r.to):''}</small></div>`}<div class="m3t">${avR(r)}<i></i></div><em></em>`;
           el.addEventListener('click',e=>{e.stopPropagation();window.TAPC=[e.clientX,e.clientY];if(r.me)return;document.querySelectorAll('.m3r.lbon').forEach(x=>x!==el&&x.classList.remove('lbon'));el.classList.add('lbon');document.querySelectorAll('.m3wk.sel').forEach(x=>x.classList.remove('sel'));const wk=this.wk&&this.wk.get(r.id),we=wk&&wk.getElement();we&&we.classList.add('sel');clearTimeout(el._lt);el._lt=setTimeout(()=>{el.classList.remove('lbon');we&&we.classList.remove('sel')},8000);riderPop(r.id)});
           m=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([r.lng,r.lat]).addTo(this.map);m._p=[r.lng,r.lat];this.mk.set(r.id,m)}else this.glide(r.id,m,[r.lng,r.lat],r.spd)}
@@ -3678,12 +3689,18 @@ function homeReveal(){const h=$('#v-home');if(!h||!('IntersectionObserver' in wi
 new MutationObserver(()=>homeReveal()).observe(document.body,{childList:true,subtree:false});
 setInterval(()=>{const h=$('#v-home');if(h&&h.classList.contains('on'))homeReveal()},700);
 
-function lvLocWire(){const b=$('#lvLoc');if(!b)return;
-  const goTo=(lat,lng)=>{const v=liveMap;if(!v)return;if(v.fly){v.fly(lat,lng,15.5);try{const ml=M3.lib;if(v.map&&ml){if(!v._locMk)v._locMk=new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([lng,lat]).addTo(v.map);else v._locMk.setLngLat([lng,lat])}}catch(_){}}else{v.cx=MX(lng);v.cy=MY(lat);v.anim?v.anim({k:2**14.5},500):(v.k=2**14.5,v.req())}};
+/* your own arrow on the Live map, everywhere, not only while riding (Ali 14 Dec) */
+function lvMePut(lat,lng,hd,spd){const v=liveMap,ml=M3.lib;if(!v||!v.map||!ml)return;if(v.mk&&v.mk.get('me'))return;
+  if(!v._locMk||!v._locMk.getElement().isConnected)v._locMk=ownReg(new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([lng,lat]).addTo(v.map));else v._locMk.setLngLat([lng,lat]);
+  const mk=v._locMk;if(hd!=null&&!isNaN(hd))mk._gHd=hd;mk._spd=spd||0;ownLoop()}
+function lvMeWatch(){if(LV.wp!=null||!navigator.geolocation)return;const go=()=>{if(LV.wp!=null)return;LV.wp=navigator.geolocation.watchPosition(p=>{const c=p.coords;lvMePut(c.latitude,c.longitude,c.heading,(c.speed||0)*3.6)},()=>{},{enableHighAccuracy:true,maximumAge:5000})};
+  try{navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state==='granted')go()}).catch(()=>{})}catch(_){}}
+function lvLocWire(){const b=$('#lvLoc');if(!b)return;lvMeWatch();if(myLive&&myLive.lat)setTimeout(()=>lvMePut(myLive.lat,myLive.lng),1500);
+  const goTo=(lat,lng)=>{const v=liveMap;if(!v)return;if(v.fly){v.fly(lat,lng,15.5);try{const ml=M3.lib;if(v.map&&ml){lvMePut(lat,lng)}}catch(_){}}else{v.cx=MX(lng);v.cy=MY(lat);v.anim?v.anim({k:2**14.5},500):(v.k=2**14.5,v.req())}};
   b.onclick=e=>{e.stopPropagation();if(LV.t5mini===undefined||!LV.t5mini){LV.t5mini=1;try{top5Draw()}catch(_){}}
     if(myLive&&myLive.lat&&Date.now()-(myLive.t||0)<6e4){goTo(myLive.lat,myLive.lng);return}
     if(!navigator.geolocation){toast('Location is not available on this device');return}
-    b.classList.add('busy');navigator.geolocation.getCurrentPosition(p=>{b.classList.remove('busy');goTo(p.coords.latitude,p.coords.longitude)},()=>{b.classList.remove('busy');toast('Turn on location to find yourself on the map')},{enableHighAccuracy:true,timeout:8000,maximumAge:30000})}}
+    b.classList.add('busy');navigator.geolocation.getCurrentPosition(p=>{b.classList.remove('busy');goTo(p.coords.latitude,p.coords.longitude);LV.wp==null&&lvMeWatch()},()=>{b.classList.remove('busy');toast('Turn on location to find yourself on the map')},{enableHighAccuracy:true,timeout:8000,maximumAge:30000})}}
 
 /* homegap v2 (Ali 22:26-22:47): first screen ends at the tiles. Everything below waits pushed down (transform only, no layout
    change) and slides up into place on the first scroll, staggered. */
