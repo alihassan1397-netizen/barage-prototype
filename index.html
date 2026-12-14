@@ -757,7 +757,7 @@ button,a,[role=button]{touch-action:manipulation}
 .stopfab i{width:20px;height:20px;border-radius:4px;background:var(--acc)}.stopfab span{font-family:var(--cond);font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
 .stopfab:active{transform:scale(.94)}.rec.stopon .stopfab{opacity:0;pointer-events:none}
 .rec:not(.mapv) .mublk .music{margin-right:82px}
-#rec.nomu:not(.mapv) .rleft .lean{margin-bottom:84px}
+#rec.nomu:not(.mapv) .rleft .lean{margin-bottom:24px}
 .rec.mapv .rmb{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 @media (max-height:760px){.rec:not(.mapv) .rleft .lean{height:clamp(120px,19vh,140px)!important}.stopfab{height:56px;width:66px;border-radius:18px}.stopfab i{width:16px;height:16px}.rec:not(.mapv) .rleft .mapc.rlive{min-height:84px!important}.rec:not(.mapv) .rstats div{padding:6px 4px}}
 /* STOP knob morphs into the slide-left bar */
@@ -1309,7 +1309,7 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .mmn{display:flex;flex-direction:column;gap:8px}
 
 /* own map cursor: tyre + arrow (Ali) */
-.m3cur{width:46px;height:52px;pointer-events:none}
+.m3cur{width:40px;height:45px;pointer-events:none;will-change:transform;backface-visibility:hidden}
 .m3cur svg{display:block}
 
 /* rider wake: three chevrons trailing behind, fading out */
@@ -1342,7 +1342,7 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 
 /* ride screen: music controls removed (sharing what you listen to stays on Live, profiles and Settings) */
 #rec .murow,#rec .mublk,#rec .mushow{display:none!important}
-#rec.nomu:not(.mapv) .rleft .lean{margin-bottom:84px}
+#rec.nomu:not(.mapv) .rleft .lean{margin-bottom:24px}
 
 /* Ghost / Visible slider: flat 2D pill, knob slides */
 .gvs{position:absolute;z-index:6;display:grid;grid-template-columns:1fr 1fr;align-items:center;width:212px;height:54px;padding:4px;border-radius:27px;background:#141519;border:1.5px solid #2c2e35;color:#9a9ca3;font:700 13px/1 var(--fc,inherit);letter-spacing:.08em;text-transform:uppercase;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
@@ -1545,7 +1545,7 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .lvfs .lgvbl.open~.lvloc{opacity:0;pointer-events:none}
 
 /* curzoom (Ali 22:45): own arrow scales with map zoom */
-.m3cur svg{transform:scale(var(--cz,1));transform-origin:50% 50%;transition:transform .12s linear}
+.m3cur svg{transform:scale(var(--cz,1));transform-origin:50% 50%;backface-visibility:hidden}
 
 /* lvtop2: compact live chip + round search */
 .lvtop{right:auto!important;flex-direction:row-reverse;gap:10px!important}
@@ -1557,6 +1557,19 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .lvsr{flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;justify-content:center!important;border-radius:50%!important;background:rgba(14,14,17,.82)!important}
 .lvsr span{display:none!important}
 .lvsr svg{width:20px!important;height:20px!important}
+.mcal{position:absolute;inset:0;z-index:30;background:#09090b;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 18px);opacity:0;transform:translateY(16px);transition:opacity .22s ease,transform .22s ease;text-align:center}
+.mcal.on{opacity:1;transform:none}
+.mcal .mc-top{display:flex;align-items:center;gap:10px;text-align:left}.mcal .mc-top b{font-family:var(--cond);font-weight:800;font-size:22px;text-transform:uppercase}.mcal .mc-top .sp{flex:1}
+.mcal .mc-viz{position:relative;flex:1;min-height:180px;display:grid;place-items:center}.mcal .mc-rig{width:min(78vw,340px);height:auto;max-height:100%;overflow:visible}
+.mcal .mc-ang{position:absolute;left:0;right:0;bottom:4px;font-family:var(--cond);font-weight:800;font-size:44px;font-variant-numeric:tabular-nums}
+.mcal .mc-dots{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}.mcal .mc-dots i{width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}.mcal .mc-dots i.on{background:rgba(255,255,255,.55)}.mcal .mc-dots i.ok{background:var(--acc,#ff2d3d)}
+.mcal h3{font-family:var(--cond);font-weight:800;font-size:30px;text-transform:uppercase;margin:0 0 6px}.mcal p{margin:0 auto;max-width:340px}
+.mcal .mc-warn{min-height:20px;color:#ffb020;font-weight:600;margin-top:6px}
+.mcal .mc-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px auto 14px;width:min(100%,340px)}.mcal .mc-bar i{display:block;height:100%;width:0;background:var(--acc,#ff2d3d)}
+.mcal .mc-end{display:none;gap:10px;justify-content:center}.mcal.done .mc-end{display:flex}.mcal.done .mc-bar{opacity:.0}
+.rstart .mcbtn{display:block;width:min(100%,320px);margin:4px auto 10px}
+.rstart .mcst b{color:var(--acc,#ff2d3d)}
+#stop{transition:width .32s cubic-bezier(.2,.9,.25,1),border-radius .32s,background .2s,opacity .6s ease!important}#stop.sdim{opacity:.3!important}
 </style>
 </head>
 <body>
@@ -2048,7 +2061,7 @@ class MapView{
   this._key=key;this._fullT=now;if(!ACCC.t||now-ACCC.t>1500){ACCC.v=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#d39a55';ACCC.t=now}
   ctx.setTransform(this.dpr,0,0,this.dpr,0,0);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:ACCC.v});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}{const w=this.cv.width,h=this.cv.height;this._ccx=this.cx;this._ccy=this.cy;this._ck=this.k;this._cb=this.bear;this._ct=this.tilt;this._cw=w;this._chh=h}drawRidersOv(this);if(this.layers.riders)this.reqSlow()}
 }
-function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth</span>`);
+function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth · build 14 Dec c1</span>`);
   host.querySelector('[data-a="3d"]').onclick=()=>v.anim({t:v.tilt?0:45});host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
   const setFull=on=>{host.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';let sc=document.querySelector('.mscrim');if(on){if(!sc){sc=document.createElement('div');sc.className='mscrim';document.body.append(sc)}sc.onclick=()=>setFull(false);requestAnimationFrame(()=>sc.classList.add('on'))}else if(sc){sc.classList.remove('on');setTimeout(()=>sc.remove(),250)}
     const sb=host.querySelector('.msrch');if(sb)sb.hidden=!on;if(!on){v.srch=[];v.req();closePop()}setTimeout(()=>{v.resize();if(!on)v.o.fit&&v.o.fit()},30)};
@@ -2922,17 +2935,17 @@ function recIdle(){if(!RIDEBIKE||!S.bikes.some(x=>x.id===RIDEBIKE))RIDEBIKE=S.me
   <p class="rmh">${mode==='track'?'Lap timer on. A lap counts each time you pass the spot where you started. You can also tap LAP.':'Road ride: route, distance, lean and G-force.'}</p>
   <button class="go" id="rGo" type="button"><i>${mode==='track'?'TRACK':'RIDE'}<small>START</small></i></button>
   ${S.bikes.length>1?`<div class="rbk" id="rBk">${S.bikes.map(x=>`<button type="button" class="rbc${x.id===RIDEBIKE?' on':''}" data-rb="${x.id}" style="--c:${esc(x.color)}"><span class="rbp">${bikePic(x)}</span><span class="rbt"><b>${esc(bikeDisp(x))}</b><small>${fmt(odoNow(x.id).km)} km</small></span></button>`).join('')}</div><div class="rbd">${S.bikes.map(x=>`<i class="${x.id===RIDEBIKE?'on':''}"></i>`).join('')}</div>`:''}
-  <p>Mount the phone, keep the bike upright for a second while Barage learns the mount, then ride. Slide to stop when you finish.</p>
-  <div class="rsec"><button class="btn sm" id="rTest" type="button">Test sensors</button><button class="btn sm ghost" id="rDemo" type="button">Demo ride</button></div><p class="note" id="rPerm"></p>
-  <p class="note" id="rMsg"></p></div>`;
+  <p id="rHow"></p>
+  <button class="btn mcbtn" id="rCal" type="button">Calibrate mount</button><div class="rsec"><button class="btn sm" id="rTest" type="button">Test sensors</button><button class="btn sm ghost" id="rDemo" type="button">Demo ride</button></div><p class="note mcst" id="rCalS"></p><p class="note" id="rPerm"></p>
+  <p class="note" id="rMsg"></p></div>`;mcStat();$('#rCal').onclick=()=>mountCal(RIDEBIKE);
   $('#rX').onclick=recClose;$$('#rec [data-rm]').forEach(x=>x.onclick=()=>{S.me.rideMode=x.dataset.rm;save();recIdle()});
   {const bk=$('#rBk');if(bk){const cards=[...bk.querySelectorAll('[data-rb]')],cen=c=>c.offsetLeft+c.offsetWidth/2-bk.clientWidth/2;const cur=cards.find(c=>c.dataset.rb===RIDEBIKE);if(cur)bk.scrollLeft=cen(cur);
-    const pickNear=()=>{let best=null,bd=1e9;cards.forEach(c=>{const d=Math.abs(cen(c)-bk.scrollLeft);if(d<bd){bd=d;best=c}});if(!best)return;if(best.dataset.rb!==RIDEBIKE){RIDEBIKE=best.dataset.rb;const n=$('#rBkN');n&&(n.textContent=bikeDisp(bike(RIDEBIKE)))}
+    const pickNear=()=>{let best=null,bd=1e9;cards.forEach(c=>{const d=Math.abs(cen(c)-bk.scrollLeft);if(d<bd){bd=d;best=c}});if(!best)return;if(best.dataset.rb!==RIDEBIKE){RIDEBIKE=best.dataset.rb;const n=$('#rBkN');n&&(n.textContent=bikeDisp(bike(RIDEBIKE)));mcStat()}
       cards.forEach((c,i)=>{c.classList.toggle('on',c===best);const d=$$('#rec .rbd i')[i];d&&d.classList.toggle('on',c===best)})};
     let st=0;bk.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(pickNear,90)},{passive:true});cards.forEach(c=>c.onclick=()=>bk.scrollTo({left:cen(c),behavior:'smooth'}))}}
   $('#rGo').onclick=()=>recStart(false);$('#rDemo').onclick=()=>recStart(true);$('#rTest').onclick=()=>recStart(false,true);
   try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='granted'?'Location allowed':q.state==='denied'?'Location is blocked for this site. iPhone: Settings > Privacy & Security > Location Services > Safari Websites > While Using':'Barage will ask for location and motion access when you start'}).catch(()=>{})}catch(_){}}
-async function recStart(demo,test){Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null});leanSm.v=null;leanSm.n=null;leanSm.o=0;
+async function recStart(demo,test){Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;
   if(!demo){let ok=!!navigator.geolocation;try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){R.motionDenied=true;throw 0}}}catch(_){R.motionDenied=true}
     /* only a refusal stops the ride; a slow first fix (indoors, cold start) just shows "Searching for GPS" */
     let why='';if(ok){await new Promise(res=>{navigator.geolocation.getCurrentPosition(pp=>{R.fix0=pp;res()},e=>{if(e.code===1){ok=false;why='denied'}res()},{enableHighAccuracy:true,timeout:8000})})}
@@ -2940,8 +2953,8 @@ async function recStart(demo,test){Object.assign(R,{mode:S.me.rideMode==='track'
     R.watch=navigator.geolocation.watchPosition(onFix,()=>{},{enableHighAccuracy:true,maximumAge:0});window.addEventListener('devicemotion',onMotion)}
   try{R.wake=await navigator.wakeLock?.request('screen')}catch(_){}
   recUI();R.map=(S.me.map3d!==false&&m3OK())?new Map3D($('#rLive'),{onFail:()=>{if(!R.on)return;const h=$('#rLive');h.querySelectorAll('.mapctl,.mapattr').forEach(e=>e.remove());R.map=new MapView(h,{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});R.map.k=2**12.6;R.mt=0}}):new MapView($('#rLive'),{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});if(R.map.follow){mapControls($('#rLive'),R.map);R.map.o.fit=()=>{R.free=0;R.mt=0;const b=$('#rmRe');if(b)b.hidden=true}}R.map.k=2**12.6;if(R.demo){const q=P.qudra;R.map.cx=MX(q[1]);R.map.cy=MY(q[0])}rideMapUI()
-  if(!demo){setTimeout(senChip,2500);if(R.fix0){try{onFix(R.fix0)}catch(_){}}}if(demo){R.u=[0,0,1];R.mode==='track'?demoTrack():demoRun()}else{$('#calOv').classList.add('on');setTimeout(()=>{if(!R.on||R.u)return;if(R.calBest&&R.calBest.w<6){R.u=R.calBest.u;R.lean=0}$('#calOv')?.classList.remove('on');if(!R.u)toast('Lean starts once the phone sits still in its mount')},8000)}
-  R.raf=requestAnimationFrame(tick)}
+  if(!demo){setTimeout(senChip,2500);if(R.fix0){try{onFix(R.fix0)}catch(_){}}}if(demo){R.u=[0,0,1];R.mode==='track'?demoTrack():demoRun()}else if(R.mc){R.u=R.mc.u;R.mcChk=[]}else{$('#calOv').classList.add('on');setTimeout(()=>{if(!R.on||R.u)return;if(R.calBest&&R.calBest.w<6){R.u=R.calBest.u;R.lean=0}$('#calOv')?.classList.remove('on');if(!R.u)toast('Lean starts once the phone sits still in its mount')},8000)}
+  R.raf=requestAnimationFrame(tick);stopIdle()}
 /* riding map view: map fills the screen, heading-up 3D follow, speed + lean + volume + slide-to-stop on top, other riders shown */
 function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$('#rec').insertAdjacentHTML('beforeend',`<button class="lntog" id="lnTog" type="button" aria-label="Show or hide lean gauge"></button>`);const lt=$('#lnTog'),lset=()=>{const off=S.me.mapLean===false;$('#rec').classList.toggle('nolean',off);lt.innerHTML=off?`${ICO.lean}<span>Lean</span>`:'<span>Hide</span>';lt.classList.toggle('off',off)};lset();lt.onclick=()=>{S.me.mapLean=S.me.mapLean===false;save();lset()};
   h.insertAdjacentHTML('beforeend',`<div class="rmb"><button class="glass" id="rmFull" type="button" aria-label="Riding map full screen">${ICO.full}</button><button class="glass" id="rmRe" type="button" hidden>Recenter</button></div>`);
@@ -2998,18 +3011,91 @@ aud.onended=()=>song(pi+1);aud.onplay=aud.onpause=()=>{const b=$('#muPl');if(b)b
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
 function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.lastT=now;if(!(dt>0&&dt<.2))dt=.016;
   const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
+  if(R.mc&&R.u)return onMotionC(e,g,dt);
   if(!R.u){R.cal.push(norm([g.x,g.y,g.z]));if(R.cal.length>60)R.cal.shift();if(R.cal.length>=60){const mu=norm(R.cal.reduce((a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],[0,0,0]));let w=0;for(const v of R.cal)w=Math.max(w,Math.acos(Math.min(1,dot(v,mu)))*R2D);if(!R.calBest||w<R.calBest.w)R.calBest={w,u:mu};if(w<2.5){R.u=mu;R.lean=0;$('#calOv')?.classList.remove('on')}}return}
   if(!R.senOK){R.senOK=true;senChip()}
   const tilt=()=>{const gn=norm([g.x,g.y,g.z]),u=R.u,c=[u[1]*gn[2]-u[2]*gn[1],u[2]*gn[0]-u[0]*gn[2],u[0]*gn[1]-u[1]*gn[0]],f=norm([-u[2]*u[0],-u[2]*u[1],1-u[2]*u[2]]),ang=Math.acos(Math.max(-1,Math.min(1,dot(gn,u))))*R2D;return Math.max(-70,Math.min(70,ang*Math.sign(dot(c,f)||1)))};
   gFeed(e);
-  if(R.test){R.lean=.7*R.lean+.3*tilt();R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean);return}
+  if(R.test){R.lean=.4*R.lean+.6*tilt();R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean);return}
   /* stopped or walking pace: gravity shows the real tilt (side stand, leaning on a foot), shown live but never counted */
-  const still=R.speed<1.5;if(still!==R.still){R.still=still;senChip()}if(still){R.lean=.8*R.lean+.2*tilt();return}
+  const still=R.speed<1.5;if(still!==R.still){R.still=still;senChip()}if(still){R.lean=.5*R.lean+.5*tilt();return}
   const w=e.rotationRate;if(!w||w.alpha==null)return;R.gyro=true;const wv=[w.beta,w.gamma,w.alpha];
   const v=R.speed,wUp=dot(wv,R.u)*D2R;const kin=-Math.atan(v*wUp/9.81)*R2D;
   const a=e.acceleration;if(a&&a.x!=null&&Math.abs(R.accel)>1.2&&Math.abs(wUp)<.08){const av=[a.x,a.y,a.z],k=dot(av,R.u),p=av.map((x,i)=>(x-k*R.u[i])*Math.sign(R.accel));R.f=R.f.map((x,i)=>x+p[i]);R.fn++}
   if(R.fn>40){const f=norm(R.f.map((x,i)=>x-dot(R.f,R.u)*R.u[i]));R.lean=.98*(R.lean+dot(wv,f)*dt)+.02*kin}else R.lean=.9*R.lean+.1*kin;
   if(v<1.5)R.lean*=.9;R.lean=Math.max(-70,Math.min(70,R.lean));leanMax()}
+/* calibrated lean (mount calibration, Ali Dec 14). The gyro roll rate about the learned roll axis is integrated straight away, so the
+   gauge moves the moment the bike starts to tip (no waiting for GPS or the turn to build up). Drift is pulled back by gravity when
+   stopped (exact there) and, while riding, gently by turn physics atan(v*yawRate/g) with a 2.5 s time constant. */
+function onMotionC(e,g,dt){const m=R.mc,gn=norm([g.x,g.y,g.z]),tg=mcTilt(gn,m);if(!R.senOK){R.senOK=true;senChip()}gFeed(e);
+  if(R.mcChk&&R.mcChk.length<60&&R.speed<1){R.mcChk.push(Math.acos(Math.min(1,dot(gn,m.u)))*R2D);if(R.mcChk.length===60&&Math.min(...R.mcChk)>25)toast('The phone sits at a new angle in the mount. Tap the calibrate button for an accurate lean')}
+  const w=e.rotationRate,hw=!!(w&&w.alpha!=null&&m.k);let rate=0;if(hw){R.gyro=true;rate=(w.beta*m.f[0]+w.gamma*m.f[1]+w.alpha*m.f[2])*m.k}
+  const still=R.test||R.speed<1.5;if(!R.test&&still!==R.still){R.still=still;senChip()}
+  if(still){if(hw)R.lean+=rate*dt;R.lean+=(tg-R.lean)*Math.min(1,dt/(hw?.25:.03))}
+  else if(hw){R.lean+=rate*dt;if(m.up){const yaw=(w.beta*m.up[0]+w.gamma*m.up[1]+w.alpha*m.up[2])*m.k*D2R,kin=-Math.atan(R.speed*yaw/9.81)*R2D;R.lean+=(kin-R.lean)*Math.min(1,dt/2.5)}else R.lean-=R.lean*Math.min(1,dt/8)}
+  else{const kin=-Math.atan(R.speed*((w&&w.alpha!=null)?dot([w.beta,w.gamma,w.alpha],R.u)*D2R:0)/9.81)*R2D;R.lean=.9*R.lean+.1*kin}
+  R.lean=Math.max(-70,Math.min(70,R.lean));if(R.test){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}else leanMax()}
+function mcTilt(gn,m){return Math.max(-70,Math.min(70,-Math.atan2(dot(gn,m.s),dot(gn,m.u))*R2D))}
+const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+/* MOUNT CALIBRATION wizard: every mount holds the phone at its own angle, so the rider stands the bike upright, tilts it a little
+   left, then right, then upright again. From that Barage learns which way gravity moves inside the phone when THIS bike leans
+   (roll axis), which side is left, and the gyro's sign and units. Saved per bike (b.mount), used at every ride start. */
+const MC={};
+const MCS=[['Hold it upright','Phone in the mount, bike straight up and still. Off the side stand: sit on it or use a paddock stand.',1000],
+  ['Lean it left','Tilt the bike a little to the LEFT, about 5 to 10°, and hold it there.',600],
+  ['Now lean right','Tilt it a little to the RIGHT and hold it there.',600],
+  ['Back to upright','Stand the bike straight again.',500]];
+async function mountCal(bid){if(MC.on)return;bid=bid||RIDEBIKE||S.me.cur;
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const q=await DeviceMotionEvent.requestPermission();if(q!=='granted')throw 0}}catch(_){toast('Motion access is off. Allow it to calibrate the mount');return}
+  const b=bike(bid),ov=document.createElement('div');ov.className='mcal';ov.id='mCal';
+  ov.innerHTML=`<div class="mc-top"><b>Calibrate mount</b><span class="mut">${esc(b?bikeDisp(b):'')}</span><span class="sp"></span><button class="btn sm ghost" id="mcX" type="button">Cancel</button></div>
+  <div class="mc-viz"><svg class="mc-rig" viewBox="-240 -330 480 350" aria-hidden="true"><g id="mcG"></g></svg><div class="mc-ang" id="mcA">0°</div></div>
+  <div class="mc-dots">${MCS.map(()=>'<i></i>').join('')}</div><h3 id="mcH"></h3><p id="mcP" class="mut"></p><p id="mcW" class="mc-warn"></p>
+  <div class="mc-bar"><i id="mcBar"></i></div><div class="mc-end"><button class="btn sm ghost" id="mcRe" type="button">Start again</button><button class="btn sm" id="mcOk" type="button">Done</button></div>`;
+  ($('#rec')||document.body).appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
+  Object.assign(MC,{on:true,bid,ov,lt:0,got:false,raf:0});mcReset();window.addEventListener('devicemotion',mcMotion);
+  $('#mcX').onclick=()=>mcEnd();$('#mcOk').onclick=()=>mcEnd();$('#mcRe').onclick=mcReset;
+  clearTimeout(MC.nod);MC.nod=setTimeout(()=>{if(MC.on&&!MC.got){const w=$('#mcW');if(w)w.textContent=location.hostname.includes('claude')?'Inside Claude the motion sensors are blocked. Open the test site on your phone.':'No motion sensor data from this device.'}},2500);
+  const loop=()=>{if(!MC.on)return;mcDraw();MC.raf=requestAnimationFrame(loop)};loop()}
+function mcReset(){Object.assign(MC,{step:0,buf:[],u:null,gL:null,gR:null,W:[[0,0,0],[0,0,0]],st:0,L:0,m:null,warn:''});MC.ov&&MC.ov.classList.remove('done');mcStepUI()}
+function mcStepUI(){const i=Math.min(MC.step,3),d=MC.step>3;$('#mcH').textContent=d?'Mount learned':MCS[i][0];
+  $('#mcP').textContent=d?`Saved for this bike. Tilt the bike to check: the gauge follows it right away. Recalibrate if you move the mount.`:MCS[i][1];
+  $$('#mCal .mc-dots i').forEach((x,j)=>{x.classList.toggle('on',j<=MC.step);x.classList.toggle('ok',j<MC.step)});MC.ov.classList.toggle('done',d);try{navigator.vibrate&&MC.step&&navigator.vibrate(18)}catch(_){}}
+function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;if(!MC.got){MC.got=true;const w=$('#mcW');if(w)w.textContent=''}
+  const now=performance.now();let dt=(now-(MC.lt||now))/1000;MC.lt=now;if(!(dt>0&&dt<.2))dt=.016;
+  const gn=norm([g.x,g.y,g.z]),w=e.rotationRate;
+  if(MC.step>3){const m=MC.m,hw=w&&w.alpha!=null&&m.k;if(hw)MC.L+=(w.beta*m.f[0]+w.gamma*m.f[1]+w.alpha*m.f[2])*m.k*dt;MC.L+=(mcTilt(gn,m)-MC.L)*Math.min(1,dt/(hw?.25:.05));return}
+  if(w&&w.alpha!=null&&(MC.step===1||MC.step===2)){const W=MC.W[MC.step-1];W[0]+=w.beta*dt;W[1]+=w.gamma*dt;W[2]+=w.alpha*dt}
+  MC.buf.push([now,gn]);while(MC.buf.length&&now-MC.buf[0][0]>300)MC.buf.shift();
+  const mu=norm(MC.buf.reduce((a,x)=>[a[0]+x[1][0],a[1]+x[1][1],a[2]+x[1][2]],[0,0,0]));let spr=0;for(const x of MC.buf)spr=Math.max(spr,Math.acos(Math.min(1,dot(x[1],mu)))*R2D);
+  let ok=spr<1.5&&MC.buf.length>=4,warn='';
+  if(MC.u){const ang=Math.acos(Math.min(1,dot(gn,MC.u)))*R2D;let side=MC.step===1?-1:1;
+    if(MC.gL){const k=dot(gn,MC.u),pr=[gn[0]-k*MC.u[0],gn[1]-k*MC.u[1],gn[2]-k*MC.u[2]],k2=dot(MC.gL,MC.u),pl=[MC.gL[0]-k2*MC.u[0],MC.gL[1]-k2*MC.u[1],MC.gL[2]-k2*MC.u[2]];side=dot(pr,pl)>0?-1:1}
+    MC.L=MC.L+(side*ang-MC.L)*.35;
+    if(MC.step===1){ok=ok&&ang>=3&&ang<=40;if(ang>40)warn='That is a lot. A small tilt is enough.'}
+    else if(MC.step===2){if(ang>=3&&side<0)warn='That is left again. Lean it to the RIGHT.';ok=ok&&ang>=3&&ang<=40&&side>0;if(ang>40)warn='That is a lot. A small tilt is enough.'}
+    else if(MC.step===3)ok=ok&&ang<=2.5}
+  else MC.L*=.8;
+  if(warn!==MC.warn){MC.warn=warn;const el=$('#mcW');if(el)el.textContent=warn}
+  if(!ok){MC.st=0;return}if(!MC.st)MC.st=now;MC.prog=Math.min(1,(now-MC.st)/MCS[MC.step][2]);if(MC.prog<1)return;
+  MC.st=0;MC.prog=0;if(MC.step===0)MC.u=mu;else if(MC.step===1)MC.gL=mu;else if(MC.step===2)MC.gR=mu;else{mcFinish();return}MC.step++;mcStepUI()}
+function mcFinish(){const u=MC.u,P=v=>{const k=dot(v,u);return[v[0]-k*u[0],v[1]-k*u[1],v[2]-k*u[2]]},pL=norm(P(MC.gL)),pR=norm(P(MC.gR));
+  const s=norm(P([pL[0]-pR[0],pL[1]-pR[1],pL[2]-pR[2]])),f=norm(crs(u,s)),m={u,s,f};const tL=mcTilt(MC.gL,m),tR=mcTilt(MC.gR,m);
+  const I1=dot(MC.W[0],f),I2=dot(MC.W[1],f),D1=tL,D2=tR-tL,den=I1*I1+I2*I2;let k=null;
+  if(den>1e-4){k=(D1*I1+D2*I2)/den;const a=Math.abs(k);k=a>.4&&a<2.5?Math.sign(k):a>25&&a<120?Math.sign(k)*R2D:null}
+  const r4=v=>v.map(x=>+x.toFixed(5));m.u=r4(u);m.s=r4(s);m.f=r4(f);m.k=k;m.up=Math.abs(u[2])>.2?r4(u.map(x=>x*Math.sign(u[2]))):null;m.l=+tL.toFixed(1);m.r=+tR.toFixed(1);m.t=Date.now();
+  const b=bike(MC.bid);if(b){b.mount=m;save()}MC.m=m;MC.L=0;
+  if(R.on&&!R.demo&&(MC.bid===RIDEBIKE||!b)){R.mc=m;R.u=m.u;R.mcChk=null;R.lean=0;if(R.test){R.maxL=0;R.maxR=0}$('#calOv')?.classList.remove('on')}
+  MC.step=4;mcStepUI()}
+function mcDraw(){const L=MC.L||0,G=$('#mcG');if(!G)return;const Lr=Math.round(L*4)/4;if(G._k!==Lr){G._k=Lr;G.innerHTML=`<g transform="scale(1.05)">${leanRig(Lr)}</g>`}
+  const a=$('#mcA');if(a){const n=Math.round(Math.abs(L));a.textContent=n+'°'+(n?(L<0?' L':' R'):'')}const bar=$('#mcBar');if(bar)bar.style.width=(MC.step>3?100:(MC.prog||0)*100)+'%'}
+function mcEnd(){MC.on=false;cancelAnimationFrame(MC.raf);clearTimeout(MC.nod);window.removeEventListener('devicemotion',mcMotion);const o=MC.ov;if(o){o.classList.remove('on');setTimeout(()=>o.remove(),250)}MC.ov=null;mcStat()}
+window.BRG_DBG=()=>({R,MC,leanSm});
+/* slide-to-stop dims after 3 s without a touch (Ali Dec 14); any touch on the ride screen brings it back */
+function stopIdle(){const st=$('#stop');if(!st)return;st.classList.remove('sdim');clearTimeout(stopIdle.t);stopIdle.t=setTimeout(()=>{if(R.on)$('#stop')?.classList.add('sdim')},3000)}
+['pointerdown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(R.on)stopIdle()},{capture:true,passive:true}));
+function mcStat(){const el=$('#rCalS');if(!el)return;const b=bike(RIDEBIKE),m=b&&b.mount;el.innerHTML=m&&m.s?`<b>Mount calibrated</b> · ${new Date(m.t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${m.k?'':' · no gyro, lean is slower'}`:'Mount not calibrated yet. Takes 20 seconds and makes lean instant and accurate.';
+  const c=$('#rCal');if(c)c.textContent=m&&m.s?'Recalibrate mount':'Calibrate mount';const t=$('#rHow');if(t)t.textContent=m&&m.s?'Mount the phone the same way as when you calibrated, then ride. Slide to stop when you finish.':'Calibrate the mount once for this bike (below), or keep the bike upright for a second at the start while Barage learns it. Slide to stop when you finish.'}
 /* G-force: the phone's own motion sensors give acceleration with gravity taken out (iPhone + Android). Smoothed over ~0.3 s so
    road buzz and bumps don't count; the max only counts while moving >15 km/h with a good GPS fix, like max lean. No accelerometer
    reading -> estimate the cornering G from the lean angle (tan(lean)). */
@@ -3061,7 +3147,7 @@ function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(
         if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.cx=MX(l[1]);R.map.cy=MY(l[0]);
           if(mv){let k=tr.length-1,j=k;while(j>0&&Math.hypot(MX(tr[j][1])-MX(l[1]),MY(tr[j][0])-MY(l[0]))*R.map.k<18)j--;if(j<k){const hd=Math.atan2(MX(l[1])-MX(tr[j][1]),-(MY(l[0])-MY(tr[j][0])))*180/Math.PI;let cur=R.map.bear||0,want=-hd,d=((want-cur)%360+540)%360-180;R.map.view(cur+d*.5,48);const off=(R.map.hh||400)*.22/R.map.k,hr=-(R.map.bear||0)*Math.PI/180;R.map.cx+=Math.sin(hr)*off;R.map.cy-=Math.cos(hr)*off}else if(!R.map.tilt)R.map.view(R.map.bear||0,48)}}
         R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';{const g=$('#kG');if(g){g.textContent=(R.gs||0).toFixed(1);$('#kGm').textContent=(R.gMax||0).toFixed(1)}const lp=$('#kLap');if(lp){lp.textContent=R.laps.length+1;$('#kLT').textContent=lapF(Math.max(0,lapClock()-R.lapT0));$('#kBest').textContent=R.laps.length?lapF(Math.min(...R.laps)):'–'}}$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);const lk=Math.round(leanSm()*10)+'|'+leanSm.n+'|'+Math.round(R.maxL)+'|'+Math.round(R.maxR);if(lk!==R._lk){R._lk=lk;drawLean()}}R.raf=requestAnimationFrame(tick)}
-function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const MV=!!$('#rec.mapv');const fs=Math.max(30,Math.min(76,Math.min(W*.2,H*.24)));const cx=W/2,r=Math.max(40,Math.min(W/2-28,H-34)),cy=H-20-Math.max(0,H-34-r)*.45;const u=r*.92;const L=leanSm.o!=null?leanSm.o:R.lean;const N=leanSm.n!=null?leanSm.n:Math.abs(Math.round(L));const arc=(a0,a1)=>{const p=a=>[cx+r*Math.sin(a*D2R),cy-r*Math.cos(a*D2R)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 0 ${a1>a0?1:0} ${x1} ${y1}`};
+function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const MV=!!$('#rec.mapv');const fs=Math.max(30,Math.min(76,Math.min(W*.2,H*.24)));const cx=W/2,r=Math.max(40,Math.min(W/2-28,H-34)),cy=H-12;const u=r*.92;const L=leanSm.o!=null?leanSm.o:R.lean;const N=leanSm.n!=null?leanSm.n:Math.abs(Math.round(L));const arc=(a0,a1)=>{const p=a=>[cx+r*Math.sin(a*D2R),cy-r*Math.cos(a*D2R)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 0 ${a1>a0?1:0} ${x1} ${y1}`};
   const ticks=[-60,-45,-30,-15,0,15,30,45,60].map(a=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R);return `<line x1="${cx+(r-6)*s}" y1="${cy-(r-6)*c}" x2="${cx+(r+6)*s}" y2="${cy-(r+6)*c}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>${a%30===0&&a?`<text x="${cx+(r-22)*s}" y="${cy-(r-22)*c+4}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.38)">${Math.abs(a)}</text>`:''}`}).join('');
   const bk=S.me.leanStyle==='needle'?needleSVG(cx,cy,r,L):'';leanSprite(el,cx,cy,r,L);const maxMark=(ang,side,v)=>{const sn=Math.sin(ang*D2R),cs=Math.cos(ang*D2R),P=d=>[cx+(r+d)*sn,cy-(r+d)*cs];if(v<3)return ;const[x0,y0]=P(-9),[x1,y1]=P(9),[tx,ty]=P(26);return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${P(0)[0].toFixed(1)}" cy="${P(0)[1].toFixed(1)}" r="5" fill="#fff"/><text x="${Math.max(24,Math.min(W-24,tx)).toFixed(1)}" y="${(ty+5).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="15" fill="#fff">${side} ${Math.round(v)}°</text>`};
   const _k=[MV,W,H,L.toFixed(1),N,Math.round(R.maxL),Math.round(R.maxR),S.me.leanStyle].join();if(el._k!==_k||!el.querySelector('.lsvg svg')){el._k=_k;leanHost(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}"><line x1="${cx-r-10}" y1="${cy}" x2="${cx+r+10}" y2="${cy}" stroke="rgba(255,255,255,.14)" stroke-width="2"/><path d="${arc(-65,65)}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10" stroke-linecap="round"/><path d="${arc(0,Math.max(-65,Math.min(65,L)))}" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round"/>${ticks}${bk}<text x="${MV?12:W-12}" y="${(fs*.86+8).toFixed(1)}" text-anchor="${MV?'start':'end'}" font-family="Barlow Condensed,sans-serif" font-size="${fs.toFixed(1)}" font-weight="800" fill="#fff">${N}°</text>${maxMark(-Math.min(65,R.maxL),"L",R.maxL)}${maxMark(Math.min(65,R.maxR),"R",R.maxR)}</svg>`}
@@ -3070,7 +3156,7 @@ function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=e
     t.setAttribute('viewBox',`0 0 ${W} ${H}`);t.innerHTML=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/><circle cx="${x0}" cy="${y0}" r="3.2" fill="var(--acc)" stroke="#fff" stroke-width="1.2"/><circle cx="${x1}" cy="${y1}" r="4" fill="#fff"/>`}}}
 /* rider frames: rear view at -35,-22,0,22,35 deg; [width,height,contactX,contactY] */
 const LFR=[[-35,278,222,251,221],[-22,224,276,192,275],[0,163,317,82,316],[22,216,276,32,275],[35,280,210,25,209]];
-function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr"><i class="lf"></i><i class="lf"></i><svg class="lvec" viewBox="-40 -40 500 356" aria-hidden="true"><defs><clipPath id="lsClip"><use href="#lsPath"/></clipPath></defs><path class="ls" id="lsPath"/><path class="lw"/><g class="lhg"></g><path class="lr"/></svg></div><svg class="ltop" aria-hidden="true"></svg>${el.id==='lean'?'<button class="lcal" id="lCal" type="button" aria-label="Calibrate lean: hold the bike upright and tap"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Calibrate</button>':''}`;h=el.querySelector('.lsvg')}return h}
+function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr"><i class="lf"></i><i class="lf"></i><svg class="lvec" viewBox="-40 -40 500 356" aria-hidden="true"><defs><clipPath id="lsClip"><use href="#lsPath"/></clipPath></defs><path class="ls" id="lsPath"/><path class="lw"/><g class="lhg"></g><path class="lr"/></svg></div><svg class="ltop" aria-hidden="true"></svg>${el.id==='lean'?'<button class="lcal" id="lCal" type="button" aria-label="Calibrate the mount: tilt the bike left and right once"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Calibrate</button>':''}`;h=el.querySelector('.lsvg')}return h}
 /* Calibrate (Ali): with the bike upright and still, tap to re-learn "upright" for this phone mount */
 /* Ride screen map is hidden by default (Ali): ride, minimise, navigate in Google Maps/Waze. Map button slides it in/out. */
 function recMapSet(on){S.me.recMap=on;save();const rc=$('#rec');if(!rc)return;rc.classList.add('mapanim');rc.classList.toggle('nomap',!on);const b=$('#rMapT');if(b){b.setAttribute('aria-expanded',on);b.querySelector('span').textContent=on?'Hide map':'Show map'}
@@ -3079,7 +3165,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rM
 function recCalib(){if(!R.on)return;const prev=R.u;R.cal=[];R.u=null;R.calBest=null;R.lean=0;R.f=[0,0,0];R.fn=0;if(R.test){R.maxL=0;R.maxR=0}
   const ov=$('#calOv');if(ov){ov.querySelector('b').textContent='Calibrating';ov.querySelector('span').textContent='Keep the bike upright and still';ov.classList.add('on')}
   const t0=performance.now();const chk=()=>{if(R.u){toast('Lean calibrated · upright is now 0°');return}if(performance.now()-t0>6000){R.u=(R.calBest&&R.calBest.w<6)?R.calBest.u:prev||null;ov&&ov.classList.remove('on');toast('No motion sensor data · kept the old centre');return}setTimeout(chk,150)};setTimeout(chk,150)}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lCal')){e.stopPropagation();recCalib()}},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lCal')){e.stopPropagation();mountCal(RIDEBIKE)}},true);
 /* Lean rider (Ali's 121-pose reference, -60..60 deg, one frame per degree in lean/atlas.webp, 11x11 cells of 260x177,
    ground contact at 130,162). Two layers blend between neighbouring degrees so the motion is continuous. */
 const LAT={"w": 260, "h": 177, "ax": 130, "ay": 162, "cols": 6, "aw": 1560, "ah": 885, "d": [-60.0, -55.9, -53.2, -51.8, -48.5, -45.0, -41.6, -38.2, -33.3, -25.8, -21.3, -15.1, -10.0, -7.0, 0.0, 9.0, 19.9, 20.4, 22.8, 27.2, 29.4, 32.3, 37.0, 43.5, 50.4, 50.6, 60.0]};
@@ -3223,9 +3309,9 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
 function leanSm(){const now=performance.now();let dt=(now-(leanSm.t||now))/1000;leanSm.t=now;dt=Math.min(.1,Math.max(0,dt));
-  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:still?.55:.22;let v=leanSm.v==null?raw:leanSm.v;
+  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:R.mc?(still?.04:.04):.05;let v=leanSm.v==null?raw:leanSm.v;
   v+=(raw-v)*(dt>0?1-Math.exp(-dt/tau):1);leanSm.v=v;
-  const a=Math.abs(v),dz=still?2.6:1.4,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
+  const a=Math.abs(v),dz=R.mc?(still?1:.6):still?1.4:1,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
   const o=v*k;leanSm.o=o;const n=leanSm.n==null?Math.round(Math.abs(o)):leanSm.n;
   if(Math.abs(Math.abs(o)-n)>.8)leanSm.n=Math.round(Math.abs(o));else leanSm.n=n;return o}
 
@@ -3281,27 +3367,39 @@ function m3Style(D){const acc=getComputedStyle(document.documentElement).getProp
   const rw=(a,b)=>['interpolate',['exponential',1.6],['zoom'],8,a,18,b];
   return{version:8,sources:{world:{type:'geojson',data:D.world,maxzoom:8},land:{type:'geojson',data:D.land},water:{type:'geojson',data:D.water},park:{type:'geojson',data:D.park},sand:{type:'geojson',data:D.sand},
       roads:{type:'geojson',data:D.roads,tolerance:.5},bld:{type:'geojson',data:D.bld,tolerance:.3},bldlo:{type:'geojson',data:m3FC([]),tolerance:.4},minor:{type:'geojson',data:m3FC([]),tolerance:.5},trk:{type:'geojson',data:m3FC([])}},
-    layers:[{id:'bg',type:'background',paint:{'background-color':'#0f1424'}},
-      {id:'world',type:'fill',source:'world',paint:{'fill-color':'#1f2335','fill-antialias':false}},
-      {id:'land',type:'fill',source:'land',paint:{'fill-color':'#222638','fill-antialias':false}},
-      {id:'sand',type:'fill',source:'sand',paint:{'fill-color':'#272836'}},
-      {id:'park',type:'fill',source:'park',paint:{'fill-color':'#25372f'}},
-      {id:'water',type:'fill',source:'water',paint:{'fill-color':'#0f1424','fill-antialias':false}},
-      {id:'minor',type:'line',source:'minor',minzoom:13,paint:{'line-color':'#363b52','line-width':rw(.3,7)}},
-      {id:'r3',type:'line',source:'roads',filter:['==',['get','c'],3],minzoom:10,paint:{'line-color':'#41465f','line-width':rw(.4,9)},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'r2',type:'line',source:'roads',filter:['==',['get','c'],2],paint:{'line-color':'#4b516b','line-width':rw(.6,12)},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'r1',type:'line',source:'roads',filter:['==',['get','c'],1],paint:{'line-color':'#575e7a','line-width':rw(.8,15)},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'r0',type:'line',source:'roads',filter:['==',['get','c'],0],paint:{'line-color':'#656c89','line-width':rw(1.1,20)},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'trk',type:'line',source:'trk',paint:{'line-color':acc,'line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}},
-      {id:'bld',type:'fill-extrusion',source:'bld',minzoom:12,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#1b1f31',60,'#22273c',200,'#2a3049',500,'#333a57'],
+    layers:[{id:'bg',type:'background',paint:{'background-color':'#18191b'}},
+      {id:'world',type:'fill',source:'world',paint:{'fill-color':'#3e3e40','fill-antialias':false}},
+      {id:'land',type:'fill',source:'land',paint:{'fill-color':'#414143','fill-antialias':false}},
+      {id:'sand',type:'fill',source:'sand',paint:{'fill-color':'#3b3b3d'}},
+      {id:'park',type:'fill',source:'park',paint:{'fill-color':'#363a37'}},
+      {id:'water',type:'fill',source:'water',paint:{'fill-color':'#18191b','fill-antialias':false}},
+      {id:'minor',type:'line',source:'minor',minzoom:13,paint:{'line-color':'#8d8c91','line-width':rw(.4,10)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'r3',type:'line',source:'roads',filter:['==',['get','c'],3],minzoom:10,paint:{'line-color':'#929196','line-width':rw(.6,13)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'r2',type:'line',source:'roads',filter:['==',['get','c'],2],paint:{'line-color':'#9c9ba0','line-width':rw(.8,17)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'r1',type:'line',source:'roads',filter:['==',['get','c'],1],paint:{'line-color':'#a7a7aa','line-width':rw(1,24)},layout:{'line-cap':'round','line-join':'round'}},{id:'r1i',type:'line',source:'roads',filter:['==',['get','c'],1],minzoom:12,paint:{'line-color':'#77767b','line-width':rw(.6,17)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'r0',type:'line',source:'roads',filter:['==',['get','c'],0],paint:{'line-color':'#c9c9cc','line-width':rw(1.4,32)},layout:{'line-cap':'round','line-join':'round'}},
+      {id:'bld',type:'fill-extrusion',source:'bld',minzoom:12,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#232326',60,'#28282b',200,'#2e2e31',500,'#353539'],
         'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0,13.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}},
-      {id:'bldlo',type:'fill-extrusion',source:'bldlo',minzoom:13.5,paint:{'fill-extrusion-color':'#1d2134','fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,14.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}}],
-    light:{anchor:'viewport',color:'#ffffff',intensity:.35,position:[1.2,200,40]}}}
+      {id:'bldlo',type:'fill-extrusion',source:'bldlo',minzoom:13.5,paint:{'fill-extrusion-color':'#242427','fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,14.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}},
+      /* route drawn above the buildings, like a nav app, so towers never hide it */
+      {id:'trkG',type:'line',source:'trk',paint:{'line-color':'#9b4dff','line-width':['interpolate',['linear'],['zoom'],10,8,17,26],'line-opacity':.35,'line-blur':['interpolate',['linear'],['zoom'],10,4,17,12]},layout:{'line-cap':'round','line-join':'round'}},{id:'trk',type:'line',source:'trk',paint:{'line-color':'#9b4dff','line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}}],
+    light:{anchor:'viewport',color:'#ffffff',intensity:.28,position:[1.2,200,40]}}}
 
 /* own position cursor (Ali's design): top view of a tyre, arrow ahead only while moving, tread rolls with speed */
 let M3CID=0;
+/* compass (Ali 14 Dec): own arrow turns with the phone like a maps app when you're not moving; GPS course takes over when riding */
+const CMP={hd:null,on:0,ask:0,raf:0};const OWN=new Set();
+function cmpStart(){if(CMP.on)return;CMP.on=1;const h=e=>{let v=null;if(e.webkitCompassHeading!=null&&!isNaN(e.webkitCompassHeading))v=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)v=360-e.alpha;if(v==null)return;const so=(screen.orientation&&screen.orientation.angle)||0;CMP.hd=((v+so)%360+360)%360;if(OWN.size)ownLoop()};
+  if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',h);else addEventListener('deviceorientation',h)}
+function cmpAsk(){if(CMP.ask)return;CMP.ask=1;try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(_){}}
+cmpStart();
+document.addEventListener('click',e=>{if(!CMP.ask&&e.target&&e.target.closest&&e.target.closest('#lvMap,#rLive,#rec,#lvLoc,[data-v=live]'))cmpAsk()},true);
+function ownReg(mk){if(!mk)return mk;OWN.add(mk);ownLoop();return mk}
+function ownLoop(){if(CMP.raf)return;const f=()=>{CMP.raf=0;let any=0,busy=0;for(const mk of OWN){const el=mk.getElement();if(!el||!el.isConnected){OWN.delete(mk);continue}any=1;
+    const tg=(mk._gHd!=null&&(mk._spd||0)>6)?mk._gHd:(CMP.hd!=null?CMP.hd:mk._gHd);if(tg==null)continue;if(mk._rc==null){mk._rc=tg;mk.setRotation(tg);continue}const d=((tg-mk._rc)%360+540)%360-180;if(Math.abs(d)<.2)continue;busy=1;mk._rc+=d*.2;mk.setRotation(mk._rc)}
+    if(any&&busy)CMP.raf=requestAnimationFrame(f)};CMP.raf=requestAnimationFrame(f)}
 function m3Cursor(){const el=document.createElement('div');el.className='m3cur';
-  el.innerHTML=`<svg viewBox="0 0 50 56" width="46" height="52" aria-label="You"><path d="M25 3L4 50 25 41z" fill="#8e0f19"/><path d="M25 3L46 50 25 41z" fill="#ff2d3d"/><path d="M25 3L46 50 25 41 4 50z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M25 5.5V40" stroke="#4a0309" stroke-width="1.4"/></svg>`;return el}
+  el.innerHTML=`<svg viewBox="0 0 50 56" width="40" height="45" aria-label="You"><path d="M25 3L4 50 25 41z" fill="#ff3b49"/><path d="M25 3L46 50 25 41z" fill="#a10f1b"/><path d="M25 3L46 50 25 41 4 50z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>`;return el}
 function m3Move(el,kmh){if(!el)return;const on=el.classList.contains('mv');const v=+kmh||0;if(!on&&v>4)el.classList.add('mv');else if(on&&v<2)el.classList.remove('mv');el.style.setProperty('--rd',Math.max(.07,Math.min(.6,9/Math.max(v,1))).toFixed(3)+'s')}
 class Map3D{
   constructor(host,o={}){this.host=host;this.o=o;this.hw=false;this.tilt=0;this.bear=0;this.W=host.clientWidth;this.H=host.clientHeight;this.mk=new Map();this.lm=[];this.pinMk=null;this.dead=false;
@@ -3312,7 +3410,7 @@ class Map3D{
       this.hw=true;m.on('dragstart',()=>{this._drag=1;this._folT=0});m.on('dragend',()=>{this._drag=0});m.on('move',()=>{this.tilt=m.getPitch();this.bear=-m.getBearing();this.ctl&&this.ctl();this.lab()});m.on('resize',()=>{this.W=this.host.clientWidth;this.H=this.host.clientHeight;this.lab()});
       m.on('click',e=>{if(e.originalEvent&&e.originalEvent.target&&e.originalEvent.target.closest&&e.originalEvent.target.closest('.m3r,.m3lm,.m3pin'))return;window.TAPC=[e.originalEvent.clientX,e.originalEvent.clientY];this.o.onTap&&this.o.onTap(e.lngLat.lat,e.lngLat.lng)});
       m.on('load',()=>{this.loaded=true;if(this._cx!=null||this._k!=null)setTimeout(()=>this.req(),0);m.getCanvasContainer().insertBefore(this.cv,m.getCanvas().nextSibling);this.lab();this.lmDraw();if(this._q){const q=this._q;this._q=null;this.set(q)}if(this._fit){const f=this._fit;this._fit=null;this.fit(...f)}if(this._cam){const c=this._cam;this._cam=null;this.camSet(c)}
-        m.on('zoomend',()=>this.lmVis());{const cz=()=>{const z=m.getZoom(),k=Math.max(.42,Math.min(1.1,Math.pow(2,(z-16.2)*.42)));const c=m.getContainer();const v=k.toFixed(2);if(c._cz!==v){c._cz=v;c.style.setProperty('--cz',v)}};m.on('zoom',cz);cz()}m.on('moveend',()=>this.lo());setTimeout(()=>this.lo(),400);this.lmVis();setTimeout(()=>this.minor(),900)});
+        m.on('zoomend',()=>this.lmVis());{const cz=()=>{const z=m.getZoom(),k=Math.max(.42,Math.min(1.1,Math.pow(2,(z-16.2)*.42)));const c=m.getContainer();const v=k.toFixed(2);if(c._cz!==v){c._cz=v;c.style.setProperty('--cz',v)}const py=Math.pow(1/Math.max(.35,Math.cos(m.getPitch()*Math.PI/180)),.55).toFixed(2);if(c._cpy!==py){c._cpy=py;c.style.setProperty('--cpy',py)}};m.on('zoom',cz);m.on('pitch',cz);cz()}m.on('moveend',()=>this.lo());setTimeout(()=>this.lo(),400);this.lmVis();setTimeout(()=>this.minor(),900)});
       m.on('error',e=>{console.warn('map3d',e&&e.error)});setTimeout(()=>{if(!this.loaded&&!this.dead){M3.bad=true;this.fail=true;this.destroy();this.o.onFail&&this.o.onFail()}},15000);this.ctl&&this.ctl()});
     this.ready.catch(()=>{M3.bad=true;this.fail=true;this.o.onFail&&this.o.onFail()})}
   minor(){if(this.dead||!this.map)return;const go=d=>{if(this.dead||!this.map)return;const s=this.map.getSource('minor');s&&s.setData(d)};
@@ -3342,7 +3440,7 @@ class Map3D{
     if(!this.meMk)this.meGo([lng,lat],hd)}
   /* one animation loop moves your arrow AND the camera together, so neither jumps between GPS fixes (Ali 22:01Z) */
   /* snap your position to the nearest road within 25 m, so the arrow rides the road instead of wobbling beside it (Ali 22:16Z) */
-  trDraw(){const m=this.map;if(!m||!m.getSource('trk'))return;if(!m.getSource('trkH')){try{m.addSource('trkH',{type:'geojson',data:m3FC([])});const L=m.getLayer('trk');m.addLayer({id:'trkH',type:'line',source:'trkH',paint:{'line-color':L?m.getPaintProperty('trk','line-color'):'#ff2d3d','line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}},m.getLayer('trk')?undefined:undefined)}catch(_){return}}
+  trDraw(){const m=this.map;if(!m||!m.getSource('trk'))return;if(!m.getSource('trkH')){try{m.addSource('trkH',{type:'geojson',data:m3FC([])});const L=m.getLayer('trk');m.addLayer({id:'trkHG',type:'line',source:'trkH',paint:{'line-color':'#9b4dff','line-width':['interpolate',['linear'],['zoom'],10,8,17,26],'line-opacity':.35,'line-blur':['interpolate',['linear'],['zoom'],10,4,17,12]},layout:{'line-cap':'round','line-join':'round'}});m.addLayer({id:'trkH',type:'line',source:'trkH',paint:{'line-color':L?m.getPaintProperty('trk','line-color'):'#ff2d3d','line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}},m.getLayer('trk')?undefined:undefined)}catch(_){return}}
     const T=this._tr,ln=c=>m3FC(c.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}]:[]);
     if(this._trDirty){this._trDirty=0;m.getSource('trk').setData(ln(T))}
     const last=T[T.length-1],mp=this._mp;if(!last||!mp)return;const k=mp[0].toFixed(7)+mp[1].toFixed(7)+T.length;if(k===this._trK)return;this._trK=k;m.getSource('trkH').setData(ln([last,mp]))}
@@ -3356,9 +3454,9 @@ class Map3D{
     if(hd!=null)this._hdT=hd;if(this._hdC==null)this._hdC=this._hdT!=null?this._hdT:0;
     if(!this._ml){let last=now;const loop=t=>{if(this.dead||!this.map){this._ml=0;return}const dt=Math.min(.1,(t-last)/1000);last=t;
         if(this._mf){const k=Math.min(1,(t-this._m0)/this._md);this._mp=[this._mf[0]+(this._mt[0]-this._mf[0])*k,this._mf[1]+(this._mt[1]-this._mf[1])*k];if(k>=1)this._mf=null}
-        if(this._hdT!=null){const d=((this._hdT-this._hdC)%360+540)%360-180;this._hdC+=d*Math.min(1,dt*2.6)}
+        if(!this._mv&&CMP.hd!=null)this._hdT=CMP.hd;if(this._hdT!=null){const d=((this._hdT-this._hdC)%360+540)%360-180;this._hdC+=d*Math.min(1,dt*2.6)}
         if(this.meMk){this.meMk.setLngLat(this._mp);this.meMk.setRotation(this._hdC)}if(this._tr)this.trDraw();
-        if(this._folT&&t-this._folT<2500&&!this._drag)this.map.jumpTo({center:this._mp,bearing:this._hdC,padding:this._pad});
+        if(this._folT&&t-this._folT<2500&&!this._drag){this.map.jumpTo({center:this._mp,bearing:this._hdC,padding:this._pad});/* draw the map in this same frame so the arrow and the map never drift apart (flicker, Ali 09:43Z) */try{this.map.redraw()}catch(_){}}
         this._ml=requestAnimationFrame(loop)};this._ml=requestAnimationFrame(loop)}}
   anim(o){if(!this.map)return;const e={duration:700};if(o.t!=null)e.pitch=o.t?Math.max(55,o.t):0;if(o.b!=null)e.bearing=-o.b;this.map.easeTo(e)}
   zoomAt(f){this.map&&this.map.easeTo({zoom:this.map.getZoom()+Math.log2(f),duration:350})}
@@ -3380,13 +3478,13 @@ class Map3D{
   fly(lat,lng,z){this.map&&this.map.easeTo({center:[lng,lat],zoom:z||14.5,duration:900})}
   set(d){if(!this.map||!this.loaded){this._q=d;return}const ml=M3.lib;
     if(d.riders){const seen=new Set();for(const r of d.riders){seen.add(r.id);let m=this.mk.get(r.id);
-        if(!m&&r.me){const el=m3Cursor();m=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'viewport',anchor:'center'}).setLngLat([r.lng,r.lat]).addTo(this.map);this.mk.set(r.id,m)}else if(m&&r.me)m.setLngLat([r.lng,r.lat]);if(r.me){if(r.hd!=null)m.setRotation(r.hd);m3Move(m.getElement(),r.kmh??r.spd);continue}
+        if(!m&&r.me){const el=m3Cursor();m=ownReg(new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([r.lng,r.lat]).addTo(this.map));this.mk.set(r.id,m);if(this._locMk){this._locMk.remove();this._locMk=null}}else if(m&&r.me)m.setLngLat([r.lng,r.lat]);if(r.me){m._gHd=r.hd!=null?r.hd:m._gHd;m._spd=r.kmh??r.spd;ownLoop();m3Move(m.getElement(),r.kmh??r.spd);continue}
         if(!m){const el=document.createElement('div');el.className='m3r';el.innerHTML=`${r.me?'':`<div class="m3lb"><b>@${esc(r.h||'')}</b><small>TOP ${esc(String(r.top||''))} KM/H${r.to?' → '+esc(r.to):''}</small></div>`}<div class="m3t">${avR(r)}<i></i></div><em></em>`;
           el.addEventListener('click',e=>{e.stopPropagation();window.TAPC=[e.clientX,e.clientY];if(r.me)return;document.querySelectorAll('.m3r.lbon').forEach(x=>x!==el&&x.classList.remove('lbon'));el.classList.add('lbon');document.querySelectorAll('.m3wk.sel').forEach(x=>x.classList.remove('sel'));const wk=this.wk&&this.wk.get(r.id),we=wk&&wk.getElement();we&&we.classList.add('sel');clearTimeout(el._lt);el._lt=setTimeout(()=>{el.classList.remove('lbon');we&&we.classList.remove('sel')},8000);riderPop(r.id)});
           m=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([r.lng,r.lat]).addTo(this.map);m._p=[r.lng,r.lat];this.mk.set(r.id,m)}else this.glide(r.id,m,[r.lng,r.lat],r.spd)}
       for(const[id,m]of this.mk)if(!seen.has(id)){m.remove();this.mk.delete(id);const w=this.wk&&this.wk.get(id);if(w){w.remove();this.wk.delete(id)}}}
     if(d.track){const tr=d.track,c=tr.map(q=>[q[1],q[0]]);if(!this._tr||c.length<=1||c.length<(this._trN||0)){this._tr=[];this._trDirty=1}this._trN=c.length;
-      const l=c[c.length-1];if(l){if(!this.meMk){const el=m3Cursor();this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'viewport',anchor:'center'}).setLngLat(this._mp||l).addTo(this.map)}this._mv=(d.kmh||0)>8;this.meGo(l,d.hd);m3Move(this.meMk.getElement(),d.kmh);}}
+      const l=c[c.length-1];if(l){if(!this.meMk){const el=m3Cursor();this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat(this._mp||l).addTo(this.map)}this._mv=(d.kmh||0)>8;this.meGo(l,d.hd);m3Move(this.meMk.getElement(),d.kmh);}}
     const pin=d.pins&&d.pins[0];if(pin){if(!this.pinMk){const el=document.createElement('div');el.className='m3pin';el.innerHTML='<b>M</b><span>Meetup</span>';el.onclick=e=>{e.stopPropagation();window.pinPop&&pinPop()};this.pinMk=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([pin.lng,pin.lat]).addTo(this.map)}else this.pinMk.setLngLat([pin.lng,pin.lat])}
     else if(this.pinMk){this.pinMk.remove();this.pinMk=null}}
   lmDraw(){const ml=M3.lib;for(const l of lmAll()){const el=document.createElement('div');el.className='m3lm';el.innerHTML=`<svg viewBox="0 0 24 30" width="22" height="28"><path d="M12 29s10-10.4 10-17.5A10 10 0 0 0 2 11.5C2 18.6 12 29 12 29z" fill="#ff2d3d"/><circle cx="12" cy="11.5" r="6.2" fill="#141416"/><path d="M12 15.2s-3.4-2.1-3.4-4.4a1.9 1.9 0 0 1 3.4-1.1 1.9 1.9 0 0 1 3.4 1.1c0 2.3-3.4 4.4-3.4 4.4z" fill="#ff2d3d"/></svg><span>${esc(l.n)}</span>`;
@@ -3677,12 +3775,18 @@ function homeReveal(){const h=$('#v-home');if(!h||!('IntersectionObserver' in wi
 new MutationObserver(()=>homeReveal()).observe(document.body,{childList:true,subtree:false});
 setInterval(()=>{const h=$('#v-home');if(h&&h.classList.contains('on'))homeReveal()},700);
 
-function lvLocWire(){const b=$('#lvLoc');if(!b)return;
-  const goTo=(lat,lng)=>{const v=liveMap;if(!v)return;if(v.fly){v.fly(lat,lng,15.5);try{const ml=M3.lib;if(v.map&&ml){if(!v._locMk)v._locMk=new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'viewport',anchor:'center'}).setLngLat([lng,lat]).addTo(v.map);else v._locMk.setLngLat([lng,lat])}}catch(_){}}else{v.cx=MX(lng);v.cy=MY(lat);v.anim?v.anim({k:2**14.5},500):(v.k=2**14.5,v.req())}};
+/* your own arrow on the Live map, everywhere, not only while riding (Ali 14 Dec) */
+function lvMePut(lat,lng,hd,spd){const v=liveMap,ml=M3.lib;if(!v||!v.map||!ml)return;if(v.mk&&v.mk.get('me'))return;
+  if(!v._locMk||!v._locMk.getElement().isConnected)v._locMk=ownReg(new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([lng,lat]).addTo(v.map));else v._locMk.setLngLat([lng,lat]);
+  const mk=v._locMk;if(hd!=null&&!isNaN(hd))mk._gHd=hd;mk._spd=spd||0;ownLoop()}
+function lvMeWatch(){if(LV.wp!=null||!navigator.geolocation)return;const go=()=>{if(LV.wp!=null)return;LV.wp=navigator.geolocation.watchPosition(p=>{const c=p.coords;lvMePut(c.latitude,c.longitude,c.heading,(c.speed||0)*3.6)},()=>{},{enableHighAccuracy:true,maximumAge:5000})};
+  try{navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state==='granted')go()}).catch(()=>{})}catch(_){}}
+function lvLocWire(){const b=$('#lvLoc');if(!b)return;lvMeWatch();if(myLive&&myLive.lat)setTimeout(()=>lvMePut(myLive.lat,myLive.lng),1500);
+  const goTo=(lat,lng)=>{const v=liveMap;if(!v)return;if(v.fly){v.fly(lat,lng,15.5);try{const ml=M3.lib;if(v.map&&ml){lvMePut(lat,lng)}}catch(_){}}else{v.cx=MX(lng);v.cy=MY(lat);v.anim?v.anim({k:2**14.5},500):(v.k=2**14.5,v.req())}};
   b.onclick=e=>{e.stopPropagation();if(LV.t5mini===undefined||!LV.t5mini){LV.t5mini=1;try{top5Draw()}catch(_){}}
     if(myLive&&myLive.lat&&Date.now()-(myLive.t||0)<6e4){goTo(myLive.lat,myLive.lng);return}
     if(!navigator.geolocation){toast('Location is not available on this device');return}
-    b.classList.add('busy');navigator.geolocation.getCurrentPosition(p=>{b.classList.remove('busy');goTo(p.coords.latitude,p.coords.longitude)},()=>{b.classList.remove('busy');toast('Turn on location to find yourself on the map')},{enableHighAccuracy:true,timeout:8000,maximumAge:30000})}}
+    b.classList.add('busy');navigator.geolocation.getCurrentPosition(p=>{b.classList.remove('busy');goTo(p.coords.latitude,p.coords.longitude);LV.wp==null&&lvMeWatch()},()=>{b.classList.remove('busy');toast('Turn on location to find yourself on the map')},{enableHighAccuracy:true,timeout:8000,maximumAge:30000})}}
 
 /* homegap v2 (Ali 22:26-22:47): first screen ends at the tiles. Everything below waits pushed down (transform only, no layout
    change) and slides up into place on the first scroll, staggered. */
@@ -3744,5 +3848,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     const sg2=t.closest('.seg');if(sg2&&sg2.classList.contains('tabs')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const dx=r1.left>r0.left?22:-22;let n=sg2.nextElementSibling,c=0;while(n&&c<6){n.animate([{transform:`translateX(${dx}px)`,opacity:.35},{transform:'none',opacity:1}],{duration:280,easing:'cubic-bezier(.2,.9,.25,1)'});n=n.nextElementSibling;c++}}}))},true);
 
 </script>
+<div id="rotLock" aria-hidden="true"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="6" width="18" height="32" rx="3"/><path d="M21 33h6"/><path d="M38 20a14 14 0 0 1-4 16"/><path d="M34 36l0-5 5 1"/></svg><b>Turn your phone upright</b><span>Barage works in portrait only</span></div>
+<style>#rotLock{display:none}@media (orientation:landscape) and (max-height:520px){#rotLock{display:flex;position:fixed;inset:0;z-index:2147483000;background:#050506;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;font-family:var(--cond,sans-serif)}#rotLock b{font-size:26px;font-weight:800;text-transform:uppercase;letter-spacing:.02em}#rotLock span{color:#9a9aa0;font-size:15px}}</style>
+<script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
