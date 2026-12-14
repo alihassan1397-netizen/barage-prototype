@@ -4174,7 +4174,7 @@ function hudBuild(el,q){let h=el.querySelector(':scope>.hud');if(!h){h=document.
   let lad='';for(const p of[-30,-25,-20,-15,-10,-5,5,10,15,20,25,30]){const y=-p*ppd,w=p%10===0?rg*.46:rg*.22;lad+=`<line x1="${f(-w/2)}" y1="${f(y)}" x2="${f(w/2)}" y2="${f(y)}" stroke="rgba(255,255,255,.62)" stroke-width=".9"/>`;if(p%10===0)lad+=`<text x="${f(w/2+3)}" y="${f(y+2.6)}" font-size="7.5" fill="rgba(255,255,255,.55)" style="font-weight:600">${Math.abs(p)}</text>`}
   let tk='';for(let a=0;a<360;a+=10){const top=a<=60||a>=300,big=a%30===0,l=top?(big?7:4):(big?4:0);if(!l)continue;const s=Math.sin(a*D2R),c=Math.cos(a*D2R);tk+=`<line x1="${f(s*rg)}" y1="${f(-c*rg)}" x2="${f(s*(rg-l))}" y2="${f(-c*(rg-l))}" stroke="rgba(255,255,255,${top?.75:.35})" stroke-width="${a===0?1.6:1}"/>`}
   h.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><clipPath id="hudHC"><circle r="${f(rg-.5)}"/></clipPath></defs>
-<g transform="translate(${f(xl)} ${f(yc)})">${ring(1)}${ring(.6667)}${ring(.3333)}<path d="M${f(-rg)} 0H${f(rg)}M0 ${f(-rg)}V${f(rg)}" stroke="rgba(255,255,255,.1)" stroke-width="1"/><circle class="hgd" r="4.6" fill="var(--acc,#ff2d3d)"/></g>
+<g transform="translate(${f(xl)} ${f(yc)})">${ring(1)}<g class="hgr"></g><text class="hgs" x="0" y="${f(-rg-4)}" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.5)"></text><path d="M${f(-rg)} 0H${f(rg)}M0 ${f(-rg)}V${f(rg)}" stroke="rgba(255,255,255,.1)" stroke-width="1"/><circle class="hgd" r="4.6" fill="var(--acc,#ff2d3d)"/></g>
 <text class="hgt" x="${f(xl)}" y="${f(yc+rg+21)}" text-anchor="middle" font-size="17" fill="#fff">0.00 G</text>
 <text class="hln" x="${f(cx)}" y="${f(yc+fs*.34)}" text-anchor="middle" font-size="${fs}" fill="#fff">0°</text>
 <g transform="translate(${f(xr)} ${f(yc)})"><g clip-path="url(#hudHC)"><rect x="${f(-rg)}" y="${f(-rg)}" width="${f(2*rg)}" height="${f(2*rg)}" fill="#050506"/>
@@ -4183,6 +4183,18 @@ function hudBuild(el,q){let h=el.querySelector(':scope>.hud');if(!h){h=document.
 <path d="M${f(-rg*.5)} 0H${f(-rg*.16)}l${f(rg*.08)} ${f(rg*.09)}l${f(rg*.08)} ${f(-rg*.09)}l${f(rg*.08)} ${f(rg*.09)}l${f(rg*.08)} ${f(-rg*.09)}H${f(rg*.5)}" fill="none" stroke="var(--acc,#ff2d3d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle r="1.8" fill="var(--acc,#ff2d3d)"/></g>
 <text class="hpt" x="${f(xr)}" y="${f(yc+rg+21)}" text-anchor="middle" font-size="17" fill="#fff">0°</text></svg>`;
   h._q=q;h._e={gd:h.querySelector('.hgd'),gt:h.querySelector('.hgt'),ln:h.querySelector('.hln'),hz:h.querySelector('.hhz'),bk:h.querySelector('.hbk'),pt:h.querySelector('.hpt')};return h}
+
+/* G radar auto-zoom: edge of the circle = HUD.gz G (min 0.3). Zooms out fast so the dot never leaves the circle,
+   back in slowly 1.2 s after G drops. Rings every 0.1 G (fade when packed tight), stronger every 0.5 G. */
+function hudZoom(h,gm,dt,rg){const MIN=.3,MAX=2.5,need=Math.min(MAX,Math.max(MIN,gm/.82));let z=HUD.gz||MIN;
+  if(need>z){z+=(need-z)*Math.min(1,dt/.12);HUD.gzh=0}else{HUD.gzh=(HUD.gzh||0)+dt;if(HUD.gzh>1.2)z+=(need-z)*Math.min(1,dt/1.1)}
+  z=Math.max(MIN,Math.min(MAX,z));HUD.gz=z;
+  if(!h._gr){h._gr=h.querySelector('.hgr');h._gs=h.querySelector('.hgs')}
+  if(h._gr&&Math.abs(z-(h._gzD||0))>.002){h._gzD=z;const f=v=>v.toFixed(1),sp=.1/z*rg;let o='';
+    for(let v=.1;v<z-.005;v+=.1){const vv=Math.round(v*10)/10,maj=Math.abs(vv*2-Math.round(vv*2))<.01,r=vv/z*rg;
+      const a=maj?.34:Math.max(0,Math.min(.2,(sp-3)/12*.2));if(a<.02)continue;o+=`<circle r="${f(r)}" fill="none" stroke="rgba(255,255,255,${a.toFixed(3)})" stroke-width="${maj?1:.8}"/>`}
+    h._gr.innerHTML=o;if(h._gs)h._gs.textContent=z.toFixed(1)+' G'}
+  return z}
 function hudTick(){const el=$('#lean');if(!el||!R.on)return;const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-(HUD.st||now))/1000));HUD.st=now;
   const L=leanSm.o!=null?leanSm.o:(R.lean||0);let gx,gy,P;
     /* longitudinal from speed change (demo and GPS fallback) */
@@ -4191,7 +4203,7 @@ function hudTick(){const el=$('#lean');if(!el||!R.on)return;const now=performanc
     if(R.demo){gx=lateral;gy=HUD.dv/9.81;P=Math.max(-14,Math.min(14,gy*5.5+2.4*Math.sin((R.demoT||0)/9)+1.1*Math.sin((R.demoT||0)/3.1)));HUD.g[0]+=(gx-HUD.g[0])*Math.min(1,dt/.2);HUD.g[1]+=(gy-HUD.g[1])*Math.min(1,dt/.2);HUD.p+=(P-HUD.p)*Math.min(1,dt/.12)}
     else if(!(HUD.ok&&now-HUD.ok<800)){HUD.g[0]+=(lateral-HUD.g[0])*Math.min(1,dt/.25);HUD.g[1]+=((R.speed>2?(R.accel||0):0)/9.81-HUD.g[1])*Math.min(1,dt/.5)}
   if(!$('#rec.mapv')){const k=el.clientWidth+'x'+el.clientHeight;let h=el.querySelector(':scope>.hud');if(!h||h._k!==k){if(el.clientWidth<60){nrdTick(dt);return}h=hudBuild(el,hudGeom(el));h._k=k}
-    const e=h._e,q=h._q,M=1.5,gm=Math.hypot(HUD.g[0],HUD.g[1]);let px=-HUD.g[0]/M*q.rg,py=HUD.g[1]/M*q.rg;const pl=Math.hypot(px,py),mx=q.rg-4;if(pl>mx){px*=mx/pl;py*=mx/pl}
+    const e=h._e,q=h._q,gm=Math.hypot(HUD.g[0],HUD.g[1]),M=hudZoom(h,gm,dt,q.rg);let px=-HUD.g[0]/M*q.rg,py=HUD.g[1]/M*q.rg;const pl=Math.hypot(px,py),mx=q.rg-4;if(pl>mx){px*=mx/pl;py*=mx/pl}
     e.gd.setAttribute('cx',px.toFixed(1));e.gd.setAttribute('cy',py.toFixed(1));
     const gs=gm.toFixed(2)+' G';if(e.gt.textContent!==gs)e.gt.textContent=gs;
     const N=(leanSm.n!=null?leanSm.n:Math.round(Math.abs(L)))+'°';if(e.ln.textContent!==N)e.ln.textContent=N;
