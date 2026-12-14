@@ -4026,16 +4026,16 @@ function lr5Map(V,A,pi){
   if(V===5)return LR5PW(A,[[0,0],[28,20],[50,40],[62,46]]);
   return A}
 const LR5TK=[0,0,14,8,10,12];/* tuck: rider rotated back toward the bike about the seat, degrees at 60 */
-function lr5Rider(L,w1,w2,w3,HV){const V=lr5V(),A=Math.abs(L),G=[];let hb=null,hl=null,tt=null,Ak=A;
+function lr5Rider(L,w1,w2,w3,HV){const RG0=(typeof window!=='undefined'&&window.LR5RG!=null)?window.LR5RG:4,V=lr5V(),A=Math.abs(L),G=[];let hb=null,hl=null,tt=null,Ak=A;
   const gT=(LR5TK[V]||0)*Math.pow(Math.min(A,60)/60,1.5)*Math.PI/180,wh=lr5W(lr5Map(V,A,4)),Th=LR5[4].T,px=wh[0]*Th[0][0]+wh[1]*Th[1][0]+wh[2]*Th[2][0],py=wh[0]*Th[0][1]+wh[1]*Th[1][1]+wh[2]*Th[2][1],gc=Math.cos(gT),gs=Math.sin(gT);
   const ki=Math.min(61,Math.floor(A)),kf=Math.min(1,A-ki),KK=LR5KT[ki]+(LR5KT[ki+1]-LR5KT[ki])*kf,th=(36.87-A)*Math.PI/180,ux=-Math.sin(th),uy=-Math.cos(th),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
-  LR5.forEach((pt,pi)=>{const Ap=lr5Map(V,A,pi),w=lr5W(Ap);if(pi===3)Ak=Ap;const T=pt.T,cA=T[1];let cx=0,cy=0,an=0,ls=0;for(let k=0;k<3;k++){cx+=w[k]*T[k][0];cy+=w[k]*T[k][1];an+=w[k]*T[k][2];ls+=w[k]*T[k][3]}
+  LR5.forEach((pt,pi)=>{const Ap=lr5Map(V,A,pi),w=lr5W(Ap),RG=(typeof window!=='undefined'&&window.LR5RG!=null)?window.LR5RG:4,wr=RG===4?(()=>{const t=Math.max(0,Math.min(1,(Ap-35)/15)),u=t*t*(3-2*t);return [1-u+u*w[0],u*w[1],u*w[2]]})():RG===3?[1,0,0]:RG===2?[0,1,0]:RG&&Ap<20?[0,1,0]:w;if(pi===3)Ak=Ap;const T=pt.T,cA=T[1];let cx=0,cy=0,an=0,ls=0;for(let k=0;k<3;k++){cx+=w[k]*T[k][0];cy+=w[k]*T[k][1];an+=w[k]*T[k][2];ls+=w[k]*T[k][3]}
     const s=Math.exp(ls),co=Math.cos(an)*s,si=Math.sin(an)*s;let h='';
-    const PP=pt.P.map(P=>P.s.map(u=>{const r=u.r,n=r[0].length;const q=[];for(let j=0;j<n;j+=2){const x=w[0]*r[0][j]+w[1]*r[1][j]+w[2]*r[2][j]-cA[0],y=w[0]*r[0][j+1]+w[1]*r[1][j+1]+w[2]*r[2][j+1]-cA[1];q.push(cx+co*x-si*y,cy+si*x+co*y)}return q}));
+    const PP=pt.P.map(P=>P.s.map(u=>{const r=u.r,n=r[0].length;const q=[];for(let j=0;j<n;j+=2){const x=wr[0]*r[0][j]+wr[1]*r[1][j]+wr[2]*r[2][j]-cA[0],y=wr[0]*r[0][j+1]+wr[1]*r[1][j+1]+wr[2]*r[2][j+1]-cA[1];q.push(cx+co*x-si*y,cy+si*x+co*y)}return q}));
     if(gT&&pi!==6&&pi!==7)for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const x=q[j]-px,y=q[j+1]-py;q[j]=px+gc*x-gs*y;q[j+1]=py+gs*x+gc*y}
     const pr=f=>{let m=f>0?-1e9:1e9;for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const v=q[j]*ux+q[j+1]*uy;m=f>0?Math.max(m,v):Math.min(m,v)}return m};
     if(pi===3)tt=pr(1);
-    let k5=1;if(pi===5){if(!V)k5=KK;else if(tt!=null){const top=pr(1),b=pr(-1),o=top-tt,E=-35,g=sm((A-2)/6)*(1-sm((Ap-33)/9)),tg=tt+Math.min(o,E+(o-E)*(1-g));k5=Math.max(.62,Math.min(1,(tg-b)/(top-b)))}}
+    let k5=1;if(pi===5){if(!V&&RG0<3)k5=KK;else if(tt!=null){const top=pr(1),b=pr(-1),o=top-tt,E=-35,g=sm((A-2)/6)*(1-sm((Ap-33)/9)),tg=tt+Math.min(o,E+(o-E)*(1-g));k5=Math.max(.62,Math.min(1,(tg-b)/(top-b)))}}
     if(pi===5&&k5<.999){const b=pr(-1);
       for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const e=(1-k5)*(q[j]*ux+q[j+1]*uy-b);q[j]-=e*ux;q[j+1]-=e*uy}}
     pt.P.forEach((P,pn)=>{const pts=PP[pn];let d='';P.s.forEach((u,un)=>{const q=pts[un];for(let j=0;j<q.length;j+=2)d+=(j?'L':'M')+q[j].toFixed(1)+' '+q[j+1].toFixed(1);if(u.c)d+='Z'});
