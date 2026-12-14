@@ -2213,7 +2213,7 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   el.innerHTML=`
   <div class="top">
     <button class="av" id="hMe" type="button" aria-label="Your profile">${avatar(S.me)}</button>
-    <button class="bsel" id="hBike" type="button" aria-label="Switch bike"><b>${esc(b.name)} ${ICO.chev}</b><span>${esc(S.me.name)}'s garage · ${S.bikes.length} bike${S.bikes.length===1?'':'s'}</span></button>
+    <button class="bsel" id="hBike" type="button" tabindex="-1" aria-label="Bike"><b>${esc(b.name)}</b><span>${esc(S.me.name)}'s garage · ${S.bikes.length} bike${S.bikes.length===1?'':'s'}</span></button>
     <span class="sp"></span>
     ${bellBtn()}<button class="ibtn glass" id="hSet" type="button" aria-label="Settings">${ICO.gear}</button>
   </div>
@@ -3124,7 +3124,7 @@ function mcFinish(){const u=MC.u,P=v=>{const k=dot(v,u);return[v[0]-k*u[0],v[1]-
   const b=bike(MC.bid);if(b){b.mount=m;save()}MC.m=m;MC.L=0;
   if(R.on&&!R.demo&&(MC.bid===RIDEBIKE||!b)){R.mc=m;R.u=m.u;R.mcChk=null;R.lean=0;if(R.test){R.maxL=0;R.maxR=0}$('#calOv')?.classList.remove('on')}
   MC.step=4;mcStepUI()}
-function mcDraw(){const L=MC.L||0,G=$('#mcG');if(!G)return;const Lr=Math.round(L*4)/4;if(G._k!==Lr+(S.me.helmet||'')+(S.me.bikeSt||1)+(S.me.riderSt||6)+'|'+(S.me.bikeSym??1)){G._k=Lr+(S.me.helmet||'')+(S.me.bikeSt||1)+(S.me.riderSt||6)+'|'+(S.me.bikeSym??1);G.innerHTML=leanArt(Lr,250,1.4)}
+function mcDraw(){const L=MC.L||0,G=$('#mcG');if(!G)return;const Lr=Math.round(L*4)/4;if(G._k!==Lr+(S.me.helmet||'')+(S.me.bikeSt||1)+(S.me.riderSt||6)+'|'+(S.me.bikeSym??1)+'.'+(S.me.riderAnim||0)){G._k=Lr+(S.me.helmet||'')+(S.me.bikeSt||1)+(S.me.riderSt||6)+'|'+(S.me.bikeSym??1)+'.'+(S.me.riderAnim||0);G.innerHTML=leanArt(Lr,250,1.4)}
   const a=$('#mcA');if(a){const n=Math.round(Math.abs(L));a.textContent=n+'°'+(n>=2?(L<0?' L':' R'):'')}const bar=$('#mcBar');if(bar)bar.style.width=(MC.step>3?100:(MC.prog||0)*100)+'%'}
 function mcEnd(){MC.on=false;cancelAnimationFrame(MC.raf);clearTimeout(MC.nod);window.removeEventListener('devicemotion',mcMotion);const o=MC.ov;if(o){o.classList.remove('on');setTimeout(()=>o.remove(),250)}MC.ov=null;mcStat()}
 window.BRG_DBG=()=>({R,MC,leanSm});
@@ -3275,7 +3275,7 @@ function leanRig(L){L=isFinite(L)?Math.max(-65,Math.min(65,L)):0;const s=L<0?-1:
 function leanSprite(el,cx,cy,r,L){let sp=el.querySelector('.lspr');if(!sp){leanHost(el);sp=el.querySelector('.lspr')}if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
   let sv=sp.querySelector('svg.lrig');if(!sv){sp.insertAdjacentHTML('beforeend','<svg class="lrig" aria-hidden="true"></svg>');sv=sp.querySelector('svg.lrig')}
   for(const e of sp.querySelectorAll('.lf,.lvec'))e.style.display='none';
-  let kmh=0;try{kmh=R.on?R.speed*3.6:0}catch(_){}LR2_SPD=kmh;const hh=r*.78,Lr=Math.round((isFinite(L)?L:0)*4)/4,k=Lr+'|'+hh.toFixed(1)+'|'+(S.me.helmet||'')+(S.me.bikeSt||1)+(S.me.riderSt||6)+'|'+(S.me.bikeSym??1)+'|'+Math.min(30,Math.round(kmh/5));if(sv._k!==k){sv._k=k;sv.innerHTML=leanArt(Lr,hh,Math.max(.85,Math.min(1.5,hh/70)))}
+  let kmh=0;try{kmh=R.on?R.speed*3.6:0}catch(_){}LR2_SPD=kmh;const hh=r*.78,Lr=Math.round((isFinite(L)?L:0)*4)/4,k=Lr+'|'+hh.toFixed(1)+'|'+(S.me.helmet||'')+(S.me.bikeSt||1)+(S.me.riderSt||6)+'|'+(S.me.bikeSym??1)+'.'+(S.me.riderAnim||0)+'|'+Math.min(30,Math.round(kmh/5));if(sv._k!==k){sv._k=k;sv.innerHTML=leanArt(Lr,hh,Math.max(.85,Math.min(1.5,hh/70)))}
   sv.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px)`;sp.style.clipPath=`inset(0 0 ${Math.max(0,el.clientHeight-cy-1).toFixed(1)}px 0)`;sp.style.transformOrigin=`${cx.toFixed(1)}px ${cy.toFixed(1)}px`;
   const A=Math.abs(Lr),id=sp._idle?A<4.5:A<2.5;sp._idle=id;sp.style.setProperty('--ia',id?1:0)}
 function leanSpriteOld(el,cx,cy,r,L){const sp=el.querySelector('.lspr');if(!sp)return;const on=S.me.leanStyle!=='needle';sp.style.display=on?'':'none';if(!on)return;
@@ -3926,22 +3926,38 @@ const LR5=[{"T":[[768.245,328.0238,0.0072,0.144],[743.0149,333.6124,0.0,0.0],[74
 function lr5W(A){A=Math.abs(A);const cr=t=>{const t2=t*t,t3=t2*t;return[.5*(-t+2*t2-t3),.5*(2-5*t2+3*t3),.5*(t+4*t2-3*t3),.5*(-t2+t3)]};
   if(A<=20){const c=cr(A/20);return[c[0]+c[1],c[2],c[3]]}if(A<=40){const c=cr((A-20)/20);return[c[0],c[1],c[2]+c[3]]}const k=Math.max(0,Math.min(1,(A-48)/12)),s=.18*k*k*(3-2*k);return[0,s,1-s]}
 const LR5KT=[1.0, 1.0, 1.0, 0.973, 0.953, 0.929, 0.901, 0.872, 0.844, 0.818, 0.797, 0.781, 0.769, 0.76, 0.752, 0.747, 0.742, 0.738, 0.735, 0.731, 0.727, 0.722, 0.715, 0.707, 0.697, 0.685, 0.671, 0.658, 0.647, 0.637, 0.629, 0.623, 0.62, 0.62, 0.62, 0.62, 0.638, 0.674, 0.723, 0.777, 0.832, 0.886, 0.94, 0.977, 0.995, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
-function lr5Rider(L,w1,w2,w3,HV){const w=lr5W(L),A=Math.abs(L),G=[];let hb=null,hl=null;
-  const ki=Math.min(61,Math.floor(A)),kf=Math.min(1,A-ki),KK=LR5KT[ki]+(LR5KT[ki+1]-LR5KT[ki])*kf,th=(36.87-A)*Math.PI/180,ux=-Math.sin(th),uy=-Math.cos(th);
-  LR5.forEach((pt,pi)=>{const T=pt.T,cA=T[1];let cx=0,cy=0,an=0,ls=0;for(let k=0;k<3;k++){cx+=w[k]*T[k][0];cy+=w[k]*T[k][1];an+=w[k]*T[k][2];ls+=w[k]*T[k][3]}
+function lr5V(){return (typeof window!=='undefined'&&window.LR5VO!=null)?window.LR5VO:((typeof S!=='undefined'&&S.me&&S.me.riderAnim)||0)}
+/* parts: 0 oleg 1 iarm 2 helm 3 torso 4 hips 5 oarm 6 icalf 7 ithigh. key space: 0 upright, 20 his hang-off drawing, 40 full extreme */
+const LR5PW=(A,P)=>{if(A<=P[0][0])return P[0][1];for(let k=1;k<P.length;k++)if(A<=P[k][0]){const a=P[k-1],b=P[k],t=(A-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t}return P[P.length-1][1]};
+const LR5TRUE=[[0,0],[37,20],[58,40],[62,42]];
+function lr5Map(V,A,pi){
+  if(V===1)return LR5PW(A,LR5TRUE);
+  if(V===2)return LR5PW(A,LR5TRUE);
+  if(V===3){const b=LR5PW(A,LR5TRUE),d=[5,0,-5,0,6,0,5,6][pi],e=Math.sin(Math.PI*Math.max(0,Math.min(1,b/40)));return Math.max(0,b+d*e)}
+  if(V===4)return LR5PW(A,[[0,0],[10,0],[45,20],[62,32]]);
+  if(V===5)return LR5PW(A,[[0,0],[28,20],[50,40],[62,46]]);
+  return A}
+const LR5TK=[0,0,14,8,10,12];/* tuck: rider rotated back toward the bike about the seat, degrees at 60 */
+function lr5Rider(L,w1,w2,w3,HV){const V=lr5V(),A=Math.abs(L),G=[];let hb=null,hl=null,tt=null,Ak=A;
+  const gT=(LR5TK[V]||0)*Math.pow(Math.min(A,60)/60,1.5)*Math.PI/180,wh=lr5W(lr5Map(V,A,4)),Th=LR5[4].T,px=wh[0]*Th[0][0]+wh[1]*Th[1][0]+wh[2]*Th[2][0],py=wh[0]*Th[0][1]+wh[1]*Th[1][1]+wh[2]*Th[2][1],gc=Math.cos(gT),gs=Math.sin(gT);
+  const ki=Math.min(61,Math.floor(A)),kf=Math.min(1,A-ki),KK=LR5KT[ki]+(LR5KT[ki+1]-LR5KT[ki])*kf,th=(36.87-A)*Math.PI/180,ux=-Math.sin(th),uy=-Math.cos(th),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+  LR5.forEach((pt,pi)=>{const Ap=lr5Map(V,A,pi),w=lr5W(Ap);if(pi===3)Ak=Ap;const T=pt.T,cA=T[1];let cx=0,cy=0,an=0,ls=0;for(let k=0;k<3;k++){cx+=w[k]*T[k][0];cy+=w[k]*T[k][1];an+=w[k]*T[k][2];ls+=w[k]*T[k][3]}
     const s=Math.exp(ls),co=Math.cos(an)*s,si=Math.sin(an)*s;let h='';
     const PP=pt.P.map(P=>P.s.map(u=>{const r=u.r,n=r[0].length;const q=[];for(let j=0;j<n;j+=2){const x=w[0]*r[0][j]+w[1]*r[1][j]+w[2]*r[2][j]-cA[0],y=w[0]*r[0][j+1]+w[1]*r[1][j+1]+w[2]*r[2][j+1]-cA[1];q.push(cx+co*x-si*y,cy+si*x+co*y)}return q}));
-    if(pi===5&&KK<.999){let b=1e9;for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2)b=Math.min(b,q[j]*ux+q[j+1]*uy);
-      for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const e=(1-KK)*(q[j]*ux+q[j+1]*uy-b);q[j]-=e*ux;q[j+1]-=e*uy}}
+    if(gT&&pi!==6&&pi!==7)for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const x=q[j]-px,y=q[j+1]-py;q[j]=px+gc*x-gs*y;q[j+1]=py+gs*x+gc*y}
+    const pr=f=>{let m=f>0?-1e9:1e9;for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const v=q[j]*ux+q[j+1]*uy;m=f>0?Math.max(m,v):Math.min(m,v)}return m};
+    if(pi===3)tt=pr(1);
+    let k5=1;if(pi===5){if(!V)k5=KK;else if(tt!=null){const top=pr(1),b=pr(-1),o=top-tt,E=-35,g=sm((A-2)/6)*(1-sm((Ap-33)/9)),tg=tt+Math.min(o,E+(o-E)*(1-g));k5=Math.max(.62,Math.min(1,(tg-b)/(top-b)))}}
+    if(pi===5&&k5<.999){const b=pr(-1);
+      for(const Q of PP)for(const q of Q)for(let j=0;j<q.length;j+=2){const e=(1-k5)*(q[j]*ux+q[j+1]*uy-b);q[j]-=e*ux;q[j+1]-=e*uy}}
     pt.P.forEach((P,pn)=>{const pts=PP[pn];let d='';P.s.forEach((u,un)=>{const q=pts[un];for(let j=0;j<q.length;j+=2)d+=(j?'L':'M')+q[j].toFixed(1)+' '+q[j+1].toFixed(1);if(u.c)d+='Z'});
       if(P.i===4)hb=pts[0];if(P.i===5)hl=pts[0];
       h+=`<path d="${d}" ${P.a.replace('stroke-width="3.5"','stroke-width="'+w2+'"').replace('stroke-width="3"','stroke-width="'+w3+'"')}/>`});
     G.push([pi,`<g class="p-${LR5N[pi]}" fill="#090909" stroke="#f4f4f4" stroke-width="${w1}" stroke-linecap="round" stroke-linejoin="round">${h}</g>`])});
   if(HV&&LR2_H[HV]&&hb&&hl){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let j=0;j+1<hb.length;j+=2){x0=Math.min(x0,hb[j]);x1=Math.max(x1,hb[j]);y0=Math.min(y0,hb[j+1]);y1=Math.max(y1,hb[j+1])}
     const ax=hl[0],ay=hl[1],bx=hl[hl.length-2],by=hl[hl.length-1];G[2][1]=leanHelm(HV,(x0+x1)/2,(y0+y1)/2+6,Math.atan2(by-ay,bx-ax)*180/Math.PI,Math.hypot(bx-ax,by-ay)/204*1.08,w1,w2,w3)}
-  /* near upright the arms and hips sit under the torso and the helmet on top, like his upright drawing
-     (overlap copies of the torso and helmet dissolve away by 10 deg, so the layering change never pops) */
-  const f=1-(x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)})((A-1)/9),ov=f>.01?`<g opacity="${f.toFixed(3)}">${G[3][1]}${G[2][1]}</g>`:'';
+  /* overlap copies of the torso and helmet dissolve as the torso leaves upright (in key space), so the layering change never pops */
+  const f=1-sm((Ak-1)/9),ov=f>.01?`<g opacity="${f.toFixed(3)}">${G[3][1]}${G[2][1]}</g>`:'';
   return `<g transform="matrix(.8 .6 -.6 .8 -276 -1157)">${G.slice(0,6).map(g=>g[1]).join('')}${ov}${G[6][1]}${G[7][1]}</g>`}
 function leanArt(L,h,sw,hv,bs,rs,by){L=isFinite(L)?Math.max(-62,Math.min(62,L)):0;const NP=/-?\d+(?:\.\d+)?/g;const HV=hv!=null?hv:((typeof S!=='undefined'&&S.me&&S.me.helmet)||'d');
   if(!LR2_R)LR2_R=LR2_MO.map(([d,t])=>({d,f:d.match(NP).map(Number),t:t.match(NP).map(Number)}));
@@ -4061,6 +4077,7 @@ function nrdTick(dt){const box=$('#rLive');if(!box)return;let d=box.querySelecto
   const la=lp[0]*D2R,lb=r.lat*D2R,dl=(r.lng-lp[1])*D2R,brg=Math.atan2(Math.sin(dl)*Math.cos(lb),Math.cos(la)*Math.sin(lb)-Math.sin(la)*Math.cos(lb)*Math.cos(dl));
   let ang,ox=W/2,oy=H/2;const mm=R.map.map;
   if(mm&&mm.project){try{const p0=mm.project([lp[1],lp[0]]),k=40/111320,p1=mm.project([lp[1]+Math.sin(brg)*k/Math.cos(la),lp[0]+Math.cos(brg)*k]);ang=Math.atan2(p1.x-p0.x,-(p1.y-p0.y));if(p0.x>8&&p0.x<W-8&&p0.y>8&&p0.y<H-8){ox=p0.x;oy=p0.y}}catch(_){}}
+  if(mm&&mm.project){try{const q=mm.project([r.lng,r.lat]);if(q.x>6&&q.x<W-6&&q.y>6&&q.y<H-6){off();HUD.na=null;return}}catch(_){}}
   if(ang==null)ang=brg+((R.map.bear||0)*D2R);
   if(HUD.na==null)HUD.na=ang;else{const dd=((ang-HUD.na)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;HUD.na+=dd*Math.min(1,dt/.35)}
   const m=4,sx=Math.sin(HUD.na),sy=-Math.cos(HUD.na);let t=1e9;if(sx>1e-6)t=Math.min(t,(W-m-ox)/sx);if(sx<-1e-6)t=Math.min(t,(m-ox)/sx);if(sy>1e-6)t=Math.min(t,(H-m-oy)/sy);if(sy<-1e-6)t=Math.min(t,(m-oy)/sy);
@@ -4224,6 +4241,8 @@ body[data-tag="5"] .m3rl b{-webkit-text-stroke:0;color:#0b0b0d;font-style:italic
 .favt:active{transform:scale(.97)}
 .favt .fave{font-style:normal;margin-left:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--ink);font-size:11px;letter-spacing:.03em}
 .favt .fave:active{background:rgba(255,255,255,.1)}
+
+#hBike{pointer-events:none!important;cursor:default}
 </style>
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
