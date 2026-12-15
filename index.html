@@ -3984,8 +3984,15 @@ setInterval(()=>{const h=$('#v-home');if(h&&h.classList.contains('on'))homeRevea
 function lvMePut(lat,lng,hd,spd){const v=liveMap,ml=M3.lib;if(!v||!v.map||!ml)return;if(v.mk&&v.mk.get('me'))return;
   if(!v._locMk||!v._locMk.getElement().isConnected)v._locMk=ownReg(new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([lng,lat]).addTo(v.map));else v._locMk.setLngLat([lng,lat]);
   const mk=v._locMk;if(hd!=null&&!isNaN(hd))mk._gHd=hd;mk._spd=spd||0;ownLoop()}
-function lvMeWatch(){if(LV.wp!=null||!navigator.geolocation)return;const go=()=>{if(LV.wp!=null)return;LV.wp=navigator.geolocation.watchPosition(p=>{const c=p.coords;myLive={lat:c.latitude,lng:c.longitude,t:Date.now()};lvMePut(c.latitude,c.longitude,c.heading,(c.speed||0)*3.6)},()=>{},{enableHighAccuracy:true,maximumAge:5000})};
-  try{navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state==='granted')go()}).catch(()=>{})}catch(_){}}
+function lvMeWatch(force){if(!navigator.geolocation)return;if(LV.wp!=null&&!force)return;
+  const go=()=>{if(LV.wp!=null){if(!force)return;try{navigator.geolocation.clearWatch(LV.wp)}catch(_){}LV.wp=null}
+    LV.wp=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(!S.me.locOK){S.me.locOK=1;save()}LV.locE=0;myLive={lat:c.latitude,lng:c.longitude,t:Date.now(),acc:c.accuracy};try{lvMePut(c.latitude,c.longitude,c.heading,(c.speed||0)*3.6)}catch(_){}try{const n=Date.now();if(VIEW==='live'&&LV.upd&&liveMap&&n-(LV.updT||0)>1500){LV.updT=n;LV.upd()}}catch(_){}},
+      e=>{if(e&&e.code===1){try{navigator.geolocation.clearWatch(LV.wp)}catch(_){}LV.wp=null;S.me.locOK=0;save()}},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})};
+  if(force||S.me.locOK)return go();
+  try{navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state!=='denied')go()}).catch(go)}catch(_){go()}}
+/* keep it fresh: restart the watch when you come back to the app (iOS pauses it in the background) */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(LV.wp!=null||S.me.locOK))lvMeWatch(1)});
+setTimeout(()=>{try{if(S.me.locOK)lvMeWatch()}catch(_){}},1500);
 
 /* Live map follow-me (Ali 16:21Z Dec 14) */
 function lvOwnMk(v){return (v&&v.mk&&v.mk.get('me'))||(v&&v._locMk)||null}
@@ -4007,7 +4014,7 @@ function lvLocWire(){const b=$('#lvLoc');if(!b)return;lvMeWatch();if(myLive&&myL
   b.onclick=e=>{e.stopPropagation();if(LV.t5mini===undefined||!LV.t5mini){LV.t5mini=1;try{top5Draw()}catch(_){}}
     if(myLive&&myLive.lat&&Date.now()-(myLive.t||0)<6e4){goTo(myLive.lat,myLive.lng);return}
     if(!navigator.geolocation){toast('Location is not available on this device');return}
-    b.classList.add('busy');navigator.geolocation.getCurrentPosition(p=>{b.classList.remove('busy');goTo(p.coords.latitude,p.coords.longitude);LV.wp==null&&lvMeWatch()},()=>{b.classList.remove('busy');toast('Turn on location to find yourself on the map')},{enableHighAccuracy:true,timeout:8000,maximumAge:30000})}}
+    b.classList.add('busy');navigator.geolocation.getCurrentPosition(p=>{b.classList.remove('busy');goTo(p.coords.latitude,p.coords.longitude);if(!S.me.locOK){S.me.locOK=1;save()}myLive={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};LV.wp==null&&lvMeWatch(1)},()=>{b.classList.remove('busy');toast('Turn on location to find yourself on the map')},{enableHighAccuracy:true,timeout:8000,maximumAge:30000})}}
 
 /* homegap v2 (Ali 22:26-22:47): first screen ends at the tiles. Everything below waits pushed down (transform only, no layout
    change) and slides up into place on the first scroll, staggered. */
