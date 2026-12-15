@@ -1626,11 +1626,11 @@ a.ig{height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2)
   <section class="view" id="v-riders" aria-label="Riders"></section>
 </div>
 <nav class="dock glass" id="dock" aria-label="Sections"><button class="dgrab" id="dGrab" type="button" aria-label="Shortcuts. Drag up or tap" aria-expanded="false"><i></i></button><div class="dmore" id="dMore"></div><div class="drow">
-  <button data-v="home" class="on" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button data-v="rides" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M5 19c3-1 3-6 7-7s4-6 7-7"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg>Rides</button>
-  <button data-v="live" type="button"><span class="lvic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><b class="lvb" id="lvB"></b></span>Live</button>
-  <button data-v="chats" type="button"><span class="lvic"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><b class="dmb" id="dmB" hidden></b></span>Chats</button>
-  <button data-v="riders" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>Rider</button>
+  <button data-v="home" class="on" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15V15a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg>Home</button>
+  <button data-v="rides" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><path d="M15.5 5.5H8a3.5 3.5 0 0 0 0 7h8a3.5 3.5 0 0 1 0 7H8.5"/></svg>Rides</button>
+  <button data-v="live" class="dlv solo" type="button" aria-label="Live map"><span class="dlvp"><i class="dlvd"></i><b>LIVE MAP</b></span><span class="dlva" id="dlvA" aria-hidden="true"></span><span class="lvic" hidden><b class="lvb" id="lvB"></b></span></button>
+  <button data-v="chats" type="button"><span class="lvic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.6s-3.8 7.6-8.5 7.6c-1.1 0-2.2-.2-3.2-.5L4 20l1.3-3.9A7.2 7.2 0 0 1 3.5 11.1C3.5 6.9 7.3 3.5 12 3.5z"/><path d="M8.3 11.1h.01M12 11.1h.01M15.7 11.1h.01" stroke-width="2.6"/></svg><b class="dmb" id="dmB" hidden></b></span>Chats</button>
+  <button data-v="riders" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 20.5v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1z"/></svg>Rider</button>
 </div></nav>
 <div class="botfade" aria-hidden="true"></div><button class="fab ksw" id="recBtn" type="button" aria-label="Start a ride"><span class="kst"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24.5 9.5A11 11 0 1 0 27 16"/><path d="M27.5 6.5v5.5H22"/><path d="M17.5 9.5 12.5 17h6l-5 7.5" stroke-width="2.2"/></svg></span><span class="ksb"><b>RIDE</b></span></button>
 <div class="scrim" id="scrim"></div>
@@ -4177,6 +4177,17 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   raf=requestAnimationFrame(frame)}
 
 
+
+/* LIVE MAP box in the bottom panel: photos of live riders within 50 km (anywhere if your spot is unknown), nearest first */
+function dockLive(){const box=document.querySelector('.drow .dlv'),a=document.getElementById('dlvA');if(!box||!a||typeof S==='undefined'||!S)return;
+  let L=[];try{L=window.PLL?PLL.list():[]}catch(_){}
+  const me=myLive&&myLive.lat?[myLive.lat,myLive.lng]:(S.me.lastLoc?[S.me.lastLoc[1],S.me.lastLoc[0]]:null);
+  if(me)L=L.map(r=>({...r,d:hav(me,[r.lat,r.lng])})).filter(r=>r.d<=50000).sort((x,y)=>x.d-y.d);
+  const key=L.map(r=>r.id).join(',');if(box._k===key)return;box._k=key;
+  if(!L.length){box.classList.add('solo');box.setAttribute('aria-label','Live map');return}
+  const n=L.length-3;a.innerHTML=L.slice(0,3).map(r=>`<span class="dlvi">${avR(r)}</span>`).join('')+(n>0?`<em>+ ${n}</em>`:'');
+  box.setAttribute('aria-label',`Live map, ${L.length} rider${L.length>1?'s':''} near you`);box.classList.remove('solo')}
+setInterval(()=>{if(!document.hidden)try{dockLive()}catch(_){}},3000);setTimeout(()=>{try{dockLive()}catch(_){}},800);
 /* ui15 (Ali 08:10-08:20Z Dec 15) */
 const APP_VER='0.0.1';document.documentElement.style.setProperty('--appv',JSON.stringify(APP_VER));
 /* solid strip under the iPhone status bar: Safari's own blur/fade there looked bad (Ali 08:20Z) */
@@ -4861,6 +4872,32 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .rpgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .rpgb{border-radius:16px;overflow:hidden;border:1px solid var(--line2);background:#0d0d0f}.rpgb svg{display:block;width:100%;height:auto;aspect-ratio:16/10}.rpgb b{display:block;padding:8px 10px 10px;font-size:14px}
 @media (prefers-reduced-motion:reduce){.rpg{animation:none}}
+
+/* bottom panel (Ali 16:16Z Dec 15 mockup): plain dark bar, sentence-case labels, raised LIVE MAP box in the middle with the
+   photos of live riders near you and "+N". Nobody near: the LIVE MAP pill grows to fill the whole box. */
+.dock{background:#121214!important;border-top:1px solid rgba(255,255,255,.07)!important;overflow:visible!important}
+.dock .drow{align-items:center!important;overflow:visible!important}
+.drow .lens{display:none!important}
+.dock .drow button{font-family:Barlow,system-ui,-apple-system,sans-serif!important;text-transform:none!important;letter-spacing:0!important;font-size:13px!important;font-weight:500!important;color:#f2f2f4!important;gap:4px!important;background:none!important}
+.dock .drow button svg.i{width:25px;height:25px;stroke-width:1.9}
+.dock .drow button.on,.dock .drow button.pv{color:var(--acc)!important}
+.dock .drow .dlv{flex:0 0 140px!important;width:140px!important;height:94px;margin:-40px 2px 0;padding:0!important;position:relative;display:block!important;border-radius:26px!important;background:#1c1c1f!important;border:1.5px solid #333338!important;box-shadow:0 -6px 18px rgba(0,0,0,.45);overflow:hidden;transition:border-color .25s}
+.dock .drow .dlv.on{border-color:color-mix(in srgb,var(--acc) 55%,#333338)!important}
+.dlvp{position:absolute;left:8px;right:8px;top:8px;height:40px;border-radius:16px;background:#0e0e10;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;
+  transition:height .5s cubic-bezier(.22,1,.36,1),border-radius .5s cubic-bezier(.22,1,.36,1),gap .5s}
+.dlvp b{font:700 15px/1 Barlow,system-ui,sans-serif;letter-spacing:.12em;transition:font-size .5s cubic-bezier(.22,1,.36,1)}
+.dlvd{width:9px;height:9px;border-radius:50%;background:#ff3b45;flex:none;animation:dlvd 1.8s ease-in-out infinite}
+@keyframes dlvd{50%{opacity:.45}}
+.dlva{position:absolute;left:10px;right:10px;bottom:8px;height:32px;display:flex;align-items:center;transition:opacity .3s ease .12s,transform .4s cubic-bezier(.22,1,.36,1) .08s}
+.dlva .dlvi{width:30px;height:30px;border-radius:50%;overflow:hidden;border:2px solid #1c1c1f;background:#2a2a2e;flex:none;display:grid;place-items:center;font:700 11px Barlow,sans-serif;color:#ddd}
+.dlva .dlvi+.dlvi{margin-left:-7px}
+.dlva .dlvi img{width:100%;height:100%;object-fit:cover;display:block}
+.dlva em{margin-left:auto;margin-right:6px;font:700 17px/1 Barlow,system-ui,sans-serif;font-style:normal;color:#fff;letter-spacing:.02em}
+.dlv.solo .dlvp{height:calc(100% - 16px);border-radius:19px;gap:10px}
+.dlv.solo .dlvp b{font-size:16.5px}
+.dlv.solo .dlva{opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .2s ease,transform .3s ease}
+.dlv .lvic{display:none!important}
+@media (prefers-reduced-motion: reduce){.dlvp,.dlvp b,.dlva{transition:none!important}.dlvd{animation:none}}
 </style>
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
