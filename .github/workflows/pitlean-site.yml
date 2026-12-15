@@ -19,3 +19,10 @@ jobs:
           node-version: 22
       - name: Upload changed files to pitlean.com
         run: node cloudflare/deploy-site.mjs
+      - name: Copy the newest Android test APK to pitlean.com/dl/
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download android-test -R "$GITHUB_REPOSITORY" -p 'Barage-test.apk' -O /tmp/Pitlean-test.apk --clobber
+          node cloudflare/deploy-site.mjs --extra dl/Pitlean-test.apk=/tmp/Pitlean-test.apk
