@@ -29,9 +29,23 @@
     letter-spacing:.04em;padding:7px 10px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity .12s}
   .plrm .tip.on{opacity:1}
   @keyframes plrP{from{transform:scale(.2)}}
-  .plrk{width:34px;height:34px;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,.6);cursor:pointer;background:#0c0c0e}
-  .plrk img{width:100%;height:100%;border-radius:50%;display:block;pointer-events:none}
-  .plrk.pend{opacity:.55;outline:2px dashed #f2b705;outline-offset:2px}
+  .plrk{width:36px;height:36px;cursor:pointer;position:relative;--rc:#f2b705}
+  .plrk.k-tap{--rc:#2f8cff}.plrk.k-crash{--rc:#ff2d3d}
+  .plrk img{width:100%;height:100%;border-radius:50%;display:block;pointer-events:none;background:#0c0c0e;box-shadow:0 3px 10px rgba(0,0,0,.6);transform:scale(var(--cz,1));transform-origin:50% 50%}
+  .plrk.pend{opacity:.55}.plrk.pend img{outline:2px dashed #f2b705;outline-offset:2px}
+  /* near you: a ring pulses out of the icon (same pulse as rider dots) */
+  .plrk.near::after{content:"";position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:2px solid var(--rc);box-sizing:border-box;pointer-events:none;
+    transform:scale(var(--cz,1));animation:plrkP 1.9s ease-out infinite}
+  @keyframes plrkP{from{transform:scale(var(--cz,1));opacity:.9}to{transform:scale(calc(var(--cz,1)*2.4));opacity:0}}
+  /* zoomed out (riders become green dots): reports become small coloured dots too */
+  .m3dots .plrk{width:14px;height:14px}
+  .m3dots .plrk img{display:none}
+  .m3dots .plrk::before{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;box-sizing:border-box;background:var(--rc);border:2px solid rgba(255,255,255,.85);box-shadow:0 0 10px 3px color-mix(in srgb,var(--rc) 70%,transparent)}
+  .m3dots .plrk.k-crash::before{background:none;border:2.5px solid var(--rc)}
+  .m3dots .plrk.near::after{width:12px;height:12px;margin:-6px 0 0 -6px;animation:rdPulse 1.9s ease-out infinite}
+  @media (prefers-reduced-motion:reduce){.plrk.near::after{animation:none;opacity:0}}
+  .plpass{touch-action:none;transition:transform .22s ease,opacity .22s ease}
+  .plpass.drag{transition:none}
   .plpass{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:360;background:rgba(14,14,16,.96);border:1px solid rgba(255,255,255,.1);
     border-radius:20px;padding:12px;display:flex;gap:12px;align-items:center;color:#f4f4f5;font:15px/1.3 Barlow,-apple-system,system-ui,sans-serif;
     box-shadow:0 10px 30px rgba(0,0,0,.6);animation:plrU .3s cubic-bezier(.2,.9,.25,1);overflow:hidden}
@@ -103,14 +117,21 @@
   }
 
   /* ---------- markers ---------- */
+  /* the ride screen map gets the same markers (Ali 15:25Z: a head-tap asked about mid-ride was not on the map) */
+  let rmap = null; const rmarks = new Map();
   function draw() {
-    if (!map || !ml) return;
+    if (rmap && !rmap.getContainer().isConnected) { rmarks.forEach(m => m.remove()); rmarks.clear(); rmap = null; }
+    if (map && ml) drawOn(map, marks);
+    if (rmap && ml) drawOn(rmap, rmarks);
+    nearMarks();
+  }
+  function drawOn(map, marks) {
     const seen = new Set();
     for (const r of reports) {
       seen.add(r.id);
       let m = marks.get(r.id);
       if (!m) {
-        const el = document.createElement('div'); el.className = 'plrk' + (r.status === 'pending' ? ' pend' : '');
+        const el = document.createElement('div'); el.className = 'plrk k-' + r.kind + (r.status === 'pending' ? ' pend' : '');
         el.innerHTML = `<img src="${KINDS[r.kind].icon}" alt="${KINDS[r.kind].label}">`;
         el.addEventListener('click', e => { e.stopPropagation(); info(r.id); });
         m = new ml.Marker({ element: el, anchor: 'center' }).setLngLat([r.lng, r.lat]).addTo(map);
@@ -119,6 +140,21 @@
     }
     for (const [id, m] of marks) if (!seen.has(id)) { m.remove(); marks.delete(id); }
   }
+  /* pulse only the reports close to you */
+  const NEAR_M = 1500;
+  function me() {
+    if (fix && Date.now() - fix.t < 60000) return fix;
+    try { if (typeof myLive !== 'undefined' && myLive && Date.now() - myLive.t < 60000) return myLive; } catch (_) {}
+    return null;
+  }
+  function nearMarks() {
+    const p = me();
+    for (const r of reports) {
+      const on = !!p && r.status === 'live' && hav(p.lat, p.lng, r.lat, r.lng) < NEAR_M;
+      for (const mm of [marks, rmarks]) { const m = mm.get(r.id); if (m) m.getElement().classList.toggle('near', on); }
+    }
+  }
+  setInterval(nearMarks, 3000);
 
   function sheet(html, wire) {
     const w = document.createElement('div'); w.className = 'plrs'; w.innerHTML = `<div class="pn">${html}</div>`;
@@ -250,6 +286,26 @@
     document.body.appendChild(el); passCard = el;
     const done = () => { clearTimeout(t); el.remove(); passCard = null; };
     const t = setTimeout(done, ASK_SECS * 1000);
+    /* swipe it away (sideways or down) to dismiss */
+    let sx = 0, sy = 0, dx = 0, dy = 0, on = false;
+    el.addEventListener('pointerdown', e => { on = true; sx = e.clientX; sy = e.clientY; dx = dy = 0; });
+    el.addEventListener('pointermove', e => {
+      if (!on) return; dx = e.clientX - sx; dy = Math.max(0, e.clientY - sy);
+      if (Math.abs(dx) < 6 && dy < 6) return;
+      el.classList.add('drag'); const h = Math.abs(dx) > dy;
+      el.style.transform = h ? `translateX(${dx}px)` : `translateY(${dy}px)`;
+      el.style.opacity = String(1 - Math.min(.7, (h ? Math.abs(dx) : dy) / 300));
+    });
+    const up = () => {
+      if (!on) return; on = false; el.classList.remove('drag');
+      const h = Math.abs(dx) > dy, far = h ? Math.abs(dx) > 70 : dy > 45;
+      if (far) {
+        el.style.transform = h ? `translateX(${dx > 0 ? 120 : -120}%)` : 'translateY(140%)'; el.style.opacity = '0';
+        el.style.pointerEvents = 'none'; clearTimeout(t); passCard = null; setTimeout(() => el.remove(), 230);
+      } else { el.style.transform = ''; el.style.opacity = ''; }
+    };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('click', e => { if (Math.abs(dx) > 8 || dy > 8) { e.stopPropagation(); e.preventDefault(); } }, true);
     el.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
       done(); const { error } = await sb().rpc('vote_report', { rid: r.id, still: b.dataset.v === '1' });
       toast(error ? 'Could not send that' : 'Thanks, riders are updated'); load();
@@ -365,6 +421,16 @@
       if (!el._plr) { el._plr = 1; el.addEventListener('pointerdown', startHold, { capture: true }); }
       marks.forEach(m => { try { m.addTo(map); } catch (_) {} });
       draw(); adminBtn(); placeLive(); setTimeout(placeLive, 900); load();
+    };
+    if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
+  };
+
+  window.plRide = function (m3, el, lib) {
+    if (!m3 || !el) return;
+    const ready = () => {
+      if (!m3.map) return;
+      rmarks.forEach(m => m.remove()); rmarks.clear();
+      rmap = m3.map; ml = ml || lib || window.maplibregl; draw(); load();
     };
     if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
   };
