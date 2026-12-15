@@ -54,6 +54,18 @@
   .plrs button.ok{background:#2c8a45}.plrs button.bad{background:#a3242f}
   .plrs .x{float:right;background:#2c2c32}
   .plrs .em{color:#9b9ba3;padding:12px 0}
+
+  .plwarn{position:absolute;z-index:7;width:52px;height:52px;border-radius:50%;border:0;padding:0;cursor:pointer;background:#f2b705;color:#111;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;touch-action:none}
+  .plwarn svg{width:28px;height:28px}
+  .plwarn:active{transform:scale(.94)}
+  .plwarn.ride{left:10px;bottom:10px;width:46px;height:46px}
+  .plrm.q{pointer-events:auto;background:rgba(0,0,0,.35)}
+  .plrm.q .opt{cursor:pointer}
+  .plrm.q .lb{position:absolute;transform:translate(-50%,0);margin-top:38px;color:#fff;font:700 12px/1 Barlow,-apple-system,system-ui,sans-serif;letter-spacing:.04em;
+    text-shadow:0 1px 4px #000;white-space:nowrap;pointer-events:none}
+  .plrm.q .src{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#f2b705;display:flex;align-items:center;justify-content:center;color:#111}
+  .plrm.q .src svg{width:28px;height:28px}
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -127,9 +139,7 @@
     if (!admin) { b && b.remove(); return; }
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pladm'; b.onclick = adminList; host.appendChild(b); }
     b.textContent = n ? `APPROVALS · ${n}` : 'ADMIN';
-    // sit just above the locate button on the left, clear of the Top 5 list
-    const loc = host.querySelector('#lvLoc') || document.getElementById('lvLoc');
-    if (loc) { const hr = host.getBoundingClientRect(), lr = loc.getBoundingClientRect(); if (lr.height) { b.style.top = 'auto'; b.style.bottom = Math.round(hr.bottom - lr.top + 12) + 'px'; b.style.left = Math.round(lr.left - hr.left) + 'px'; } }
+    placeLive();
   }
   function adminList() {
     const rows = adminRows.map(r => `<div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${KINDS[r.kind].label}${r.status === 'pending' ? ' · waiting' : ''}</b>
@@ -211,7 +221,9 @@
   /* ---------- riding past a head-tap or crash: "Still there" / "Not there" ---------- */
   const asked = new Set(JSON.parse(sessionStorage.getItem('pl:asked') || '[]'));
   let passCard = null, watch = null;
+  let fix = null;
   function onPos(p) {
+    fix = { lat: p.coords.latitude, lng: p.coords.longitude, t: Date.now() };
     if (passCard || !PL.user) return;
     const { latitude: la, longitude: lo } = p.coords;
     for (const r of reports) {
@@ -233,10 +245,86 @@
       toast(error ? 'Could not send that' : 'Thanks, riders are updated'); load();
     });
   }
-  function startWatch() {
-    if (watch != null || !navigator.geolocation || !(PL.canRide && PL.canRide())) return;
+  function startWatch(force) {
+    if (watch != null || !navigator.geolocation || !(force || (PL.canRide && PL.canRide()))) return;
     try { watch = navigator.geolocation.watchPosition(onPos, () => {}, { enableHighAccuracy: true, maximumAge: 5000 }); } catch (_) {}
   }
+
+
+  /* ---------- warning button: report at your own location (Live map and ride screen) ---------- */
+  const WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5L22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/></svg>';
+  function here() {
+    if (fix && Date.now() - fix.t < 20000) return Promise.resolve(fix);
+    return new Promise((ok, no) => {
+      if (!navigator.geolocation) return no(new Error('no gps'));
+      navigator.geolocation.getCurrentPosition(p => { onPos(p); ok(fix); }, no, { enableHighAccuracy: true, timeout: 9000, maximumAge: 15000 });
+    });
+  }
+  let qm = null;
+  function quickClose() { if (!qm) return; const el = qm.el; qm = null; el.classList.remove('on'); setTimeout(() => el.remove(), 160); }
+  async function quickPick(k) {
+    quickClose();
+    if (!sb()) { toast('Reports need a Pitlean account'); return; }
+    toast('Getting your location…');
+    try { const f = await here(); add(k, f.lat, f.lng); }
+    catch (_) { toast('Turn on location to add a report here'); }
+  }
+  function quickOpen(btn, e) {
+    if (qm) { quickClose(); return; }
+    startWatch(true);
+    const b = btn.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, GAP = 76;
+    // a column of the three options above the button (below if there is no room), names beside them
+    const up = cy - GAP * 3 - 40 > 0, side = cx < innerWidth / 2 ? 1 : -1;
+    const pos = ORDER.map((k, i) => ({ k, x: cx, y: cy + (up ? -1 : 1) * GAP * (i + 1) }));
+    const el = document.createElement('div'); el.className = 'plrm q';
+    el.innerHTML = `<div class="src" style="left:${cx}px;top:${cy}px">${WARN}</div>` +
+      pos.map(p => `<div class="opt" data-k="${p.k}" style="left:${p.x}px;top:${p.y}px"><img src="${KINDS[p.k].icon}" alt="${KINDS[p.k].label}"></div><div class="lb" style="left:${p.x + side * 44}px;top:${p.y}px;transform:translate(${side > 0 ? 0 : -100}%,-50%);margin:0;font-size:15px">${KINDS[p.k].label}</div>`).join('');
+    document.body.appendChild(el);
+    qm = { el, pos, id: e && e.pointerId, sel: null, slid: false };
+    requestAnimationFrame(() => el.classList.add('on'));
+    el.addEventListener('click', ev => { const o = ev.target.closest('.opt'); ev.stopPropagation(); if (o) quickPick(o.dataset.k); else quickClose(); });
+  }
+  // hold the button and slide onto an option also works
+  window.addEventListener('pointermove', e => {
+    if (!qm || e.pointerId !== qm.id) return;
+    let best = null, bd = 44;
+    for (const p of qm.pos) { const d = Math.hypot(e.clientX - p.x, e.clientY - p.y); if (d < bd) { bd = d; best = p; } }
+    const k = best && best.k; if (k) qm.slid = true;
+    if (k !== qm.sel) { qm.sel = k; qm.el.querySelectorAll('.opt').forEach(o => o.classList.toggle('hov', o.dataset.k === k)); }
+  }, { capture: true });
+  window.addEventListener('pointerup', e => {
+    if (!qm || e.pointerId !== qm.id) return;
+    const k = qm.sel, slid = qm.slid; qm.id = null;
+    if (slid && k) { e.preventDefault(); quickPick(k); }
+  }, { capture: true });
+  function warnBtn(cls) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'plwarn' + (cls ? ' ' + cls : '');
+    b.setAttribute('aria-label', 'Report Speed-cam, Head-tap or Crash here'); b.setAttribute('data-keep-pop', '');
+    b.innerHTML = WARN;
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); quickOpen(b, e); });
+    b.addEventListener('click', e => e.stopPropagation());
+    return b;
+  }
+  function placeLive() {
+    if (!host) return;
+    let w = host.querySelector('.plwarn');
+    if (!w) { w = warnBtn(); host.appendChild(w); }
+    const hr = host.getBoundingClientRect();
+    const loc = host.querySelector('#lvLoc'), gh = host.querySelector('.lgvbl');
+    let bottom = null, left = 12;
+    const lr = loc && loc.getBoundingClientRect(), gr = gh && gh.getBoundingClientRect();
+    if (lr && lr.height) { bottom = hr.bottom - lr.top + 12; left = lr.left - hr.left + (lr.width - 52) / 2; }
+    else if (gr && gr.height) { bottom = hr.bottom - gr.top + 12; left = gr.left - hr.left + (gr.width - 52) / 2; }
+    if (bottom != null) { w.style.bottom = Math.round(bottom) + 'px'; w.style.left = Math.round(left) + 'px'; }
+    else { w.style.bottom = '230px'; w.style.left = '22px'; }
+    const a = host.querySelector('.pladm');
+    if (a) { a.style.top = 'auto'; a.style.bottom = Math.round((bottom != null ? bottom : 230) + 64) + 'px'; a.style.left = w.style.left; }
+  }
+  setInterval(() => {
+    const r = document.getElementById('rLive');
+    if (r && !r.querySelector('.plwarn')) { if (getComputedStyle(r).position === 'static') r.style.position = 'relative'; r.appendChild(warnBtn('ride')); }
+    if (host && host.isConnected) placeLive();
+  }, 1000);
 
   /* ---------- hook: the app calls this every time the Live map is shown ---------- */
   window.plLive = function (m3, el, lib) {
@@ -246,7 +334,7 @@
       map = m3.map; ml = lib || window.maplibregl; host = el;
       if (!el._plr) { el._plr = 1; el.addEventListener('pointerdown', startHold, { capture: true }); }
       marks.forEach(m => { try { m.addTo(map); } catch (_) {} });
-      draw(); adminBtn(); setTimeout(adminBtn, 900); load();
+      draw(); adminBtn(); placeLive(); setTimeout(placeLive, 900); load();
     };
     if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
   };
