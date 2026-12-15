@@ -42,7 +42,7 @@
   .plpass button.no{background:#3a3a40}
   .plpass .bar{position:absolute;left:0;bottom:0;height:3px;background:#ff2d3d;width:100%;transform-origin:left;animation:plrT linear forwards}
   @keyframes plrT{to{transform:scaleX(0)}}
-  .pladm{position:absolute;z-index:6;left:12px;top:calc(env(safe-area-inset-top) + 134px);border:0;border-radius:14px;padding:8px 11px;background:#f2b705;color:#111;
+  .pladm{position:absolute;z-index:6;left:12px;top:auto;bottom:220px;border:0;border-radius:14px;padding:8px 11px;background:#f2b705;color:#111;
     font:800 13px/1 Barlow,-apple-system,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
   .plrs{position:fixed;inset:0;z-index:390;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:15px/1.4 Barlow,-apple-system,system-ui,sans-serif;color:#f4f4f5}
   .plrs .pn{width:100%;max-width:520px;max-height:80vh;overflow:auto;background:#111114;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));animation:plrU .3s}
@@ -127,6 +127,9 @@
     if (!admin) { b && b.remove(); return; }
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pladm'; b.onclick = adminList; host.appendChild(b); }
     b.textContent = n ? `APPROVALS · ${n}` : 'ADMIN';
+    // sit just above the locate button on the left, clear of the Top 5 list
+    const loc = host.querySelector('#lvLoc') || document.getElementById('lvLoc');
+    if (loc) { const hr = host.getBoundingClientRect(), lr = loc.getBoundingClientRect(); if (lr.height) { b.style.top = 'auto'; b.style.bottom = Math.round(hr.bottom - lr.top + 12) + 'px'; b.style.left = Math.round(lr.left - hr.left) + 'px'; } }
   }
   function adminList() {
     const rows = adminRows.map(r => `<div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${KINDS[r.kind].label}${r.status === 'pending' ? ' · waiting' : ''}</b>
@@ -243,7 +246,7 @@
       map = m3.map; ml = lib || window.maplibregl; host = el;
       if (!el._plr) { el._plr = 1; el.addEventListener('pointerdown', startHold, { capture: true }); }
       marks.forEach(m => { try { m.addTo(map); } catch (_) {} });
-      draw(); adminBtn(); load();
+      draw(); adminBtn(); setTimeout(adminBtn, 900); load();
     };
     if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
   };
