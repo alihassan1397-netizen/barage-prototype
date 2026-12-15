@@ -75,6 +75,19 @@
     load();
   }
   const accept = id => answer(id, true), reject = id => answer(id, false);
+  /* remove a friend, or take back a request you sent (deletes the row for both of you) */
+  async function remove(id) {
+    const c = sb(), me = uid(); if (!c || !me) return;
+    const st = (X().S.me.friends || {})[id];
+    const r1 = await c.from('friend_requests').delete().eq('from_id', me).eq('to_id', id);
+    const r2 = await c.from('friend_requests').delete().eq('from_id', id).eq('to_id', me);
+    if (r1.error || r2.error) { toast('Could not remove. Check your connection'); return; }
+    if (X().S.me.friends) delete X().S.me.friends[id];
+    X().S.notifs = (X().S.notifs || []).filter(n => !(n.rid === id && /^(freq|acc|acc2)$/.test(n.k)));
+    save(); const r = X().RIDERS.find(x => x.id === id);
+    toast(st === 'sent' ? 'Friend request cancelled' : '@' + (r ? r.handle : 'rider') + ' removed from your friends');
+    await load();
+  }
   function connect() {
     const c = sb(), me = uid(); if (!c || !me || ch) return;
     ch = c.channel('fr:' + me)
@@ -97,5 +110,5 @@
     connect();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(true); });
   }
-  window.PLF = { start, add, accept, reject, row, wire, load, seen: id => { refreshOpen.id = id; } };
+  window.PLF = { start, add, accept, reject, remove, row, wire, load, seen: id => { refreshOpen.id = id; } };
 })();

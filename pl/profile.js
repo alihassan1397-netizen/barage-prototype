@@ -46,6 +46,7 @@
   .plfl .rw b{display:block;font-size:16px}
   .plfl .rw small{color:var(--mut);font-size:13px}
   .rpg{z-index:76!important}
+  #modal.modal{z-index:90!important}
   /* full-screen chat */
   .sheet.chatfull{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100dvh);max-height:none;width:100%;border-radius:0!important;border:0!important}
   .sheet.chatfull .grab{display:none}
@@ -143,6 +144,16 @@
       const b = document.createElement('button'); b.type = 'button'; b.className = 'plfr'; b.innerHTML = `<b>…</b><span>Friends</span>${CHEV}`;
       h.after(b); b.onclick = () => friendsPage(id);
       friends(id).then(l => { if (l) b.innerHTML = friendsBtn(l); });
+    }
+    const fs = (X().S.me.friends || {})[id];
+    if ((fs === 'friend' || fs === 'sent') && window.PLF && PLF.remove) {
+      const sp = [...el.querySelectorAll('.row span.btn')].find(x => /Friends|Request sent/.test(x.textContent));
+      if (sp) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.color = fs === 'friend' ? '#5bd46f' : 'var(--mut)';
+        b.innerHTML = fs === 'friend' ? '✓ Friends ▾' : 'Request sent ▾'; sp.replaceWith(b);
+        b.onclick = () => ask(fs === 'friend' ? `Remove @${e(r.handle || '')} as a friend? They won't be told, and you can add them again later.` : `Cancel your friend request to @${e(r.handle || '')}?`,
+          fs === 'friend' ? 'Remove friend' : 'Cancel request', async () => { await PLF.remove(id); delete cache[id]; riderPage(id); });
+      }
     }
     const row = el.querySelector('#rpgM')?.parentElement || el.querySelector('#rpgF')?.parentElement;
     if (row && live(id) && !isBlk(id)) {
