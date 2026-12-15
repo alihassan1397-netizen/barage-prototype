@@ -2962,7 +2962,7 @@ const MU={on:false,t:0,i:0,dur:0,iv:0};const MUQ=[['Demo track 1',214],['Demo tr
 function muTitle(){return playlist.length?playlist[pi].name:MUQ[MU.i][0]}
 function muSim(on){MU.on=on;clearInterval(MU.iv);if(on)MU.iv=setInterval(()=>{MU.t+=1;if(MU.t>=MU.dur)muSkip(1);skDraw()},1000);const b=$('#muPl');if(b)b.innerHTML=on?ICO.pause:ICO.play}
 function muSkip(d){MU.i=(MU.i+d+MUQ.length)%MUQ.length;MU.t=0;MU.dur=MUQ[MU.i][1];const t=$('#muT');if(t)t.textContent=muTitle();skDraw()}
-function recOpen(){POP&&closePop();$('#rec').classList.add('on');document.body.classList.add('recup');document.body.style.overflow='hidden';recIdle()}
+function recOpen(){POP&&closePop();$('#rec').classList.add('on');spGraph.go();document.body.classList.add('recup');document.body.style.overflow='hidden';recIdle()}
 function recClose(){recStop(true);{const e=$('#rec'),k=recClose.k=(recClose.k||0)+1;try{e.animate([{transform:'none',opacity:1},{transform:'translateY(48px)',opacity:0}],{duration:230,easing:'cubic-bezier(.4,0,1,1)'}).onfinish=()=>{if(recClose.k===k&&!document.body.classList.contains('recup'))e.classList.remove('on')}}catch(_){e.classList.remove('on')}}document.body.classList.remove('recup');document.body.style.overflow='';render()}
 /* Ride active (Ali): minimise the ride page, keep recording, use the whole app; the RIDE switch shows RIDE ACTIVE + time and brings you back */
 function recMin(){if(!R.on)return;R.min=true;closePop&&POP&&closePop();$('#rec').classList.remove('on');document.body.classList.remove('recup');document.body.style.overflow='';rideBtnUpd();render()}
@@ -3015,12 +3015,12 @@ function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$
 function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;const b=$('#rmRe');if(b)b.hidden=true;const f=$('#rmFull');if(f)f.innerHTML=on?'<svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':ICO.full;
   if(R.map&&!R.map.follow){if(on){R.map.k=Math.max(R.map.k,2**14.2)}else{R.map.view(0,0);R.map.k=2**12.6}}
   requestAnimationFrame(()=>{R.map&&R.map.resize();drawLean();R.vfit&&R.vfit();R.mt=0})}
-function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.add('novol');$('#rec').classList.add('nomu');$('#rec').classList.toggle('nomap',S.me.recMap!==true);$('#rec').innerHTML=`<div class="rtop"><button class="rmin" id="rMin" type="button" aria-label="Use the app while riding"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><b id="kT">0:00</b></div>
+function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.add('novol');$('#rec').classList.add('nomu');$('#rec').classList.remove('nomap');spGraph.go();$('#rec').innerHTML=`<div class="rtop"><button class="rmin" id="rMin" type="button" aria-label="Use the app while riding"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><b id="kT">0:00</b></div>
   <div class="rmain"><div class="vol" id="vol" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i id="volI"></i><span id="volN"></span>${ICO.vol}</div><div class="rleft">
    <div class="spd"><b id="kS">0</b><span>km/h</span></div>
    ${R.mode==='track'?`<div class="laps" id="laps"><div><span>Lap</span><b id="kLap">1</b></div><div class="lt"><span>Lap time</span><b id="kLT">0:00.0</b></div><div><span>Best</span><b id="kBest">–</b></div><button type="button" class="lapb" id="lapB">LAP</button></div>`:''}
    <div class="rstats"><div><b id="kTop">0</b><span>top km/h</span></div><div><b id="kD">0.0</b><span>km</span></div><div><b id="kMax">0°</b><span>max lean</span></div><div><b id="kG">0.0</b><span>G · max <em id="kGm">0.0</em></span></div></div>
-   <button class="rmapt" id="rMapT" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Show map</span><b class="chev"></b></button><div class="mapc rlive" id="rLive"></div><div class="murow"><button class="mushow" id="muShow" type="button" aria-label="Show music player"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</button></div><div class="lean" id="lean"></div>
+   <div class="spgr" id="spG" aria-label="Live speed graph"><canvas></canvas><span class="spgt">Speed</span><span class="spgm" id="spGm"></span></div><div class="mapc rlive" id="rLive"></div><div class="murow"><button class="mushow" id="muShow" type="button" aria-label="Show music player"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</button></div><div class="lean" id="lean"></div>
    <div class="mublk"><div class="muhd"><div class="track" id="muT">${esc(muTitle())}</div><button class="muhide" id="muHide" type="button" aria-label="Hide music player">Hide</button></div><div class="mus">Synced · ${esc(MSRC.find(x=>x[0]===(S.me.music||'phone'))[1])}</div>
    <div class="skt"><span id="muCur">0:00</span><span id="muDur">0:00</span></div><div class="seek" id="muSk" role="slider" aria-label="Song position" tabindex="0"><i id="muSkI"></i><b id="muSkB"></b></div>
    <div class="music"><button id="muP" type="button" aria-label="Previous song">${ICO.prev}</button><button id="muPl" type="button" aria-label="Play or pause">${MU.on||!aud.paused?ICO.pause:ICO.play}</button><button id="muN" type="button" aria-label="Next song">${ICO.next}</button></div></div>
@@ -3223,6 +3223,27 @@ const LFR=[[-35,278,222,251,221],[-22,224,276,192,275],[0,163,317,82,316],[22,21
 function leanHost(el){let h=el.querySelector(':scope>.lsvg');if(!h){el.innerHTML=`<div class="lsvg"></div><div class="lspr"><i class="lf"></i><i class="lf"></i><svg class="lvec" viewBox="-40 -40 500 356" aria-hidden="true"><defs><clipPath id="lsClip"><use href="#lsPath"/></clipPath></defs><path class="ls" id="lsPath"/><path class="lw"/><g class="lhg"></g><path class="lr"/></svg></div><svg class="ltop" aria-hidden="true"></svg>${el.id==='lean'?'<button class="lcal" id="lCal" type="button" aria-label="Calibrate the mount: tilt the bike left and right once"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Calibrate</button>':''}`;h=el.querySelector('.lsvg')}return h}
 /* Calibrate (Ali): with the bike upright and still, tap to re-learn "upright" for this phone mount */
 /* Ride screen map is hidden by default (Ali): ride, minimise, navigate in Google Maps/Waze. Map button slides it in/out. */
+
+/* live speed graph on the ride screen (Ali 04:56Z Dec 15): last 30 s, scrolls every frame, eased so it glides up and down */
+function spGraph(){}
+spGraph.buf=[];spGraph.v=0;spGraph.top=40;
+spGraph.go=function(){if(spGraph.raf)return;let last=0,tl=0;const SPAN=30000;
+  const f=t=>{spGraph.raf=0;const el=document.getElementById('spG'),rc=document.getElementById('rec');if(!el||!rc||!rc.classList.contains('on'))return;spGraph.raf=requestAnimationFrame(f);
+    if(document.hidden||!el.getClientRects().length||rc.classList.contains('mapv'))return;
+    const dt=Math.min(.1,Math.max(0,(t-(last||t))/1000));last=t;let raw=0;try{raw=R.on?Math.max(0,(R.speed||0)*3.6):0}catch(_){}
+    spGraph.v+=(raw-spGraph.v)*(1-Math.exp(-dt/.45));const now=performance.now(),B=spGraph.buf;
+    if(now-tl>80){tl=now;B.push([now,spGraph.v]);while(B.length&&now-B[0][0]>SPAN+1500)B.shift()}
+    const cv=el.querySelector('canvas'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const d=Math.min(2,devicePixelRatio||1);
+    if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+    let mx=0;for(const p of B)mx=Math.max(mx,p[1]);const want=Math.max(40,Math.ceil((mx*1.15)/20)*20);spGraph.top+=(want-spGraph.top)*(1-Math.exp(-dt/.6));
+    const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);const top=spGraph.top,pt=6,ph=H-pt-4,X=tt=>W-(now-tt)/SPAN*W,Y=v=>pt+ph*(1-Math.min(1,v/top));
+    c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=1;c.beginPath();for(let g=20;g<top;g+=20){const y=Math.round(Y(g))+.5;c.moveTo(0,y);c.lineTo(W,y)}c.stroke();
+    if(B.length>1){const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d';
+      c.beginPath();c.moveTo(X(B[0][0]),Y(B[0][1]));for(let i=1;i<B.length;i++)c.lineTo(X(B[i][0]),Y(B[i][1]));c.lineTo(W,Y(spGraph.v));
+      c.lineJoin='round';c.lineCap='round';c.strokeStyle=acc;c.lineWidth=2;c.stroke();c.lineTo(W,H);c.lineTo(X(B[0][0]),H);c.closePath();c.globalAlpha=.14;c.fillStyle=acc;c.fill();c.globalAlpha=1;
+      c.fillStyle='#fff';c.beginPath();c.arc(W-3,Y(spGraph.v),3,0,Math.PI*2);c.fill()}
+    const m=document.getElementById('spGm');if(m){const k=Math.round(top)+' km/h';if(m._k!==k){m._k=k;m.textContent=k}}};
+  spGraph.raf=requestAnimationFrame(f)};
 function recMapSet(on){S.me.recMap=on;save();const rc=$('#rec');if(!rc)return;rc.classList.add('mapanim');rc.classList.toggle('nomap',!on);const b=$('#rMapT');if(b){b.setAttribute('aria-expanded',on);b.querySelector('span').textContent=on?'Hide map':'Show map'}
   setTimeout(()=>{rc.classList.remove('mapanim');R.map&&R.map.resize&&R.map.resize();R.map&&R.map.req();window.__vfit&&window.__vfit()},540);{let n=0;const f=()=>{window.__vfit&&window.__vfit();if(on&&R.map&&n%3===0){R.map.resize&&R.map.resize();R.map.req()}if(++n<34)requestAnimationFrame(f)};f()}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rMapT')){e.stopPropagation();recMapSet(S.me.recMap!==true)}},true);
@@ -3373,11 +3394,11 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
 function leanSm(){const now=performance.now();let dt=(now-(leanSm.t||now))/1000;leanSm.t=now;dt=Math.min(.1,Math.max(0,dt));
-  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:R.mc?(still?.04:.04):.05;let v=leanSm.v==null?raw:leanSm.v;
+  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:still?.22:R.mc?.04:.05;let v=leanSm.v==null?raw:leanSm.v;
   v+=(raw-v)*(dt>0?1-Math.exp(-dt/tau):1);leanSm.v=v;
-  const a=Math.abs(v),dz=R.mc?(still?1:.6):still?1.4:1,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
+  const a=Math.abs(v),dz=still?1.8:R.mc?.6:1,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
   const o=v*k;leanSm.o=o;const n=leanSm.n==null?Math.round(Math.abs(o)):leanSm.n;
-  if(Math.abs(Math.abs(o)-n)>.8)leanSm.n=Math.round(Math.abs(o));else leanSm.n=n;return o}
+  if(Math.abs(Math.abs(o)-n)>(still?1.2:.8))leanSm.n=Math.round(Math.abs(o));else leanSm.n=n;return o}
 
 /* minimise with motion (Ali): chevron or swipe down slides the ride page away; the RIDE bar takes over */
 function recMinAnim(from){const rc=$('#rec');if(!R.on||!rc)return;if(recMinAnim.b)return;recMinAnim.b=1;const y=from||0;
@@ -4176,7 +4197,7 @@ function lr7On(){const v=(typeof window!=='undefined'&&window.LR7!=null)?window.
 function lr7Src(i){return 'lean3/f'+String(i).padStart(2,'0')+'.webp'}
 function lr7Pre(){if(LR7.pre)return;LR7.pre=1;for(let i=0;i<=60;i++){const im=new Image();im.decoding='async';im.src=lr7Src(i);LR7.im[i]=im;if(im.decode)im.decode().catch(()=>{})}}
 function lr7Geo(L,h){const i=Math.min(60,Math.round(Math.abs(isFinite(L)?L:0))),k=h/LR7.fig,f=v=>v.toFixed(2);
-  return {i,src:lr7Src(i),x:f(-LR7.cx*k),y:f(-LR7.cy*k),w:f(LR7.w*k),h:f(LR7.h*k),m:L>0?'scale(-1 1)':''}}
+  return {i,src:lr7Src(i),x:f(-LR7.cx*k),y:f(-LR7.cy*k),w:f(LR7.w*k),h:f(LR7.h*k),m:(i>0&&L>0)?'scale(-1 1)':''}}
 function lr7Glow(h){const f=v=>v.toFixed(1);return `<ellipse cx="0" cy="0" rx="${f(h*.62)}" ry="${f(h*.035)}" fill="#ff1727" opacity=".10"/><ellipse cx="0" cy="0" rx="${f(h*.42)}" ry="${f(h*.024)}" fill="#ff1727" opacity=".16"/><ellipse cx="0" cy="0" rx="${f(h*.22)}" ry="${f(h*.014)}" fill="#ff1727" opacity=".32"/>`}
 function lr7Art(L,h){lr7Pre();const g=lr7Geo(L,h);return `<g class="lr7"><g class="lr7g">${lr7Glow(h)}</g><g class="lr7m"${g.m?` transform="${g.m}"`:''}><image class="lr7i" href="${g.src}" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" preserveAspectRatio="none"/></g></g>`}
 /* update in place (no new <image> per frame, so no flash while swapping frames) */
@@ -4538,6 +4559,13 @@ body[data-tag="4"] .m3rl .tgk{-webkit-text-stroke:0;color:#e9fff2}
 .m3.m3pre{-webkit-mask-image:linear-gradient(#0000,#0000);mask-image:linear-gradient(#0000,#0000)}
 .m3.m3scan{-webkit-mask-image:linear-gradient(to bottom,transparent 46%,#000 54%);mask-image:linear-gradient(to bottom,transparent 46%,#000 54%);-webkit-mask-size:100% 300%;mask-size:100% 300%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:m3scan 1.15s cubic-bezier(.4,.1,.25,1) both}
 @keyframes m3scan{from{-webkit-mask-position:0 25%;mask-position:0 25%}to{-webkit-mask-position:0 75%;mask-position:0 75%}}
+
+/* spgraph (Ali 04:56Z Dec 15) */
+.spgr{flex:none;position:relative;height:56px;margin:6px 0;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line2);overflow:hidden}
+.spgr canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.spgr .spgt,.spgr .spgm{position:absolute;top:5px;font-family:var(--cond);font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.45);pointer-events:none}
+.spgr .spgt{left:10px}.spgr .spgm{right:12px}
+.rec.mapv .spgr{display:none}
 </style>
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
