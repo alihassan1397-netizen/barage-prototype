@@ -152,7 +152,7 @@ final class Store: ObservableObject {
         } catch {}
     }
 
-    static func newId() -> String {
+    nonisolated static func newId() -> String {
         let chars = Array("abcdefghijklmnopqrstuvwxyz0123456789")
         let r = String((0..<7).map { _ in chars.randomElement()! })
         let t = String(Int(Date().timeIntervalSince1970 * 1000), radix: 36)
