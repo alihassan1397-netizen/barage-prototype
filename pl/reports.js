@@ -77,6 +77,7 @@
   async function load() {
     const c = sb(); if (!c || !PL.user) return;
     try {
+      try { await c.rpc('settle_reports'); } catch (_) {}
       const { data, error } = await c.from('reports').select('id,kind,lat,lng,status,by_user,created_at,expires_at,yes,no').in('status', ['live', 'pending']).limit(1000);
       if (error) throw error;
       const now = Date.now();

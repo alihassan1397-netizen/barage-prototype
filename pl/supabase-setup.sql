@@ -202,3 +202,59 @@ begin
 end $$;
 revoke all on function public.admin_reports() from public, anon;
 grant execute on function public.admin_reports() to authenticated;
+
+-- ===== Report timing v2 (Dec 15, migration report_rounds_1h) =====
+-- Head-tap and Crash: 1 hour on the map. Any vote restarts the hour. After an hour with no votes,
+-- more "still there" = one more hour (votes start over), otherwise it goes. Speed cameras never expire.
+create or replace function public.reports_before_insert() returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  new.by_user := auth.uid();
+  if new.by_user is null then raise exception 'sign in first'; end if;
+  if (select count(*) from public.reports where by_user = new.by_user and created_at > now() - interval '1 hour') >= 15 then
+    raise exception 'too many reports, try again later';
+  end if;
+  new.yes := 0; new.no := 0; new.created_at := now(); new.reviewed_by := null; new.reviewed_at := null;
+  if new.kind = 'cam' then
+    new.status := case when public.is_admin() then 'live' else 'pending' end;
+    new.expires_at := null;
+  else
+    new.status := 'live';
+    new.expires_at := now() + interval '1 hour';
+  end if;
+  return new;
+end $$;
+
+create or replace function public.settle_reports() returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  with keep as (
+    update public.reports set expires_at = now() + interval '1 hour', yes = 0, no = 0
+    where kind <> 'cam' and status = 'live' and expires_at <= now() and yes > no
+    returning id)
+  delete from public.report_votes v using keep where v.report_id = keep.id;
+  update public.reports set status = 'gone'
+  where kind <> 'cam' and status = 'live' and expires_at <= now();
+end $$;
+revoke all on function public.settle_reports() from public;
+grant execute on function public.settle_reports() to anon, authenticated;
+
+create or replace function public.vote_report(rid uuid, still boolean) returns text language plpgsql security definer set search_path = ''
+as $$
+declare r public.reports; uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'sign in first'; end if;
+  perform public.settle_reports();
+  select * into r from public.reports where id = rid for update;
+  if r.id is null or r.kind = 'cam' or r.status <> 'live' or r.expires_at <= now() then return 'skip'; end if;
+  insert into public.report_votes (report_id, user_id, still) values (rid, uid, still)
+    on conflict (report_id, user_id) do update set still = excluded.still, at = now();
+  update public.reports r2 set
+    yes = (select count(*) from public.report_votes v where v.report_id = rid and v.still),
+    no = (select count(*) from public.report_votes v where v.report_id = rid and not v.still),
+    expires_at = now() + interval '1 hour'
+  where r2.id = rid;
+  return 'live';
+end $$;
+revoke all on function public.vote_report(uuid, boolean) from public, anon;
+grant execute on function public.vote_report(uuid, boolean) to authenticated;
