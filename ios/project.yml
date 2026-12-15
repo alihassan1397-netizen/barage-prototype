@@ -8,7 +8,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Pitlean:
@@ -26,6 +26,10 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+    entitlements:
+      path: Pitlean/Pitlean.entitlements
+      properties:
+        aps-environment: development
     info:
       path: Pitlean/Info.plist
       properties:
@@ -40,7 +44,7 @@ targets:
         UIRequiresFullScreen: true
         UIUserInterfaceStyle: Dark
         UIStatusBarStyle: UIStatusBarStyleLightContent
-        UIBackgroundModes: [location]
+        UIBackgroundModes: [location, remote-notification]
         NSLocationWhenInUseUsageDescription: Pitlean uses your location to record your rides and, when you choose Visible, to show you on the Live map.
         NSLocationAlwaysAndWhenInUseUsageDescription: Pitlean keeps recording your ride while the screen is off or another app is open.
         NSMotionUsageDescription: Pitlean uses the motion sensors to measure your lean angle and G-force while you ride.

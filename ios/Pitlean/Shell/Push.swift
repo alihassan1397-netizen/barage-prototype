@@ -1,0 +1,58 @@
+import UIKit
+import UserNotifications
+
+/// Apple push notifications: messages, friend requests, ride invites, alerts. The page asks for permission
+/// after sign-in ("pushAsk"); the device token goes to the page, which registers it with the server.
+final class Push: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = Push()
+    weak var web: WebVC?
+    private(set) var token: String?
+
+    func ask() {
+        let c = UNUserNotificationCenter.current()
+        c.delegate = self
+        c.requestAuthorization(options: [.alert, .badge, .sound]) { ok, _ in
+            DispatchQueue.main.async { if ok { UIApplication.shared.registerForRemoteNotifications() } }
+        }
+    }
+
+    func clearBadge() {
+        if #available(iOS 16.0, *) { UNUserNotificationCenter.current().setBadgeCount(0) }
+        else { UIApplication.shared.applicationIconBadgeNumber = 0 }
+    }
+
+    func gotToken(_ data: Data) {
+        let t = data.map { String(format: "%02x", $0) }.joined()
+        token = t
+        web?.run("window.__PLN&&__PLN.pushToken(\"\(t)\")")
+    }
+
+    // In the app: the page shows its own in-app banner, so no system banner on top.
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification,
+                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        done([])
+    }
+
+    // Tapped: open the chat / notifications in the page.
+    func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse,
+                                withCompletionHandler done: @escaping () -> Void) {
+        let pl = r.notification.request.content.userInfo["pl"] as? [String: Any] ?? [:]
+        if let d = try? JSONSerialization.data(withJSONObject: pl), let s = String(data: d, encoding: .utf8) {
+            DispatchQueue.main.async { self.web?.run("window.__PLN&&__PLN.pushOpen(\(s))") }
+        }
+        done()
+    }
+}
+
+final class PushDelegate: NSObject, UIApplicationDelegate {
+    func application(_ app: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = Push.shared
+        // already allowed earlier: refresh the token straight away
+        UNUserNotificationCenter.current().getNotificationSettings { s in
+            if s.authorizationStatus == .authorized { DispatchQueue.main.async { app.registerForRemoteNotifications() } }
+        }
+        return true
+    }
+    func application(_ app: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken t: Data) { Push.shared.gotToken(t) }
+    func application(_ app: UIApplication, didFailToRegisterForRemoteNotificationsWithError e: Error) {}
+}

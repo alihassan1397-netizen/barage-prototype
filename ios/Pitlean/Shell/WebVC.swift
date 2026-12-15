@@ -51,6 +51,14 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
         NotificationCenter.default.addObserver(self, selector: #selector(active), name: UIApplication.didBecomeActiveNotification, object: nil)
         web.load(URLRequest(url: Self.home))
+        Push.shared.web = self
+    }
+
+    /// Runs JS in the page once it has loaded (pushes that arrive before that wait).
+    private var pageReady = false
+    private var queued: [String] = []
+    func run(_ js: String) {
+        if pageReady { web.evaluateJavaScript(js) } else { queued.append(js) }
     }
 
     // MARK: GPS into the page
@@ -72,6 +80,8 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         switch t {
         case "geo": geo.setWatching((b["on"] as? Int ?? 0) > 0)
         case "geo1": geo.oneShot()
+        case "pushAsk": Push.shared.ask()
+        case "pushClear": Push.shared.clearBadge()
         case "wake":
             let on = (b["n"] as? Int ?? 0) > 0
             UIApplication.shared.isIdleTimerDisabled = on
@@ -102,7 +112,13 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         return nil
     }
 
-    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { loadedOnce = true; offline.isHidden = true }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        loadedOnce = true; offline.isHidden = true; pageReady = true
+        let q = queued; queued = []
+        for js in q { w.evaluateJavaScript(js) }
+        if let t = Push.shared.token { w.evaluateJavaScript("window.__PLN&&__PLN.pushToken(\"\(t)\")") }
+    }
+    func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { pageReady = false }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { failed(e) }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { failed(e) }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }

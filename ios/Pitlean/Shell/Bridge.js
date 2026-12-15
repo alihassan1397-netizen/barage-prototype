@@ -19,6 +19,10 @@
         while (once.length) { const o = once.shift(); try { o.ok(p); } catch (e) {} }
       }
     },
+    /* push notifications: the native app hands over its device token and taps on notifications (pl/push.js) */
+    _tok: null, _open: [],
+    pushToken(t) { this._tok = t; if (this.onPushToken) this.onPushToken(t); },
+    pushOpen(d) { if (this.onPushOpen) this.onPushOpen(d); else this._open.push(d); },
     err(code, msg) {
       const e = errObj(code, msg || '');
       for (const w of [...W.values()]) { try { w.err && w.err(e); } catch (_) {} }

@@ -5,6 +5,7 @@ import SwiftUI
 /// Safari's permission popups, and the screen kept awake during a ride.
 @main
 struct PitleanApp: App {
+    @UIApplicationDelegateAdaptor(PushDelegate.self) var push
     var body: some Scene {
         WindowGroup {
             WebShell()
