@@ -361,7 +361,8 @@
       km: Math.round(km), rides: rides.length,
       lean: Math.round(Math.max(0, ...rides.map(r => Math.max(+r.leanL || 0, +r.leanR || 0)))),
       wk: Math.round(rides.filter(r => now - r.t0 < 7 * 864e5).reduce((a, r) => a + (+r.km || 0), 0)),
-      today: Math.round(rides.filter(r => new Date(r.t0).toDateString() === day).reduce((a, r) => a + (+r.km || 0), 0) * 10) / 10
+      today: Math.round(rides.filter(r => new Date(r.t0).toDateString() === day).reduce((a, r) => a + (+r.km || 0), 0) * 10) / 10,
+      ...(window.PLS ? PLS.pubExtra(S) : {})
     };
   }
   let lastPub = '';
@@ -373,7 +374,7 @@
       let c = 0; for (const ch of x.id) c = (c * 31 + ch.charCodeAt(0)) >>> 0;
       return { id: x.id, real: 1, name: p.name || h, handle: h, city: p.city || '', ig: p.ig || '', bikes: Array.isArray(p.bikes) ? p.bikes : [],
         top: 0, lean: +p.lean || 0, km: +p.km || 0, rides: +p.rides || 0, place: '', wk: +p.wk || 0, today: +p.today || 0,
-        color: COLORS[c % COLORS.length], avatar: 'avatar/default.webp' };
+        color: COLORS[c % COLORS.length], avatar: 'avatar/default.webp', ...(window.PLS ? PLS.riderExtra(p) : {}) };
     });
   }
   async function flush() {
