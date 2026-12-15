@@ -3416,12 +3416,10 @@ function defArt(b,n){n=n||(window.DEFPH)||((typeof S!=='undefined'&&S.me&&S.me.d
   if(n===2){/* blueprint: line drawing on a grid, red dimension lines */
     let g='';for(let x=0;x<=800;x+=40)g+=`<path d="M${x} 0V500" stroke="#fff" stroke-opacity="${x%200?'.04':'.08'}"/>`;for(let y=0;y<=500;y+=40)g+=`<path d="M0 ${y}H800" stroke="#fff" stroke-opacity="${y%200?'.04':'.08'}"/>`;
     return `<svg class="dpic dp2" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="800" height="500" fill="#0e1014"/>${g}
-    <g transform="translate(14 -10)">${dpBike('#0e1014','#e9eaee','#0e1014',2.4)}</g>
-    <g stroke="#ff3b49" stroke-width="2" fill="#ff3b49" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="700" font-size="17" letter-spacing="2">
-      <path d="M242 446H606M242 438v16M606 438v16"/><text x="424" y="476" text-anchor="middle" stroke="none">WHEELBASE</text>
-      <path d="M716 148V412M708 148h16M708 412h16"/><text x="742" y="284" stroke="none" transform="rotate(90 742 284)" text-anchor="middle">HEIGHT</text></g>
-    <text x="34" y="58" fill="#fff" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="800" font-size="34" letter-spacing="2">${mk}</text>
-    <text x="34" y="86" fill="#9fa1a8" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="600" font-size="20" letter-spacing="3">${md||'NO PHOTO YET'}</text></svg>`}
+    <text x="400" y="${262+fs*.34}" text-anchor="middle" fill="none" stroke="#e9eaee" stroke-opacity=".8" stroke-width="2.2" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="800" font-size="${fs}" letter-spacing="4">${mk}</text>
+    <g stroke="#ff3b49" stroke-width="2" fill="#ff3b49" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="700" font-size="18" letter-spacing="4">
+      <path d="M120 402H680M120 394v16M680 394v16"/><text x="400" y="440" text-anchor="middle" stroke="none">${md||'ADD A PHOTO IN THE GARAGE'}</text></g>
+    <g stroke="#e9eaee" stroke-opacity=".35" stroke-width="2" fill="none"><path d="M24 48V24H48M776 48V24H752M24 452V476H48M776 452V476H752"/></g></svg>`}
   if(n===3){/* flat sunset road, no bike: tinted by the bike colour, make as a big outline */
     return `<svg class="dpic dp3" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="${id}"><rect width="800" height="500"/></clipPath></defs><g clip-path="url(#${id})">
     <rect width="800" height="500" fill="#17141a"/><rect y="0" width="800" height="120" fill="#201a22"/><rect y="120" width="800" height="90" fill="#2a1f26"/><rect y="210" width="800" height="70" fill="#3a2529"/>
