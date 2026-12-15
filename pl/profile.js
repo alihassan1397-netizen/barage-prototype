@@ -55,18 +55,22 @@
   .sheet.chatfull .dmsh{position:sticky;top:0;z-index:3;background:#111114;margin:0 -18px;padding:calc(env(safe-area-inset-top) + 8px) 12px 10px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:8px}
   .sheet.chatfull .dmsh #sx{order:-1}
   .sheet.chatfull .cin{background:#111114!important;margin:0 -18px;padding-left:12px;padding-right:12px}
-  .dmhd .chev{opacity:.6;margin-left:2px}
-  .dmmenu{position:absolute;left:12px;right:12px;top:calc(100% + 6px);z-index:5;background:#1a1a1e;border:1px solid var(--line2,#2a2a30);border-radius:18px;padding:6px;
-    display:none;box-shadow:0 18px 40px rgba(0,0,0,.5)}
-  .dmmenu.on{display:block;animation:dmmIn .2s cubic-bezier(.22,1,.36,1)}
-  @keyframes dmmIn{from{opacity:0;transform:translateY(-6px)}}
-  .dmmenu button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 12px;border:0;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;border-radius:12px}
-  .dmmenu button:active{background:rgba(255,255,255,.06)}
-  .dmmenu button.dg{color:#ff5a64}
-  .dmmenu .mh{display:flex;gap:10px;align-items:center;padding:10px 12px 12px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:4px}
-  .dmmenu .mh img{width:44px;height:44px;border-radius:50%;object-fit:cover}
-  .dmmenu .mh small{display:block;color:var(--mut);font-size:12px}
-  .dmmenu .nt{font-size:12px;color:var(--mut);padding:6px 12px 8px;line-height:1.4}`;
+  .dmhd .sp{flex:1;min-width:0}
+  .dmhd .chev{opacity:.55;margin-left:auto;padding:0 4px;display:inline-flex;transform:rotate(90deg);transition:transform .32s cubic-bezier(.22,1,.36,1)}
+  .dmsh.mopen .dmhd .chev{transform:rotate(-90deg)}
+  .dmmenu{position:absolute;right:12px;top:calc(100% + 8px);z-index:5;width:min(78%,300px);background:#262629;border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:4px 16px;
+    box-shadow:0 22px 50px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.3);transform-origin:calc(100% - 22px) -8px;visibility:hidden;opacity:0;transform:translateY(-10px) scale(.86);
+    transition:transform .34s cubic-bezier(.2,1.1,.3,1),opacity .2s ease,visibility 0s linear .34s}
+  .dmmenu.on{visibility:visible;opacity:1;transform:none;transition:transform .42s cubic-bezier(.2,1.25,.32,1),opacity .18s ease,visibility 0s}
+  .dmmenu > *{opacity:0;transform:translateY(-6px);transition:opacity .2s ease,transform .3s cubic-bezier(.22,1,.36,1)}
+  .dmmenu.on > *{opacity:1;transform:none}
+  .dmmenu.on > *:nth-child(1){transition-delay:.04s}.dmmenu.on > *:nth-child(2){transition-delay:.08s}.dmmenu.on > *:nth-child(3){transition-delay:.12s}
+  .dmmenu.on > *:nth-child(4){transition-delay:.16s}.dmmenu.on > *:nth-child(5){transition-delay:.2s}.dmmenu.on > *:nth-child(6){transition-delay:.24s}
+  .dmmenu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:15px 0;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:none;color:#f2f2f4;font:inherit;font-size:16px;text-align:left;border-radius:0}
+  .dmmenu button svg{flex:none;opacity:.9}
+  .dmmenu button:active{opacity:.6}
+  .dmmenu button.dg{color:#ff6b74}
+  .dmmenu .nt{font-size:13px;color:var(--mut);padding:12px 0 12px;line-height:1.45}`;
   const st = document.createElement('style'); st.textContent = css; document.head.append(st);
 
   const CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
@@ -187,29 +191,30 @@
   const muted = id => ((X().S && X().S.me && X().S.me.dmMute) || []).includes(id);
   function chatMenu(id) {
     const hd = document.querySelector('#sbd .dmsh'); if (!hd) return;
-    let m = hd.querySelector('.dmmenu'); if (m) { m.classList.toggle('on'); return; }
+    let m = hd.querySelector('.dmmenu'); if (m) { const o = !m.classList.contains('on'); m.classList.toggle('on', o); hd.classList.toggle('mopen', o); return; }
     const r = rid(id); if (!r) return;
-    m = document.createElement('div'); m.className = 'dmmenu on';
+    m = document.createElement('div'); m.className = 'dmmenu';
+    const ic = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const IC = {p:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M4 21a8 8 0 0 1 16 0"/>',m:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',n:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/>',nx:'<path d="M6 8a6 6 0 0 1 9.3-5M18 8c0 7 3 8 3 8H8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/><path d="M3 3l18 18"/>',d:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',b:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'};
     const draw = () => {
-      m.innerHTML = `<div class="mh"><img src="${e(img(r.avatar))}" alt=""><span><b>${e(r.name)}</b><small>@${e(r.handle || '')}</small></span></div>
-      <button type="button" data-a="p">👤 View profile</button>
-      ${live(id) ? '<button type="button" data-a="m">📍 Show on map</button>' : ''}
-      <button type="button" data-a="n">${muted(id) ? '🔔 Unmute notifications' : '🔕 Mute notifications'}</button>
-      <button type="button" data-a="d" class="dg">🗑 ${m._del ? 'Tap again to delete this chat' : 'Delete chat'}</button>
-      <button type="button" data-a="b" class="dg">⛔ Block @${e(r.handle || '')}</button>
-      <div class="nt">Delete chat clears it for you only. @${e(r.handle || '')} keeps their copy.</div>`;
+      m.innerHTML = `<button type="button" data-a="p">View profile${ic(IC.p)}</button>
+      ${live(id) ? `<button type="button" data-a="m">Show on map${ic(IC.m)}</button>` : ''}
+      <button type="button" data-a="n">${muted(id) ? 'Unmute notifications' + ic(IC.n) : 'Mute notifications' + ic(IC.nx)}</button>
+      <button type="button" data-a="d" class="dg">${m._del ? 'Tap again to delete' : 'Delete chat'}${ic(IC.d)}</button>
+      <button type="button" data-a="b" class="dg" style="border-bottom:0">Block rider${ic(IC.b)}</button>
+      <div class="nt" style="border-top:1px solid rgba(255,255,255,.08)">Deleting clears only your copy of this chat.</div>`;
       m.querySelectorAll('[data-a]').forEach(b => b.onclick = ev => { ev.stopPropagation(); act(b.dataset.a); });
     };
     const act = a => {
-      if (a === 'p') { m.classList.remove('on'); riderPage(id); }
-      else if (a === 'm') { m.classList.remove('on'); showOnMap(id); }
+      if (a === 'p') { m.classList.remove('on'); hd.classList.remove('mopen'); riderPage(id); }
+      else if (a === 'm') { m.classList.remove('on'); hd.classList.remove('mopen'); showOnMap(id); }
       else if (a === 'n') { const S = X().S; const l = new Set(S.me.dmMute || []); l.has(id) ? l.delete(id) : l.add(id); S.me.dmMute = [...l]; save(); toast(l.has(id) ? 'Notifications muted for this chat' : 'Notifications on'); draw(); }
       else if (a === 'd') { if (!m._del) { m._del = 1; draw(); clearTimeout(m._t); m._t = setTimeout(() => { m._del = 0; draw(); }, 4000); return; }
         closeSheet(); if (window.PLC && PLC.clear) PLC.clear(id); else { delete X().S.dm[id]; save(); render(); } toast('Chat deleted'); }
-      else if (a === 'b') { m.classList.remove('on'); blockRider(id, () => { closeSheet(); render(); }); }
+      else if (a === 'b') { m.classList.remove('on'); hd.classList.remove('mopen'); blockRider(id, () => { closeSheet(); render(); }); }
     };
-    draw(); hd.append(m);
-    const off = ev => { if (!m.isConnected) { document.removeEventListener('click', off, true); return; } if (!m.contains(ev.target) && !ev.target.closest('.dmhd')) m.classList.remove('on'); };
+    draw(); hd.append(m); void m.offsetWidth; requestAnimationFrame(() => { m.classList.add('on'); hd.classList.add('mopen'); });
+    const off = ev => { if (!m.isConnected) { document.removeEventListener('click', off, true); return; } if (!m.contains(ev.target) && !ev.target.closest('.dmhd')) { m.classList.remove('on'); hd.classList.remove('mopen'); } };
     document.addEventListener('click', off, true);
   }
 
