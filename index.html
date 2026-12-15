@@ -1889,7 +1889,7 @@ function jZoomWire(st,cv,on){if(!st||!cv)return;const apply=()=>{cv.style.transf
   const up=e=>{P.delete(e.pointerId);if(P.size<2)g=null};st.onpointerup=st.onpointercancel=up;
   st.onwheel=e=>{e.preventDefault();const q=loc(e);zoomAt(Math.exp(-e.deltaY*.002),q[0],q[1])};
   apply()}
-function bikePic(b){const src=safeImg(b.photo);return src?`<img src="${esc(src)}" alt="${esc(b.name)}">`:bikeSVG(b.color)}
+function bikePic(b){const src=safeImg(b.photo);return src?`<img src="${esc(src)}" alt="${esc(b.name)}">`:defArt(b)}
 /* journal = your own plan pins: what you still want to spend on. Done -> sent to the log as spent; or deleted */
 function jpinsOf(b){if(!b.jpins){b.jpins=(b.pins||[]).map(p=>({id:p.id,n:p.n,x:p.x,y:p.y,cost:0,note:''}));save()}return b.jpins}
 function jTotal(b){return jpinsOf(b).reduce((t,p)=>t+(+p.cost||0),0)}
@@ -2676,7 +2676,7 @@ function bindMedals(root,L){$$('.medal',root).forEach(el=>{const b=L[+el.dataset
 function rGarage(){const L=[...S.bikes].sort((x,y)=>(y.id===S.me.cur)-(x.id===S.me.cur));const tot=S.bikes.reduce((t,b)=>t+(odoNow(b.id).km||0),0);
   $('#v-garage').innerHTML=`<div class="row"><button class="ibtn glass" id="gBack" type="button" aria-label="Back to Home">${ICO.l}</button><div class="sp"><h1 style="margin:0">Garage</h1><div class="mut small">${S.bikes.length} bike${S.bikes.length===1?'':'s'} · ${fmt(tot)} km between them</div></div><button class="btn pri" id="gAdd" type="button">${ICO.plus} Add bike</button></div>
   <div class="gbl">${L.map((b,i)=>{const a=agg(ridesOf(b.id)),got=badgeList(a).filter(x=>x.got).length,main=b.id===S.me.cur;return `<button class="gb${main?' main':''}" data-b="${b.id}" type="button" style="--c:${esc(b.color)};--i:${i}">
-   <div class="gbp${b.pk==='photo'?' ph':''}"><span class="gbw" aria-hidden="true" style="--n:${Math.max(4,(b.make||b.name).length)}">${esc(b.make||b.name)}</span>${bikePic(b)}${main?'<span class="gbt">Main bike</span>':''}</div>
+   <div class="gbp${b.pk==='photo'?' ph':''}"><span class="gbw" aria-hidden="true" style="--n:${Math.max(4,(b.make||b.name).length)}">${esc(b.make||b.name)}</span>${bikePic(b)}${main?'<span class="gbt">Main bike</span>':''}<span class="gbph" data-ph="${b.id}" role="button" tabindex="0" aria-label="${safeImg(b.photo)?'Change':'Add'} photo of ${esc(bikeDisp(b))}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${safeImg(b.photo)?'Change photo':'Add photo'}</span></div>
    <div class="gbi"><div class="gbh"><div class="sp"><div class="gbn">${esc(bikeDisp(b))}</div><div class="gbm">${esc([b.nick?[b.make,b.model].filter(Boolean).join(' '):'',b.year].filter(Boolean).join(' · ')||'Tap to see its rides and medals')}</div></div><span class="gbgo">${ICO.chev}</span></div>
    <div class="gbs"><div><b>${fmt(odoNow(b.id).km)}</b><span>km</span></div><div><b>${a.rides}</b><span>rides</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>max lean</span></div><div><b>${got}</b><span>medals</span></div></div></div></button>`}).join('')}</div>`;
   $('#gAdd').onclick=()=>bikeEdit(null);$('#gBack').onclick=()=>go('home');$$('#v-garage [data-b]').forEach(x=>x.onclick=()=>bikeProfile(x.dataset.b))}
@@ -2685,8 +2685,8 @@ function bikeProfile(id){const b=bike(id);const a=agg(ridesOf(b.id));
   <div class="bc" style="--c:${esc(b.color)};border:0"><div class="ph" style="border-radius:20px">${bikePic(b)}</div></div>
   <div class="mut" style="margin:10px 0">${esc([b.make,b.model,b.year].filter(Boolean).join(' · '))}</div>
   <div class="stats"><div><b>${fmt(odoNow(b.id).km)}</b><span>km on the clock</span></div><div><b>${a.rides}</b><span>rides</span></div><div><b>${fmt(a.km)}</b><span>km recorded</span></div><div><b>${a.top?fmt(a.top):'–'}</b><span>top km/h</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>max lean</span></div><div><b class="favn">${a.fav?esc(placeName(a.fav.id)):'–'}</b><span>favourite place</span></div></div>
-  <div class="row" style="margin-top:12px;flex-wrap:wrap">${b.id!==S.me.cur?'<button class="btn pri" id="bAct" type="button">Make active</button>':''}<button class="btn" id="bEd" type="button">Edit bike</button></div>
-  <h2>${esc(b.name)}'s achievements</h2><div id="bMedals"></div>`,m=>{const ML=medalList(ridesOf(b.id));$('#bMedals',m).innerHTML=medalsHTML(ML);bindMedals($('#bMedals',m),ML);$('#sx',m).onclick=closeSheet;$('#bAct',m)&&($('#bAct',m).onclick=()=>{S.me.cur=b.id;save();closeSheet();go('home')});$('#bEd',m).onclick=()=>bikeEdit(b.id)},()=>render())}
+  <div class="row" style="margin-top:12px;flex-wrap:wrap">${b.id!==S.me.cur?'<button class="btn pri" id="bAct" type="button">Make active</button>':''}<button class="btn" id="bEd" type="button">Edit bike</button><button class="btn" id="bPh" type="button">${safeImg(b.photo)?'Change photo':'Add photo'}</button></div>
+  <h2>${esc(b.name)}'s achievements</h2><div id="bMedals"></div>`,m=>{const ML=medalList(ridesOf(b.id));$('#bMedals',m).innerHTML=medalsHTML(ML);bindMedals($('#bMedals',m),ML);$('#sx',m).onclick=closeSheet;$('#bAct',m)&&($('#bAct',m).onclick=()=>{S.me.cur=b.id;save();closeSheet();go('home')});$('#bEd',m).onclick=()=>bikeEdit(b.id);$('#bPh',m).onclick=()=>{closeSheet();setTimeout(()=>bikePhotoPick(b),280)}},()=>render())}
 /* starter list of makes and models (Ali: dropdown for everyone, Other = type it). Native app: move to a server table so it can grow */
 const BIKE_DB={"Aprilia":["RS 457","RS 660","Tuono 660","Tuareg 660","RSV4","RSV4 Factory","Tuono V4","SR GT 200"],"Bajaj":["Pulsar NS200","Pulsar RS200","Pulsar N250","Dominar 400","Dominar 250"],"Benelli":["TNT 135","Leoncino 500","TRK 502","TRK 702","502C","752S","TNT 600i"],"BMW":["G 310 R","G 310 GS","F 800 GS","F 900 R","F 900 XR","R 1300 GS","R 1300 GS Adventure","R 1250 RT","R nineT","R 18","S 1000 RR","S 1000 R","S 1000 XR","M 1000 RR","M 1000 R","K 1600 GTL","CE 04"],"CFMoto":["250NK","250SR","300NK","300SR","450SR","450NK","450MT","650NK","650GT","700CL-X","800MT","800NK","675SR-R"],"Charmax":["551"],"Ducati":["Panigale V2","Panigale V4","Panigale V4 S","Streetfighter V2","Streetfighter V4","Monster","Monster SP","Multistrada V2","Multistrada V4","DesertX","Hypermotard 950","Diavel V4","XDiavel","Scrambler Icon","Scrambler Full Throttle","SuperSport 950"],"GasGas":["ES 700","SM 700","EC 300","MC 450F"],"Harley-Davidson":["Nightster","Sportster S","Street Bob","Fat Bob","Fat Boy","Low Rider S","Low Rider ST","Breakout","Heritage Classic","Street Glide","Road Glide","Road King","Pan America 1250","X 440"],"Honda":["CBR250RR","CBR500R","CBR650R","CBR600RR","CBR1000RR-R Fireblade","CB300R","CB500 Hornet","CB650R","CB750 Hornet","CB1000 Hornet","Rebel 500","Rebel 1100","NX500","XL750 Transalp","CRF300L","CRF1100L Africa Twin","NT1100","Gold Wing","Grom","Monkey","ADV 160","X-ADV","Forza 350","PCX 160"],"Husqvarna":["Vitpilen 401","Svartpilen 401","Svartpilen 801","Vitpilen 801","Norden 901","701 Enduro","701 Supermoto","FE 350"],"Indian":["Scout","Scout Bobber","Chief","Chief Bobber","Chieftain","Challenger","Roadmaster","FTR","Pursuit"],"Kawasaki":["Ninja 400","Ninja 500","Ninja 650","Ninja ZX-4RR","Ninja ZX-6R","Ninja ZX-10R","Ninja H2","Ninja H2 SX","Ninja 1000SX","Z400","Z500","Z650","Z900","Z900RS","Z H2","Versys 650","Versys 1000","KLR650","Vulcan S","Eliminator 500","KLX300"],"Kove":["450 Rally","800X","321R"],"KTM":["125 Duke","200 Duke","250 Duke","390 Duke","390 Adventure","RC 390","690 SMC R","690 Enduro R","790 Duke","890 Duke R","990 Duke","890 Adventure","1290 Super Duke R","1390 Super Duke R","1290 Super Adventure","RC 8C"],"Moto Guzzi":["V7","V85 TT","V100 Mandello","Stelvio"],"MV Agusta":["Brutale 800","Brutale 1000","Dragster 800","F3 800","Superveloce","Rush","Enduro Veloce"],"QJ Motor":["SRK 400","SRK 600","SRK 800","SRT 800","SRV 550"],"Royal Enfield":["Hunter 350","Classic 350","Meteor 350","Bullet 350","Himalayan 450","Guerrilla 450","Scram 411","Interceptor 650","Continental GT 650","Super Meteor 650","Shotgun 650","Bear 650"],"Suzuki":["GSX-R125","GSX-R600","GSX-R750","GSX-R1000R","GSX-8S","GSX-8R","GSX-S750","GSX-S1000","GSX-S1000GT","Hayabusa","SV650","V-Strom 650","V-Strom 800DE","V-Strom 1050","Katana","DR-Z400S","Burgman 400"],"Triumph":["Speed 400","Scrambler 400 X","Trident 660","Tiger Sport 660","Daytona 660","Street Triple 765 R","Street Triple 765 RS","Speed Triple 1200 RS","Tiger 900","Tiger 1200","Bonneville T100","Bonneville T120","Speed Twin 900","Speed Twin 1200","Thruxton RS","Rocket 3"],"TVS":["Apache RR 310","Apache RTR 310","Apache RTR 200"],"Vespa":["Primavera","Sprint","GTS 300","GTV 300"],"Voge":["300R","500R","525DSX","650DS","900DSX"],"Yamaha":["YZF-R125","YZF-R3","YZF-R7","YZF-R9","YZF-R6","YZF-R1","YZF-R1M","MT-03","MT-07","MT-09","MT-09 SP","MT-10","XSR125","XSR700","XSR900","Tracer 7","Tracer 9 GT","Ténéré 700","Niken","TMAX","XMAX 300","NMAX 155","Bolt","WR250R"],"Zontes":["350R","350T","350E","703F"]};
 function bikeDisp(b){return b.nick||[b.make,b.model].filter(Boolean).join(' ')||b.name||'Bike'}
@@ -3390,11 +3390,62 @@ function recMinAnim(from){const rc=$('#rec');if(!R.on||!rc)return;if(recMinAnim.
 
 /* Home bike photo, option C (Ali 2026-12-12): the rider's own photo, background kept, sharp in a frame with a
    blurred copy of itself behind, so there is never a blank background. Change = pick + crop. */
+/* default bike pictures for bikes with no photo (Ali 04:09Z Dec 15): 3 options, S.me.defPh 1-3. Own flat 2D art, inline SVG (16:10). */
+function dpCol(c){c=String(c||'#e10600');return /^#[0-9a-f]{3,8}$/i.test(c)?c:'#e10600'}
+function dpBike(fill,line,acc,sw){/* side view, facing right, ground y=420, viewBox 800x500 */
+  const w=(cx)=>`<circle cx="${cx}" cy="348" r="74" fill="${fill}" stroke="${line}" stroke-width="${sw}"/><circle cx="${cx}" cy="348" r="52" fill="none" stroke="${line}" stroke-width="${sw*.7}" opacity=".7"/><circle cx="${cx}" cy="348" r="12" fill="${line}" opacity=".8"/>`;
+  return `<g stroke-linejoin="round" stroke-linecap="round">
+  ${w(228)}${w(592)}
+  <path d="M228 348 L372 318 L384 336 L236 362 Z" fill="${fill}" stroke="${line}" stroke-width="${sw}"/>
+  <path d="M600 348 L528 196" stroke="${line}" stroke-width="${sw*4.2}" />
+  <path d="M600 348 L528 196" stroke="${fill}" stroke-width="${sw*2}" />
+  <path d="M318 268 L452 262 L470 300 L452 350 L352 356 L326 330 Z" fill="${fill}" stroke="${line}" stroke-width="${sw}"/>
+  <path d="M352 300 L440 296 M346 322 L446 320" stroke="${line}" stroke-width="${sw*.6}" opacity=".6"/>
+  <path d="M300 372 L196 398 L186 384 L292 352 Z" fill="${fill}" stroke="${line}" stroke-width="${sw}"/>
+  <path d="M432 258 L512 232 L478 300 Z" fill="${fill}" stroke="${line}" stroke-width="${sw}"/>
+  <path d="M330 236 Q392 200 472 206 Q512 210 520 236 L470 270 L334 268 Z" fill="${acc}" stroke="${line}" stroke-width="${sw}"/>
+  <path d="M232 238 L332 234 L338 262 L246 262 Z" fill="${fill}" stroke="${line}" stroke-width="${sw}"/>
+  <path d="M150 206 L238 232 L246 262 L206 258 Z" fill="${acc}" stroke="${line}" stroke-width="${sw}"/>
+  <path d="M150 206 L162 222" stroke="#ff3b49" stroke-width="${sw*3}"/>
+  <path d="M512 214 L566 206 L560 256 L522 244 Z" fill="${acc}" stroke="${line}" stroke-width="${sw}"/>
+  <path d="M494 196 L540 186" stroke="${line}" stroke-width="${sw*2.2}"/>
+  <path d="M566 214 L560 240" stroke="#fff" stroke-width="${sw*2.4}" opacity=".9"/>
+  </g>`}
+function defArt(b,n){n=n||(window.DEFPH)||((typeof S!=='undefined'&&S.me&&S.me.defPh)||1);const c=dpCol(b&&b.color),mk=esc(((b&&(b.make||b.name))||'MY BIKE').toUpperCase()),md=esc(((b&&b.model)||'').toUpperCase());
+  const id='dp'+Math.random().toString(36).slice(2,7),N=Math.max(4,mk.length),fs=Math.min(190,Math.round(1150/N));
+  if(n===2){/* blueprint: line drawing on a grid, red dimension lines */
+    let g='';for(let x=0;x<=800;x+=40)g+=`<path d="M${x} 0V500" stroke="#fff" stroke-opacity="${x%200?'.04':'.08'}"/>`;for(let y=0;y<=500;y+=40)g+=`<path d="M0 ${y}H800" stroke="#fff" stroke-opacity="${y%200?'.04':'.08'}"/>`;
+    return `<svg class="dpic dp2" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="800" height="500" fill="#0e1014"/>${g}
+    <g transform="translate(14 -10)">${dpBike('#0e1014','#e9eaee','#0e1014',2.4)}</g>
+    <g stroke="#ff3b49" stroke-width="2" fill="#ff3b49" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="700" font-size="17" letter-spacing="2">
+      <path d="M242 446H606M242 438v16M606 438v16"/><text x="424" y="476" text-anchor="middle" stroke="none">WHEELBASE</text>
+      <path d="M716 148V412M708 148h16M708 412h16"/><text x="742" y="284" stroke="none" transform="rotate(90 742 284)" text-anchor="middle">HEIGHT</text></g>
+    <text x="34" y="58" fill="#fff" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="800" font-size="34" letter-spacing="2">${mk}</text>
+    <text x="34" y="86" fill="#9fa1a8" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="600" font-size="20" letter-spacing="3">${md||'NO PHOTO YET'}</text></svg>`}
+  if(n===3){/* flat sunset road, no bike: tinted by the bike colour, make as a big outline */
+    return `<svg class="dpic dp3" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="${id}"><rect width="800" height="500"/></clipPath></defs><g clip-path="url(#${id})">
+    <rect width="800" height="500" fill="#17141a"/><rect y="0" width="800" height="120" fill="#201a22"/><rect y="120" width="800" height="90" fill="#2a1f26"/><rect y="210" width="800" height="70" fill="#3a2529"/>
+    <circle cx="560" cy="300" r="86" fill="${c}" opacity=".9"/>
+    <path d="M0 300 L120 262 L250 290 L380 248 L520 286 L660 256 L800 282 V500 H0Z" fill="#241c21"/>
+    <path d="M0 336 L160 312 L330 332 L500 306 L680 330 L800 318 V500 H0Z" fill="#1a1519"/>
+    <path d="M0 372 H800 V500 H0Z" fill="#111013"/><path d="M0 372 H800" stroke="${c}" stroke-opacity=".55" stroke-width="2"/>
+    <path d="M0 432 H800" stroke="#e9e9ec" stroke-opacity=".5" stroke-width="5" stroke-dasharray="46 34"/>
+    <text x="400" y="240" text-anchor="middle" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.2" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="800" font-size="${fs}" letter-spacing="4">${mk}</text>
+    <text x="400" y="484" text-anchor="middle" fill="#fff" fill-opacity=".55" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="700" font-size="18" letter-spacing="5">${md||'ADD A PHOTO IN THE GARAGE'}</text></g></svg>`}
+  /* 1: studio silhouette: flat spotlight disc, bike in solid dark with the bike colour on tank and tail, make as outline */
+  return `<svg class="dpic dp1" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="800" height="500" fill="#111215"/>
+  <ellipse cx="400" cy="300" rx="380" ry="210" fill="#17181c"/><ellipse cx="400" cy="300" rx="270" ry="150" fill="#1c1d22"/>
+  <text x="400" y="200" text-anchor="middle" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="2.2" font-family="var(--cond),Barlow Condensed,sans-serif" font-weight="800" font-size="${fs}" letter-spacing="4">${mk}</text>
+  <path d="M60 422 H740" stroke="#2c2d33" stroke-width="3"/><ellipse cx="410" cy="424" rx="250" ry="10" fill="#0a0a0c"/>
+  <g transform="translate(14 0)">${dpBike('#2b2c32','#4b4c55',c,2.4)}</g></svg>`}
+
 function homePhoto(b){const src=safeImg(b.photo);const many=S.bikes.length>1,ix=S.bikes.indexOf(b),ent=homePhoto.ent||'';homePhoto.ent='';const dots=many?`<div class="hpdots" aria-hidden="true">${S.bikes.map((x,i)=>`<i class="${i===ix?'on':''}"></i>`).join('')}</div>`:'';const cam='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-  if(!src)return `<div class="hph none${many?' many':''}"${many?' data-noswipe':''}><button class="hpadd${ent?' ent-'+ent:''}" id="hPhC" type="button">${cam}<b>Add a photo of your bike</b><span>Any photo works, the background stays</span></button>${dots}</div>`;
-  return `<div class="hph${many?' many':''}"${many?' data-noswipe':''}><div class="hpb" aria-hidden="true" style="background-image:url('${esc(src)}')"></div><div class="hpf${ent?' ent-'+ent:''}"><img src="${esc(src)}" alt="${esc(b.name)}" onload="const r=this.naturalWidth/this.naturalHeight;if(r)this.parentNode.style.aspectRatio=Math.max(.8,Math.min(1.78,r))"></div><button class="hpc" id="hPhC" type="button" aria-label="Change bike photo">${cam}Change</button>${dots}</div>`}
+  if(!src)return `<div class="hph dph${many?' many':''}"${many?' data-noswipe':''}><div class="hpf${ent?' ent-'+ent:''}">${defArt(b)}</div>${dots}</div>`;
+  return `<div class="hph${many?' many':''}"${many?' data-noswipe':''}><div class="hpb" aria-hidden="true" style="background-image:url('${esc(src)}')"></div><div class="hpf${ent?' ent-'+ent:''}"><img src="${esc(src)}" alt="${esc(b.name)}" onload="const r=this.naturalWidth/this.naturalHeight;if(r)this.parentNode.style.aspectRatio=Math.max(.8,Math.min(1.78,r))"></div>${dots}</div>`}
 async function bikePhotoPick(b){const[f]=await pick('#fBike');if(!f)return;let ph;try{ph=await cropImg(f,{max:1400,title:'Bike photo',aspects:[[16/10,'Wide'],[4/3,'4:3'],[1,'Square'],[4/5,'Tall']]})}catch(_){return toast('Could not read that photo')}
   if(!ph)return;b.photo=ph;b.pk='photo';save();render();toast('Photo updated')}
+
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#v-garage [data-ph]');if(!t)return;e.stopPropagation();e.preventDefault();const b=bike(t.dataset.ph);if(b)bikePhotoPick(b)},true);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#hPhC');if(!t)return;const b=bike();if(b)bikePhotoPick(b)});
 
 /* ===== 3D map (Ali 2026-12-12): MapLibre GL JS (free, open source) with our own UAE data + Overture 3D buildings.
@@ -4441,6 +4492,16 @@ body[data-tag="4"] .m3rl .tgk{-webkit-text-stroke:0;color:#e9fff2}
 .medal.lock .shine{display:none!important}
 .medal.lock>b{color:#77787e!important}
 .medal.lock>span{color:#5d5e64!important}
+
+/* defpic (Ali 04:09Z Dec 15) */
+.dpic{display:block;width:100%;height:100%}
+.hph.dph .hpf .dpic{position:absolute;inset:0}
+.gbp .dpic,.gbp svg.dpic{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1}
+.gbp:has(.dpic) .gbw,.gbp:has(.dpic)::after{display:none}
+.bc .ph .dpic{border-radius:20px}
+.gbph{position:absolute;right:10px;bottom:10px;z-index:3;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:rgba(10,10,12,.7);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:12.5px;font-weight:700}
+.gbph:active{transform:scale(.95)}
+.gbph svg{position:static!important;inset:auto!important;width:15px!important;height:15px!important;flex:0 0 15px;transform:none!important;opacity:1!important;margin:0!important}
 </style>
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
