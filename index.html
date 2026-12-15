@@ -12,7 +12,8 @@
 <link rel="manifest" href="manifest.json">
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
-<script src="pl/auth.js?v=8"></script>
+<script src="pl/auth.js?v=9"></script>
+<script src="pl/reports.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -2502,7 +2503,7 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
     if(LV.pin){const d=Math.hypot((MX(LV.pin.lng)-MX(lng))*v.k,(MY(LV.pin.lat)-MY(lat))*v.k+12);if(d<26)return pinPop()}
     if(best)riderPop(best.id)}};
   {const o3={onTap:(a,b)=>{if(LV.pinMode)lvOpts.onTap(a,b)},onFail:()=>{LV.no3d=1;LV.keep=null;if(VIEW==='live')rLive()}};liveMap=(S.me.map3d!==false&&!LV.no3d&&m3OK())?((LV.keep&&!LV.keep.dead&&!LV.keep.fail)?(LV.keep.reattach($('#lvMap'),o3),LV.keep):(LV.keep=new Map3D($('#lvMap'),o3))):new MapView($('#lvMap'),lvOpts)}
-  mapControls($('#lvMap'),liveMap);lvLocWire();
+  mapControls($('#lvMap'),liveMap);lvLocWire();window.plLive&&window.plLive(liveMap,$('#lvMap'),window.maplibregl);
   {const mc=$('#lvMap');let p0=null;const tuck=()=>{if(!LV.t5mini){LV.t5mini=1;top5Draw()}},inT5=e=>e.target.closest&&e.target.closest('#top5');
    mc.addEventListener('touchstart',e=>{if(!inT5(e)&&e.touches.length>1)tuck()},{passive:true});
    mc.addEventListener('wheel',e=>{if(!inT5(e))tuck()},{passive:true});

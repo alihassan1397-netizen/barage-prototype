@@ -462,7 +462,7 @@
   /* fresh account: the app asks for this once at boot */
   function takeFresh() { const f = ls.get(K_FRESH); if (f) ls.del(K_FRESH); return f; }
 
-  window.PL = { ready, riders, canRide, noRide, sync, flush, signOut, acctHTML, takeFresh, live: LIVE, get user() { return me; } };
+  window.PL = { client: LIVE ? sb : null, ready, riders, canRide, noRide, sync, flush, signOut, acctHTML, takeFresh, live: LIVE, get user() { return me; } };
 
   /* ---------- start ---------- */
   async function start() {

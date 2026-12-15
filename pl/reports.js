@@ -1,0 +1,258 @@
+/* Pitlean map reports: press and hold the Live map, slide onto Speed-cam, Head-tap or Crash, let go.
+   Speed cameras wait for admin approval. Head-taps and crashes go live at once and expire;
+   riders passing by can answer "Still there" or "Not there". */
+(function () {
+  'use strict';
+  const KINDS = {
+    cam: { label: 'Speed-cam', icon: 'pl/ic/cam.webp' },
+    tap: { label: 'Head-tap', icon: 'pl/ic/tap.webp' },
+    crash: { label: 'Crash', icon: 'pl/ic/crash.webp' }
+  };
+  const ORDER = ['cam', 'tap', 'crash'];
+  const HOLD_MS = 450, MOVE_TOL = 10, PASS_M = 180, ASK_SECS = 15;
+  const sb = () => window.PL && PL.client;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = t => { const e = document.getElementById('toast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
+  const hav = (a, b, c, d) => { const R = 6371e3, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, h = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+
+  const css = `
+  #lvMap{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .plrm{position:fixed;inset:0;z-index:380;pointer-events:none;touch-action:none}
+  .plrm .dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#ff2d3d;box-shadow:0 0 0 6px rgba(255,45,61,.25);animation:plrP .25s ease-out}
+  .plrm .opt{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:#0c0c0e;box-shadow:0 6px 18px rgba(0,0,0,.55);
+    transform:scale(.3);opacity:0;transition:transform .18s cubic-bezier(.34,1.5,.5,1),opacity .14s}
+  .plrm.on .opt{transform:scale(1);opacity:1}
+  .plrm .opt img{width:100%;height:100%;display:block;border-radius:50%}
+  .plrm .opt.hov{transform:scale(1.28)}
+  .plrm .tip{position:absolute;transform:translate(-50%,-100%);margin-top:-50px;background:#f4f4f5;color:#0c0c0e;font:700 13px/1 Barlow,-apple-system,system-ui,sans-serif;
+    letter-spacing:.04em;padding:7px 10px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity .12s}
+  .plrm .tip.on{opacity:1}
+  @keyframes plrP{from{transform:scale(.2)}}
+  .plrk{width:34px;height:34px;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,.6);cursor:pointer;background:#0c0c0e}
+  .plrk img{width:100%;height:100%;border-radius:50%;display:block;pointer-events:none}
+  .plrk.pend{opacity:.55;outline:2px dashed #f2b705;outline-offset:2px}
+  .plpass{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:360;background:rgba(14,14,16,.96);border:1px solid rgba(255,255,255,.1);
+    border-radius:20px;padding:12px;display:flex;gap:12px;align-items:center;color:#f4f4f5;font:15px/1.3 Barlow,-apple-system,system-ui,sans-serif;
+    box-shadow:0 10px 30px rgba(0,0,0,.6);animation:plrU .3s cubic-bezier(.2,.9,.25,1);overflow:hidden}
+  @keyframes plrU{from{transform:translateY(30px);opacity:0}}
+  .plpass img{width:46px;height:46px;border-radius:50%}
+  .plpass .tx{flex:1;min-width:0}.plpass .tx b{display:block;font-size:16px}.plpass .tx span{color:#9b9ba3;font-size:13px}
+  .plpass button{border:0;border-radius:12px;padding:10px 12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;color:#fff;background:#2c8a45}
+  .plpass button.no{background:#3a3a40}
+  .plpass .bar{position:absolute;left:0;bottom:0;height:3px;background:#ff2d3d;width:100%;transform-origin:left;animation:plrT linear forwards}
+  @keyframes plrT{to{transform:scaleX(0)}}
+  .pladm{position:absolute;z-index:6;left:12px;top:calc(env(safe-area-inset-top) + 134px);border:0;border-radius:14px;padding:8px 11px;background:#f2b705;color:#111;
+    font:800 13px/1 Barlow,-apple-system,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
+  .plrs{position:fixed;inset:0;z-index:390;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:15px/1.4 Barlow,-apple-system,system-ui,sans-serif;color:#f4f4f5}
+  .plrs .pn{width:100%;max-width:520px;max-height:80vh;overflow:auto;background:#111114;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));animation:plrU .3s}
+  .plrs h3{margin:0 0 10px;font-size:20px}
+  .plrs .rw{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
+  .plrs .rw img{width:40px;height:40px;border-radius:50%}
+  .plrs .rw .tx{flex:1;min-width:0}.plrs .rw .tx span{display:block;color:#9b9ba3;font-size:13px}
+  .plrs button{border:0;border-radius:11px;padding:9px 11px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;color:#fff;background:#2c2c32;margin-left:4px}
+  .plrs button.ok{background:#2c8a45}.plrs button.bad{background:#a3242f}
+  .plrs .x{float:right;background:#2c2c32}
+  .plrs .em{color:#9b9ba3;padding:12px 0}
+  `;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  /* ---------- data ---------- */
+  let reports = [], admin = false, adminRows = [], map = null, ml = null, host = null;
+  const marks = new Map();
+  async function load() {
+    const c = sb(); if (!c || !PL.user) return;
+    try {
+      const { data, error } = await c.from('reports').select('id,kind,lat,lng,status,by_user,created_at,expires_at,yes,no').in('status', ['live', 'pending']).limit(1000);
+      if (error) throw error;
+      const now = Date.now();
+      reports = (data || []).filter(r => !r.expires_at || Date.parse(r.expires_at) > now);
+      if (admin) { const r = await c.rpc('admin_reports'); if (!r.error) adminRows = r.data || []; }
+      draw(); adminBtn();
+    } catch (_) {}
+  }
+  async function add(kind, lat, lng) {
+    const c = sb();
+    if (!c) { toast('Reports need a Pitlean account'); return; }
+    const { error } = await c.from('reports').insert({ kind, lat, lng });
+    if (error) { toast(/too many/i.test(error.message) ? 'Too many reports. Try again later.' : 'Could not save the report'); return; }
+    toast(kind === 'cam' && !admin ? 'Speed-cam sent for approval' : KINDS[kind].label + ' added');
+    load();
+  }
+
+  /* ---------- markers ---------- */
+  function draw() {
+    if (!map || !ml) return;
+    const seen = new Set();
+    for (const r of reports) {
+      seen.add(r.id);
+      let m = marks.get(r.id);
+      if (!m) {
+        const el = document.createElement('div'); el.className = 'plrk' + (r.status === 'pending' ? ' pend' : '');
+        el.innerHTML = `<img src="${KINDS[r.kind].icon}" alt="${KINDS[r.kind].label}">`;
+        el.addEventListener('click', e => { e.stopPropagation(); info(r.id); });
+        m = new ml.Marker({ element: el, anchor: 'center' }).setLngLat([r.lng, r.lat]).addTo(map);
+        marks.set(r.id, m);
+      } else m.getElement().classList.toggle('pend', r.status === 'pending');
+    }
+    for (const [id, m] of marks) if (!seen.has(id)) { m.remove(); marks.delete(id); }
+  }
+
+  function sheet(html, wire) {
+    const w = document.createElement('div'); w.className = 'plrs'; w.innerHTML = `<div class="pn">${html}</div>`;
+    w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-x]')) w.remove(); });
+    document.body.appendChild(w); wire && wire(w); return w;
+  }
+  function info(id) {
+    const r = reports.find(x => x.id === id); if (!r) return;
+    const mine = PL.user && r.by_user === PL.user.id, a = adminRows.find(x => x.id === id);
+    const sub = r.status === 'pending' ? 'Waiting for approval' : r.kind === 'cam' ? 'Speed camera' : `Reported ${ago(r.created_at)} · ${r.yes} still there · ${r.no} not there`;
+    sheet(`<button class="x" data-x>Close</button><h3>${KINDS[r.kind].label}</h3>
+      <div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${esc(sub)}</b>${admin && a ? `<span>by @${esc(a.username || '?')}</span>` : ''}</div></div>
+      <div class="rw" style="justify-content:flex-end">
+        ${admin && r.status === 'pending' ? '<button class="ok" data-ap>Approve</button><button class="bad" data-rj>Reject</button>' : ''}
+        ${admin || mine ? '<button class="bad" data-rm>Remove</button>' : ''}</div>`, w => {
+      const act = async (fn, args, msg) => { const { error } = await sb().rpc(fn, args); toast(error ? 'Could not do that' : msg); w.remove(); load(); };
+      w.querySelector('[data-ap]') && (w.querySelector('[data-ap]').onclick = () => act('review_report', { rid: id, approve: true }, 'Speed-cam approved'));
+      w.querySelector('[data-rj]') && (w.querySelector('[data-rj]').onclick = () => act('review_report', { rid: id, approve: false }, 'Speed-cam rejected'));
+      w.querySelector('[data-rm]') && (w.querySelector('[data-rm]').onclick = () => act('remove_report', { rid: id }, 'Removed'));
+    });
+  }
+
+  /* ---------- admin ---------- */
+  function adminBtn() {
+    if (!host) return;
+    let b = host.querySelector('.pladm');
+    const n = adminRows.filter(r => r.status === 'pending').length;
+    if (!admin) { b && b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pladm'; b.onclick = adminList; host.appendChild(b); }
+    b.textContent = n ? `APPROVALS · ${n}` : 'ADMIN';
+  }
+  function adminList() {
+    const rows = adminRows.map(r => `<div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${KINDS[r.kind].label}${r.status === 'pending' ? ' · waiting' : ''}</b>
+      <span>@${esc(r.username || '?')} · ${ago(r.created_at)}${r.kind !== 'cam' ? ` · ${r.yes} still / ${r.no} not` : ''}</span></div>
+      <button data-go="${r.id}">Map</button>${r.status === 'pending' ? `<button class="ok" data-ap="${r.id}">✓</button><button class="bad" data-rj="${r.id}">✕</button>` : `<button class="bad" data-rm="${r.id}">Remove</button>`}</div>`).join('');
+    sheet(`<button class="x" data-x>Close</button><h3>Admin · map reports</h3>${rows || '<div class="em">No reports right now.</div>'}`, w => {
+      const act = async (fn, args) => { await sb().rpc(fn, args); w.remove(); await load(); adminList(); };
+      w.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = adminRows.find(x => x.id === b.dataset.go); w.remove(); if (map && r) map.easeTo({ center: [r.lng, r.lat], zoom: 16, duration: 800 }); });
+      w.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.ap, approve: true }));
+      w.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.rj, approve: false }));
+      w.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => act('remove_report', { rid: b.dataset.rm }));
+    });
+  }
+
+  /* ---------- press, hold and slide menu ---------- */
+  let hold = null;
+  function startHold(e) {
+    if (hold || !map || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (e.target.closest && e.target.closest('button,a,input,.plrk,.m3r,.m3lm,.m3pin,[data-keep-pop],.lvtop,#top5,.pladm')) return;
+    const h = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, sel: null, el: null };
+    h.t = setTimeout(() => openMenu(h), HOLD_MS);
+    hold = h;
+  }
+  function openMenu(h) {
+    if (hold !== h) return;
+    if (map.getZoom && map.getZoom() < 11) { hold = null; toast('Zoom in closer to add a report'); return; }
+    const r = host.getBoundingClientRect();
+    let ll; try { ll = map.unproject([h.x - r.left, h.y - r.top]); } catch (_) { hold = null; return; }
+    h.lat = ll.lat; h.lng = ll.lng; h.on = true;
+    try { map.dragPan.disable(); map.touchZoomRotate.disable(); } catch (_) {}
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+    const el = document.createElement('div'); el.className = 'plrm';
+    const R = 92, W = innerWidth;
+    // fan of 3 above the finger; flip below if too close to the top; keep inside the screen
+    const up = h.y > 170, cx = Math.min(Math.max(h.x, R + 36), W - R - 36);
+    const angs = up ? [-150, -90, -30] : [150, 90, 30];
+    h.pos = ORDER.map((k, i) => { const a = angs[i] * Math.PI / 180; return { k, x: cx + R * Math.cos(a), y: h.y + R * Math.sin(a) }; });
+    el.innerHTML = `<div class="dot" style="left:${h.x}px;top:${h.y}px"></div>` +
+      h.pos.map(p => `<div class="opt" data-k="${p.k}" style="left:${p.x}px;top:${p.y}px"><img src="${KINDS[p.k].icon}" alt=""></div>`).join('') +
+      `<div class="tip"></div>`;
+    document.body.appendChild(el); h.el = el;
+    requestAnimationFrame(() => el.classList.add('on'));
+  }
+  function moveHold(e) {
+    const h = hold; if (!h || e.pointerId !== h.id) return;
+    if (!h.on) { if (Math.hypot(e.clientX - h.x, e.clientY - h.y) > MOVE_TOL) cancel(); return; }
+    e.preventDefault(); e.stopPropagation();
+    let best = null, bd = 48;
+    for (const p of h.pos) { const d = Math.hypot(e.clientX - p.x, e.clientY - p.y); if (d < bd) { bd = d; best = p; } }
+    if ((best && best.k) !== h.sel) {
+      h.sel = best && best.k;
+      h.el.querySelectorAll('.opt').forEach(o => o.classList.toggle('hov', o.dataset.k === h.sel));
+      const tip = h.el.querySelector('.tip');
+      if (best) { tip.textContent = KINDS[best.k].label; tip.style.left = best.x + 'px'; tip.style.top = best.y + 'px'; tip.classList.add('on'); if (navigator.vibrate) try { navigator.vibrate(6); } catch (_) {} }
+      else tip.classList.remove('on');
+    }
+  }
+  function endHold(e) {
+    const h = hold; if (!h || (e && e.pointerId !== h.id)) return;
+    if (h.on && e) { e.preventDefault(); e.stopPropagation(); }
+    const pick = h.on && h.sel;
+    cancel();
+    if (pick) add(pick, h.lat, h.lng);
+  }
+  function cancel() {
+    const h = hold; hold = null; if (!h) return;
+    clearTimeout(h.t);
+    if (h.el) { const el = h.el; el.classList.remove('on'); setTimeout(() => el.remove(), 160); }
+    if (h.on) setTimeout(() => { try { map.dragPan.enable(); map.touchZoomRotate.enable(); } catch (_) {} }, 50);
+    if (h.on) { const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 400); }
+  }
+  // capture on window so the map and the tab swipe never see the slide while the menu is open
+  window.addEventListener('pointermove', moveHold, { capture: true, passive: false });
+  window.addEventListener('pointerup', endHold, { capture: true });
+  window.addEventListener('pointercancel', e => { if (hold && hold.on) { endHold(e); } else cancel(); }, { capture: true });
+  window.addEventListener('touchmove', e => { if (hold && hold.on) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, passive: false });
+  window.addEventListener('touchend', e => { if (hold && hold.on) e.stopPropagation(); }, { capture: true });
+
+  /* ---------- riding past a head-tap or crash: "Still there" / "Not there" ---------- */
+  const asked = new Set(JSON.parse(sessionStorage.getItem('pl:asked') || '[]'));
+  let passCard = null, watch = null;
+  function onPos(p) {
+    if (passCard || !PL.user) return;
+    const { latitude: la, longitude: lo } = p.coords;
+    for (const r of reports) {
+      if (r.kind === 'cam' || r.status !== 'live' || r.by_user === PL.user.id || asked.has(r.id)) continue;
+      if (hav(la, lo, r.lat, r.lng) > PASS_M) continue;
+      asked.add(r.id); sessionStorage.setItem('pl:asked', JSON.stringify([...asked]));
+      askPass(r); break;
+    }
+  }
+  function askPass(r) {
+    const el = document.createElement('div'); el.className = 'plpass';
+    el.innerHTML = `<img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${KINDS[r.kind].label} ahead</b><span>Reported ${ago(r.created_at)}</span></div>
+      <button type="button" data-v="1">Still there</button><button type="button" class="no" data-v="0">Not there</button><i class="bar" style="animation-duration:${ASK_SECS}s"></i>`;
+    document.body.appendChild(el); passCard = el;
+    const done = () => { clearTimeout(t); el.remove(); passCard = null; };
+    const t = setTimeout(done, ASK_SECS * 1000);
+    el.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
+      done(); const { error } = await sb().rpc('vote_report', { rid: r.id, still: b.dataset.v === '1' });
+      toast(error ? 'Could not send that' : 'Thanks, riders are updated'); load();
+    });
+  }
+  function startWatch() {
+    if (watch != null || !navigator.geolocation || !(PL.canRide && PL.canRide())) return;
+    try { watch = navigator.geolocation.watchPosition(onPos, () => {}, { enableHighAccuracy: true, maximumAge: 5000 }); } catch (_) {}
+  }
+
+  /* ---------- hook: the app calls this every time the Live map is shown ---------- */
+  window.plLive = function (m3, el, lib) {
+    if (!m3 || !el) return;
+    const ready = () => {
+      if (!m3.map) return;
+      map = m3.map; ml = lib || window.maplibregl; host = el;
+      if (!el._plr) { el._plr = 1; el.addEventListener('pointerdown', startHold, { capture: true }); }
+      marks.forEach(m => { try { m.addTo(map); } catch (_) {} });
+      draw(); adminBtn(); load();
+    };
+    if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
+  };
+
+  /* ---------- start once signed in ---------- */
+  if (window.PL && PL.ready) PL.ready.then(async () => {
+    if (!sb()) return;
+    try { const { data } = await sb().rpc('is_admin'); admin = !!data; } catch (_) {}
+    load(); startWatch();
+    setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
+  });
+})();
