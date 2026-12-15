@@ -3527,13 +3527,13 @@ function m3Cursor(){const el=document.createElement('div');el.className='m3cur';
 function m3Move(el,kmh){if(!el)return;const on=el.classList.contains('mv');const v=+kmh||0;if(!on&&v>4)el.classList.add('mv');else if(on&&v<2)el.classList.remove('mv');el.style.setProperty('--rd',Math.max(.07,Math.min(.6,9/Math.max(v,1))).toFixed(3)+'s')}
 class Map3D{
   constructor(host,o={}){this.host=host;this.o=o;this.hw=false;this.tilt=0;this.bear=0;this.W=host.clientWidth;this.H=host.clientHeight;this.mk=new Map();this.lm=[];this.pinMk=null;this.dead=false;
-    this.el=document.createElement('div');this.el.className='m3';host.prepend(this.el);this.el._m3=this;
+    this.el=document.createElement('div');this.el.className='m3';this.el.classList.add('m3pre');host.prepend(this.el);this.el._m3=this;
     this.cv=document.createElement('canvas');this.cv.className='m3lab';
     this.ready=Promise.all([m3Lib(),m3Data()]).then(([ml,D])=>{if(this.dead)return;this.D=D;
       const m=this.map=new ml.Map({container:this.el,style:m3Style(D),center:[55.2,25.1],zoom:10,pitch:55,bearing:-12,maxPitch:75,attributionControl:false,dragRotate:true,pitchWithRotate:true,touchPitch:true,fadeDuration:0,antialias:true,pixelRatio:Math.min(2,devicePixelRatio||1)});
       this.hw=true;m.on('dragstart',()=>{this._drag=1;this._folT=0});m.on('dragend',()=>{this._drag=0});m.on('move',()=>{this.tilt=m.getPitch();this.bear=-m.getBearing();this.ctl&&this.ctl();this.lab()});m.on('resize',()=>{this.W=this.host.clientWidth;this.H=this.host.clientHeight;this.lab()});
       m.on('click',e=>{if(e.originalEvent&&e.originalEvent.target&&e.originalEvent.target.closest&&e.originalEvent.target.closest('.m3r,.m3lm,.m3pin'))return;window.TAPC=[e.originalEvent.clientX,e.originalEvent.clientY];this.o.onTap&&this.o.onTap(e.lngLat.lat,e.lngLat.lng)});
-      m.on('load',()=>{this.loaded=true;if(this._cx!=null||this._k!=null)setTimeout(()=>this.req(),0);m.getCanvasContainer().insertBefore(this.cv,m.getCanvas().nextSibling);this.lab();this.lmDraw();if(this._q){const q=this._q;this._q=null;this.set(q)}if(this._fit){const f=this._fit;this._fit=null;this.fit(...f)}if(this._cam){const c=this._cam;this._cam=null;this.camSet(c)}
+      m.on('load',()=>{this.loaded=true;{let d=0;const sc=()=>{if(d||this.dead)return;d=1;this.scan()};m.once('idle',sc);setTimeout(sc,2500)}if(this._cx!=null||this._k!=null)setTimeout(()=>this.req(),0);m.getCanvasContainer().insertBefore(this.cv,m.getCanvas().nextSibling);this.lab();this.lmDraw();if(this._q){const q=this._q;this._q=null;this.set(q)}if(this._fit){const f=this._fit;this._fit=null;this.fit(...f)}if(this._cam){const c=this._cam;this._cam=null;this.camSet(c)}
         m.on('zoomend',()=>this.lmVis());{const cz=()=>{const z=m.getZoom(),k=Math.max(.42,Math.min(1.1,Math.pow(2,(z-16.2)*.42)));const c=m.getContainer();const v=k.toFixed(2);if(c._cz!==v){c._cz=v;c.style.setProperty('--cz',v)}const py=Math.pow(1/Math.max(.35,Math.cos(m.getPitch()*Math.PI/180)),.55).toFixed(2);if(c._cpy!==py){c._cpy=py;c.style.setProperty('--cpy',py)}};m.on('zoom',cz);m.on('pitch',cz);cz()}m.on('moveend',()=>this.lo());setTimeout(()=>this.lo(),400);this.lmVis();setTimeout(()=>this.minor(),900)});
       m.on('error',e=>{console.warn('map3d',e&&e.error)});setTimeout(()=>{if(!this.loaded&&!this.dead){M3.bad=true;this.fail=true;this.destroy();this.o.onFail&&this.o.onFail()}},15000);this.ctl&&this.ctl()});
     this.ready.catch(()=>{M3.bad=true;this.fail=true;this.o.onFail&&this.o.onFail()})}
@@ -3555,7 +3555,8 @@ class Map3D{
   get cy(){return this.map?MY(this.map.getCenter().lat):0} set cy(v){this._cy=v}
   req(){if(!this.map)return;if(this._cx!=null||this._k!=null){const c=this.map.getCenter();const o={center:[this._cx!=null?UNX(this._cx):c.lng,this._cy!=null?UNY(this._cy):c.lat],duration:900};if(this._k!=null)o.zoom=Math.log2(this._k)-1;this._cx=this._cy=this._k=null;this.map.easeTo(o)}}
   resize(){this.map&&this.map.resize()}
-  reattach(host,o){this.host=host;host.prepend(this.el);this.o=o||this.o;this.W=host.clientWidth;this.H=host.clientHeight;if(this.map){this.map.resize();this.lab()}}
+  reattach(host,o){this.host=host;host.prepend(this.el);this.o=o||this.o;this.W=host.clientWidth;this.H=host.clientHeight;if(this.map){this.map.resize();this.lab()}if(this.loaded)this.scan();else this.el.classList.add('m3pre')}
+  scan(){const e=this.el;if(!e)return;e.classList.remove('m3pre','m3scan');void e.offsetWidth;e.classList.add('m3scan');clearTimeout(this._scT);this._scT=setTimeout(()=>e.classList.remove('m3scan'),1250)}
   view(b,t){this.map&&this.map.easeTo({bearing:-(b||0),pitch:t||0,duration:500})}
   get hh(){return this.host.clientHeight}
   /* ride mode: follow the rider, heading-up when full screen (Ali: "facing forward navigating") */
@@ -4532,6 +4533,11 @@ body[data-tag="4"] .m3rl .tgk{-webkit-text-stroke:0;color:#e9fff2}
 .mcal.drag{transition:none!important}
 .rec.on{animation:recUp .46s cubic-bezier(.22,1,.36,1)}
 .mcal::before{content:"";position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 5px);width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.22)}
+
+/* mapscan (Ali 04:48Z Dec 15) */
+.m3.m3pre{-webkit-mask-image:linear-gradient(#0000,#0000);mask-image:linear-gradient(#0000,#0000)}
+.m3.m3scan{-webkit-mask-image:linear-gradient(to bottom,transparent 46%,#000 54%);mask-image:linear-gradient(to bottom,transparent 46%,#000 54%);-webkit-mask-size:100% 300%;mask-size:100% 300%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:m3scan 1.15s cubic-bezier(.4,.1,.25,1) both}
+@keyframes m3scan{from{-webkit-mask-position:0 25%;mask-position:0 25%}to{-webkit-mask-position:0 75%;mask-position:0 75%}}
 </style>
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
