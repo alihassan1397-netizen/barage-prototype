@@ -306,19 +306,13 @@
     return b;
   }
   function placeLive() {
+    // Live map: only the admin button here (the warning button lives on the ride screen only)
     if (!host) return;
-    let w = host.querySelector('.plwarn');
-    if (!w) { w = warnBtn(); host.appendChild(w); }
-    const hr = host.getBoundingClientRect();
-    const loc = host.querySelector('#lvLoc'), gh = host.querySelector('.lgvbl');
-    let bottom = null, left = 12;
-    const lr = loc && loc.getBoundingClientRect(), gr = gh && gh.getBoundingClientRect();
-    if (lr && lr.height) { bottom = hr.bottom - lr.top + 12; left = lr.left - hr.left + (lr.width - 52) / 2; }
-    else if (gr && gr.height) { bottom = hr.bottom - gr.top + 12; left = gr.left - hr.left + (gr.width - 52) / 2; }
-    if (bottom != null) { w.style.bottom = Math.round(bottom) + 'px'; w.style.left = Math.round(left) + 'px'; }
-    else { w.style.bottom = '230px'; w.style.left = '22px'; }
-    const a = host.querySelector('.pladm');
-    if (a) { a.style.top = 'auto'; a.style.bottom = Math.round((bottom != null ? bottom : 230) + 64) + 'px'; a.style.left = w.style.left; }
+    const a = host.querySelector('.pladm'); if (!a) return;
+    const hr = host.getBoundingClientRect(), loc = host.querySelector('#lvLoc'), lr = loc && loc.getBoundingClientRect();
+    a.style.top = 'auto';
+    if (lr && lr.height) { a.style.bottom = Math.round(hr.bottom - lr.top + 12) + 'px'; a.style.left = Math.round(lr.left - hr.left) + 'px'; }
+    else { a.style.bottom = '230px'; a.style.left = '22px'; }
   }
   setInterval(() => {
     const r = document.getElementById('rLive');
