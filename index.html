@@ -14,7 +14,7 @@
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
 <script src="pl/auth.js?v=10"></script>
-<script src="pl/reports.js?v=6"></script>
+<script src="pl/reports.js?v=7"></script>
 <script src="pl/chat.js?v=2"></script>
 <script src="pl/social.js?v=5"></script>
 <script src="pl/kbsearch.js?v=2"></script>
@@ -3049,7 +3049,7 @@ function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$
   if(!$('#rec .rgv')){$('#rec').insertAdjacentHTML('beforeend',gvsHTML('rgv'));gvsWire($('#rec'))}
   mvInit();rgvInit();
   $('#rmRe').onclick=e=>{e.stopPropagation();R.free=0;$('#rmRe').hidden=true;R.mt=0;/* recenter also brings the zoom back to the ride view (Ali) */const m3=R.map&&R.map.map;if(m3&&R.map.loaded){const full=$('#rec').classList.contains('mapv');const z0=m3.getZoom(),p0=m3.getPitch(),z1=full?16.4:16,p1=full?62:58,t0=performance.now();const st=()=>{const k=Math.min(1,(performance.now()-t0)/650),e=1-Math.pow(1-k,3);try{m3.jumpTo({zoom:z0+(z1-z0)*e,pitch:p0+(p1-p0)*e})}catch(_){}if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}else if(R.map&&!R.map.follow){R.map.k=2**12.6}};
-  h.addEventListener('pointerdown',e=>{if(e.target.closest('.rmb'))return;R.free=performance.now();const b=$('#rmRe');if(b)b.hidden=false},true);
+  h.addEventListener('pointerdown',e=>{if(e.target.closest('.rmb'))return;R.free=performance.now();/* free roam until Recenter (Ali 12:23Z): stop the camera loop at once */if(R.map)R.map._folT=0;const b=$('#rmRe');if(b)b.hidden=false},true);
   h.addEventListener('wheel',()=>{R.free=performance.now();const b=$('#rmRe');if(b)b.hidden=false},true)}
 function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;const b=$('#rmRe');if(b)b.hidden=true;const f=$('#rmFull');if(f)f.innerHTML=on?'<svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':ICO.full;
   if(R.map&&!R.map.follow){if(on){R.map.k=Math.max(R.map.k,2**14.2)}else{R.map.view(0,0);R.map.k=2**12.6}}
@@ -3244,9 +3244,9 @@ function demoRun(){if(MAPD&&MAPD.routes&&!MAPD.routes.mloop)MAPD.routes.mloop=ML
     R.speed=p[3]/3.6;R.lean=R.lean*.85+p[4]*.15;leanMax();gUpd(Math.tan(Math.abs(R.lean)*D2R),.4);if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=T;
     if(!pv||hav(pv,p)>4){p.push(Math.round(Math.hypot(HUD.g[0],HUD.g[1])*100));R.pts.push(p)}},125)}
 function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(R.tmo);R.tmo=setTimeout(()=>{R.raf=requestAnimationFrame(tick)},500);return}if(R.map&&performance.now()-(R.mt||0)>600){R.mt=performance.now();const tr=R.pts;const mv=$('#rec').classList.contains('mapv');let riders=[];try{riders=liveRiders().filter(r=>!r.me)}catch(_){}
-      if(tr.length<=1&&R.here&&R.map.follow&&!R.demo){R.map.set({riders,track:[R.here],kmh:R.speed*3.6});if(!R.free||performance.now()-R.free>10000)R.map.follow(R.here[0],R.here[1],null,mv)}
-      if(tr.length>1&&R.map.follow){const hd=trHead(tr);R.map.set({riders,track:tr,hd,kmh:R.speed*3.6});const l=tr[tr.length-1];const follow=!R.free||performance.now()-R.free>10000;if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.follow(l[0],l[1],hd,mv)}}
-      else if(tr.length>1){R.map.set({hi:[{id:'lv',track:tr.slice()}],riders});const l=tr[tr.length-1];const follow=!R.free||performance.now()-R.free>10000;
+      if(tr.length<=1&&R.here&&R.map.follow&&!R.demo){R.map.set({riders,track:[R.here],kmh:R.speed*3.6});if(!R.free)R.map.follow(R.here[0],R.here[1],null,mv)}
+      if(tr.length>1&&R.map.follow){const hd=trHead(tr);R.map.set({riders,track:tr,hd,kmh:R.speed*3.6});const l=tr[tr.length-1];const follow=!R.free;if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.follow(l[0],l[1],hd,mv)}}
+      else if(tr.length>1){R.map.set({hi:[{id:'lv',track:tr.slice()}],riders});const l=tr[tr.length-1];const follow=!R.free;
         if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.cx=MX(l[1]);R.map.cy=MY(l[0]);
           if(mv){let k=tr.length-1,j=k;while(j>0&&Math.hypot(MX(tr[j][1])-MX(l[1]),MY(tr[j][0])-MY(l[0]))*R.map.k<18)j--;if(j<k){const hd=Math.atan2(MX(l[1])-MX(tr[j][1]),-(MY(l[0])-MY(tr[j][0])))*180/Math.PI;let cur=R.map.bear||0,want=-hd,d=((want-cur)%360+540)%360-180;R.map.view(cur+d*.5,48);const off=(R.map.hh||400)*.22/R.map.k,hr=-(R.map.bear||0)*Math.PI/180;R.map.cx+=Math.sin(hr)*off;R.map.cy-=Math.cos(hr)*off}else if(!R.map.tilt)R.map.view(R.map.bear||0,48)}}
         R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';{const g=$('#kG');if(g){g.textContent=(R.gs||0).toFixed(1);$('#kGm').textContent=(R.gMax||0).toFixed(1)}const lp=$('#kLap');if(lp){lp.textContent=R.laps.length+1;$('#kLT').textContent=lapF(Math.max(0,lapClock()-R.lapT0));$('#kBest').textContent=R.laps.length?lapF(Math.min(...R.laps)):'–'}}$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);const lk=Math.round(leanSm()*10)+'|'+leanSm.n+'|'+Math.round(R.maxL)+'|'+Math.round(R.maxR);if(lk!==R._lk){R._lk=lk;drawLean()}try{hudTick()}catch(_){}}R.raf=requestAnimationFrame(tick)}

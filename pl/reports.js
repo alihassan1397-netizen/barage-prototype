@@ -59,9 +59,16 @@
     display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;touch-action:none}
   .plwarn svg{width:28px;height:28px}
   .plwarn:active{transform:scale(.94)}
-  .plwarn.ride{position:fixed;z-index:60;border-radius:22px;transition:opacity .6s ease,transform .15s}
-  .plwarn.ride.sdim{opacity:.3}
-  .plwarn.ride svg{width:30px;height:30px}
+  .plwarn.ride,.plrc{position:fixed;z-index:60;border-radius:22px;padding:3px;background:rgba(20,8,10,.94);border:1px solid rgba(242,183,5,.55);box-shadow:none;
+    transition:opacity .6s ease,transform .15s;flex-direction:column}
+  .plwarn.ride .kn,.plrc .kn{flex:1;width:100%;border-radius:19px;background:#f2b705;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .plwarn.ride svg,.plrc svg{width:24px;height:24px}
+  .plwarn.ride em,.plrc em{font:800 11px/1 Barlow,-apple-system,system-ui,sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase}
+  .plwarn.ride.sdim,.plrc.sdim{opacity:.3}
+  .plrc{border-color:rgba(255,255,255,.35);cursor:pointer;display:none;align-items:stretch}
+  .plrc .kn{background:#f4f4f5;color:#111}
+  .plrc:active,.plwarn.ride:active{transform:scale(.95)}
+  #rec.mapv .rlive .rmb #rmRe{visibility:hidden!important;pointer-events:none!important}
   .plrm.q{pointer-events:auto;background:rgba(0,0,0,.35)}
   .plrm.q .opt{cursor:pointer}
   .plrm.q .lb{position:absolute;transform:translate(-50%,0);margin-top:38px;color:#fff;font:700 12px/1 Barlow,-apple-system,system-ui,sans-serif;letter-spacing:.04em;
@@ -319,19 +326,32 @@
   }
   // Ride screen only: a rounded square the size of STOP, mirrored on the left, dimming with it.
   // Full-screen ride map: mirror of STOP. Normal ride screen (CALIBRATE sits there): bottom-left of the map preview.
-  let rideW = null;
+  let rideW = null, rideRc = null;
   function placeRide() {
     const rec = document.getElementById('rec'), st = document.getElementById('stop'), rl = document.getElementById('rLive');
     const on = rec && st && rl && rec.getClientRects().length > 0 && getComputedStyle(rec).visibility !== 'hidden' && st.getBoundingClientRect().width > 0;
-    if (!on) { if (rideW) rideW.style.display = 'none'; return; }
-    if (!rideW) { rideW = warnBtn('ride'); document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); }
+    if (!on) { if (rideW) rideW.style.display = 'none'; if (rideRc) rideRc.style.display = 'none'; return; }
+    if (!rideW) { rideW = warnBtn('ride'); rideW.innerHTML = '<span class="kn">' + WARN + '<em>Report</em></span>'; document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); }
     if (!rideW.isConnected) document.body.appendChild(rideW);
     rideW.classList.toggle('sdim', st.classList.contains('sdim'));
     const sr = st.getBoundingClientRect(), W = Math.round(sr.width), H = Math.round(sr.height);
     { const z = parseInt(getComputedStyle(st).zIndex, 10), rz = parseInt(getComputedStyle(rec).zIndex, 10); rideW.style.zIndex = String(Math.max(isNaN(z) ? 0 : z, isNaN(rz) ? 0 : rz) + 1); }
     rideW.style.display = 'flex'; rideW.style.width = W + 'px'; rideW.style.height = H + 'px';
-    if (rec.classList.contains('mapv')) { rideW.style.left = Math.round(innerWidth - sr.right) + 'px'; rideW.style.top = Math.round(sr.top) + 'px'; }
+    const full = rec.classList.contains('mapv');
+    if (full) { rideW.style.left = Math.round(innerWidth - sr.right) + 'px'; rideW.style.top = Math.round(sr.top) + 'px'; }
     else { const r = rl.getBoundingClientRect(); rideW.style.left = Math.round(r.left + 10) + 'px'; rideW.style.top = Math.round(r.bottom - H - 10) + 'px'; }
+    // Recenter: same look as STOP, just above the yellow button (full-screen ride map); shows while you roam the map
+    const re = document.getElementById('rmRe');
+    if (!rideRc) {
+      rideRc = document.createElement('button'); rideRc.type = 'button'; rideRc.className = 'plrc'; rideRc.setAttribute('aria-label', 'Recenter the map on you');
+      rideRc.innerHTML = '<span class="kn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><em>Center</em></span>';
+      rideRc.addEventListener('click', e => { e.stopPropagation(); const r2 = document.getElementById('rmRe'); if (r2) r2.click(); placeRide(); });
+      rideRc.addEventListener('pointerdown', e => e.stopPropagation());
+      document.body.appendChild(rideRc);
+    }
+    const showRc = full && re && !re.hidden;
+    rideRc.style.display = showRc ? 'flex' : 'none';
+    if (showRc) { rideRc.style.width = W + 'px'; rideRc.style.height = H + 'px'; rideRc.style.left = rideW.style.left; rideRc.style.top = Math.round(sr.top - H - 14) + 'px'; rideRc.style.zIndex = rideW.style.zIndex; rideRc.classList.toggle('sdim', st.classList.contains('sdim')); }
   }
   setInterval(placeRide, 250);
   setInterval(() => { if (host && host.isConnected) placeLive(); }, 1000);
