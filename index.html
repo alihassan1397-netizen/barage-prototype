@@ -3512,7 +3512,7 @@ function defArt(b,n){n=n||(window.DEFPH)||((typeof S!=='undefined'&&S.me&&S.me.d
 
 function homePhoto(b){const src=safeImg(b.photo);const many=S.bikes.length>1,ix=S.bikes.indexOf(b),ent=homePhoto.ent||'';homePhoto.ent='';const dots=many?`<div class="hpdots" aria-hidden="true">${S.bikes.map((x,i)=>`<i class="${i===ix?'on':''}"></i>`).join('')}</div>`:'';const cam='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   if(!src)return `<div class="hph dph${many?' many':''}"${many?' data-noswipe':''}><div class="hpf${ent?' ent-'+ent:''}">${defArt(b)}</div>${dots}</div>`;
-  return `<div class="hph${many?' many':''}"${many?' data-noswipe':''}><div class="hpb" aria-hidden="true" style="background-image:url('${esc(src)}')"></div><div class="hpf${ent?' ent-'+ent:''}"><img src="${esc(src)}" alt="${esc(b.name)}" onload="const r=this.naturalWidth/this.naturalHeight;if(r)this.parentNode.style.aspectRatio=Math.max(.8,Math.min(1.78,r))"></div>${dots}</div>`}
+  return `<div class="hph${many?' many':''}"${many?' data-noswipe':''}><div class="hpf${ent?' ent-'+ent:''}"><img src="${esc(src)}" alt="${esc(b.name)}" onload="const r=this.naturalWidth/this.naturalHeight;if(r)this.parentNode.style.aspectRatio=Math.max(.8,Math.min(1.78,r))"></div>${dots}</div>`}
 async function bikePhotoPick(b){const[f]=await pick('#fBike');if(!f)return;let ph;try{ph=await cropImg(f,{max:1400,title:'Bike photo',aspects:[[16/10,'Wide'],[4/3,'4:3'],[1,'Square'],[4/5,'Tall']]})}catch(_){return toast('Could not read that photo')}
   if(!ph)return;b.photo=ph;b.pk='photo';save();render();toast('Photo updated')}
 
@@ -3661,8 +3661,16 @@ class Map3D{
     m.on('moveend',()=>this.bsw());
     m.on('zoom',()=>{const z=m.getZoom();if((z<11.5)!==this._dots){this._dots=z<11.5;this.el.classList.toggle('m3dots',this._dots)}
       /* zoomed out = the globe sits dead centre (Ali 08:19Z): follow-mode padding shrinks to 0 between z7 and z4 */
-      if(z<7){if(this===liveMap&&LV.fol)try{lvFolStop()}catch(_){}if(m.isEasing&&m.isEasing())return;const p=m.getPadding();if(p.top||p.bottom||p.left||p.right){if(!this._pb)this._pb={...p};const k=Math.max(0,Math.min(1,(z-4)/3)),b=this._pb;m.setPadding({top:b.top*k,bottom:b.bottom*k,left:b.left*k,right:b.right*k})}
-        /* and the tilt flattens, so the round globe faces you square-on */const lim=62*Math.max(0,Math.min(1,(z-3)/3.5));if(m.getPitch()>lim+.5)m.setPitch(lim)}else this._pb=null});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
+      if(z<7){if(this===liveMap&&LV.fol)try{lvFolStop()}catch(_){}if(m.isEasing&&m.isEasing())return;this.globeFit(z)}else this._pb=null});
+    /* after an inertia glide (skipped above) settle the globe once it stops */
+    m.on('moveend',()=>{const z=m.getZoom();if(z<7&&!m.isMoving())this.globeFit(z)});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
+  /* zoomed out = the globe sits dead centre (Ali 08:19Z): follow padding shrinks to 0 between z7 and z4 and the tilt flattens by z3.
+     Ali 12:48Z Dec 15: zooming back out to the globe got stuck. setPadding/setPitch are jumpTo calls, and jumpTo stops MapLibre's
+     gesture handlers, so every frame below z7 cancelled the pinch. Apply them with the handlers flagged as mid-update so the pinch keeps going. */
+  globeFit(z){const m=this.map;if(!m)return;const p=m.getPadding(),lim=62*Math.max(0,Math.min(1,(z-3)/3.5)),o={};
+    if(p.top||p.bottom||p.left||p.right){if(!this._pb)this._pb={...p};const k=Math.max(0,Math.min(1,(z-4)/3)),b=this._pb,q={top:b.top*k,bottom:b.bottom*k,left:b.left*k,right:b.right*k};if(['top','bottom','left','right'].some(x=>Math.abs((p[x]||0)-q[x])>.5))o.padding=q}
+    if(m.getPitch()>lim+.5)o.pitch=lim;if(!o.padding&&o.pitch==null)return;
+    const h=m.handlers,u=h&&h._updatingCamera;if(h)h._updatingCamera=true;try{m.jumpTo(o)}catch(_){}finally{if(h)h._updatingCamera=u}}
   /* wireframe phase of the first Live build-in (Ali 08:21Z): outlines + dim roads, then everything fills in over 1.4 s */
   wire(on){const m=this.map;if(!m||!m.getLayer('wobld'))return;const set=(id,k,v)=>{try{m.getLayer(id)&&m.setPaintProperty(id,k,v)}catch(_){}};
     ['obld','bld','bldlo'].forEach(id=>set(id,'fill-extrusion-opacity',on?0:.94));['wobld','wbld','wbldlo'].forEach(id=>set(id,'line-opacity',on?.7:0));['minor','r3','r2','r1','r1i','r0'].forEach(id=>set(id,'line-opacity',on?.35:1))}
@@ -4105,6 +4113,7 @@ function lviTgt(){if(myLive&&myLive.lat)return[myLive.lng,myLive.lat];try{if(S.m
 function lviDots(){if(LVI.d)return LVI.d;const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',q={};for(let i=0;i<64;i++)q[A[i]]=i;const s=LVI_D,o=new Float32Array(s.length/3*4);
   for(let i=0,j=0;i<s.length;i+=3){const v=(q[s[i]]<<12)|(q[s[i+1]]<<6)|q[s[i+2]],lo=((v%720)/2-180)*Math.PI/180,la=(Math.floor(v/720)/2-90)*Math.PI/180;o[j++]=lo;o[j++]=Math.sin(la);o[j++]=Math.cos(la);o[j++]=0}return LVI.d=o}
 const LVI={};
+const LVI_SP=2;
 function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.intro||window.BRG_NOINTRO)return;LV.intro=1;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(_){}
   const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d',D=lviDots();
@@ -4123,14 +4132,15 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   const end=()=>{cancelAnimationFrame(raf);ov.remove();if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
   const frame=now=>{raf=requestAnimationFrame(frame);if(!ov.isConnected||VIEW!=='live'){cancelAnimationFrame(raf);host.classList.remove('lvintro');return}
     if((host.clientWidth&&host.clientWidth!==W)||(host.clientHeight&&host.clientHeight!==H))size();
-    let t=(now-t0)/1000;if(skip&&t<2.75){t0-=(2.75-t)*1000;t=2.75}
+    /* Ali 12:51Z Dec 15: whole intro 3 s max. The drawing runs at double speed (its 2.75 s script plays in 1.4 s), then a 1.4 s fly-in */
+    let t=(now-t0)/1000*LVI_SP;if(skip&&t<2.75){t0-=(2.75-t)/LVI_SP*1000;t=2.75}
     const tg=lviTgt(),ready=v.loaded&&v.map&&!v.dead;
     if(ready&&!jumped){jumped=1;fin=myLive&&myLive.lat?null:v.camGet();try{globeCam(tg);v.wire&&v.wire(1)}catch(e){console.warn(e)}}
     /* hand over to the real globe once the map is ready (or after 14 s whatever happens) */
     if(!xf&&((t>=2.75&&ready&&jumped)||t>14)){xf=1;if(!ready){end();return}const m=v.map;try{globeCam(tg)}catch(_){}ov.classList.add('out');
       const f=(myLive&&myLive.lat)||!fin?{center:tg,zoom:15.4,pitch:58,bearing:0}:{center:fin.c,zoom:fin.z,pitch:fin.p,bearing:fin.b};
-      setTimeout(()=>{if(v.dead)return end();m.once('moveend',()=>{try{S.me.lastLoc=myLive&&myLive.lat?[myLive.lng,myLive.lat]:S.me.lastLoc;save()}catch(_){}});m.flyTo({...f,duration:3400,curve:1.45,essential:true});setTimeout(()=>{try{v.wire&&v.wire(0)}catch(_){}},2500)},260);
-      setTimeout(end,3800);setTimeout(()=>{ov.style.pointerEvents='none'},300)}
+      setTimeout(()=>{if(v.dead)return end();m.once('moveend',()=>{try{S.me.lastLoc=myLive&&myLive.lat?[myLive.lng,myLive.lat]:S.me.lastLoc;save()}catch(_){}});m.flyTo({...f,duration:1400,curve:1.3,essential:true});setTimeout(()=>{try{v.wire&&v.wire(0)}catch(_){}},900)},90);
+      setTimeout(end,1050);setTimeout(()=>{ov.style.pointerEvents='none'},120)}
     /* drawing */
     g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,W,H);
     const e=eio(k(t,0,2.6)),l0=(tg[0]-115*(1-e))*Math.PI/180,p0=(tg[1]*e)*Math.PI/180,sp0=Math.sin(p0),cp0=Math.cos(p0);
@@ -4803,16 +4813,16 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .lvfs .lgvbl,.lvfs .lvloc,#lvLoc.lvloc{transition:bottom .35s cubic-bezier(.22,1,.36,1)}
 
 /* Earth intro (world.py) */
-.lvin{position:absolute;inset:0;z-index:30;background:#0b0b0d;transition:opacity .45s ease;touch-action:none}
+.lvin{position:absolute;inset:0;z-index:30;background:#0b0b0d;transition:opacity .3s ease;touch-action:none}
 .lvin.out{opacity:0}
 .lvin canvas{position:absolute;inset:0;display:block}
 .lvinc{position:absolute;left:0;right:0;top:var(--cy,70%);text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 .lvinc b{font:700 13px/1 'Barlow Condensed',Barlow,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#e9e9ee}
 .lvinc span{font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:#8d8c91;font-variant-numeric:tabular-nums}
 .lvintro .lvtop,.lvintro .top5,.lvintro .lrail,.lvintro .lgvb,.lvintro .gvs,.lvintro .lvloc,.lvintro .mapctl,.lvintro .maplibregl-marker,.lvintro .m3lab{opacity:0!important;pointer-events:none!important}
-.lvintro-out .lvtop,.lvintro-out .top5,.lvintro-out .lrail,.lvintro-out .lgvb,.lvintro-out .gvs,.lvintro-out .lvloc,.lvintro-out .mapctl{animation:lviIn .5s cubic-bezier(.22,1,.36,1) both}
-.lvintro-out .lrail,.lvintro-out .lvloc{animation-delay:.08s}.lvintro-out .lgvb,.lvintro-out .mapctl{animation-delay:.16s}
-.lvintro-out .maplibregl-marker{animation:lviFade .6s ease both}
+.lvintro-out .lvtop,.lvintro-out .top5,.lvintro-out .lrail,.lvintro-out .lgvb,.lvintro-out .gvs,.lvintro-out .lvloc,.lvintro-out .mapctl{animation:lviIn .4s cubic-bezier(.22,1,.36,1) both}
+.lvintro-out .lrail,.lvintro-out .lvloc{animation-delay:.05s}.lvintro-out .lgvb,.lvintro-out .mapctl{animation-delay:.1s}
+.lvintro-out .maplibregl-marker{animation:lviFade .4s ease both}
 @keyframes lviIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes lviFade{from{opacity:0}to{opacity:1}}
 .m3far .m3rl{opacity:0!important;pointer-events:none!important}
