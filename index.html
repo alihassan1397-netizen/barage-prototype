@@ -15,7 +15,7 @@
 <script src="pl/auth.js?v=10"></script>
 <script src="pl/reports.js?v=4"></script>
 <script src="pl/chat.js?v=1"></script>
-<script src="pl/social.js?v=1"></script>
+<script src="pl/social.js?v=2"></script>
 <script src="pl/kbsearch.js?v=1"></script>
 <script src="pl/friends.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
@@ -2721,7 +2721,7 @@ function bikeEdit(id){const b=id?bike(id):{id:'b-'+rid(),name:'',make:'',model:'
   <label class="fld" id="bMdOw" hidden><span>Model name</span><input id="bMdO" placeholder="Type the model"></label>
   <label class="fld"><span>Nickname <small class="mut">optional</small></span><input id="bN" value="${esc(b.nick||'')}" placeholder="e.g. The Beast" maxlength="28"></label>
   <div class="g2"><label class="fld"><span>Year</span><input id="bY" type="number" inputmode="numeric" value="${esc(b.year)}"></label><label class="fld"><span>Colour</span><input id="bC" type="color" value="${esc(b.color)}" style="padding:4px"></label></div>
-  <button class="btn pri wide" id="bS" type="button">${id?'Save':'Add bike'}</button>
+  <label class="row" style="gap:10px;margin:4px 0 14px;align-items:center;min-height:44px"><input type="checkbox" id="bVis" ${b.hide?'':'checked'} style="width:22px;height:22px;accent-color:var(--acc)"><span class="sp"><b>Show to other riders</b><div class="mut small">Photo, details, km and achievements on your profile. Off = only the name shows.</div></span></label><button class="btn pri wide" id="bS" type="button">${id?'Save':'Add bike'}</button>
   ${id&&S.bikes.length>1?'<button class="btn danger wide" id="bDel" type="button" style="margin-top:10px">Delete bike</button>':''}`,m=>{
    $('#sx',m).onclick=closeSheet;
    const mk=$('#bMk',m),md=$('#bMd',m);const mkV=()=>mk.value==='__o'?$('#bMkO',m).value.trim():mk.value;
@@ -2735,7 +2735,7 @@ function bikeEdit(id){const b=id?bike(id):{id:'b-'+rid(),name:'',make:'',model:'
      try{orig=await cropImg(f,{max:1400,title:'Bike photo',aspects:[[16/10,'Wide'],[4/3,'4:3'],[1,'Square'],[4/5,'Tall']]});if(!orig)return}catch(_){return toast('Could not read that photo')}
      ph=orig;b.pk='photo';$('#bPv',m).innerHTML=`<img src="${esc(orig)}" alt="" style="object-fit:cover">`};
    $('#bS',m).onclick=()=>{const nick=$('#bN',m).value.trim(),mke=mkV(),mdl=mdV();if(!mke){toast('Pick the make, or Other to type it');return(mk.value==='__o'?$('#bMkO',m):mk).focus()}if(!mdl){toast('Pick the model, or Other to type it');return((mk.value==='__o'||md.value==='__o')?$('#bMdO',m):md).focus()}
-     const n=nick||(mke+' '+mdl);Object.assign(b,{name:n,nick,make:mke,model:mdl,year:+$('#bY',m).value||'',color:$('#bC',m).value,photo:ph});if(ph!=='bike.webp'&&b.art==='charmax'&&ph)b.art='';if(!id){S.bikes.push(b);if(!S.me.cur)S.me.cur=b.id}save();closeSheet();toast(id?'Saved':'Bike added')};
+     const n=nick||(mke+' '+mdl);Object.assign(b,{name:n,nick,make:mke,model:mdl,year:+$('#bY',m).value||'',color:$('#bC',m).value,photo:ph});b.hide=!$('#bVis',m).checked;if(ph!=='bike.webp'&&b.art==='charmax'&&ph)b.art='';if(!id){S.bikes.push(b);if(!S.me.cur)S.me.cur=b.id}save();closeSheet();toast(id?'Saved':'Bike added')};
    $('#bDel',m)&&($('#bDel',m).onclick=()=>ask('Delete '+b.name+' and everything logged on it?','Delete',()=>{S.bikes=S.bikes.filter(x=>x.id!==b.id);for(const k of['parts','odo','svc','log','rides'])S[k]=S[k].filter(x=>x.bike!==b.id);if(S.me.cur===b.id)S.me.cur=S.bikes[0]?.id||'';save();closeSheet()}))},()=>render())}
 
 /* ---------- RIDERS: group rides, leaderboard, profile ---------- */
@@ -3430,7 +3430,7 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* ---------- start ---------- */
 (async()=>{const ld=document.createElement('div');ld.className='boot';ld.innerHTML='<div><b>Pitlean</b><div class="bar"><i id="ldI" style="width:4%"></i></div><span class="mut small" id="ldT">Loading the street map</span></div>';document.body.append(ld);
   try{await loadMap(n=>{const i=$('#ldI');if(i)i.style.width=Math.min(100,n/13150)+'%'})}catch(e){$('#ldT').textContent='Could not load the map data. Reload to try again.';return}
-  if(window.PL)await PL.ready;boot();window.PLX={get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLS&&setTimeout(PLS.start,400);window.PLF&&setTimeout(PLF.start,500);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');
+  if(window.PL)await PL.ready;boot();window.PLX={get BADGES(){return BADGES},get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLS&&setTimeout(PLS.start,400);window.PLF&&setTimeout(PLF.start,500);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');
   window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==VIEW&&['home','rides','live','chats','garage','riders'].includes(v))go(v)})})();
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
@@ -4164,7 +4164,7 @@ if(!document.getElementById('sbar'))document.body.insertAdjacentHTML('beforeend'
 
 /* full rider profile page (Ali 08:06Z): big header, stats, their bikes as garage cards, rides. Swipe right or Back closes. */
 function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.querySelector('.rpg')?.remove();const n=hostedBy(id),L=level(n),fs=frSt(id);
-  const bk=(r.bikes||[]).map((nm,i)=>{const w=String(nm).trim().split(/\s+/),b={make:w[0]||nm,model:w.slice(1).join(' '),color:['#ff2d3d','#2d7dff','#f5b400','#3dd68c'][i%4]};const ph=window.PLS&&r.real&&(r.bikePics||[])[i];return `<div class="rpgb">${ph&&ph.p?`<img src="${esc(ph.p)}" alt="${esc(nm)}" data-plv style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block">`:defArt(b,2)}<b>${esc(nm)}</b></div>`}).join('');
+  const bk=(r.bikes||[]).map((nm,i)=>{const w=String(nm).trim().split(/\s+/),b={make:w[0]||nm,model:w.slice(1).join(' '),color:['#ff2d3d','#2d7dff','#f5b400','#3dd68c'][i%4]};const ph=window.PLS&&r.real&&(r.bikePics||[])[i];return `<div class="rpgb"${window.PLS&&r.real?` data-plbk="${i}" data-rid="${esc(r.id)}"`:''}>${ph&&ph.p?`<img src="${esc(ph.p)}" alt="${esc(nm)}" data-plv style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block">`:ph&&ph.hid?'<div style="aspect-ratio:4/3;display:grid;place-items:center;font-size:34px">🔒</div>':defArt(b,2)}<b>${esc(nm)}</b></div>`}).join('');
   const el=document.createElement('section');el.className='rpg';el.setAttribute('role','dialog');el.setAttribute('aria-label',r.name+"'s profile");
   el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Profile</span></div>
    <div class="rpgh">${avOf(r,'lg')}<div class="sp"><h1>${esc(r.name)}</h1><div class="mut">@${esc(r.handle)}${r.city?' · '+esc(r.city):''}</div><span class="lvl ${L.cls}">${L.n}</span></div></div>

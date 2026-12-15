@@ -46,9 +46,19 @@
     const out = {};
     try {
       out.avatar = urlFor(S.me && S.me.avatar, 'a');
-      out.bikePics = (S.bikes || []).filter(b => !b.sample).slice(0, 6).map(b => ({
-        n: (b.name || [b.make, b.model].filter(Boolean).join(' ') || 'Bike').slice(0, 60), p: urlFor(b.photo, 'b')
-      }));
+      out.bikePics = (S.bikes || []).filter(b => !b.sample).slice(0, 6).map(b => {
+        const n = (b.name || [b.make, b.model].filter(Boolean).join(' ') || 'Bike').slice(0, 60);
+        if (b.hide) return { n, hid: 1 }; /* hidden bikes: nothing but the name leaves this phone */
+        const o = { n, p: urlFor(b.photo, 'b'), mk: (b.make || '').slice(0, 40), md: (b.model || '').slice(0, 60), y: +b.year || 0, c: /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '' };
+        try {
+          const rs = typeof ridesOf === 'function' ? ridesOf(b.id).filter(r => !r.sample && !r.demo) : [];
+          o.rides = rs.length; o.km = Math.round(rs.reduce((t, r) => t + (+r.km || 0), 0));
+          o.lean = Math.round(Math.max(0, ...rs.map(r => Math.max(+r.leanL || 0, +r.leanR || 0))));
+          if (typeof odoNow === 'function') o.odo = Math.round(odoNow(b.id).km || 0);
+          if (typeof medalList === 'function') o.med = medalList(rs).map(m => ({ id: m.id, v: Math.round((+m.val || 0) * 10) / 10, g: m.got ? 1 : 0, a: m.got ? (+m.at || 0) : 0 })).slice(0, 40);
+        } catch (_) {}
+        return o;
+      });
       const places = {}; (S.places || []).forEach(p => places[p.id] = p.name);
       out.recent = (S.rides || []).filter(r => !r.sample && !r.demo).sort((a, b) => b.t0 - a.t0).slice(0, 12).map(r => ({
         id: String(r.id).slice(0, 24), t: r.t0, km: Math.round((+r.km || 0) * 10) / 10,
@@ -63,7 +73,7 @@
   function riderExtra(p) {
     return {
       avatar: isMedia(p.avatar) ? p.avatar : 'avatar/default.webp',
-      bikePics: Array.isArray(p.bikePics) ? p.bikePics.filter(b => b && typeof b.n === 'string').map(b => ({ n: b.n, p: isMedia(b.p) ? b.p : '' })) : [],
+      bikePics: Array.isArray(p.bikePics) ? p.bikePics.filter(b => b && typeof b.n === 'string').map(b => ({ ...b, p: isMedia(b.p) ? b.p : '' })) : [],
       recent: Array.isArray(p.recent) ? p.recent.filter(r => r && r.t) : [],
       spdHide: !!p.spdHide
     };
@@ -80,17 +90,54 @@
   .plrp img{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;cursor:zoom-in}
   .plvw{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.94);display:grid;place-items:center;animation:plvI .2s}
   .plvw img{max-width:100%;max-height:100%;object-fit:contain}
-  @keyframes plvI{from{opacity:0}}`;
+  @keyframes plvI{from{opacity:0}}
+  [data-plbk]{cursor:pointer}
+  .plbv{position:fixed;inset:0;z-index:400;background:#050506;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 28px);animation:plbvI .3s cubic-bezier(.22,1,.36,1) both;transition:transform .24s,opacity .24s}
+  .plbv.out{transform:translateX(40%);opacity:0}
+  @keyframes plbvI{from{transform:translateX(30%);opacity:0}}
+  .plbv h1{margin:14px 0 2px}
+  .plbvp{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px;display:block;margin-top:8px;background:rgba(255,255,255,.05)}
+  .plbvp.ph{display:grid;place-items:center;font-size:48px;overflow:hidden;border:1px solid var(--line2,rgba(255,255,255,.1))}.plbvp.ph>*{width:100%;height:100%}
+  .plbvh{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:60px 20px;color:var(--mut)}
+  .plbvh span{font-size:40px}.plbvh b{color:var(--ink);font-size:18px}`;
   function bikesHTML(r) {
     const L = (r.bikePics && r.bikePics.length) ? r.bikePics : (r.bikes || []).map(n => ({ n, p: '' }));
     if (!L.length) return `<div class="empty" style="margin-top:12px">@${esc(r.handle)} hasn't added a bike yet.</div>`;
-    return `<div class="plbk">${L.map(b => `<div>${b.p ? `<img src="${esc(b.p)}" alt="${esc(b.n)}" data-plv loading="lazy">` : '<span class="ph0">🏍️</span>'}<b>${esc(b.n)}</b></div>`).join('')}</div>`;
+    return `<div class="plbk">${L.map((b, i) => `<div data-plbk="${i}" data-rid="${esc(r.id)}">${b.hid ? '<span class="ph0">🔒</span>' : b.p ? `<img src="${esc(b.p)}" alt="${esc(b.n)}" loading="lazy">` : '<span class="ph0">🏍️</span>'}<b>${esc(b.n)}</b></div>`).join('')}</div>`;
   }
   function ridesHTML(r) {
     const L = r.recent || [];
     if (!L.length) return `<div class="empty">No rides recorded yet.</div>`;
     return `<div class="list">${L.map(x => `<div class="li" style="flex-wrap:wrap"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${(typeof X().ICO !== 'undefined' && X().ICO.road) || ''}</div><div class="sp"><div class="t">${esc(x.at || 'Ride')}</div><div class="s">${esc(new Date(x.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))} · ${esc(x.km)} km${x.lean ? ' · ' + esc(x.lean) + '° lean' : ''}</div></div>${(x.ph || []).filter(isMedia).length ? `<div class="plrp" style="flex-basis:100%">${x.ph.filter(isMedia).map(u => `<img src="${esc(u)}" alt="Ride photo" data-plv loading="lazy">`).join('')}</div>` : ''}</div>`).join('')}</div>`;
   }
+  function bikeView(rid, i) {
+    const r = X().RIDERS && X().RIDERS.find(x => x.id === rid); if (!r) return;
+    const b = (r.bikePics || [])[i] || { n: (r.bikes || [])[i] || 'Bike' };
+    const el = document.createElement('section'); el.className = 'plbv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', b.n);
+    let body;
+    if (b.hid) body = `<div class="plbvh"><span>🔒</span><b>@${esc(r.handle)} keeps this bike private</b><small>Only its name is shared.</small></div>`;
+    else {
+      const meta = [b.mk, b.md].filter(Boolean).join(' ') + (b.y ? ' · ' + b.y : '');
+      const BAD = X().BADGES || [];
+      const L = (b.med || []).map(m => { const d = BAD.find(x => x.id === m.id); return d ? { ...d, val: m.v, got: !!m.g, at: +m.a || Date.now(), pct: Math.min(100, (m.v / (d.goal || 1)) * 100) } : null; }).filter(Boolean);
+      body = `${b.p ? `<img class="plbvp" src="${esc(b.p)}" alt="${esc(b.n)}" data-plv>` : `<div class="plbvp ph">${typeof defArt === 'function' ? defArt({ make: b.mk || b.n, model: b.md || '', color: b.c || '#ff2d3d' }, 2) : '🏍️'}</div>`}
+        <h1>${esc(b.n)}</h1>${meta.trim() ? `<div class="mut">${esc(meta)}</div>` : ''}<div class="mut small">@${esc(r.handle)}'s bike</div>
+        <div class="counters" style="margin-top:14px"><div><b>${b.odo != null ? Number(b.odo).toLocaleString() : '–'}<small class="mut" style="font-size:14px"> km</small></b><span>odometer</span></div><div><b>${+b.rides || 0}</b><span>rides</span></div><div><b>${Number(+b.km || 0).toLocaleString()}</b><span>km ridden</span></div><div><b>${+b.lean || 0}°</b><span>max lean</span></div></div>
+        <h2>Achievements</h2>${L.length && typeof medalsHTML === 'function' ? `<div class="plbvm">${medalsHTML(L)}</div>` : '<div class="empty">No achievements shared yet.</div>'}`;
+      el._L = L;
+    }
+    el.innerHTML = `<div class="rpgt"><button class="ibtn glass" type="button" aria-label="Back" data-x><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Bike</span></div>${body}`;
+    document.body.append(el);
+    try { const m = el.querySelector('.plbvm'); if (m && typeof bindMedals === 'function') bindMedals(m, el._L); } catch (_) {}
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 240); };
+    el.querySelector('[data-x]').onclick = close;
+    let x0 = null; el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    el.addEventListener('touchend', e => { if (x0 != null && x0 < 40 && e.changedTouches[0].clientX - x0 > 80) close(); x0 = null; }, { passive: true });
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-plbk]'); if (!t || (e.target.closest('img[data-plv]'))) return;
+    e.stopPropagation(); bikeView(t.dataset.rid, +t.dataset.plbk);
+  }, true);
   document.addEventListener('click', e => {
     const im = e.target.closest && e.target.closest('img[data-plv]'); if (!im) return;
     e.stopPropagation(); const v = document.createElement('div'); v.className = 'plvw'; v.innerHTML = `<img src="${esc(im.src)}" alt="">`; v.onclick = () => v.remove(); document.body.append(v);
@@ -168,7 +215,6 @@
   let started = false;
   function start() {
     if (started || !sb() || !uid()) return; started = true;
-    const st = document.createElement('style'); st.textContent = css; document.head.append(st);
     connect(); pull(); share();
     setInterval(share, 1000);
     setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 15000);
@@ -176,6 +222,7 @@
     window.addEventListener('pagehide', () => { /* keep the row: it fades out after 3 minutes; Ghost deletes it at once */ });
   }
 
+  { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).append(st); }
   window.PLS = { start, pubExtra, riderExtra, bikesHTML, ridesHTML, isMedia, MEDIA };
   window.PLL = { list, has: id => others.has(id), hid };
 })();
