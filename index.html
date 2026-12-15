@@ -18,6 +18,7 @@
 <script src="pl/social.js?v=5"></script>
 <script src="pl/kbsearch.js?v=2"></script>
 <script src="pl/friends.js?v=1"></script>
+<script src="pl/board.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -2243,7 +2244,7 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   </div>
   <h2>This week <small>${esc(b.name)}</small></h2>
   <div class="stats"><div><b>${fmt(wk.km)}</b><span>km ridden</span></div><div><b>${wk.rides}</b><span>ride${wk.rides===1?'':'s'}</span></div><div><b>${wk.top?fmt(wk.top):'–'}</b><span>top km/h</span></div></div>
-  <h2>All-time leaderboard</h2><div id="hBoard">${boardHTML()}</div>`;
+  <h2 class="lbh">Leaderboard</h2><div id="hBoard">${boardHTML()}</div>`;
   {const hb=$('#hBoard'),hbR=()=>{hb.innerHTML=boardHTML();boardWire(hb,hbR)};boardWire(hb,hbR)}
     $('#hBike').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
     tapMenu([r.left,r.bottom],`<div class="tmh"><span>Main bike</span></div>${S.bikes.map(x=>`<button type="button" class="tmb${x.id===b.id?' on':''}" data-bk="${x.id}"><span class="tbp">${bikePic(x)}</span><span class="tbn">${esc(x.name)}</span>${x.id===b.id?'<i>✓</i>':''}</button>`).join('')}<button type="button" class="tmd" data-bk="+">＋ Add a bike</button><button type="button" class="tmd" data-bk="g">Open garage</button>`,
@@ -2897,12 +2898,12 @@ function evBody(){let body='';const now=Date.now()-3*3600e3;let L=S.events.filte
     <div class="chips" style="margin:14px 0 10px"><button class="chip${evF==='up'?' on':''}" data-ef="up" type="button">Upcoming near Dubai</button><button class="chip${evF==='mine'?' on':''}" data-ef="mine" type="button">Mine</button></div>
     <div class="evs">${L.map(evCard).join('')||'<div class="empty">No group rides yet. Start one.</div>'}</div>
     <p class="note">Host levels: Novice until 5 hosted rides, Leader from 5, Legend from 15. Group rides and hosts here are samples.</p>`;return body}
-function boardHTML(){const me=meRow();let body='';const M={km:['Total km','km',v=>fmt(v)+' km'],wk:['This week','wk',v=>fmt(v)+' km'],rides:['Rides','rides',v=>fmt(v)],lean:['Max lean','lean',v=>v+'°']};
+function boardHTML(){if(window.PLB&&window.PL&&PL.user)return PLB.html();const me=meRow();let body='';const M={km:['Total km','km',v=>fmt(v)+' km'],wk:['This week','wk',v=>fmt(v)+' km'],rides:['Rides','rides',v=>fmt(v)],lean:['Max lean','lean',v=>v+'°']};
     let all=[me,...RIDERS.filter(r=>!isBlk(r.id))];if(lbScope==='follow')all=all.filter(r=>r.me||frSt(r.id)==='friend');const k=M[lbM][1];all.sort((x,y)=>y[k]-x[k]);
     body=`<div class="row" style="flex-wrap:wrap;gap:8px"><div class="seg">${Object.entries(M).map(([id,m])=>`<button class="${lbM===id?'on':''}" data-m="${id}" type="button">${m[0]}</button>`).join('')}</div><div class="seg"><button class="${lbScope==='all'?'on':''}" data-s="all" type="button">Everyone</button><button class="${lbScope==='follow'?'on':''}" data-s="follow" type="button">Friends</button></div></div>
     <div class="list lb" style="margin-top:10px">${all.map((r,i)=>`<button class="li${r.me?' me':''}" data-u="${r.id}" type="button"><span class="rank">${i+1}</span>${avOf(r.me?{me:1,name:S.me.name}:r)}<div class="sp"><div class="t">${esc(r.name)}${r.me?' (you)':''}</div><div class="s">${esc(r.bikes[0]||'')}${r.bikes.length>1?' +'+(r.bikes.length-1):''}</div></div><div class="r">${M[lbM][2](r[k])}</div></button>`).join('')}</div>
     <p class="note">${window.PL?'Riders and their stats come from Pitlean accounts.':'Other riders are samples to show how leaderboards will look. In the app, their stats come from their recorded rides.'}</p>`;return body}
-function boardWire(el,rr){$$('[data-m]',el).forEach(x=>x.onclick=()=>{lbM=x.dataset.m;rr()});$$('[data-s]',el).forEach(x=>x.onclick=()=>{lbScope=x.dataset.s;rr()});$$('[data-u]',el).forEach(x=>x.onclick=()=>x.dataset.u==='me'?go('riders'):riderSheet(x.dataset.u))}
+function boardWire(el,rr){if(window.PLB&&window.PL&&PL.user)return PLB.wire(el,rr);$$('[data-m]',el).forEach(x=>x.onclick=()=>{lbM=x.dataset.m;rr()});$$('[data-s]',el).forEach(x=>x.onclick=()=>{lbScope=x.dataset.s;rr()});$$('[data-u]',el).forEach(x=>x.onclick=()=>x.dataset.u==='me'?go('riders'):riderSheet(x.dataset.u))}
 let rq='';
 function riderRows(q){q=q.trim().toLowerCase().replace(/^@/,'');let L=RIDERS.filter(r=>!isBlk(r.id)).filter(r=>!q||r.name.toLowerCase().includes(q)||r.handle.includes(q)||r.city.toLowerCase().includes(q)||r.bikes.some(b=>b.toLowerCase().includes(q)));L=L.sort((x,y)=>((frSt(y.id)==='friend')-(frSt(x.id)==='friend')));
   return L.map(r=>`<button class="li" data-u="${r.id}" type="button">${avOf(r)}<div class="sp"><div class="t">${esc(r.name)} ${frSt(r.id)==='friend'?'<span class="tag">Friend</span>':''}${LIVE_ROUTES[r.id]?`<span class="tag" style="color:#5bd46f">Riding</span><span class="tag smap" role="button" tabindex="0" data-smap="${r.id}">Show on map</span>`:''}</div><div class="s">@${esc(r.handle)} · ${esc(r.bikes[0])} · ${esc(r.city)}</div></div></button>`).join('')||'<div class="empty">No riders match that.</div>'}
