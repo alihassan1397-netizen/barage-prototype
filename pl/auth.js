@@ -137,7 +137,7 @@
   #plg input{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:14px;
     padding:13px 14px;font:inherit;font-size:17px;outline:none;transition:border-color .2s}
   #plg input:focus{border-color:#ff2d3d}
-  #plg input.pl-code{letter-spacing:.35em;text-align:center;font-size:26px;font-weight:600;padding:12px 8px}
+  #plg input.pl-code{letter-spacing:.5em;text-align:center;font-size:26px;font-weight:600;padding:12px 8px}
   #plg .pl-b{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:600;font-size:17px;cursor:pointer;
     background:#ff2d3d;color:#fff;margin-top:6px;transition:opacity .2s,transform .1s}
   #plg .pl-b:active{transform:scale(.98)}
@@ -214,19 +214,19 @@
   }
 
   function vCode(mode, email, shown) {
-    shell(`<h2>Check your email</h2><p class="pl-s">We sent a code to <b>${esc(email)}</b>. If the email has a link instead, tap it on this device.</p>
+    shell(`<h2>Check your email</h2><p class="pl-s">We sent a 6-digit code to <b>${esc(email)}</b>. If the email has a link instead, tap it on this device.</p>
       ${shown ? `<p class="pl-hint">Preview mode: your code is <b class="pl-ok">${shown}</b></p>` : ''}
-      <label><span>Code</span><input id="pC" class="pl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*"></label>
+      <label><span>Code</span><input id="pC" class="pl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></label>
       <div class="pl-er"></div>
       <button class="pl-b" id="pV" type="button">Verify</button>
       <button class="pl-ln" id="pR" type="button">Didn't get it? <b>Send again</b></button>
       <button class="pl-ln" id="pBk" type="button">Use a different email</button>`);
     const c = $('#pC');
-    c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(0, 10); if (c.value.length === 8) $('#pV').click(); });
+    c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) $('#pV').click(); });
     $('#pBk').onclick = () => vEmail(mode, email);
     $('#pR').onclick = e => busy(e.target, async () => { const s = await API.sendCode(email, mode !== 'reset'); err(''); if (s) vCode(mode, email, s); else { const h = $('.pl-er'); h.innerHTML = '<span class="pl-ok">New code sent.</span>'; } });
     $('#pV').onclick = e => busy(e.target, async () => {
-      if (c.value.length < 6) throw new Error('Enter the code from the email.');
+      if (c.value.length !== 6) throw new Error('Enter the 6 digits from the email.');
       const user = await API.verifyCode(email, c.value);
       if (mode === 'reset') return vNewPass(user);
       const prof = await API.profile(user.id);
