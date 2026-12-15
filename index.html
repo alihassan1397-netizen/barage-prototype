@@ -1614,6 +1614,14 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 @keyframes dmDot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .dmsafe{font-size:12px;color:var(--mut);text-align:center;margin:4px 0 8px}
 a.ig{height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font-size:15px;-webkit-tap-highlight-color:transparent}a.ig:active{transform:scale(.97);background:rgba(255,255,255,.1)}a.ig svg{color:#e1306c}.m3tln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}.m3tln path{fill:none;stroke:rgba(61,255,142,.8);stroke-width:1}.m3tln circle{fill:#3dff8e}.m3dots .m3tln{display:none}.m3rl.stk::after,.m3rl.stk::before{display:none!important}
+/* ride screen never jumps (Ali 14:29Z Dec 15): the top chips stay on one line and stat labels never wrap */
+/* speed graph removed (Ali 15:43Z Dec 15): the map preview grows into its space */
+#rec.rec:not(.nomap):not(.mapv) .rleft .mapc.rlive{min-height:min(200px,22svh)!important}
+#rec .rtop{flex-wrap:nowrap!important}
+#rec .rtop .sp{flex:1 1 0!important;min-width:0}
+#rec .rtop .gps{flex:0 1 auto}
+#rec .rstats span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rec .rstats b{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body data-tag="1">
@@ -3064,7 +3072,7 @@ function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.add('nov
    <div class="spd"><b id="kS">0</b><span>km/h</span></div>
    ${R.mode==='track'?`<div class="laps" id="laps"><div><span>Lap</span><b id="kLap">1</b></div><div class="lt"><span>Lap time</span><b id="kLT">0:00.0</b></div><div><span>Best</span><b id="kBest">–</b></div><button type="button" class="lapb" id="lapB">LAP</button></div>`:''}
    <div class="rstats"><div><b id="kTop">0</b><span>top km/h</span></div><div><b id="kD">0.0</b><span>km</span></div><div><b id="kMax">0°</b><span>max lean</span></div><div><b id="kG">0.0</b><span>G · max <em id="kGm">0.0</em></span></div></div>
-   <div class="spgr" id="spG" aria-label="Live speed graph"><canvas></canvas><span class="spgt">Speed</span><span class="spgm" id="spGm"></span></div><div class="mapc rlive" id="rLive"></div><div class="murow"><button class="mushow" id="muShow" type="button" aria-label="Show music player"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</button></div><div class="lean" id="lean"></div>
+   <div class="mapc rlive" id="rLive"></div><div class="murow"><button class="mushow" id="muShow" type="button" aria-label="Show music player"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</button></div><div class="lean" id="lean"></div>
    <div class="mublk"><div class="muhd"><div class="track" id="muT">${esc(muTitle())}</div><button class="muhide" id="muHide" type="button" aria-label="Hide music player">Hide</button></div><div class="mus">Synced · ${esc(MSRC.find(x=>x[0]===(S.me.music||'phone'))[1])}</div>
    <div class="skt"><span id="muCur">0:00</span><span id="muDur">0:00</span></div><div class="seek" id="muSk" role="slider" aria-label="Song position" tabindex="0"><i id="muSkI"></i><b id="muSkB"></b></div>
    <div class="music"><button id="muP" type="button" aria-label="Previous song">${ICO.prev}</button><button id="muPl" type="button" aria-label="Play or pause">${MU.on||!aud.paused?ICO.pause:ICO.play}</button><button id="muN" type="button" aria-label="Next song">${ICO.next}</button></div></div>
@@ -3101,31 +3109,46 @@ aud.ontimeupdate=aud.onloadedmetadata=skDraw;
 aud.onended=()=>song(pi+1);aud.onplay=aud.onpause=()=>{const b=$('#muPl');if(b)b.innerHTML=aud.paused?ICO.play:ICO.pause};
 /* sensor fusion: GPS for speed and track; gyro roll (about the learned forward axis) corrected by turn physics atan(v*yawRate/g) */
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
+/* SENSORS v2 (Ali 14:29Z Dec 15: lean and G "glitching all over the place", even with the phone in a car mount).
+   Lean and G now come from the phone's FUSED gravity (accelerationIncludingGravity minus acceleration = the gyro-stabilised
+   gravity that iOS CoreMotion and Android's gravity sensor give), not from the raw accelerometer. Engine buzz, bumps, braking
+   and cornering force no longer tip the gauge. Bike frame: u = gravity reading with the bike upright, s = the side that reading
+   moves to when the bike leans LEFT, f = u x s = forward. Lean = angle of gravity about f. G = the phone's linear acceleration
+   on the horizontal side / forward axes. Some browsers report the accelerometer inverted: that sign (SNS.c) is checked against
+   deviceorientation (beta/gamma), else learned from GPS speeding up, and kept for next time. */
+const SNS={c:0,cs:0,ys:0,gl:null,ev:null,gr:null,ori:null,lt:0};
+try{const v=+localStorage.getItem('pl:accSign');if(v===1||v===-1)SNS.c=v}catch(_){}
+addEventListener('deviceorientation',e=>{if(e&&e.beta!=null&&e.gamma!=null)SNS.ori={b:e.beta*D2R,g:e.gamma*D2R,t:performance.now()}});
+/* gravity reading for this event, same sign convention as accelerationIncludingGravity, unit length */
+function snsGrav(e,dt){if(e===SNS.ev)return SNS.gr;const g=e.accelerationIncludingGravity;if(!g||g.x==null)return null;const a=e.acceleration;let gr;
+  if(a&&a.x!=null&&isFinite(a.x)){gr=norm([g.x-a.x,g.y-a.y,g.z-a.z])}
+  else{const gn=norm([g.x,g.y,g.z]);SNS.gl=SNS.gl?norm(SNS.gl.map((x,i)=>x+(gn[i]-x)*Math.min(1,(dt||.016)/.35))):gn;gr=SNS.gl}
+  SNS.ev=e;SNS.gr=gr;
+  /* accelerometer sign: compare with the true "up" from deviceorientation (W3C: up = [-sin g cos b, sin b, cos g cos b]) */
+  if(!SNS.cl&&SNS.ori&&performance.now()-SNS.ori.t<250){const o=SNS.ori,up=[-Math.sin(o.g)*Math.cos(o.b),Math.sin(o.b),Math.cos(o.g)*Math.cos(o.b)],d=dot(gr,up);
+    if(Math.abs(d)>.85){SNS.cs+=Math.sign(d);if(Math.abs(SNS.cs)>=25){SNS.c=Math.sign(SNS.cs);SNS.cl=1;try{localStorage.setItem('pl:accSign',SNS.c)}catch(_){}}}}
+  return gr}
+function snsSign(){return SNS.c||(HUD.fc<-3?-1:HUD.fc>3?1:1)}
+/* bike frame for this ride: mount calibration if there is one, else the upright reading + the screen facing the rider */
+function snsFrame(){if(R.mc&&R.mc.s&&R.mc.f)return R.mc;const u=R.u;if(!u)return null;if(R._fr&&R._fr.u===u)return R._fr;
+  let s=crs(u,[0,0,1]);if(Math.hypot(s[0],s[1],s[2])<.35)s=[Math.sign(u[2])||1,0,0];const k=dot(s,u);s=norm(s.map((x,i)=>x-k*u[i]));
+  R._fr={u,s,f:norm(crs(u,s))};return R._fr}
+function snsTilt(gr,fr){return Math.max(-70,Math.min(70,-Math.atan2(dot(gr,fr.s),dot(gr,fr.u))*R2D))}
 function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.lastT=now;if(!(dt>0&&dt<.2))dt=.016;
-  const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;
-  if(R.mc&&R.u)return onMotionC(e,g,dt);
-  if(!R.u){R.cal.push(norm([g.x,g.y,g.z]));if(R.cal.length>60)R.cal.shift();if(R.cal.length>=60){const mu=norm(R.cal.reduce((a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],[0,0,0]));let w=0;for(const v of R.cal)w=Math.max(w,Math.acos(Math.min(1,dot(v,mu)))*R2D);if(!R.calBest||w<R.calBest.w)R.calBest={w,u:mu};if(w<2.5){R.u=mu;R.lean=0;$('#calOv')?.classList.remove('on')}}return}
-  if(!R.senOK){R.senOK=true;senChip()}
-  const tilt=()=>{const gn=norm([g.x,g.y,g.z]),u=R.u,c=[u[1]*gn[2]-u[2]*gn[1],u[2]*gn[0]-u[0]*gn[2],u[0]*gn[1]-u[1]*gn[0]],f=norm([-u[2]*u[0],-u[2]*u[1],1-u[2]*u[2]]),ang=Math.acos(Math.max(-1,Math.min(1,dot(gn,u))))*R2D;return Math.max(-70,Math.min(70,ang*Math.sign(dot(c,f)||1)))};
-  gFeed(e);
-  if(R.test){R.lean=.4*R.lean+.6*tilt();R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean);return}
-  /* stopped or walking pace: gravity shows the real tilt (side stand, leaning on a foot), shown live but never counted */
-  const still=R.speed<1.5;if(still!==R.still){R.still=still;senChip()}if(still){R.lean=.5*R.lean+.5*tilt();return}
-  const w=e.rotationRate;if(!w||w.alpha==null)return;R.gyro=true;const wv=[w.beta,w.gamma,w.alpha];
-  const v=R.speed,wUp=dot(wv,R.u)*D2R;const kin=-Math.atan(v*wUp/9.81)*R2D;
-  const a=e.acceleration;if(a&&a.x!=null&&Math.abs(R.accel)>1.2&&Math.abs(wUp)<.08){const av=[a.x,a.y,a.z],k=dot(av,R.u),p=av.map((x,i)=>(x-k*R.u[i])*Math.sign(R.accel));R.f=R.f.map((x,i)=>x+p[i]);R.fn++}
-  if(R.fn>40){const f=norm(R.f.map((x,i)=>x-dot(R.f,R.u)*R.u[i]));R.lean=.98*(R.lean+dot(wv,f)*dt)+.02*kin}else R.lean=.9*R.lean+.1*kin;
-  if(v<1.5)R.lean*=.9;R.lean=Math.max(-70,Math.min(70,R.lean));leanMax()}
-/* calibrated lean (mount calibration, Ali Dec 14). The gyro roll rate about the learned roll axis is integrated straight away, so the
-   gauge moves the moment the bike starts to tip (no waiting for GPS or the turn to build up). Drift is pulled back by gravity when
-   stopped (exact there) and, while riding, gently by turn physics atan(v*yawRate/g) with a 2.5 s time constant. */
-function onMotionC(e,g,dt){const m=R.mc,gn=norm([g.x,g.y,g.z]),tg=mcTilt(gn,m);if(!R.senOK){R.senOK=true;senChip()}gFeed(e);
-  if(R.mcChk&&R.mcChk.length<60&&R.speed<1){R.mcChk.push(Math.acos(Math.min(1,dot(gn,m.u)))*R2D);if(R.mcChk.length===60&&Math.min(...R.mcChk)>25)toast('The phone sits at a new angle in the mount. Tap the calibrate button for an accurate lean')}
-  const w=e.rotationRate,hw=!!(w&&w.alpha!=null&&m.k);let rate=0;if(hw){R.gyro=true;rate=(w.beta*m.f[0]+w.gamma*m.f[1]+w.alpha*m.f[2])*m.k}
+  const gr=snsGrav(e,dt);if(!gr)return;
+  /* no mount calibration: learn "upright" from the first second the phone sits still */
+  if(!R.u){R.cal.push(gr);if(R.cal.length>60)R.cal.shift();if(R.cal.length>=60){const mu=norm(R.cal.reduce((a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],[0,0,0]));let w=0;for(const v of R.cal)w=Math.max(w,Math.acos(Math.min(1,dot(v,mu)))*R2D);if(!R.calBest||w<R.calBest.w)R.calBest={w,u:mu};if(w<2.5){R.u=mu;R.lean=0;$('#calOv')?.classList.remove('on')}}return}
+  const fr=snsFrame();if(!fr)return;if(!R.senOK){R.senOK=true;senChip()}R.gyro=true;gFeed(e);
+  if(R.mcChk&&R.mcChk.length<60&&R.speed<1){R.mcChk.push(Math.acos(Math.min(1,dot(gr,fr.u)))*R2D);if(R.mcChk.length===60&&Math.min(...R.mcChk)>25)toast('The phone sits at a new angle in the mount. Tap Calibrate for an accurate lean')}
+  let tg=snsTilt(gr,fr);
   const still=R.test||R.speed<1.5;if(!R.test&&still!==R.still){R.still=still;senChip()}
-  if(still){if(hw)R.lean+=rate*dt;R.lean+=(tg-R.lean)*Math.min(1,dt/(hw?.25:.03))}
-  else if(hw){R.lean+=rate*dt;if(m.up){const yaw=(w.beta*m.up[0]+w.gamma*m.up[1]+w.alpha*m.up[2])*m.k*D2R,kin=-Math.atan(R.speed*yaw/9.81)*R2D;R.lean+=(kin-R.lean)*Math.min(1,dt/2.5)}else R.lean-=R.lean*Math.min(1,dt/8)}
-  else{const kin=-Math.atan(R.speed*((w&&w.alpha!=null)?dot([w.beta,w.gamma,w.alpha],R.u)*D2R:0)/9.81)*R2D;R.lean=.9*R.lean+.1*kin}
+  /* long fast corner: if the gravity estimate sags, turn physics atan(v * yaw rate / g) holds the lean up (only when the
+     gravity lean already agrees, so a car or a straight road never shows a fake lean) */
+  const w=e.rotationRate;if(!still&&w&&w.alpha!=null&&R.speed>5){const yaw=dot([w.beta,w.gamma,w.alpha],gr);
+    if(Math.abs(tg)>8)SNS.ys=Math.max(-80,Math.min(80,SNS.ys+Math.sign(tg*yaw)*Math.min(1,Math.abs(yaw)/10)));
+    if(Math.abs(SNS.ys)>20&&Math.abs(tg)>8&&Math.sign(yaw)*Math.sign(SNS.ys)===Math.sign(tg)){const km=Math.atan(R.speed*Math.abs(yaw)*D2R/9.81)*R2D,a=Math.abs(tg);if(km>a)tg=Math.sign(tg)*(a+(Math.min(km,a+15)-a)*.5)}}
+  /* smoothing: quick while riding, calm when stopped (engine idle); a single wild sample can't move it more than 200 deg/s */
+  const tau=R.test?.05:still?.25:.06,step=(tg-R.lean)*Math.min(1,dt/tau),lim=200*dt;R.lean+=Math.max(-lim,Math.min(lim,step));
   R.lean=Math.max(-70,Math.min(70,R.lean));if(R.test){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}else leanMax()}
 function mcTilt(gn,m){return Math.max(-70,Math.min(70,-Math.atan2(dot(gn,m.s),dot(gn,m.u))*R2D))}
 const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -3189,7 +3212,7 @@ function mcDraw(){const L=MC.L||0,G=$('#mcG');if(!G)return;const Lr=Math.round(L
   document.addEventListener('touchend',up,{capture:true});document.addEventListener('touchcancel',up,{capture:true});
   document.addEventListener('mousedown',down,true);document.addEventListener('mousemove',e=>{if(st&&e.buttons)move(e)},true);document.addEventListener('mouseup',up,true)})();
 function mcEnd(){MC.on=false;cancelAnimationFrame(MC.raf);clearTimeout(MC.nod);window.removeEventListener('devicemotion',mcMotion);const o=MC.ov;if(o){o.classList.remove('on');setTimeout(()=>o.remove(),250)}MC.ov=null;mcStat()}
-window.BRG_DBG=()=>({R,MC,leanSm});
+window.BRG_DBG=()=>({R,MC,leanSm,SNS,HUD});
 /* slide-to-stop dims after 3 s without a touch (Ali Dec 14); any touch on the ride screen brings it back */
 function stopIdle(){const st=$('#stop');if(!st)return;st.classList.remove('sdim');clearTimeout(stopIdle.t);stopIdle.t=setTimeout(()=>{if(R.on)$('#stop')?.classList.add('sdim')},3000)}
 ['pointerdown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(R.on)stopIdle()},{capture:true,passive:true}));
@@ -3216,9 +3239,9 @@ function demoTrack(){const o=[25.0495,55.2387],M=111320,cosL=Math.cos(o[0]*D2R);
   tr.push([tr[0][0],tr[0][1],Math.round(T*10)/10+.5,tr[tr.length-1][3],0]);let i=0;R.demoT=0;
   R.timer=setInterval(()=>{if(i>=tr.length)return recFinish();const p=tr[i++];const pv=tr[i-2];const sp0=R.speed;R.speed=p[3]/3.6;R.lean=R.lean*.5+p[4]*.5;leanMax();if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=p[2];
     const lg=pv?Math.max(-1.2,Math.min(1.2,(R.speed-sp0)/Math.max(.3,p[2]-pv[2])/9.81)):0;gUpd(Math.hypot(Math.tan(Math.abs(R.lean)*D2R),lg),.5);R.pts.push([p[0],p[1],Math.round(p[2]),p[3],p[4]]);lapPt(p[0],p[1],p[2])},125)}
-function senChip(){const c=$('#sen');if(!c)return;const ok=R.senOK;c.className='gps sen'+(ok?' ok':' bad');c.querySelector('span').textContent=R.test?(ok?'Tilt phone':'No motion sensor'):ok?(R.still?'Stopped · not counted':'Lean live'):(R.motionDenied?'Motion blocked':'GPS lean only')}
+function senChip(){const c=$('#sen');if(!c)return;const ok=R.senOK;c.className='gps sen'+(ok?' ok':' bad');c.querySelector('span').textContent=R.test?(ok?'Tilt phone':'No motion sensor'):ok?(R.still?'Stopped':'Lean live'):(R.motionDenied?'Motion blocked':'GPS lean only')}
 function leanMax(){if(!R.still&&R.speed*3.6>15&&(R.gpsAcc==null||R.gpsAcc<=30)){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}}
-function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];const g=$('#gps');if(g){R.gpsAcc=c.accuracy;const a=Math.round(c.accuracy),q=a<=10?'Strong':a<=25?'Good':a<=50?'Fair':'Weak';g.className='gps'+(a<=25?' ok':a<=50?'':' bad');g.querySelector('span').textContent='GPS '+q+' ±'+a+' m';g.title='Accuracy from the phone. Satellite count is not available to web apps.'}
+function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];const g=$('#gps');if(g){R.gpsAcc=c.accuracy;const a=Math.round(c.accuracy),q=a<=10?'Strong':a<=25?'Good':a<=50?'Fair':'Weak';g.className='gps'+(a<=25?' ok':a<=50?'':' bad');g.querySelector('span').textContent='GPS ±'+a+' m';g.title='Accuracy from the phone. Satellite count is not available to web apps.'}
   if(c.accuracy>50)return;
   /* jump filter (Ali Dec 14: a GPS jump set his top speed to ~270): a fix further away than the bike could have gone is ignored;
      if 3 fixes in a row agree, we really moved (tunnel, app minimised) and continue from there without speed. A gap of >8 s
@@ -3259,9 +3282,9 @@ function leanCy(el,W,H,r){const k=W+'x'+H+'x'+r.toFixed(1);if(el._cyK===k)return
   try{const st=document.getElementById('stop'),a=st&&st.getBoundingClientRect(),b=el.getBoundingClientRect();if(a&&a.height&&a.bottom>b.top&&a.top<b.bottom)cl=a.top-b.top-12}catch(_){}
   let cy=Math.min(H-6,cl+Math.cos(65*Math.PI/180)*r-8);const rg=Math.max(26,Math.min(50,W*.13)),fs=Math.round(Math.min(66,rg*1.45)),gap=cy-r-36-fs*.34-rg-26;
   if(gap>12)cy-=gap/2;el._cyK=k;el._cy=cy;return cy}
-function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const MV=!!$('#rec.mapv');const fs=Math.max(30,Math.min(76,Math.min(W*.2,H*.24)));const cx=W/2,r=Math.max(40,Math.min(W/2-28,H-34)),cy=MV?H-12:leanCy(el,W,H,r);const u=r*.92;const L=leanSm.o!=null?leanSm.o:R.lean;const N=leanSm.n!=null?leanSm.n:Math.abs(Math.round(L));const arc=(a0,a1)=>{const p=a=>[cx+r*Math.sin(a*D2R),cy-r*Math.cos(a*D2R)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 0 ${a1>a0?1:0} ${x1} ${y1}`};
-  const ticks=[-60,-45,-30,-15,0,15,30,45,60].map(a=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R);return `<line x1="${cx+(r-6)*s}" y1="${cy-(r-6)*c}" x2="${cx+(r+6)*s}" y2="${cy-(r+6)*c}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>${a%30===0&&a?`<text x="${cx+(r-22)*s}" y="${cy-(r-22)*c+4}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.38)">${Math.abs(a)}</text>`:''}`}).join('');
-  const bk=S.me.leanStyle==='needle'?needleSVG(cx,cy,r,L):'';leanSprite(el,cx,cy,r,L);const maxMark=(ang,side,v)=>{const sn=Math.sin(ang*D2R),cs=Math.cos(ang*D2R),P=d=>[cx+(r+d)*sn,cy-(r+d)*cs];if(v<3)return ;const[x0,y0]=P(-9),[x1,y1]=P(9),[tx,ty]=P(26);return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${P(0)[0].toFixed(1)}" cy="${P(0)[1].toFixed(1)}" r="5" fill="#fff"/><text x="${Math.max(24,Math.min(W-24,tx)).toFixed(1)}" y="${(ty+5).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="15" fill="#fff">${side} ${Math.round(v)}°</text>`};
+function drawLean(){const el=$('#lean');if(!el)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const MV=!!$('#rec.mapv');const fs=Math.max(30,Math.min(76,Math.min(W*.2,H*.24)));const cx=W/2,r=MV?Math.max(40,Math.min(W/2-28,H-34)):leanR(el,W,H),cy=MV?H-12:leanCy(el,W,H,r);const u=r*.92;const L=leanSm.o!=null?leanSm.o:R.lean;const N=leanSm.n!=null?leanSm.n:Math.abs(Math.round(L));const arc=(a0,a1)=>{const p=a=>[cx+r*Math.sin(a*D2R),cy-r*Math.cos(a*D2R)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 0 ${a1>a0?1:0} ${x1} ${y1}`};
+  const ticks=[-60,-45,-30,-15,0,15,30,45,60].map(a=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R);return `<line x1="${cx+(r-6)*s}" y1="${cy-(r-6)*c}" x2="${cx+(r+6)*s}" y2="${cy-(r+6)*c}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>${a%30===0&&a&&!(R.maxR>=3&&Math.abs(a-Math.min(65,R.maxR))<14)&&!(R.maxL>=3&&Math.abs(a+Math.min(65,R.maxL))<14)?`<text x="${cx+(r-22)*s}" y="${cy-(r-22)*c+4}" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.38)">${Math.abs(a)}</text>`:''}`}).join('');
+  const bk=S.me.leanStyle==='needle'?needleSVG(cx,cy,r,L):'';leanSprite(el,cx,cy,r,L);const maxMark=(ang,side,v)=>{const sn=Math.sin(ang*D2R),cs=Math.cos(ang*D2R),P=d=>[cx+(r+d)*sn,cy-(r+d)*cs];if(v<3)return ;const[x0,y0]=P(-9),[x1,y1]=P(5),[tx,ty]=P(-46);return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${P(0)[0].toFixed(1)}" cy="${P(0)[1].toFixed(1)}" r="5" fill="#fff"/>${r<120?"":`<text x="${Math.max(24,Math.min(W-24,tx)).toFixed(1)}" y="${(ty+5).toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="15" fill="#fff" paint-order="stroke" stroke="#000" stroke-width="4" stroke-linejoin="round">${side} ${Math.round(v)}°</text>`}`};
   const _k=[MV,W,H,L.toFixed(1),N,Math.round(R.maxL),Math.round(R.maxR),S.me.leanStyle].join();if(el._k!==_k||!el.querySelector('.lsvg svg')){el._k=_k;leanHost(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="lgFade" gradientUnits="userSpaceOnUse" x1="${cx-r*.6}" y1="0" x2="${cx+r*.6}" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><line x1="${cx-r*.6}" y1="${cy}" x2="${cx+r*.6}" y2="${cy}" stroke="url(#lgFade)" stroke-width="1.5"/><path d="${arc(-65,65)}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10" stroke-linecap="round"/><path d="${arc(0,Math.max(-65,Math.min(65,L)))}" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round"/>${ticks}${bk}<text display="${MV?'inline':'none'}" x="${MV?12:W-12}" y="${(fs*.86+8).toFixed(1)}" text-anchor="${MV?'start':'end'}" font-family="Barlow Condensed,sans-serif" font-size="${fs.toFixed(1)}" font-weight="800" fill="#fff">${N}°</text>${maxMark(-Math.min(65,R.maxL),"L",R.maxL)}${maxMark(Math.min(65,R.maxR),"R",R.maxR)}</svg>`}
   /* angle line (Ali): thin line from the bike's core out to the meter, on the current lean angle */
   {const t=el.querySelector('.ltop');if(t){t.innerHTML='';}if(0){const a=Math.max(-65,Math.min(65,L))*D2R,sn=Math.sin(a),cs=Math.cos(a),d0=S.me.leanStyle==='needle'?18:r*.3,P=d=>[(cx+d*sn).toFixed(1),(cy-d*cs).toFixed(1)];const[x0,y0]=P(d0),[x1,y1]=P(r-7);
@@ -3298,7 +3321,15 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rM
 function recCalib(){if(!R.on)return;const prev=R.u;R.cal=[];R.u=null;R.calBest=null;R.lean=0;R.f=[0,0,0];R.fn=0;if(R.test){R.maxL=0;R.maxR=0}
   const ov=$('#calOv');if(ov){ov.querySelector('b').textContent='Calibrating';ov.querySelector('span').textContent='Keep the bike upright and still';ov.classList.add('on')}
   const t0=performance.now();const chk=()=>{if(R.u){toast('Lean calibrated · upright is now 0°');return}if(performance.now()-t0>6000){R.u=(R.calBest&&R.calBest.w<6)?R.calBest.u:prev||null;ov&&ov.classList.remove('on');toast('No motion sensor data · kept the old centre');return}setTimeout(chk,150)};setTimeout(chk,150)}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lCal')){e.stopPropagation();mountCal(RIDEBIKE)}},true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#lCal')){e.stopPropagation();lCalTap()}},true);
+/* Calibrate on the ride screen (Ali 14:29Z Dec 15): while RIDING one tap makes the lean read 0 right now (you're riding straight
+   up) and it works from there; when STOPPED it opens the hold upright / lean left / lean right mount calibration. */
+function lCalTap(){if(!R.on||R.demo||R.test){mountCal(RIDEBIKE);return}
+  const moving=R.speed>2.5&&R.fixAt&&Date.now()-R.fixAt<4000;if(!moving){mountCal(RIDEBIKE);return}
+  const G=SNS.gr,fr=snsFrame();if(!G||!fr){toast('No motion sensor data yet');return}
+  const k=dot(fr.s,G),s=norm(fr.s.map((x,i)=>x-k*G[i])),f=norm(crs(G,s)),u=G.slice();
+  if(R.mc)R.mc=Object.assign({},R.mc,{u,s,f});R.u=u;R._fr={u,s,f};R.mcChk=null;
+  R.lean=0;leanSm.v=0;leanSm.o=0;leanSm.n=0;try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}toast('Lean zeroed · straight up is now 0°')}
 /* Lean rider (Ali's 121-pose reference, -60..60 deg, one frame per degree in lean/atlas.webp, 11x11 cells of 260x177,
    ground contact at 130,162). Two layers blend between neighbouring degrees so the motion is continuous. */
 const LAT={"w": 260, "h": 177, "ax": 130, "ay": 162, "cols": 6, "aw": 1560, "ah": 885, "d": [-60.0, -55.9, -53.2, -51.8, -48.5, -45.0, -41.6, -38.2, -33.3, -25.8, -21.3, -15.1, -10.0, -7.0, 0.0, 9.0, 19.9, 20.4, 22.8, 27.2, 29.4, 32.3, 37.0, 43.5, 50.4, 50.6, 60.0]};
@@ -4512,24 +4543,37 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
    (forward from GPS speeding up, sideways from the lean). No sensor = GPS fallback (dv/dt, tan(lean)). Demo is simulated. */
 const HUD={g:[0,0],p:0,ok:0,mt:0,fc:0,lc:0,dv:0,sp:null,st:0,na:null,nt:0,nr:null,ft:0};
 const hv3={c:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],d:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],n:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}};
-function hudMotion(e){try{if(!R.on||R.demo)return;const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;const up=(R.mc&&R.mc.u)||R.u;if(!up)return;
-  const now=performance.now(),dt=Math.min(.2,Math.max(.005,(now-(HUD.mt||now-16))/1000));HUD.mt=now;const a=e.acceleration,ha=!!(a&&a.x!=null);
-  const G=hv3.n(ha?[g.x-a.x,g.y-a.y,g.z-a.z]:[g.x,g.y,g.z]);
-  /* forward axis: calibrated roll axis, else "into the screen" for a phone facing the rider; sign learned from GPS */
-  const guess=hv3.c(up,[1,0,0]);let F=(R.mc&&R.mc.f)?R.mc.f.slice():guess;if(hv3.d(F,guess)<0)F=F.map(x=>-x);
-  {const k=hv3.d(F,up);F=hv3.n(F.map((x,i)=>x-k*up[i]))}
-  if(ha&&R.speed>3&&Math.abs(R.accel||0)>.8){HUD.fc+=hv3.d([a.x,a.y,a.z],F)*Math.sign(R.accel);HUD.fc=Math.max(-50,Math.min(50,HUD.fc))}
-  if(HUD.fc<-3)F=F.map(x=>-x);
-  const pr=Math.asin(Math.max(-1,Math.min(1,hv3.d(G,F))))*R2D;HUD.p+=(Math.max(-45,Math.min(45,pr))-HUD.p)*Math.min(1,dt/(ha?.08:.35));
-  if(ha){const k=hv3.d(F,G),Fh=hv3.n(F.map((x,i)=>x-k*G[i])),S2=hv3.c(Fh,G),av=[a.x,a.y,a.z];let lon=hv3.d(av,Fh)/9.81,lat=hv3.d(av,S2)/9.81;
-    const L=R.lean||0;if(R.speed>8&&Math.abs(L)>10){HUD.lc+=lat*Math.sign(L);HUD.lc=Math.max(-50,Math.min(50,HUD.lc))}if(HUD.lc<-3)lat=-lat;
-    {const sp=R.speed||0,Ln=Math.min(65,Math.abs(L));lat=sp>2?Math.tan(Ln*D2R)*Math.sign(L):0;const ga=(sp>2&&HUD.gat&&Date.now()-HUD.gat<2500)?(HUD.ga||0)/9.81:0;if(Math.abs(ga)>Math.abs(lon))lon=ga;lon=Math.max(-1.3,Math.min(1.3,lon))}const q=Math.min(1,dt/.15);HUD.g[0]+=(lat-HUD.g[0])*q;HUD.g[1]+=(lon-HUD.g[1])*q;HUD.ok=now}
+/* G dot (Ali 14:29Z Dec 15): it shows the force you FEEL, like a real G meter. Brake hard = dot goes UP, speed up = dot goes
+   DOWN, turn left = dot goes RIGHT, turn right = dot goes LEFT. Measured from the phone's linear acceleration on the horizontal
+   forward / side axes of the bike (fused gravity takes the lean out), smoothed over ~0.2 s so road buzz doesn't shake it.
+   No linear acceleration sensor = GPS speed change + turn rate. */
+function hudMotion(e){try{if(!R.on||R.demo)return;const now=performance.now(),dt=Math.min(.2,Math.max(.005,(now-(HUD.mt||now-16))/1000));HUD.mt=now;
+  const G=snsGrav(e,dt);if(!G)return;const fr=snsFrame();if(!fr)return;const a=e.acceleration,ha=!!(a&&a.x!=null&&isFinite(a.x));
+  const hz=v=>{const k=dot(v,G),h=v.map((x,i)=>x-k*G[i]),l=Math.hypot(h[0],h[1],h[2]);return l>.2?h.map(x=>x/l):null};
+  const Fh=hz(fr.f),Sh=hz(fr.s);
+  /* accelerometer sign not known yet: learn it from GPS (speeding up = forward) */
+  if(!SNS.c&&ha&&Fh&&R.speed>3&&Math.abs(R.accel||0)>.8){HUD.fc+=dot([a.x,a.y,a.z],Fh)*Math.sign(R.accel)*dt*4;HUD.fc=Math.max(-50,Math.min(50,HUD.fc))}
+  const c=snsSign();
+  /* pitch for the horizon: nose up = positive */
+  const pr=Math.asin(Math.max(-1,Math.min(1,c*dot(G,fr.f))))*R2D;HUD.p+=(Math.max(-45,Math.min(45,pr))-HUD.p)*Math.min(1,dt/.12);
+  let lat=0,lon=0;
+  if(ha&&Fh&&Sh){const av=[a.x,a.y,a.z];lat=dot(av,Sh)/9.81;lon=c*dot(av,Fh)/9.81}
+  else{lat=R.speed>2?Math.tan(Math.min(65,Math.abs(R.lean||0))*D2R)*Math.sign(R.lean||0):0;
+    lon=(R.speed>2&&HUD.gat&&Date.now()-HUD.gat<2500)?(HUD.ga||0)/9.81:0}
+  lat=Math.max(-2,Math.min(2,lat));lon=Math.max(-2,Math.min(2,lon));
+  const q=Math.min(1,dt/.2);HUD.g[0]+=(lat-HUD.g[0])*q;HUD.g[1]+=(lon-HUD.g[1])*q;HUD.ok=now
 }catch(_){}}
 window.addEventListener('devicemotion',hudMotion);
 /* G max card uses the same horizontal G when the sensor gives it */
 {const _gF=gFeed;gFeed=function(e){if(R.on&&!R.demo&&HUD.ok&&performance.now()-HUD.ok<500){gUpd(Math.min(3,Math.hypot(HUD.g[0],HUD.g[1])),.35);return}return _gF(e)}}
 {const _oF=onFix;onFix=function(p){R.fixAt=Date.now();const a0=R.accel;const r=_oF.apply(this,arguments);try{if(R.on&&!R.demo&&R.accel!==a0&&isFinite(R.accel)){const c=p.coords;if(c&&c.accuracy!=null&&c.accuracy<=25){HUD.ga=(HUD.ga||0)*.4+Math.max(-12.7,Math.min(12.7,R.accel))*.6;HUD.gat=Date.now()}}}catch(_){}return r}}
-function hudGeom(el){const W=el.clientWidth,H=el.clientHeight,r=Math.max(40,Math.min(W/2-28,H-34)),cy=leanCy(el,W,H,r),cx=W/2,top=cy-r;
+/* lean meter radius that leaves room for every label (Ali 14:29Z Dec 15: no text may sit on other text). Shrinks the arc until
+   the lean number clears the arc top, and the G / pitch numbers clear the arc and its max-lean markers. */
+function leanR(el,W,H){const k=W+'x'+H;if(el._lrK===k)return el._lr;let r=Math.max(40,Math.min(W/2-28,H-34));
+  for(let i=0;i<40&&r>70;i++){const q=hudGeom(el,r),cy=leanCy(el,W,H,r),top=cy-r,R2=r+9,ay=x=>{const d=Math.abs(x-q.cx);return d>=R2?1e9:cy-Math.sqrt(R2*R2-d*d)};
+    const gb=q.yc+q.rg+26,tw=27;if(q.yc+q.fs*.36<=top-12&&gb<=ay(q.xl+tw)-3&&gb<=ay(q.xr-tw)-3)break;r-=4}
+  el._lrK=k;el._lr=r;return r}
+function hudGeom(el,rr){const W=el.clientWidth,H=el.clientHeight,r=rr||leanR(el,W,H),cy=leanCy(el,W,H,r),cx=W/2,top=cy-r;
   let rg=Math.max(26,Math.min(50,W*.13));const fs=Math.round(Math.min(66,rg*1.45));let yc=top-36-fs*.34;
   const ay=x=>{const d=Math.abs(x-cx);return d>=r?cy:cy-Math.sqrt(r*r-d*d)};
   const lim=ay(rg+6+rg)-10-26-rg;if(yc>lim)yc=lim;{const mid=(top-30)/2;if(mid<yc)yc=Math.max(mid,yc-(yc-mid)*.6)}if(yc-rg<4){rg=Math.max(24,Math.min(rg,(yc+rg-4)/2+rg/2));yc=Math.max(rg+4,yc)}
