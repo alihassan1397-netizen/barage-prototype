@@ -17,7 +17,6 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - uses: android-actions/setup-android@v3
       - name: Sync web app into Android project
         working-directory: app
         run: npm ci && npm run sync
