@@ -1,0 +1,359 @@
+/* Pitlean map reports: press and hold the Live map, slide onto Speed-cam, Head-tap or Crash, let go.
+   Speed cameras wait for admin approval. Head-taps and crashes go live at once and expire;
+   riders passing by can answer "Still there" or "Not there". */
+(function () {
+  'use strict';
+  const KINDS = {
+    cam: { label: 'Speed-cam', icon: 'pl/ic/cam.webp' },
+    tap: { label: 'Head-tap', icon: 'pl/ic/tap.webp' },
+    crash: { label: 'Crash', icon: 'pl/ic/crash.webp' }
+  };
+  const ORDER = ['cam', 'tap', 'crash'];
+  const HOLD_MS = 450, MOVE_TOL = 10, PASS_M = 180, ASK_SECS = 15;
+  const sb = () => window.PL && PL.client;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = t => { const e = document.getElementById('toast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
+  const hav = (a, b, c, d) => { const R = 6371e3, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, h = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+
+  const css = `
+  #lvMap{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .plrm{position:fixed;inset:0;z-index:380;pointer-events:none;touch-action:none}
+  .plrm .dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#ff2d3d;box-shadow:0 0 0 6px rgba(255,45,61,.25);animation:plrP .25s ease-out}
+  .plrm .opt{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:#0c0c0e;box-shadow:0 6px 18px rgba(0,0,0,.55);
+    transform:scale(.3);opacity:0;transition:transform .18s cubic-bezier(.34,1.5,.5,1),opacity .14s}
+  .plrm.on .opt{transform:scale(1);opacity:1}
+  .plrm .opt img{width:100%;height:100%;display:block;border-radius:50%}
+  .plrm .opt.hov{transform:scale(1.28)}
+  .plrm .tip{position:absolute;transform:translate(-50%,-100%);margin-top:-50px;background:#f4f4f5;color:#0c0c0e;font:700 13px/1 Barlow,-apple-system,system-ui,sans-serif;
+    letter-spacing:.04em;padding:7px 10px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity .12s}
+  .plrm .tip.on{opacity:1}
+  @keyframes plrP{from{transform:scale(.2)}}
+  .plrk{width:34px;height:34px;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,.6);cursor:pointer;background:#0c0c0e}
+  .plrk img{width:100%;height:100%;border-radius:50%;display:block;pointer-events:none}
+  .plrk.pend{opacity:.55;outline:2px dashed #f2b705;outline-offset:2px}
+  .plpass{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:360;background:rgba(14,14,16,.96);border:1px solid rgba(255,255,255,.1);
+    border-radius:20px;padding:12px;display:flex;gap:12px;align-items:center;color:#f4f4f5;font:15px/1.3 Barlow,-apple-system,system-ui,sans-serif;
+    box-shadow:0 10px 30px rgba(0,0,0,.6);animation:plrU .3s cubic-bezier(.2,.9,.25,1);overflow:hidden}
+  @keyframes plrU{from{transform:translateY(30px);opacity:0}}
+  .plpass img{width:46px;height:46px;border-radius:50%}
+  .plpass .tx{flex:1;min-width:0}.plpass .tx b{display:block;font-size:16px}.plpass .tx span{color:#9b9ba3;font-size:13px}
+  .plpass button{border:0;border-radius:12px;padding:10px 12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;color:#fff;background:#2c8a45}
+  .plpass button.no{background:#3a3a40}
+  .plpass .bar{position:absolute;left:0;bottom:0;height:3px;background:#ff2d3d;width:100%;transform-origin:left;animation:plrT linear forwards}
+  @keyframes plrT{to{transform:scaleX(0)}}
+  .pladm{position:absolute;z-index:6;left:12px;top:auto;bottom:220px;border:0;border-radius:14px;padding:8px 11px;background:#f2b705;color:#111;
+    font:800 13px/1 Barlow,-apple-system,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
+  .plrs{position:fixed;inset:0;z-index:390;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:15px/1.4 Barlow,-apple-system,system-ui,sans-serif;color:#f4f4f5}
+  .plrs .pn{width:100%;max-width:520px;max-height:80vh;overflow:auto;background:#111114;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));animation:plrU .3s}
+  .plrs h3{margin:0 0 10px;font-size:20px}
+  .plrs .rw{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
+  .plrs .rw img{width:40px;height:40px;border-radius:50%}
+  .plrs .rw .tx{flex:1;min-width:0}.plrs .rw .tx span{display:block;color:#9b9ba3;font-size:13px}
+  .plrs button{border:0;border-radius:11px;padding:9px 11px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;color:#fff;background:#2c2c32;margin-left:4px}
+  .plrs button.ok{background:#2c8a45}.plrs button.bad{background:#a3242f}
+  .plrs .x{float:right;background:#2c2c32}
+  .plrs .em{color:#9b9ba3;padding:12px 0}
+
+  .plwarn{position:absolute;z-index:7;width:52px;height:52px;border-radius:50%;border:0;padding:0;cursor:pointer;background:#f2b705;color:#111;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;touch-action:none}
+  .plwarn svg{width:28px;height:28px}
+  .plwarn:active{transform:scale(.94)}
+  .plwarn.ride{position:fixed;z-index:60;border-radius:22px;transition:opacity .6s ease,transform .15s}
+  .plwarn.ride.sdim{opacity:.3}
+  .plwarn.ride svg{width:30px;height:30px}
+  .plrm.q{pointer-events:auto;background:rgba(0,0,0,.35)}
+  .plrm.q .opt{cursor:pointer}
+  .plrm.q .lb{position:absolute;transform:translate(-50%,0);margin-top:38px;color:#fff;font:700 12px/1 Barlow,-apple-system,system-ui,sans-serif;letter-spacing:.04em;
+    text-shadow:0 1px 4px #000;white-space:nowrap;pointer-events:none}
+  .plrm.q .src{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#f2b705;display:flex;align-items:center;justify-content:center;color:#111}
+  .plrm.q .src svg{width:28px;height:28px}
+  `;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  /* ---------- data ---------- */
+  let reports = [], admin = false, adminRows = [], map = null, ml = null, host = null;
+  const marks = new Map();
+  async function load() {
+    const c = sb(); if (!c || !PL.user) return;
+    try {
+      try { await c.rpc('settle_reports'); } catch (_) {}
+      const { data, error } = await c.from('reports').select('id,kind,lat,lng,status,by_user,created_at,expires_at,yes,no').in('status', ['live', 'pending']).limit(1000);
+      if (error) throw error;
+      const now = Date.now();
+      reports = (data || []).filter(r => !r.expires_at || Date.parse(r.expires_at) > now);
+      if (admin) { const r = await c.rpc('admin_reports'); if (!r.error) adminRows = r.data || []; }
+      draw(); adminBtn();
+    } catch (_) {}
+  }
+  async function add(kind, lat, lng) {
+    const c = sb();
+    if (!c) { toast('Reports need a Pitlean account'); return; }
+    const { error } = await c.from('reports').insert({ kind, lat, lng });
+    if (error) { toast(/too many/i.test(error.message) ? 'Too many reports. Try again later.' : 'Could not save the report'); return; }
+    toast(kind === 'cam' && !admin ? 'Speed-cam sent for approval' : KINDS[kind].label + ' added');
+    load();
+  }
+
+  /* ---------- markers ---------- */
+  function draw() {
+    if (!map || !ml) return;
+    const seen = new Set();
+    for (const r of reports) {
+      seen.add(r.id);
+      let m = marks.get(r.id);
+      if (!m) {
+        const el = document.createElement('div'); el.className = 'plrk' + (r.status === 'pending' ? ' pend' : '');
+        el.innerHTML = `<img src="${KINDS[r.kind].icon}" alt="${KINDS[r.kind].label}">`;
+        el.addEventListener('click', e => { e.stopPropagation(); info(r.id); });
+        m = new ml.Marker({ element: el, anchor: 'center' }).setLngLat([r.lng, r.lat]).addTo(map);
+        marks.set(r.id, m);
+      } else m.getElement().classList.toggle('pend', r.status === 'pending');
+    }
+    for (const [id, m] of marks) if (!seen.has(id)) { m.remove(); marks.delete(id); }
+  }
+
+  function sheet(html, wire) {
+    const w = document.createElement('div'); w.className = 'plrs'; w.innerHTML = `<div class="pn">${html}</div>`;
+    w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-x]')) w.remove(); });
+    document.body.appendChild(w); wire && wire(w); return w;
+  }
+  function info(id) {
+    const r = reports.find(x => x.id === id); if (!r) return;
+    const mine = PL.user && r.by_user === PL.user.id, a = adminRows.find(x => x.id === id);
+    const sub = r.status === 'pending' ? 'Waiting for approval' : r.kind === 'cam' ? 'Speed camera' : `Reported ${ago(r.created_at)} · ${r.yes} still there · ${r.no} not there`;
+    sheet(`<button class="x" data-x>Close</button><h3>${KINDS[r.kind].label}</h3>
+      <div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${esc(sub)}</b>${admin && a ? `<span>by @${esc(a.username || '?')}</span>` : ''}</div></div>
+      <div class="rw" style="justify-content:flex-end">
+        ${admin && r.status === 'pending' ? '<button class="ok" data-ap>Approve</button><button class="bad" data-rj>Reject</button>' : ''}
+        ${admin || mine ? '<button class="bad" data-rm>Remove</button>' : ''}</div>`, w => {
+      const act = async (fn, args, msg) => { const { error } = await sb().rpc(fn, args); toast(error ? 'Could not do that' : msg); w.remove(); load(); };
+      w.querySelector('[data-ap]') && (w.querySelector('[data-ap]').onclick = () => act('review_report', { rid: id, approve: true }, 'Speed-cam approved'));
+      w.querySelector('[data-rj]') && (w.querySelector('[data-rj]').onclick = () => act('review_report', { rid: id, approve: false }, 'Speed-cam rejected'));
+      w.querySelector('[data-rm]') && (w.querySelector('[data-rm]').onclick = () => act('remove_report', { rid: id }, 'Removed'));
+    });
+  }
+
+  /* ---------- admin ---------- */
+  function adminBtn() {
+    if (!host) return;
+    let b = host.querySelector('.pladm');
+    const n = adminRows.filter(r => r.status === 'pending').length;
+    if (!admin) { b && b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pladm'; b.onclick = adminList; host.appendChild(b); }
+    b.textContent = n ? `APPROVALS · ${n}` : 'ADMIN';
+    placeLive();
+  }
+  function adminList() {
+    const rows = adminRows.map(r => `<div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${KINDS[r.kind].label}${r.status === 'pending' ? ' · waiting' : ''}</b>
+      <span>@${esc(r.username || '?')} · ${ago(r.created_at)}${r.kind !== 'cam' ? ` · ${r.yes} still / ${r.no} not` : ''}</span></div>
+      <button data-go="${r.id}">Map</button>${r.status === 'pending' ? `<button class="ok" data-ap="${r.id}">✓</button><button class="bad" data-rj="${r.id}">✕</button>` : `<button class="bad" data-rm="${r.id}">Remove</button>`}</div>`).join('');
+    sheet(`<button class="x" data-x>Close</button><h3>Admin · map reports</h3>${rows || '<div class="em">No reports right now.</div>'}`, w => {
+      const act = async (fn, args) => { await sb().rpc(fn, args); w.remove(); await load(); adminList(); };
+      w.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = adminRows.find(x => x.id === b.dataset.go); w.remove(); if (map && r) map.easeTo({ center: [r.lng, r.lat], zoom: 16, duration: 800 }); });
+      w.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.ap, approve: true }));
+      w.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.rj, approve: false }));
+      w.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => act('remove_report', { rid: b.dataset.rm }));
+    });
+  }
+
+  /* ---------- press, hold and slide menu ---------- */
+  let hold = null;
+  function startHold(e) {
+    if (hold || !map || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (e.target.closest && e.target.closest('button,a,input,.plrk,.m3r,.m3lm,.m3pin,[data-keep-pop],.lvtop,#top5,.pladm')) return;
+    const h = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, sel: null, el: null };
+    h.t = setTimeout(() => openMenu(h), HOLD_MS);
+    hold = h;
+  }
+  function openMenu(h) {
+    if (hold !== h) return;
+    if (map.getZoom && map.getZoom() < 11) { hold = null; toast('Zoom in closer to add a report'); return; }
+    const r = host.getBoundingClientRect();
+    let ll; try { ll = map.unproject([h.x - r.left, h.y - r.top]); } catch (_) { hold = null; return; }
+    h.lat = ll.lat; h.lng = ll.lng; h.on = true;
+    try { map.dragPan.disable(); map.touchZoomRotate.disable(); } catch (_) {}
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+    const el = document.createElement('div'); el.className = 'plrm';
+    const R = 92, W = innerWidth;
+    // fan of 3 above the finger; flip below if too close to the top; keep inside the screen
+    const up = h.y > 170, cx = Math.min(Math.max(h.x, R + 36), W - R - 36);
+    const angs = up ? [-150, -90, -30] : [150, 90, 30];
+    h.pos = ORDER.map((k, i) => { const a = angs[i] * Math.PI / 180; return { k, x: cx + R * Math.cos(a), y: h.y + R * Math.sin(a) }; });
+    el.innerHTML = `<div class="dot" style="left:${h.x}px;top:${h.y}px"></div>` +
+      h.pos.map(p => `<div class="opt" data-k="${p.k}" style="left:${p.x}px;top:${p.y}px"><img src="${KINDS[p.k].icon}" alt=""></div>`).join('') +
+      `<div class="tip"></div>`;
+    document.body.appendChild(el); h.el = el;
+    requestAnimationFrame(() => el.classList.add('on'));
+  }
+  function moveHold(e) {
+    const h = hold; if (!h || e.pointerId !== h.id) return;
+    if (!h.on) { if (Math.hypot(e.clientX - h.x, e.clientY - h.y) > MOVE_TOL) cancel(); return; }
+    e.preventDefault(); e.stopPropagation();
+    let best = null, bd = 48;
+    for (const p of h.pos) { const d = Math.hypot(e.clientX - p.x, e.clientY - p.y); if (d < bd) { bd = d; best = p; } }
+    if ((best && best.k) !== h.sel) {
+      h.sel = best && best.k;
+      h.el.querySelectorAll('.opt').forEach(o => o.classList.toggle('hov', o.dataset.k === h.sel));
+      const tip = h.el.querySelector('.tip');
+      if (best) { tip.textContent = KINDS[best.k].label; tip.style.left = best.x + 'px'; tip.style.top = best.y + 'px'; tip.classList.add('on'); if (navigator.vibrate) try { navigator.vibrate(6); } catch (_) {} }
+      else tip.classList.remove('on');
+    }
+  }
+  function endHold(e) {
+    const h = hold; if (!h || (e && e.pointerId !== h.id)) return;
+    if (h.on && e) { e.preventDefault(); e.stopPropagation(); }
+    const pick = h.on && h.sel;
+    cancel();
+    if (pick) add(pick, h.lat, h.lng);
+  }
+  function cancel() {
+    const h = hold; hold = null; if (!h) return;
+    clearTimeout(h.t);
+    if (h.el) { const el = h.el; el.classList.remove('on'); setTimeout(() => el.remove(), 160); }
+    if (h.on) setTimeout(() => { try { map.dragPan.enable(); map.touchZoomRotate.enable(); } catch (_) {} }, 50);
+    if (h.on) { const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 400); }
+  }
+  // capture on window so the map and the tab swipe never see the slide while the menu is open
+  window.addEventListener('pointermove', moveHold, { capture: true, passive: false });
+  window.addEventListener('pointerup', endHold, { capture: true });
+  window.addEventListener('pointercancel', e => { if (hold && hold.on) { endHold(e); } else cancel(); }, { capture: true });
+  window.addEventListener('touchmove', e => { if (hold && hold.on) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, passive: false });
+  window.addEventListener('touchend', e => { if (hold && hold.on) e.stopPropagation(); }, { capture: true });
+
+  /* ---------- riding past a head-tap or crash: "Still there" / "Not there" ---------- */
+  const asked = new Set(JSON.parse(sessionStorage.getItem('pl:asked') || '[]'));
+  let passCard = null, watch = null;
+  let fix = null;
+  function onPos(p) {
+    fix = { lat: p.coords.latitude, lng: p.coords.longitude, t: Date.now() };
+    if (passCard || !PL.user) return;
+    const { latitude: la, longitude: lo } = p.coords;
+    for (const r of reports) {
+      if (r.kind === 'cam' || r.status !== 'live' || r.by_user === PL.user.id || asked.has(r.id)) continue;
+      if (hav(la, lo, r.lat, r.lng) > PASS_M) continue;
+      asked.add(r.id); sessionStorage.setItem('pl:asked', JSON.stringify([...asked]));
+      askPass(r); break;
+    }
+  }
+  function askPass(r) {
+    const el = document.createElement('div'); el.className = 'plpass';
+    el.innerHTML = `<img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${KINDS[r.kind].label} ahead</b><span>Reported ${ago(r.created_at)}</span></div>
+      <button type="button" data-v="1">Still there</button><button type="button" class="no" data-v="0">Not there</button><i class="bar" style="animation-duration:${ASK_SECS}s"></i>`;
+    document.body.appendChild(el); passCard = el;
+    const done = () => { clearTimeout(t); el.remove(); passCard = null; };
+    const t = setTimeout(done, ASK_SECS * 1000);
+    el.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
+      done(); const { error } = await sb().rpc('vote_report', { rid: r.id, still: b.dataset.v === '1' });
+      toast(error ? 'Could not send that' : 'Thanks, riders are updated'); load();
+    });
+  }
+  function startWatch(force) {
+    if (watch != null || !navigator.geolocation || !(force || (PL.canRide && PL.canRide()))) return;
+    try { watch = navigator.geolocation.watchPosition(onPos, () => {}, { enableHighAccuracy: true, maximumAge: 5000 }); } catch (_) {}
+  }
+
+
+  /* ---------- warning button: report at your own location (Live map and ride screen) ---------- */
+  const WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5L22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/></svg>';
+  function here() {
+    if (fix && Date.now() - fix.t < 20000) return Promise.resolve(fix);
+    return new Promise((ok, no) => {
+      if (!navigator.geolocation) return no(new Error('no gps'));
+      navigator.geolocation.getCurrentPosition(p => { onPos(p); ok(fix); }, no, { enableHighAccuracy: true, timeout: 9000, maximumAge: 15000 });
+    });
+  }
+  let qm = null;
+  function quickClose() { if (!qm) return; const el = qm.el; qm = null; el.classList.remove('on'); setTimeout(() => el.remove(), 160); }
+  async function quickPick(k) {
+    quickClose();
+    if (!sb()) { toast('Reports need a Pitlean account'); return; }
+    toast('Getting your location…');
+    try { const f = await here(); add(k, f.lat, f.lng); }
+    catch (_) { toast('Turn on location to add a report here'); }
+  }
+  function quickOpen(btn, e) {
+    if (qm) { quickClose(); return; }
+    startWatch(true);
+    const b = btn.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, GAP = 76;
+    // a column of the three options above the button (below if there is no room), names beside them
+    const up = cy - GAP * 3 - 40 > 0, side = cx < innerWidth / 2 ? 1 : -1;
+    const pos = ORDER.map((k, i) => ({ k, x: cx, y: cy + (up ? -1 : 1) * GAP * (i + 1) }));
+    const el = document.createElement('div'); el.className = 'plrm q';
+    el.innerHTML = `<div class="src" style="left:${cx}px;top:${cy}px">${WARN}</div>` +
+      pos.map(p => `<div class="opt" data-k="${p.k}" style="left:${p.x}px;top:${p.y}px"><img src="${KINDS[p.k].icon}" alt="${KINDS[p.k].label}"></div><div class="lb" style="left:${p.x + side * 44}px;top:${p.y}px;transform:translate(${side > 0 ? 0 : -100}%,-50%);margin:0;font-size:15px">${KINDS[p.k].label}</div>`).join('');
+    document.body.appendChild(el);
+    qm = { el, pos, id: e && e.pointerId, sel: null, slid: false };
+    requestAnimationFrame(() => el.classList.add('on'));
+    el.addEventListener('click', ev => { const o = ev.target.closest('.opt'); ev.stopPropagation(); if (o) quickPick(o.dataset.k); else quickClose(); });
+  }
+  // hold the button and slide onto an option also works
+  window.addEventListener('pointermove', e => {
+    if (!qm || e.pointerId !== qm.id) return;
+    let best = null, bd = 44;
+    for (const p of qm.pos) { const d = Math.hypot(e.clientX - p.x, e.clientY - p.y); if (d < bd) { bd = d; best = p; } }
+    const k = best && best.k; if (k) qm.slid = true;
+    if (k !== qm.sel) { qm.sel = k; qm.el.querySelectorAll('.opt').forEach(o => o.classList.toggle('hov', o.dataset.k === k)); }
+  }, { capture: true });
+  window.addEventListener('pointerup', e => {
+    if (!qm || e.pointerId !== qm.id) return;
+    const k = qm.sel, slid = qm.slid; qm.id = null;
+    if (slid && k) { e.preventDefault(); quickPick(k); }
+  }, { capture: true });
+  function warnBtn(cls) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'plwarn' + (cls ? ' ' + cls : '');
+    b.setAttribute('aria-label', 'Report Speed-cam, Head-tap or Crash here'); b.setAttribute('data-keep-pop', '');
+    b.innerHTML = WARN;
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); quickOpen(b, e); });
+    b.addEventListener('click', e => e.stopPropagation());
+    return b;
+  }
+  function placeLive() {
+    // Live map: only the admin button here (the warning button lives on the ride screen only)
+    if (!host) return;
+    const a = host.querySelector('.pladm'); if (!a) return;
+    const hr = host.getBoundingClientRect(), loc = host.querySelector('#lvLoc'), lr = loc && loc.getBoundingClientRect();
+    a.style.top = 'auto';
+    if (lr && lr.height) { a.style.bottom = Math.round(hr.bottom - lr.top + 12) + 'px'; a.style.left = Math.round(lr.left - hr.left) + 'px'; }
+    else { a.style.bottom = '230px'; a.style.left = '22px'; }
+  }
+  // Ride screen only: a rounded square the size of STOP, mirrored on the left, dimming with it.
+  // Full-screen ride map: mirror of STOP. Normal ride screen (CALIBRATE sits there): bottom-left of the map preview.
+  let rideW = null;
+  function placeRide() {
+    const rec = document.getElementById('rec'), st = document.getElementById('stop'), rl = document.getElementById('rLive');
+    const on = rec && st && rl && rec.getClientRects().length > 0 && getComputedStyle(rec).visibility !== 'hidden' && st.getBoundingClientRect().width > 0;
+    if (!on) { if (rideW) rideW.style.display = 'none'; return; }
+    if (!rideW) { rideW = warnBtn('ride'); document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); }
+    if (!rideW.isConnected) document.body.appendChild(rideW);
+    rideW.classList.toggle('sdim', st.classList.contains('sdim'));
+    const sr = st.getBoundingClientRect(), W = Math.round(sr.width), H = Math.round(sr.height);
+    { const z = parseInt(getComputedStyle(st).zIndex, 10), rz = parseInt(getComputedStyle(rec).zIndex, 10); rideW.style.zIndex = String(Math.max(isNaN(z) ? 0 : z, isNaN(rz) ? 0 : rz) + 1); }
+    rideW.style.display = 'flex'; rideW.style.width = W + 'px'; rideW.style.height = H + 'px';
+    if (rec.classList.contains('mapv')) { rideW.style.left = Math.round(innerWidth - sr.right) + 'px'; rideW.style.top = Math.round(sr.top) + 'px'; }
+    else { const r = rl.getBoundingClientRect(); rideW.style.left = Math.round(r.left + 10) + 'px'; rideW.style.top = Math.round(r.bottom - H - 10) + 'px'; }
+  }
+  setInterval(placeRide, 250);
+  setInterval(() => { if (host && host.isConnected) placeLive(); }, 1000);
+
+  /* ---------- hook: the app calls this every time the Live map is shown ---------- */
+  window.plLive = function (m3, el, lib) {
+    if (!m3 || !el) return;
+    const ready = () => {
+      if (!m3.map) return;
+      map = m3.map; ml = lib || window.maplibregl; host = el;
+      if (!el._plr) { el._plr = 1; el.addEventListener('pointerdown', startHold, { capture: true }); }
+      marks.forEach(m => { try { m.addTo(map); } catch (_) {} });
+      draw(); adminBtn(); placeLive(); setTimeout(placeLive, 900); load();
+    };
+    if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
+  };
+
+  /* ---------- start once signed in ---------- */
+  if (window.PL && PL.ready) PL.ready.then(async () => {
+    if (!sb()) return;
+    try { const { data } = await sb().rpc('is_admin'); admin = !!data; } catch (_) {}
+    load(); startWatch();
+    setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
+  });
+})();
