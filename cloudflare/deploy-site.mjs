@@ -20,7 +20,7 @@ async function authHeaders() {
   return { authorization: "Bearer " + tok };
 }
 const PART = 20 * 1024 * 1024;
-const SKIP = /^(\.|app\/|cloudflare\/|build-scripts\/)|(^|\/)\.|\.(md|sql)$/i;
+const SKIP = /^(\.|app\/|ios\/|cloudflare\/|build-scripts\/)|(^|\/)\.|\.(md|sql)$/i;
 
 async function call(method, path, body, type = "application/json") {
   for (let a = 1; ; a++) {
