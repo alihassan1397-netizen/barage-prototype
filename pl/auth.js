@@ -113,6 +113,14 @@
       }
       PV.save(PV.acc().filter(a => a.id !== uid)); ls.del('pl:pv:data:' + uid); ls.del('pl:pv:sess');
     },
+    async pushPub(uid, pub) {
+      if (LIVE) { const { error } = await sb.from('profiles').update({ pub, updated_at: new Date().toISOString() }).eq('id', uid); if (error) throw error; return; }
+      const a = PV.acc(); const u = a.find(x => x.id === uid); if (u) { u.pub = pub; PV.save(a); }
+    },
+    async riders(uid) {
+      if (LIVE) { const { data, error } = await sb.from('profiles').select('id,username,pub').neq('id', uid).order('updated_at', { ascending: false }).limit(500); if (error) throw error; return data || []; }
+      return PV.acc().filter(a => a.id !== uid && a.username).map(a => ({ id: a.id, username: a.username, pub: a.pub || {} }));
+    },
     async signOut() { if (LIVE) { try { await sb.auth.signOut(); } catch (_) {} } else ls.del('pl:pv:sess'); },
     async pull(uid) {
       if (!LIVE) { try { return JSON.parse(ls.get('pl:pv:data:' + uid) || 'null'); } catch (_) { return null; } }
@@ -343,9 +351,35 @@
     pending = { S, ts }; clearTimeout(syncT);
     syncT = setTimeout(flush, 2500);
   }
+  const COLORS = ['#e23b2e', '#3fbf5f', '#3a7bd5', '#d9822b', '#9b59b6', '#16a6b6', '#e84393', '#c8a400'];
+  function pubOf(S) {
+    const rides = (S.rides || []).filter(r => !r.sample), now = Date.now(), day = new Date().toDateString();
+    const km = rides.reduce((a, r) => a + (+r.km || 0), 0);
+    return {
+      name: (S.me && S.me.name) || '', city: (S.me && S.me.city) || '', ig: (S.me && S.me.instagram) || '',
+      bikes: (S.bikes || []).filter(b => !b.sample).map(b => b.name || [b.make, b.model].filter(Boolean).join(' ')).filter(Boolean).slice(0, 6),
+      km: Math.round(km), rides: rides.length,
+      lean: Math.round(Math.max(0, ...rides.map(r => Math.max(+r.leanL || 0, +r.leanR || 0)))),
+      wk: Math.round(rides.filter(r => now - r.t0 < 7 * 864e5).reduce((a, r) => a + (+r.km || 0), 0)),
+      today: Math.round(rides.filter(r => new Date(r.t0).toDateString() === day).reduce((a, r) => a + (+r.km || 0), 0) * 10) / 10
+    };
+  }
+  let lastPub = '';
+  async function riders() {
+    if (!me) return [];
+    const L = await API.riders(me.id);
+    return L.map((x, i) => {
+      const p = x.pub || {}, h = x.username;
+      let c = 0; for (const ch of x.id) c = (c * 31 + ch.charCodeAt(0)) >>> 0;
+      return { id: x.id, real: 1, name: p.name || h, handle: h, city: p.city || '', ig: p.ig || '', bikes: Array.isArray(p.bikes) ? p.bikes : [],
+        top: 0, lean: +p.lean || 0, km: +p.km || 0, rides: +p.rides || 0, place: '', wk: +p.wk || 0, today: +p.today || 0,
+        color: COLORS[c % COLORS.length], avatar: 'avatar/default.webp' };
+    });
+  }
   async function flush() {
     clearTimeout(syncT); if (!pending || !me) return; const p = pending; pending = null;
     try { await API.push(me.id, p.S, p.ts); } catch (_) { pending = pending || p; syncT = setTimeout(flush, 15000); }
+    try { const pub = pubOf(p.S), k = JSON.stringify(pub); if (k !== lastPub) { await API.pushPub(me.id, pub); lastPub = k; } } catch (_) {}
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   window.addEventListener('pagehide', flush);
@@ -428,7 +462,7 @@
   /* fresh account: the app asks for this once at boot */
   function takeFresh() { const f = ls.get(K_FRESH); if (f) ls.del(K_FRESH); return f; }
 
-  window.PL = { ready, canRide, noRide, sync, flush, signOut, acctHTML, takeFresh, live: LIVE, get user() { return me; } };
+  window.PL = { ready, riders, canRide, noRide, sync, flush, signOut, acctHTML, takeFresh, live: LIVE, get user() { return me; } };
 
   /* ---------- start ---------- */
   async function start() {

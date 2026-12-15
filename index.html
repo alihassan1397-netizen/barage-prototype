@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
-<script src="pl/auth.js?v=7"></script>
+<script src="pl/auth.js?v=8"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -1750,7 +1750,8 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea
   document.addEventListener('touchmove',e=>{if(eat){e.stopPropagation();return}if(y0==null||!typing())return;e.stopPropagation();const t=e.touches[0],dy=t.clientY-y0;if(dy>22&&dy>Math.abs(t.clientX-x0)*1.3){document.activeElement.blur();eat=true;e.stopPropagation()}},{capture:true,passive:true});
   document.addEventListener('touchend',e=>{if(eat||y0!=null){e.stopPropagation();eat=false;y0=null;return}},{capture:true,passive:true});
   document.addEventListener('click',e=>{if(typing()&&!e.target.closest('input,textarea,select,label,[contenteditable],button'))document.activeElement.blur()},true)})();
-function boot(){{const fr=window.PL&&PL.takeFresh();if(fr){S=blank();Object.assign(S.me,{name:fr,handle:fr,city:''});S.notifs=[];seedEvents();save();return}}S=load();if(S){if(!S.notifs){const r=RIDERS.find(x=>LIVE_ROUTES[x.id])||RIDERS[0];S.notifs=[{id:'seed',t:Date.now()-26*6e4,read:false,k:'pass',rid:r.id,at:'Al Qudra',demo:1}];save()}if(!S.events){S.events=[];seedEvents();save()}return}let old=null;try{old=JSON.parse(localStorage.getItem('barage:v1')||'null')}catch(_){}
+function plClean(){const sm=id=>/^r\d+$/.test(id||'');S.events=(S.events||[]).filter(e=>!e.sample&&!sm(e.host));if(S.dm)for(const k in S.dm)if(sm(k))delete S.dm[k];S.clubs=(S.clubs||[]).filter(c=>!c.sample);S.notifs=(S.notifs||[]).filter(n=>!n.demo&&!sm(n.rid));S.lmReq=(S.lmReq||[]).filter(x=>x.id!=='rq-jais');S.me.follow=(S.me.follow||[]).filter(x=>!sm(x));if(S.me.friends)for(const k in S.me.friends)if(sm(k))delete S.me.friends[k];save()}
+function boot(){{const fr=window.PL&&PL.takeFresh();if(fr){S=blank();Object.assign(S.me,{name:fr,handle:fr,city:''});S.notifs=[];seedEvents();save();return}}S=load();if(S){if(!S.notifs&&window.PL)S.notifs=[];if(!S.notifs){const r=RIDERS.find(x=>LIVE_ROUTES[x.id])||RIDERS[0];S.notifs=[{id:'seed',t:Date.now()-26*6e4,read:false,k:'pass',rid:r.id,at:'Al Qudra',demo:1}];save()}if(!S.events){S.events=[];seedEvents();save()}return}let old=null;try{old=JSON.parse(localStorage.getItem('barage:v1')||'null')}catch(_){}
   if(old&&old.v===1&&old.bikes&&old.bikes.length){S=Object.assign(blank(),old,{v:2});S.me=Object.assign(blank().me,old.me);S.rides=S.rides.filter(r=>!r.sample);seedRides();seedEvents();save()}else seed()}
 
 /* ---------- other riders (sample) ---------- */
@@ -1760,7 +1761,7 @@ const RIDERS=[
  {id:'r3',hideRides:1,name:'Yusuf A.',handle:'yusuf.a',city:'Sharjah',ig:'sample_yusuf',bikes:['KTM 390 Duke'],top:167,lean:50,km:3240,rides:57,place:'Jebel Jais',wk:96,color:'#ff7a1a'},
  {id:'r4',name:'Maya L.',handle:'maya.l',city:'Dubai',ig:'sample_maya',bikes:['Triumph Street Triple RS'],top:233,lean:51,km:5600,rides:73,place:'Al Qudra Lakes',wk:150,color:'#b9c0c9'},
  {id:'r5',name:'Hamdan S.',handle:'hamdan.s',city:'Abu Dhabi',ig:'sample_hamdan',bikes:['BMW R 1250 GS'],top:212,lean:41,km:9870,rides:120,place:'Hatta Dam',wk:310,color:'#3a7bd5'}];
-RIDERS.forEach(r=>{r.avatar=r.avatar||'avatar/'+r.id+'.webp'});
+RIDERS.forEach(r=>{r.avatar=r.avatar||'avatar/'+r.id+'.webp'});if(window.PL)RIDERS.length=0;
 
 /* ---------- aggregates and badges ---------- */
 function agg(rs){const a={rides:rs.length,km:0,top:0,lean:0,longest:0,days:new Set(),night:0,dawn:0,places:{}};
@@ -2284,7 +2285,7 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-npcopy]');if(!c)return;e.stopPropagation();const t=c.dataset.npcopy;const ok=()=>toast('Copied: '+t);
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{fallbackCopy(t);ok()});else{fallbackCopy(t);ok()}},true);
 function fallbackCopy(t){const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0';document.body.append(x);x.select();try{document.execCommand('copy')}catch(_){}x.remove()}
-const LIVE_ROUTES={r1:['hatta',.3,92],r2:['qudra',.55,74],r4:['marina',.2,58],r5:['kite',.6,46]};
+const LIVE_ROUTES=window.PL?{}:{r1:['hatta',.3,92],r2:['qudra',.55,74],r4:['marina',.2,58],r5:['kite',.6,46]};
 /* notifications: pass-by alerts when two visible riders come close; add-friend from the alert */
 const PASS_M=150,PASS_GAP=3*3600e3;
 function bellBtn(){return `<button class="ibtn glass bell" data-bell type="button" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i>${unread()||''}</i></button>`}
@@ -2308,7 +2309,7 @@ function passCheck(force){if(!MAPD||!S.me.live||!S.me.live.on||S.me.passAlert===
   if(force)cand=cand.sort((a,b)=>a.d-b.d).slice(0,1);else cand=cand.filter(c=>c.d<=PASS_M);
   for(const {r} of cand){if(Date.now()-(S.passLast[r.id]||0)<PASS_GAP)continue;S.passLast[r.id]=Date.now();pushN({k:'pass',rid:r.id,at:r.to||'',demo:force?1:0})}}
 let passDemoT=0;
-function passDemo(){clearTimeout(passDemoT);if(myLive)return;passDemoT=setTimeout(()=>passCheck(true),7000)}
+function passDemo(){if(window.PL)return;clearTimeout(passDemoT);if(myLive)return;passDemoT=setTimeout(()=>passCheck(true),7000)}
 function ntfRow(n){const r=RIDERS.find(x=>x.id===n.rid);if(!r||isBlk(r.id))return '';const f=frSt(r.id);
   const btns=n.k==='pass'?`<div class="nb">${f==='friend'?'<span class="ok">✓ Friends</span>':f==='sent'?'<span class="ok" style="color:var(--mut)">Request sent</span>':`<button class="btn sm pri" data-af="${r.id}" type="button">Add friend</button>`}<button class="btn sm" data-vp="${r.id}" type="button">View profile</button></div>`:`<div class="nb"><button class="btn sm" data-vp="${r.id}" type="button">View profile</button></div>`;
   const txt=n.k==='pass'?`You passed <b>@${esc(r.handle)}</b>${n.at?' near '+esc(n.at):''}. You were both on the live map.`:`<b>@${esc(r.handle)}</b> accepted your friend request. You're now friends.`;
@@ -2325,7 +2326,7 @@ function isBlk(id){return (S.me.blocked||[]).includes(id)}
 function blockRider(id,after){const r=RIDERS.find(x=>x.id===id);ask(`Block @${r?r.handle:'this rider'}? They won't see you on the live map, find your profile or get pass-by alerts about you, and you won't see them either.`,'Block',()=>{S.me.blocked=[...new Set([...(S.me.blocked||[]),id])];S.me.follow=S.me.follow.filter(x=>x!==id);if(S.me.friends)delete S.me.friends[id];S.notifs=(S.notifs||[]).filter(n=>n.rid!==id);delete LV.inv[id];save();bellUpd();toast('Blocked @'+(r?r.handle:'rider'));after&&after()})}
 function unblock(id){S.me.blocked=(S.me.blocked||[]).filter(x=>x!==id);save();const r=RIDERS.find(x=>x.id===id);toast('Unblocked @'+(r?r.handle:'rider'))}
 /* demo traffic: sample riders on the demo loop (same route as the demo ride) */
-function demoTraffic(){const tr=R.demoTr;if(!R.on||!R.demo||!tr||tr.length<3)return [];const TT=tr[tr.length-1][2]||1,T=R.demoT||0;
+function demoTraffic(){if(window.PL)return [];const tr=R.demoTr;if(!R.on||!R.demo||!tr||tr.length<3)return [];const TT=tr[tr.length-1][2]||1,T=R.demoT||0;
   const at=t=>{t=((t%TT)+TT)%TT;let lo=0,hi=tr.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(tr[m][2]<=t)lo=m;else hi=m}const a=tr[lo],b=tr[hi],k=b[2]>a[2]?(t-a[2])/(b[2]-a[2]):0;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[3]+(b[3]-a[3])*k]};
   const plan=[[1.3,-30],[.75,40],[-.9,TT*.5],[1.15,-90]];const out=[];
   RIDERS.filter(r=>!isBlk(r.id)).slice(0,plan.length).forEach((r,n)=>{const[sp,off]=plan[n],q=at(T*sp+off);
@@ -2468,7 +2469,7 @@ function stopLive(){clearInterval(liveTick);liveTick=0;if(liveMap){const c=camOf
 
 /* today's distance, resets at local midnight */
 function hash32(t){let h=2166136261;for(const c of t){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function todayKm(id){const now=new Date(),day=ymd(now);if(id==='me')return S.rides.filter(r=>ymd(new Date(r.t0))===day).reduce((a,r)=>a+r.km,0);
+function todayKm(id){if(window.PL&&id!=='me'){const q=RIDERS.find(x=>x.id===id);return q&&q.today||0}const now=new Date(),day=ymd(now);if(id==='me')return S.rides.filter(r=>ymd(new Date(r.t0))===day).reduce((a,r)=>a+r.km,0);
   const base=hash32(id+day)%70;const L=LIVE_ROUTES[id];if(!L)return base;const h=(now-new Date(now.getFullYear(),now.getMonth(),now.getDate(),5))/36e5;return base+Math.max(0,h)*L[2]*.35}
 function top5Draw(){const el=$('#top5');if(!el)return;const rows=[...RIDERS.filter(r=>!isBlk(r.id)).map(r=>({id:r.id,h:r.handle,km:todayKm(r.id)})),{id:'me',h:S.me.handle||'you',km:todayKm('me'),me:1}].sort((a,b)=>b.km-a.km).slice(0,5);
   const mid=new Date();mid.setHours(24,0,0,0);const left=Math.max(0,mid-Date.now()),hh=Math.floor(left/36e5),mm=Math.floor(left%36e5/6e4);
@@ -2478,7 +2479,7 @@ function top5Draw(){const el=$('#top5');if(!el)return;const rows=[...RIDERS.filt
   el.innerHTML=`<h4>Today's top 5<small style="flex:1;text-align:right;white-space:nowrap">resets ${hh}h ${mm}m</small><button type="button" class="t5x" aria-label="Tuck away">‹</button></h4>${rows.map((r,i)=>`<button type="button" data-t5="${r.id}" class="${r.me?'me':''}"><i>${i+1}</i><span>@${esc(r.h)}</span><b>${fmt(r.km,r.km<10?1:0)} km</b></button>`).join('')}`;
   const tx=el.querySelector('.t5x');if(tx)tx.onclick=e=>{e.stopPropagation();LV.t5mini=1;top5Draw()};
   $$('[data-t5]',el).forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.t5;if(id==='me')return go('riders');LIVE_ROUTES[id]?riderPop(id):riderSheet(id)})}
-function lmSeed(){if(!LM_SUGGEST||S.lmSeeded)return;S.lmSeeded=1;S.lmReq=S.lmReq||[];S.lmReq.push({id:'rq-jais',n:'Jebel Jais viewpoint',kind:'Ride destination',note:'Best twisties in the UAE, cool air at the top',photo:'',lat:25.9478,lng:56.1293,by:'omar.r',t:Date.now()-36e5,st:'pending'});save()}
+function lmSeed(){if(window.PL)return;if(!LM_SUGGEST||S.lmSeeded)return;S.lmSeeded=1;S.lmReq=S.lmReq||[];S.lmReq.push({id:'rq-jais',n:'Jebel Jais viewpoint',kind:'Ride destination',note:'Best twisties in the UAE, cool air at the top',photo:'',lat:25.9478,lng:56.1293,by:'omar.r',t:Date.now()-36e5,st:'pending'});save()}
 /* build the Live 3D map in the background once the app is idle */
 function lvPrewarm(){try{if(LV.keep||LV.no3d||S.me.map3d===false||!m3OK()||VIEW==='live')return;const h=document.createElement('div');h.className='lvpre';h.setAttribute('aria-hidden','true');document.body.appendChild(h);LV.keep=new Map3D(h,{onFail:()=>{LV.no3d=1;LV.keep=null}})}catch(e){console.warn('prewarm',e)}}
 setTimeout(()=>{(window.requestIdleCallback||((f)=>setTimeout(f,1)))(lvPrewarm,{timeout:3000})},2200);
@@ -2812,7 +2813,7 @@ const HOSTED={r1:3,r2:17,r3:2,r4:9,r5:6};
 function hostedBy(id){return id==='me'?S.events.filter(e=>e.host==='me'&&e.t<Date.now()).length+(S.me.hosted0||0):(HOSTED[id]||0)}
 function who(id){if(id==='me')return{id:'me',name:S.me.name,me:1};return RIDERS.find(r=>r.id===id)||{id,name:'Rider',color:'#555'}}
 function avOf(p,cls=''){return `<span class="av ${cls}" >${avatar(p.me?S.me:p)}</span>`}
-function seedEvents(){const t=new Date();const at=(d,h,m)=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+d,h,m).getTime();const sp=id=>{const s=SPOTS.find(x=>x.id===id);return{name:s.name,lat:s.lat,lng:s.lng}};
+function seedEvents(){if(window.PL){S.events=S.events||[];return}const t=new Date();const at=(d,h,m)=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+d,h,m).getTime();const sp=id=>{const s=SPOTS.find(x=>x.id===id);return{name:s.name,lat:s.lat,lng:s.lng}};
   S.events=[{id:'e1',title:'Sunrise Qudra run',host:'r2',t:at(1,5,45),meet:sp('sp-quoz'),dest:sp('sp-qudra'),pace:'Steady',notes:'Full tank before the meet. Coffee at the lakes, back by 9.',going:['r2','r4','r1'],sample:1},
     {id:'e2',title:'Night Marina cruise',host:'r3',t:at(2,21,30),meet:sp('sp-kite'),dest:sp('sp-marina'),pace:'Chill',notes:'Slow roll along the beach road. All bikes welcome.',going:['r3'],sample:1},
     {id:'e3',title:'Hatta Dam breakfast',host:'r5',t:at(4,6,0),meet:sp('sp-khaw'),dest:sp('sp-hatta'),pace:'Spirited',notes:'Mountain road after Madam. Experienced riders, bring water.',going:['r5','r2'],sample:1},
@@ -2895,7 +2896,7 @@ function boardHTML(){const me=meRow();let body='';const M={km:['Total km','km',v
     let all=[me,...RIDERS.filter(r=>!isBlk(r.id))];if(lbScope==='follow')all=all.filter(r=>r.me||frSt(r.id)==='friend');const k=M[lbM][1];all.sort((x,y)=>y[k]-x[k]);
     body=`<div class="row" style="flex-wrap:wrap;gap:8px"><div class="seg">${Object.entries(M).map(([id,m])=>`<button class="${lbM===id?'on':''}" data-m="${id}" type="button">${m[0]}</button>`).join('')}</div><div class="seg"><button class="${lbScope==='all'?'on':''}" data-s="all" type="button">Everyone</button><button class="${lbScope==='follow'?'on':''}" data-s="follow" type="button">Friends</button></div></div>
     <div class="list lb" style="margin-top:10px">${all.map((r,i)=>`<button class="li${r.me?' me':''}" data-u="${r.id}" type="button"><span class="rank">${i+1}</span>${avOf(r.me?{me:1,name:S.me.name}:r)}<div class="sp"><div class="t">${esc(r.name)}${r.me?' (you)':''}</div><div class="s">${esc(r.bikes[0]||'')}${r.bikes.length>1?' +'+(r.bikes.length-1):''}</div></div><div class="r">${M[lbM][2](r[k])}</div></button>`).join('')}</div>
-    <p class="note">Other riders are samples to show how leaderboards will look. In the app, their stats come from their recorded rides.</p>`;return body}
+    <p class="note">${window.PL?'Riders and their stats come from Pitlean accounts.':'Other riders are samples to show how leaderboards will look. In the app, their stats come from their recorded rides.'}</p>`;return body}
 function boardWire(el,rr){$$('[data-m]',el).forEach(x=>x.onclick=()=>{lbM=x.dataset.m;rr()});$$('[data-s]',el).forEach(x=>x.onclick=()=>{lbScope=x.dataset.s;rr()});$$('[data-u]',el).forEach(x=>x.onclick=()=>x.dataset.u==='me'?go('riders'):riderSheet(x.dataset.u))}
 let rq='';
 function riderRows(q){q=q.trim().toLowerCase().replace(/^@/,'');let L=RIDERS.filter(r=>!isBlk(r.id)).filter(r=>!q||r.name.toLowerCase().includes(q)||r.handle.includes(q)||r.city.toLowerCase().includes(q)||r.bikes.some(b=>b.toLowerCase().includes(q)));L=L.sort((x,y)=>((frSt(y.id)==='friend')-(frSt(x.id)==='friend')));
@@ -2961,13 +2962,13 @@ function settings(){sheet(`<div class="sh"><h3>Settings</h3><button class="ibtn 
   <h2>Live speed</h2><label class="row" style="gap:10px;margin:4px 0 2px;align-items:center;min-height:44px"><input type="checkbox" id="spdT" ${S.me.spdHide?'':'checked'} style="width:22px;height:22px;accent-color:var(--acc)"><span class="sp"><b>Show my live speed</b><div class="mut small">Riders who can see you on the Live map also see your speed. Never shown in Ghost mode.</div></span></label>
   <h2>Blocked riders</h2><div class="list" id="blkL">${(S.me.blocked||[]).length?(S.me.blocked||[]).map(id=>{const r=RIDERS.find(x=>x.id===id);return r?`<div class="li">${avOf(r)}<div class="sp"><div class="t">${esc(r.name)}</div><div class="s">@${esc(r.handle)}</div></div><button class="btn sm" data-ub="${r.id}" type="button">Unblock</button></div>`:''}).join(''):'<div class="empty">Nobody blocked. Block someone from their profile.</div>'}</div>
   <h2>Live location</h2><label class="fld"><span>Live location</span><select id="lvW"><option value="off"${!(S.me.live&&S.me.live.on)?' selected':''}>Off · Ghost mode (nobody sees you)</option><option value="all"${S.me.live&&S.me.live.on?' selected':''}>On · everyone on Pitlean sees you</option></select></label><p class="note" style="margin-top:-4px">When on, your position updates in the background while you ride and switches off by itself when you stop recording.</p>
-  <h2>Sample data</h2><p class="mut" style="margin-top:0">Rides, readings, services and notes marked as samples were made up to fill the screens.</p>
+  ${window.PL?'':`<h2>Sample data</h2><p class="mut" style="margin-top:0">Rides, readings, services and notes marked as samples were made up to fill the screens.</p>
   <button class="btn wide" id="clr" type="button">Clear sample data</button>
   <button class="btn wide" id="rst" type="button" style="margin-top:8px">Restore sample data</button>
-  <h2>Backup</h2><div class="row"><button class="btn sp" id="cp" type="button">Copy backup</button><button class="btn sp" id="im" type="button">Import backup</button></div>
+  `}<h2>Backup</h2><div class="row"><button class="btn sp" id="cp" type="button">Copy backup</button><button class="btn sp" id="im" type="button">Import backup</button></div>
   <p class="note">${window.PL&&PL.user?'Your data is saved to your Pitlean account.':'This prototype keeps data in this browser only.'}</p>${window.PL?PL.acctHTML():''}`,m=>{const zs=z=>{S.me.zoom=z;save();applyZoom();$$('#zSeg [data-z]',m).forEach(x=>x.classList.toggle('on',+x.dataset.z===z))};$$('#zSeg [data-z]',m).forEach(b=>b.onclick=()=>zs(+b.dataset.z));const zi=()=>ZOOMS.findIndex(x=>x[0]===(S.me.zoom||1));$('#zDn',m).onclick=()=>zs(ZOOMS[Math.max(0,zi()-1)][0]);$('#zUp',m).onclick=()=>zs(ZOOMS[Math.min(ZOOMS.length-1,zi()+1)][0]);$$('#vlst [data-vls]',m).forEach(b=>b.onclick=()=>{S.me.noVol=b.dataset.vls==='off';save();$$('#vlst [data-vls]',m).forEach(x=>x.classList.toggle('on',x===b));const rc=$('#rec');rc&&rc.classList.toggle('novol',S.me.noVol);requestAnimationFrame(()=>{try{drawLean()}catch(_){}})});$$('#lnst [data-lst]',m).forEach(b=>b.onclick=()=>{S.me.leanStyle=b.dataset.lst;save();$$('#lnst [data-lst]',m).forEach(x=>x.classList.toggle('on',x===b))});$$('#npst [data-np]',m).forEach(b=>b.onclick=()=>{S.me.npSrc=b.dataset.np;save();$$('#npst [data-np]',m).forEach(x=>x.classList.toggle('on',x===b));if(b.dataset.np!=='off')toast('Demo: '+b.textContent+' would ask you to sign in here')});$$('#mdst [data-mst]',m).forEach(b=>b.onclick=()=>{S.me.medal=b.dataset.mst;save();$$('#mdst [data-mst]',m).forEach(x=>x.classList.toggle('on',x===b));render()});$('#sx',m).onclick=closeSheet;$('#cu',m).onchange=e=>{S.me.currency=e.target.value;save()};$$('#msrc [data-ms]',m).forEach(b=>b.onclick=()=>{S.me.music=b.dataset.ms;save();$$('#msrc [data-ms]',m).forEach(x=>x.classList.toggle('on',x===b));$('#msN',m).textContent=MSRC.find(x=>x[0]===b.dataset.ms)[2]});const setAcc=c=>{S.me.accent=c;save();theme();$$('#sw [data-c]',m).forEach(b=>b.classList.toggle('on',b.dataset.c===c));MAPVIEWS.forEach(v=>v.req())};$$('#sw [data-c]',m).forEach(b=>b.onclick=()=>setAcc(b.dataset.c));$('#swC',m).oninput=e=>setAcc(e.target.value);$$('[data-ub]',m).forEach(b=>b.onclick=()=>{unblock(b.dataset.ub);const li=b.closest('.li');li&&li.remove()});$('#lvW',m).onchange=e=>{const v=e.target.value;S.me.live={on:v!=='off',who:'all'};save();toast(v==='off'?'Live location off':'Live location on')};
-   $('#clr',m).onclick=()=>ask('Clear all sample rides, readings, services and notes?','Clear',()=>{for(const k of['parts','odo','svc','log','rides','events'])S[k]=S[k].filter(x=>!x.sample);S.me.hosted0=0;save();selDay=null;calM=null;closeSheet();toast('Sample data cleared')});
-   $('#rst',m).onclick=()=>ask('Replace everything with the sample garage?','Replace',()=>{seed();selDay=null;calM=null;closeSheet();toast('Sample data restored')});
+   $('#clr',m)&&($('#clr',m).onclick=()=>ask('Clear all sample rides, readings, services and notes?','Clear',()=>{for(const k of['parts','odo','svc','log','rides','events'])S[k]=S[k].filter(x=>!x.sample);S.me.hosted0=0;save();selDay=null;calM=null;closeSheet();toast('Sample data cleared')}));
+   if($('#rst',m))$('#rst',m).onclick=()=>ask('Replace everything with the sample garage?','Replace',()=>{seed();selDay=null;calM=null;closeSheet();toast('Sample data restored')});
    $('#cp',m).onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Backup copied')}catch(_){toast('Copy was blocked here')}};
    $('#im',m).onclick=async()=>{const[f]=await pick('#fImp');if(!f)return;try{const d=JSON.parse(await f.text());if(!(d.v===1||d.v===2)||!Array.isArray(d.bikes))throw 0;d.v=2;d.events=d.events||[];S=d;save();closeSheet();toast('Backup imported')}catch(_){toast('That file is not a Pitlean backup')}}},()=>render())}
 
@@ -3409,7 +3410,7 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* ---------- start ---------- */
 (async()=>{const ld=document.createElement('div');ld.className='boot';ld.innerHTML='<div><b>Pitlean</b><div class="bar"><i id="ldI" style="width:4%"></i></div><span class="mut small" id="ldT">Loading the street map</span></div>';document.body.append(ld);
   try{await loadMap(n=>{const i=$('#ldI');if(i)i.style.width=Math.min(100,n/13150)+'%'})}catch(e){$('#ldT').textContent='Could not load the map data. Reload to try again.';return}
-  if(window.PL)await PL.ready;boot();ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');
+  if(window.PL)await PL.ready;boot();if(window.PL){plClean();PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');
   window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==VIEW&&['home','rides','live','chats','garage','riders'].includes(v))go(v)})})();
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
@@ -3676,7 +3677,7 @@ class Map3D{
 const GAR_IC='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 20V9l9-5 9 5v11"/><path d="M7 20v-7h10v7M7 16h10"/></svg>';
 const DM_IC='<svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>';
 const DM_REPLY=['Sounds good 👍','Haha yes, that road was mint this morning','Where are you heading?','I\'m in, what time?','Send me the pin','Careful on the sand near the roundabout','Nice bike! What tyres are you running?','Coffee at Al Qudra after?','Riding Hatta Friday, join us','On my way'];
-function dmSeed(){if(S.dm)return;const L=RIDERS.filter(r=>!isBlk(r.id));const a=L[0],b=L[1],c=L[2],now=Date.now();S.dm={};
+function dmSeed(){if(S.dm)return;if(window.PL){S.dm={};return}const L=RIDERS.filter(r=>!isBlk(r.id));const a=L[0],b=L[1],c=L[2],now=Date.now();S.dm={};
   if(a)S.dm[a.id]={read:now-3e5,m:[{u:a.id,t:now-26*36e5,x:'Saw you on the pass-by alert earlier, which bike were you on?'},{u:'me',t:now-25.8*36e5,x:'The Charmax 551 😄'},{u:a.id,t:now-9e5,x:'Riding Lehbab Road tomorrow morning, you coming?'}]};
   if(b)S.dm[b.id]={read:now,m:[{u:'me',t:now-50*36e5,x:'Thanks for the group ride today'},{u:b.id,t:now-49*36e5,x:'Anytime bro, next one is Hatta'}]};
   if(c)S.dm[c.id]={read:0,m:[{u:c.id,t:now-4e5,x:'Hey! Added you as a friend 👋'}]};save()}
@@ -3792,7 +3793,7 @@ function bikeSwitch(id,dir){const old=S.me.cur,snap=bikeSnap(),snapT={};{const v
 
 /* ---------- CLUBS (Ali): create, join or request, admins approve, up to 3 admins, club picture, club-only group rides, members-only chat ---------- */
 const CLUB_MAX_ADM=3,CLUB_COLS=['#c8102e','#d9822b','#2d7d9a','#3f9b5a','#7a4fd0','#5d6470'],CLUB_ICOS=['moon','sun','bolt','road','flame','trophy'];
-function seedClubs(){const m=(min)=>Date.now()-min*60e3;return[
+function seedClubs(){if(window.PL)return[];const m=(min)=>Date.now()-min*60e3;return[
   {id:'c1',name:'Last Exit Night Riders',city:'Dubai',bio:'Late rides out of Last Exit Al Khawaneej. Chill pace, everyone gets home.',color:'#c8102e',ico:'moon',photo:'',open:false,owner:'me',admins:['me'],members:['me','r2','r4'],reqs:['r3','r5'],sample:1,
    chat:[{u:'r2',t:m(190),x:'Who is out Thursday night?'},{u:'r4',t:m(176),x:'I am in. Leaving Khawaneej around 10.'},{u:'me',t:m(160),x:'Same. See you at Last Exit.'}]},
   {id:'c2',name:'Qudra Morning Crew',city:'Dubai',bio:'Sunrise loops to Al Qudra every weekend. Coffee at the lakes after.',color:'#d9822b',ico:'sun',photo:'',open:true,owner:'r2',admins:['r2','r1'],members:['r2','r1','r4','me'],reqs:[],sample:1,
@@ -3800,8 +3801,8 @@ function seedClubs(){const m=(min)=>Date.now()-min*60e3;return[
   {id:'c3',name:'Italian Twins UAE',city:'Abu Dhabi',bio:'For riders of Italian twins. Track days, mountain runs and long lunches.',color:'#3f9b5a',ico:'bolt',photo:'',open:false,owner:'r1',admins:['r1'],members:['r1','r5'],reqs:[],sample:1,chat:[{u:'r1',t:m(3000),x:'Welcome to the club.'}]},
   {id:'c4',name:'Sharjah Weekend Wanderers',city:'Sharjah',bio:'Easy weekend rides around Sharjah and the east coast.',color:'#2d7d9a',ico:'road',photo:'',open:true,owner:'r3',admins:['r3'],members:['r3','r5'],reqs:[],sample:1,chat:[]}]}
 function clubsInit(){if(!S.clubs){S.clubs=seedClubs();const t=new Date(),at=(d,h,mi)=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+d,h,mi).getTime(),sp=id=>{const x=SPOTS.find(q=>q.id===id)||SPOTS[0];return{name:x.name,lat:x.lat,lng:x.lng}};
-  if(!S.events.some(e=>e.id==='ce1'))S.events.push({id:'ce1',club:'c1',title:'Thursday night Hatta run',host:'r2',t:at(3,22,0),meet:sp('sp-khaw'),dest:sp('sp-hatta'),pace:'Steady',notes:'Full tank at Last Exit. Regroup at the Madam roundabout.',going:['r2','r4'],sample:1});
-  if(!S.events.some(e=>e.id==='ce2'))S.events.push({id:'ce2',club:'c2',title:'Saturday sunrise loop',host:'r2',t:at(1,5,30),meet:sp('sp-quoz'),dest:sp('sp-qudra'),pace:'Chill',notes:'Club only. Coffee at the lakes.',going:['r2','r1','me'],sample:1});
+  if(!window.PL&&!S.events.some(e=>e.id==='ce1'))S.events.push({id:'ce1',club:'c1',title:'Thursday night Hatta run',host:'r2',t:at(3,22,0),meet:sp('sp-khaw'),dest:sp('sp-hatta'),pace:'Steady',notes:'Full tank at Last Exit. Regroup at the Madam roundabout.',going:['r2','r4'],sample:1});
+  if(!window.PL&&!S.events.some(e=>e.id==='ce2'))S.events.push({id:'ce2',club:'c2',title:'Saturday sunrise loop',host:'r2',t:at(1,5,30),meet:sp('sp-quoz'),dest:sp('sp-qudra'),pace:'Chill',notes:'Club only. Coffee at the lakes.',going:['r2','r1','me'],sample:1});
   save()}return S.clubs}
 const clubById=id=>clubsInit().find(c=>c.id===id);
 const cMem=c=>c.members.includes('me'),cAdm=c=>c.admins.includes('me'),cReq=c=>c.reqs.includes('me');
