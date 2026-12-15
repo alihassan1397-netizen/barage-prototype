@@ -60,7 +60,9 @@
     const me = uid(); if (!me) return null;
     const mine = row.sender === me, other = mine ? row.recipient : row.sender;
     if (!mine && isBlk(other)) return null;
-    const d = conv(other), t = Date.parse(row.created_at);
+    const t = Date.parse(row.created_at);
+    if (clears[other] && t <= clears[other]) return null; /* you deleted this chat */
+    const d = conv(other);
     if (d.m.some(m => m.id === row.id)) return null;
     const pend = row.client_id && d.m.find(m => m.c === row.client_id && !m.id);
     if (pend) { pend.id = row.id; pend.t = t; pend.p = 0; pend.f = 0; pend.r = row.read_at ? 1 : 0; d.m.sort((a, b) => a.t - b.t); return { other, mine, ack: 1 }; }
@@ -73,8 +75,22 @@
     return { other, mine };
   }
 
+  let clears = {};
+  async function loadClears() {
+    const c = sb(); if (!c) return;
+    const { data, error } = await c.from('dm_clears').select('peer,before'); if (error) return;
+    clears = {}; (data || []).forEach(x => clears[x.peer] = Date.parse(x.before));
+  }
+  async function clear(id) {
+    clears[id] = Date.now(); if (X().S.dm) delete X().S.dm[id]; save(); redraw(null);
+    const c = sb(); if (!c) return;
+    const { data, error } = await c.rpc('dm_clear', { other: id });
+    if (error) { toast('Could not delete the chat on the server. Try again'); return; }
+    if (data) clears[id] = Date.parse(data);
+  }
   async function loadAll() {
     const c = sb(), me = uid(); if (!c || !me) return;
+    await loadClears();
     const { data, error } = await c.from('dm_messages').select('id,sender,recipient,body,client_id,created_at,read_at').order('created_at', { ascending: false }).limit(2000);
     if (error) return;
     const keep = {}; /* messages still being sent survive the rebuild */
@@ -205,7 +221,7 @@
     const here = openNow(a.other);
     if (here) markRead(a.other);
     save(); redraw(a.other, true);
-    if (!here) {
+    if (!here && !(window.PLP && PLP.muted(a.other))) {
       const r = rider(a.other), name = r ? r.name : 'A rider';
       try { banner({ kind: 'Chats', title: name, body: row.body.length > 80 ? row.body.slice(0, 80) + '…' : row.body, img: (r && X().safeImg(r.avatar)) || X().DEFAV, tap: () => dmOpen(a.other) }); }
       catch (_) { toast(name + ' sent you a message'); }
@@ -226,6 +242,6 @@
     on: id => online.has(id),
     open(id) { cur = id; const d = X().S.dm && X().S.dm[id]; if (d && d.m.some(m => m.u !== 'me' && !m.r)) markRead(id); setTimeout(() => { const C = document.getElementById('dmC'); if (C) { C.classList.add('noan'); wireRetry(id, C); } dots(); }, 400); },
     close(id) { if (cur === id) cur = null; },
-    refreshRiders
+    refreshRiders, clear
   };
 })();

@@ -53,3 +53,27 @@ grant select, insert, delete on public.friend_requests to authenticated;
 grant update (status) on public.friend_requests to authenticated;
 alter table public.friend_requests replica identity full;
 alter publication supabase_realtime add table public.friend_requests;
+
+-- Delete chat (for you only) + friends list on profiles (Dec 15)
+create table if not exists public.dm_clears(owner uuid not null references auth.users(id) on delete cascade default auth.uid(), peer uuid not null references auth.users(id) on delete cascade, before timestamptz not null default now(), primary key(owner,peer));
+alter table public.dm_clears enable row level security;
+create policy dm_clears_own on public.dm_clears for all to authenticated using (owner=auth.uid()) with check (owner=auth.uid());
+grant select,insert,update,delete on public.dm_clears to authenticated;
+create or replace function public.dm_clear(other uuid) returns timestamptz language sql security invoker set search_path=public as $$
+ insert into dm_clears(owner,peer,before) values (auth.uid(),other,now()) on conflict (owner,peer) do update set before=now() returning before $$;
+grant execute on function public.dm_clear(uuid) to authenticated;
+create or replace function public.friends_of(who uuid) returns table(id uuid, username text, name text, avatar text, city text) language sql stable security definer set search_path=public as $$
+ select p.id, p.username, p.pub->>'name', p.pub->>'avatar', p.pub->>'city'
+ from friend_requests f join profiles p on p.id = case when f.from_id=who then f.to_id else f.from_id end
+ where f.status='accepted' and (f.from_id=who or f.to_id=who)
+   and not exists(select 1 from blocks b where (b.blocker=auth.uid() and b.blocked in (who,p.id)) or (b.blocked=auth.uid() and b.blocker in (who,p.id)))
+ order by lower(p.username) $$;
+revoke all on function public.friends_of(uuid) from public, anon;
+grant execute on function public.friends_of(uuid) to authenticated;
+
+-- Ride invites (Dec 15): invited rider answers; meetup pin shared on the row
+create table if not exists public.ride_invites(from_id uuid not null default auth.uid() references auth.users(id) on delete cascade, to_id uuid not null references auth.users(id) on delete cascade,
+ status text not null default 'pending' check (status in ('pending','accepted','rejected','cancelled')), pin_lat double precision, pin_lng double precision, pin_by uuid,
+ created_at timestamptz not null default now(), updated_at timestamptz not null default now(), primary key(from_id,to_id), check (from_id<>to_id));
+-- RLS: select/update/delete by either rider; insert only as sender, pending, not blocked. Trigger ri_guard: only the invited rider accepts/rejects a pending invite; only the sender re-invites.
+-- Realtime publication + replica identity full.
