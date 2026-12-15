@@ -59,7 +59,9 @@
     display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;touch-action:none}
   .plwarn svg{width:28px;height:28px}
   .plwarn:active{transform:scale(.94)}
-  .plwarn.ride{left:10px;bottom:10px;width:46px;height:46px}
+  .plwarn.ride{position:fixed;z-index:60;border-radius:22px;transition:opacity .6s ease,transform .15s}
+  .plwarn.ride.sdim{opacity:.3}
+  .plwarn.ride svg{width:30px;height:30px}
   .plrm.q{pointer-events:auto;background:rgba(0,0,0,.35)}
   .plrm.q .opt{cursor:pointer}
   .plrm.q .lb{position:absolute;transform:translate(-50%,0);margin-top:38px;color:#fff;font:700 12px/1 Barlow,-apple-system,system-ui,sans-serif;letter-spacing:.04em;
@@ -314,11 +316,24 @@
     if (lr && lr.height) { a.style.bottom = Math.round(hr.bottom - lr.top + 12) + 'px'; a.style.left = Math.round(lr.left - hr.left) + 'px'; }
     else { a.style.bottom = '230px'; a.style.left = '22px'; }
   }
-  setInterval(() => {
-    const r = document.getElementById('rLive');
-    if (r && !r.querySelector('.plwarn')) { if (getComputedStyle(r).position === 'static') r.style.position = 'relative'; r.appendChild(warnBtn('ride')); }
-    if (host && host.isConnected) placeLive();
-  }, 1000);
+  // Ride screen only: a rounded square the size of STOP, mirrored on the left, dimming with it.
+  // Full-screen ride map: mirror of STOP. Normal ride screen (CALIBRATE sits there): bottom-left of the map preview.
+  let rideW = null;
+  function placeRide() {
+    const rec = document.getElementById('rec'), st = document.getElementById('stop'), rl = document.getElementById('rLive');
+    const on = rec && st && rl && rec.getClientRects().length > 0 && getComputedStyle(rec).visibility !== 'hidden' && st.getBoundingClientRect().width > 0;
+    if (!on) { if (rideW) rideW.style.display = 'none'; return; }
+    if (!rideW) { rideW = warnBtn('ride'); document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); }
+    if (!rideW.isConnected) document.body.appendChild(rideW);
+    rideW.classList.toggle('sdim', st.classList.contains('sdim'));
+    const sr = st.getBoundingClientRect(), W = Math.round(sr.width), H = Math.round(sr.height);
+    { const z = parseInt(getComputedStyle(st).zIndex, 10), rz = parseInt(getComputedStyle(rec).zIndex, 10); rideW.style.zIndex = String(Math.max(isNaN(z) ? 0 : z, isNaN(rz) ? 0 : rz) + 1); }
+    rideW.style.display = 'flex'; rideW.style.width = W + 'px'; rideW.style.height = H + 'px';
+    if (rec.classList.contains('mapv')) { rideW.style.left = Math.round(innerWidth - sr.right) + 'px'; rideW.style.top = Math.round(sr.top) + 'px'; }
+    else { const r = rl.getBoundingClientRect(); rideW.style.left = Math.round(r.left + 10) + 'px'; rideW.style.top = Math.round(r.bottom - H - 10) + 'px'; }
+  }
+  setInterval(placeRide, 250);
+  setInterval(() => { if (host && host.isConnected) placeLive(); }, 1000);
 
   /* ---------- hook: the app calls this every time the Live map is shown ---------- */
   window.plLive = function (m3, el, lib) {

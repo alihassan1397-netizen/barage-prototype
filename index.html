@@ -13,7 +13,7 @@
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
 <script src="pl/auth.js?v=10"></script>
-<script src="pl/reports.js?v=4"></script>
+<script src="pl/reports.js?v=5"></script>
 <script src="pl/chat.js?v=2"></script>
 <script src="pl/social.js?v=5"></script>
 <script src="pl/kbsearch.js?v=2"></script>
@@ -1482,7 +1482,7 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .rec.mapv .rlive .rmb{top:calc(env(safe-area-inset-top) + 70px)!important;left:12px!important}
 .rec.mapv .rlive .rmb #rmFull{width:46px;height:46px}
 /* Recenter moves to the bottom middle, just above the speed box */
-.rec.mapv .rlive .rmb #rmRe{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 160px);height:40px;padding:0 18px;border-radius:20px;background:rgba(10,10,12,.9);border:1px solid var(--line2);font-weight:700}
+.rec.mapv .rlive .rmb #rmRe{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 178px);height:40px;padding:0 18px;border-radius:20px;background:rgba(10,10,12,.9);border:1px solid var(--line2);font-weight:700}
 /* lean overlay: centred between the exit button and the ghost button */
 #rec.mapv .mvl{left:76px!important;right:76px!important;top:calc(env(safe-area-inset-top) + 66px)!important;height:84px}
 #rec.mvl-bar .mvbar{top:54px!important}
@@ -3046,7 +3046,7 @@ function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$
   $('#rmFull').onclick=e=>{e.stopPropagation();setMapV(!$('#rec').classList.contains('mapv'))};
   if(!$('#rec .rgv')){$('#rec').insertAdjacentHTML('beforeend',gvsHTML('rgv'));gvsWire($('#rec'))}
   mvInit();rgvInit();
-  $('#rmRe').onclick=e=>{e.stopPropagation();R.free=0;$('#rmRe').hidden=true;R.mt=0};
+  $('#rmRe').onclick=e=>{e.stopPropagation();R.free=0;$('#rmRe').hidden=true;R.mt=0;/* recenter also brings the zoom back to the ride view (Ali) */const m3=R.map&&R.map.map;if(m3&&R.map.loaded){const full=$('#rec').classList.contains('mapv');const z0=m3.getZoom(),p0=m3.getPitch(),z1=full?16.4:16,p1=full?62:58,t0=performance.now();const st=()=>{const k=Math.min(1,(performance.now()-t0)/650),e=1-Math.pow(1-k,3);try{m3.jumpTo({zoom:z0+(z1-z0)*e,pitch:p0+(p1-p0)*e})}catch(_){}if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}else if(R.map&&!R.map.follow){R.map.k=2**12.6}};
   h.addEventListener('pointerdown',e=>{if(e.target.closest('.rmb'))return;R.free=performance.now();const b=$('#rmRe');if(b)b.hidden=false},true);
   h.addEventListener('wheel',()=>{R.free=performance.now();const b=$('#rmRe');if(b)b.hidden=false},true)}
 function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;const b=$('#rmRe');if(b)b.hidden=true;const f=$('#rmFull');if(f)f.innerHTML=on?'<svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':ICO.full;
