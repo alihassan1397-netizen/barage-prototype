@@ -3411,7 +3411,7 @@ function dpBike(fill,line,acc,sw){/* side view, facing right, ground y=420, view
   <path d="M494 196 L540 186" stroke="${line}" stroke-width="${sw*2.2}"/>
   <path d="M566 214 L560 240" stroke="#fff" stroke-width="${sw*2.4}" opacity=".9"/>
   </g>`}
-function defArt(b,n){n=n||(window.DEFPH)||((typeof S!=='undefined'&&S.me&&S.me.defPh)||1);const c=dpCol(b&&b.color),mk=esc(((b&&(b.make||b.name))||'MY BIKE').toUpperCase()),md=esc(((b&&b.model)||'').toUpperCase());
+function defArt(b,n){n=n||(window.DEFPH)||((typeof S!=='undefined'&&S.me&&S.me.defPh)||2);const c=dpCol(b&&b.color),mk=esc(((b&&(b.make||b.name))||'MY BIKE').toUpperCase()),md=esc(((b&&b.model)||'').toUpperCase());
   const id='dp'+Math.random().toString(36).slice(2,7),N=Math.max(4,mk.length),fs=Math.min(190,Math.round(1150/N));
   if(n===2){/* blueprint: line drawing on a grid, red dimension lines */
     let g='';for(let x=0;x<=800;x+=40)g+=`<path d="M${x} 0V500" stroke="#fff" stroke-opacity="${x%200?'.04':'.08'}"/>`;for(let y=0;y<=500;y+=40)g+=`<path d="M0 ${y}H800" stroke="#fff" stroke-opacity="${y%200?'.04':'.08'}"/>`;
