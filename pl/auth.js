@@ -8,7 +8,7 @@
   const KEY = 'barage:v2';            /* app state key (kept from the prototype) */
   const K_UID = 'pl:uid', K_TS = 'pl:ts', K_FRESH = 'pl:fresh', K_USER = 'pl:user';
   const sb = LIVE ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   }) : null;
 
   /* ---------- device: riding and sensors only on a phone or tablet ---------- */
@@ -214,7 +214,7 @@
   }
 
   function vCode(mode, email, shown) {
-    shell(`<h2>Check your email</h2><p class="pl-s">We sent a 6-digit code to <b>${esc(email)}</b>.</p>
+    shell(`<h2>Check your email</h2><p class="pl-s">We sent a 6-digit code to <b>${esc(email)}</b>. If the email has a link instead, tap it on this device.</p>
       ${shown ? `<p class="pl-hint">Preview mode: your code is <b class="pl-ok">${shown}</b></p>` : ''}
       <label><span>Code</span><input id="pC" class="pl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></label>
       <div class="pl-er"></div>
