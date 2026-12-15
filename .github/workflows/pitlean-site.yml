@@ -1,0 +1,20 @@
+name: Deploy pitlean.com
+on:
+  push:
+    branches: [claude/project-thread-zoal9j]
+  workflow_dispatch:
+concurrency:
+  group: pitlean-site
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Upload changed files to pitlean.com
+        env:
+          DEPLOY_KEY: ${{ secrets.PITLEAN_DEPLOY_KEY }}
+        run: node cloudflare/deploy-site.mjs
