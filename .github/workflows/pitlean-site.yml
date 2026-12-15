@@ -3,6 +3,9 @@ on:
   push:
     branches: [main, claude/project-thread-zoal9j]
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Android test APK"]
+    types: [completed]
 concurrency:
   group: pitlean-site
   cancel-in-progress: false
