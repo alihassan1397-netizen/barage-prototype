@@ -70,3 +70,10 @@ create or replace function public.friends_of(who uuid) returns table(id uuid, us
  order by lower(p.username) $$;
 revoke all on function public.friends_of(uuid) from public, anon;
 grant execute on function public.friends_of(uuid) to authenticated;
+
+-- Ride invites (Dec 15): invited rider answers; meetup pin shared on the row
+create table if not exists public.ride_invites(from_id uuid not null default auth.uid() references auth.users(id) on delete cascade, to_id uuid not null references auth.users(id) on delete cascade,
+ status text not null default 'pending' check (status in ('pending','accepted','rejected','cancelled')), pin_lat double precision, pin_lng double precision, pin_by uuid,
+ created_at timestamptz not null default now(), updated_at timestamptz not null default now(), primary key(from_id,to_id), check (from_id<>to_id));
+-- RLS: select/update/delete by either rider; insert only as sender, pending, not blocked. Trigger ri_guard: only the invited rider accepts/rejects a pending invite; only the sender re-invites.
+-- Realtime publication + replica identity full.
