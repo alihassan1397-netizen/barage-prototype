@@ -41,3 +41,27 @@ as $$
 $$;
 revoke all on function public.login_email(text, text) from public;
 grant execute on function public.login_email(text, text) to anon, authenticated;
+
+-- Delete my account (Settings > Delete account). Only works within 10 minutes of confirming an email code.
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  fresh boolean;
+begin
+  if uid is null then raise exception 'not signed in'; end if;
+  select exists (
+    select 1 from jsonb_array_elements(coalesce(auth.jwt()->'amr', '[]'::jsonb)) a
+    where a->>'method' in ('otp', 'magiclink', 'email/signup')
+      and (a->>'timestamp')::bigint > extract(epoch from now())::bigint - 600
+  ) into fresh;
+  if not fresh then raise exception 'confirm with an email code first'; end if;
+  delete from public.app_state where user_id = uid;
+  delete from public.profiles where id = uid;
+  delete from auth.users where id = uid;
+end;
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

@@ -105,6 +105,14 @@
       if (!u) throw new Error('Invalid login credentials');
       const s = { id: u.id, email: u.email }; ls.set('pl:pv:sess', JSON.stringify(s)); return s;
     },
+    async deleteAccount(uid) {
+      if (LIVE) {
+        const { error } = await sb.rpc('delete_my_account'); if (error) throw error;
+        try { await sb.auth.signOut({ scope: 'local' }); } catch (_) {}
+        return;
+      }
+      PV.save(PV.acc().filter(a => a.id !== uid)); ls.del('pl:pv:data:' + uid); ls.del('pl:pv:sess');
+    },
     async signOut() { if (LIVE) { try { await sb.auth.signOut(); } catch (_) {} } else ls.del('pl:pv:sess'); },
     async pull(uid) {
       if (!LIVE) { try { return JSON.parse(ls.get('pl:pv:data:' + uid) || 'null'); } catch (_) { return null; } }
@@ -159,6 +167,12 @@
   #plm p{margin:0 0 16px;color:#a3a3ab;font-size:15px}
   #plm button{width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-weight:600;font-size:16px;background:#ff2d3d;color:#fff;cursor:pointer}
   #plm .pl-ic{font-size:40px;line-height:1}
+  #plm input{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:14px;padding:12px 8px;font:inherit;font-size:26px;font-weight:600;letter-spacing:.5em;text-align:center;outline:none;margin:0 0 6px}
+  #plm input:focus{border-color:#ff2d3d}
+  #plm .pl-er{color:#ff6b6b;font-size:14px;min-height:20px;margin:0 0 8px}
+  #plm button.pl-g{background:rgba(255,255,255,.07);color:#f4f4f5;margin-top:8px}
+  #plm button[disabled]{opacity:.5;pointer-events:none}
+  .placct .pl-del{display:block;margin:12px auto 0;background:none;border:0;color:#8a8a93;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
   .placct{margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
   .placct .pl-who{color:#9b9ba3;font-size:14px;margin:0 0 10px}
   .placct .pl-who b{color:#f4f4f5}
@@ -354,11 +368,57 @@
   function acctHTML() {
     if (!me) return '';
     return `<div class="placct"><p class="pl-who">Signed in as <b>@${esc(me.username)}</b>${me.email ? ' · ' + esc(me.email) : ''}</p>
-      <button class="pl-out" type="button" data-pl-out>Sign out</button></div>`;
+      <button class="pl-out" type="button" data-pl-out>Sign out</button>
+      <button class="pl-del" type="button" data-pl-del>Delete account</button></div>`;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-pl-out]');
     if (b) { e.preventDefault(); b.disabled = true; b.textContent = 'Signing out…'; signOut(); }
+  });
+
+  /* ---------- delete account: confirmed with a fresh email code ---------- */
+  function delModal(inner) {
+    let m = document.getElementById('plm');
+    if (!m) { m = document.createElement('div'); m.id = 'plm'; document.body.appendChild(m); }
+    m.innerHTML = `<div class="pl-cd">${inner}</div>`;
+    m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); };
+    return m;
+  }
+  function openDelete() {
+    if (!me) return;
+    const m = delModal(`<div class="pl-ic">⚠️</div><h3>Delete your account?</h3>
+      <p>This permanently deletes <b>@${esc(me.username)}</b> with your garage, rides, photos and settings. It can't be undone.</p>
+      <p>To confirm, we'll email a 6-digit code to <b>${esc(me.email || '')}</b>.</p>
+      <div class="pl-er"></div><button type="button" id="pdS">Send code</button><button type="button" class="pl-g" data-x>Cancel</button>`);
+    m.querySelector('#pdS').onclick = async e => {
+      const b = e.target; b.disabled = true; b.textContent = 'Sending…';
+      try { const shown = await API.sendCode(me.email, false); delCode(shown); }
+      catch (x) { m.querySelector('.pl-er').textContent = niceErr(x); b.disabled = false; b.textContent = 'Send code'; }
+    };
+  }
+  function delCode(shown) {
+    const m = delModal(`<h3>Enter the code</h3><p>We sent a 6-digit code to <b>${esc(me.email || '')}</b>.${shown ? ` Preview mode: your code is <b style="color:#5bd46f">${shown}</b>` : ''}</p>
+      <input id="pdC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*">
+      <div class="pl-er"></div><button type="button" id="pdD">Delete my account</button><button type="button" class="pl-g" data-x>Cancel</button>`);
+    const c = m.querySelector('#pdC'), er = m.querySelector('.pl-er'), d = m.querySelector('#pdD');
+    c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); });
+    if (!isPhone) setTimeout(() => c.focus(), 60);
+    d.onclick = async () => {
+      if (c.value.length !== 6) { er.textContent = 'Enter the 6 digits from the email.'; return; }
+      d.disabled = true; d.textContent = 'Deleting…'; er.textContent = '';
+      try {
+        await API.verifyCode(me.email, c.value);
+        await API.deleteAccount(me.id);
+        clearTimeout(syncT); pending = null;
+        [KEY, K_UID, K_TS, K_FRESH, K_USER].forEach(ls.del);
+        delModal(`<div class="pl-ic">✓</div><h3>Account deleted</h3><p>Your account and all its data are gone.</p><button type="button" data-x>OK</button>`);
+        me = null; setTimeout(() => location.reload(), 1600);
+      } catch (x) { er.textContent = niceErr(x); d.disabled = false; d.textContent = 'Delete my account'; }
+    };
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-pl-del]');
+    if (b) { e.preventDefault(); openDelete(); }
   });
 
   /* fresh account: the app asks for this once at boot */
