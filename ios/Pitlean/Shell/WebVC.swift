@@ -1,0 +1,171 @@
+import UIKit
+import WebKit
+import CoreLocation
+
+final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    static let home = URL(string: "https://pitlean.com/")!
+
+    private var web: WKWebView!
+    private let geo = NativeGPS()
+    private let offline = UIView()
+    private var loadedOnce = false
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let bg = UIColor(red: 0.02, green: 0.02, blue: 0.024, alpha: 1)
+        view.backgroundColor = bg
+
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 PitleanApp/" +
+            (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")
+        cfg.websiteDataStore = .default()
+        let ucc = WKUserContentController()
+        if let u = Bundle.main.url(forResource: "Bridge", withExtension: "js"), let js = try? String(contentsOf: u, encoding: .utf8) {
+            ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        ucc.add(WeakHandler(self), name: "pl")
+        cfg.userContentController = ucc
+
+        web = WKWebView(frame: view.bounds, configuration: cfg)
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        web.isOpaque = false
+        web.backgroundColor = bg
+        web.scrollView.backgroundColor = bg
+        web.scrollView.bounces = false
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.allowsBackForwardNavigationGestures = false
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        #if DEBUG
+        if #available(iOS 16.4, *) { web.isInspectable = true }
+        #endif
+        view.addSubview(web)
+        buildOffline()
+
+        geo.deliver = { [weak self] fixes in self?.send(fixes) }
+        geo.denied = { [weak self] in self?.web.evaluateJavaScript("window.__PLN&&__PLN.err(1,'Location is off for Pitlean')") }
+
+        NotificationCenter.default.addObserver(self, selector: #selector(active), name: UIApplication.didBecomeActiveNotification, object: nil)
+        web.load(URLRequest(url: Self.home))
+    }
+
+    // MARK: GPS into the page
+
+    private func send(_ fixes: [[String: Double]]) {
+        guard !fixes.isEmpty, let d = try? JSONSerialization.data(withJSONObject: fixes), let s = String(data: d, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.__PLN&&__PLN.fix(\(s))")
+    }
+
+    @objc private func active() {
+        geo.flush()
+        if !loadedOnce { web.load(URLRequest(url: Self.home)) }
+    }
+
+    // MARK: messages from the page
+
+    func userContentController(_ ucc: WKUserContentController, didReceive m: WKScriptMessage) {
+        guard let b = m.body as? [String: Any], let t = b["t"] as? String else { return }
+        switch t {
+        case "geo": geo.setWatching((b["on"] as? Int ?? 0) > 0)
+        case "geo1": geo.oneShot()
+        case "wake":
+            let on = (b["n"] as? Int ?? 0) > 0
+            UIApplication.shared.isIdleTimerDisabled = on
+            geo.setRiding(on)
+        default: break
+        }
+    }
+
+    // MARK: navigation
+
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let u = a.request.url else { return decisionHandler(.allow) }
+        let host = u.host ?? ""
+        let ours = host == "pitlean.com" || host.hasSuffix(".pitlean.com") || host.hasSuffix("supabase.co")
+        if u.scheme == "http" || u.scheme == "https" {
+            if !ours && (a.navigationType == .linkActivated || a.targetFrame == nil || a.targetFrame?.isMainFrame == true) {
+                UIApplication.shared.open(u); return decisionHandler(.cancel)
+            }
+            return decisionHandler(.allow)
+        }
+        if ["about", "blob", "data", "javascript"].contains(u.scheme ?? "") { return decisionHandler(.allow) }
+        UIApplication.shared.open(u) // mailto:, tel:, instagram:, music links …
+        decisionHandler(.cancel)
+    }
+
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let u = a.request.url { UIApplication.shared.open(u) }
+        return nil
+    }
+
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { loadedOnce = true; offline.isHidden = true }
+    func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { failed(e) }
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { failed(e) }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
+
+    private func failed(_ e: Error) {
+        if (e as NSError).code == NSURLErrorCancelled { return }
+        if !loadedOnce { offline.isHidden = false }
+    }
+
+    // MARK: permissions: motion sensors, camera, mic (iOS still asks the rider once for camera/mic)
+
+    func webView(_ w: WKWebView, requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(origin.host.hasSuffix("pitlean.com") ? .grant : .prompt)
+    }
+
+    func webView(_ w: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(origin.host.hasSuffix("pitlean.com") ? .grant : .prompt)
+    }
+
+    // alert / confirm / prompt from the page
+    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage msg: String, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let a = UIAlertController(title: nil, message: msg, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+        present(a, animated: true)
+    }
+    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage msg: String, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let a = UIAlertController(title: nil, message: msg, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
+        a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+        present(a, animated: true)
+    }
+
+    // MARK: offline screen
+
+    private func buildOffline() {
+        offline.frame = view.bounds
+        offline.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        offline.backgroundColor = view.backgroundColor
+        let l = UILabel()
+        l.text = "No connection.\nPitlean needs the internet to load."
+        l.numberOfLines = 0; l.textAlignment = .center; l.textColor = UIColor(white: 0.85, alpha: 1)
+        l.font = .systemFont(ofSize: 17, weight: .medium)
+        let b = UIButton(type: .system)
+        b.setTitle("Try again", for: .normal)
+        b.titleLabel?.font = .systemFont(ofSize: 18, weight: .bold)
+        b.setTitleColor(.white, for: .normal)
+        b.backgroundColor = UIColor(red: 1, green: 0.18, blue: 0.24, alpha: 1)
+        b.layer.cornerRadius = 14
+        b.contentEdgeInsets = UIEdgeInsets(top: 12, left: 28, bottom: 12, right: 28)
+        b.addAction(UIAction { [weak self] _ in self?.offline.isHidden = true; self?.web.load(URLRequest(url: WebVC.home)) }, for: .touchUpInside)
+        let st = UIStackView(arrangedSubviews: [l, b])
+        st.axis = .vertical; st.spacing = 20; st.alignment = .center
+        st.translatesAutoresizingMaskIntoConstraints = false
+        offline.addSubview(st)
+        NSLayoutConstraint.activate([st.centerXAnchor.constraint(equalTo: offline.centerXAnchor), st.centerYAnchor.constraint(equalTo: offline.centerYAnchor)])
+        offline.isHidden = true
+        view.addSubview(offline)
+    }
+}
+
+/// Avoids a retain cycle between the web view and its message handler.
+final class WeakHandler: NSObject, WKScriptMessageHandler {
+    weak var target: WKScriptMessageHandler?
+    init(_ t: WKScriptMessageHandler) { target = t }
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { target?.userContentController(c, didReceive: m) }
+}
