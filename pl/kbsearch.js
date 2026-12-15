@@ -37,7 +37,7 @@
   function open(inp) {
     src = inp; list = inp.closest('.rsearch') && (inp.closest('.rsearch').parentElement.querySelector('#lqL,#rList')); if (!list) return;
     ov = document.createElement('div'); ov.className = 'plks';
-    ov.innerHTML = `<div class="res" role="listbox"></div><div class="plkb"><label><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" autocomplete="off" enterkeyhint="search"></label><button type="button">Cancel</button></div>`;
+    ov.innerHTML = `<div class="res" role="listbox" data-scroll></div><div class="plkb"><label><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" autocomplete="off" enterkeyhint="search"></label><button type="button">Cancel</button></div>`;
     document.body.append(ov);
     const q = ov.querySelector('input'); q.placeholder = inp.placeholder || 'Search riders'; q.value = inp.value;
     q.focus({ preventScroll: true }); try { q.setSelectionRange(q.value.length, q.value.length); } catch (_) {}

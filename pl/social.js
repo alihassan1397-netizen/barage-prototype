@@ -113,7 +113,7 @@
   function bikeView(rid, i) {
     const r = X().RIDERS && X().RIDERS.find(x => x.id === rid); if (!r) return;
     const b = (r.bikePics || [])[i] || { n: (r.bikes || [])[i] || 'Bike' };
-    const el = document.createElement('section'); el.className = 'plbv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', b.n);
+    const el = document.createElement('section'); el.className = 'plbv'; el.setAttribute('data-scroll', ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', b.n);
     let body;
     if (b.hid) body = `<div class="plbvh"><span>🔒</span><b>@${esc(r.handle)} keeps this bike private</b><small>Only its name is shared.</small></div>`;
     else {
