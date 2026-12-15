@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const out = join(here, 'www');
-const skip = new Set(['app', '.git', '.github', 'README.md', 'node_modules']);
+const skip = new Set(['app', 'cloudflare', '.git', '.github', 'README.md', 'node_modules']);
 rmSync(out, { recursive: true, force: true });
 for (const f of readdirSync(root)) if (!skip.has(f) && !f.startsWith('.')) cpSync(join(root, f), join(out, f), { recursive: true });
 console.log('Copied web app to', out);
