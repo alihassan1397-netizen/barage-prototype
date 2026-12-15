@@ -1,0 +1,180 @@
+/* Pitlean social: what other riders can see of you, and what you see of them.
+   - Live map: riders in Visible mode share their position (public.live_pos, Realtime). Ghost = row deleted.
+     Speed is only sent when "Speed" is shared. Blocks hide riders both ways (server rule).
+   - Photos: profile picture, bike photos and ride photos go to the public "media" bucket
+     (each rider writes only their own folder) and their links go into profiles.pub, so everyone sees them.
+   - Profiles of real riders show their bike photos and recent rides instead of sample rows. */
+(function () {
+  'use strict';
+  const sb = () => window.PL && PL.client;
+  const uid = () => window.PL && PL.user && PL.user.id;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const CFG = window.PITLEAN_CONFIG || {};
+  const BASE = (CFG.supabaseUrl || '').replace(/\/$/, '');
+  const MEDIA = BASE + '/storage/v1/object/public/media/';
+  const isMedia = u => typeof u === 'string' && !!BASE && u.startsWith(MEDIA) && /^[A-Za-z0-9/_.-]+$/.test(u.slice(MEDIA.length));
+
+  /* ================= photos ================= */
+  const MK = 'pl:media';
+  let known = {}; try { known = JSON.parse(localStorage.getItem(MK) || '{}'); } catch (_) { known = {}; }
+  const busy = new Set();
+  function hash(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36) + s.length.toString(36); }
+  function urlFor(dataUrl, tag) {
+    if (typeof dataUrl !== 'string') return '';
+    if (isMedia(dataUrl)) return dataUrl;
+    if (!dataUrl.startsWith('data:image/')) return '';
+    const k = hash(dataUrl); if (known[k]) return known[k];
+    if (!busy.has(k)) upload(k, dataUrl, tag);
+    return '';
+  }
+  async function upload(k, dataUrl, tag) {
+    const c = sb(), me = uid(); if (!c || !me) return; busy.add(k);
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+      const path = `${me}/${tag}-${k}.${ext}`;
+      const { error } = await c.storage.from('media').upload(path, blob, { cacheControl: '31536000', upsert: false, contentType: blob.type || 'image/jpeg' });
+      if (error && !/exists|Duplicate/i.test(error.message)) throw error;
+      known[k] = MEDIA + path; try { localStorage.setItem(MK, JSON.stringify(known)); } catch (_) {}
+      if (typeof S !== 'undefined' && S) PL.sync(S); /* pushes the new links to the public profile */
+    } catch (_) { setTimeout(() => busy.delete(k), 30000); return; }
+    busy.delete(k);
+  }
+  /* extra public profile fields, merged into profiles.pub by auth.js */
+  function pubExtra(S) {
+    const out = {};
+    try {
+      out.avatar = urlFor(S.me && S.me.avatar, 'a');
+      out.bikePics = (S.bikes || []).filter(b => !b.sample).slice(0, 6).map(b => ({
+        n: (b.name || [b.make, b.model].filter(Boolean).join(' ') || 'Bike').slice(0, 60), p: urlFor(b.photo, 'b')
+      }));
+      const places = {}; (S.places || []).forEach(p => places[p.id] = p.name);
+      out.recent = (S.rides || []).filter(r => !r.sample && !r.demo).sort((a, b) => b.t0 - a.t0).slice(0, 12).map(r => ({
+        id: String(r.id).slice(0, 24), t: r.t0, km: Math.round((+r.km || 0) * 10) / 10,
+        lean: Math.round(Math.max(+r.leanL || 0, +r.leanR || 0)), at: (places[r.place] || '').slice(0, 60),
+        ph: (r.photos || []).slice(-6).map(ph => urlFor(ph.src, 'r')).filter(Boolean)
+      }));
+      out.spdHide = !!(S.me && S.me.spdHide);
+    } catch (_) {}
+    return out;
+  }
+  /* turn pub fields into rider fields (called by auth.js riders()) */
+  function riderExtra(p) {
+    return {
+      avatar: isMedia(p.avatar) ? p.avatar : 'avatar/default.webp',
+      bikePics: Array.isArray(p.bikePics) ? p.bikePics.filter(b => b && typeof b.n === 'string').map(b => ({ n: b.n, p: isMedia(b.p) ? b.p : '' })) : [],
+      recent: Array.isArray(p.recent) ? p.recent.filter(r => r && r.t) : [],
+      spdHide: !!p.spdHide
+    };
+  }
+
+  /* ================= profile pieces for real riders ================= */
+  const css = `
+  .plbk{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+  .plbk div{border-radius:16px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+  .plbk img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in}
+  .plbk .ph0{aspect-ratio:4/3;display:grid;place-items:center;color:var(--dim,#666);font-size:28px}
+  .plbk b{display:block;padding:8px 10px;font-size:14px}
+  .plrp{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+  .plrp img{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;cursor:zoom-in}
+  .plvw{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.94);display:grid;place-items:center;animation:plvI .2s}
+  .plvw img{max-width:100%;max-height:100%;object-fit:contain}
+  @keyframes plvI{from{opacity:0}}`;
+  function bikesHTML(r) {
+    const L = (r.bikePics && r.bikePics.length) ? r.bikePics : (r.bikes || []).map(n => ({ n, p: '' }));
+    if (!L.length) return `<div class="empty" style="margin-top:12px">@${esc(r.handle)} hasn't added a bike yet.</div>`;
+    return `<div class="plbk">${L.map(b => `<div>${b.p ? `<img src="${esc(b.p)}" alt="${esc(b.n)}" data-plv loading="lazy">` : '<span class="ph0">🏍️</span>'}<b>${esc(b.n)}</b></div>`).join('')}</div>`;
+  }
+  function ridesHTML(r) {
+    const L = r.recent || [];
+    if (!L.length) return `<div class="empty">No rides recorded yet.</div>`;
+    return `<div class="list">${L.map(x => `<div class="li" style="flex-wrap:wrap"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${(typeof ICO !== 'undefined' && ICO.road) || ''}</div><div class="sp"><div class="t">${esc(x.at || 'Ride')}</div><div class="s">${esc(new Date(x.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))} · ${esc(x.km)} km${x.lean ? ' · ' + esc(x.lean) + '° lean' : ''}</div></div>${(x.ph || []).filter(isMedia).length ? `<div class="plrp" style="flex-basis:100%">${x.ph.filter(isMedia).map(u => `<img src="${esc(u)}" alt="Ride photo" data-plv loading="lazy">`).join('')}</div>` : ''}</div>`).join('')}</div>`;
+  }
+  document.addEventListener('click', e => {
+    const im = e.target.closest && e.target.closest('img[data-plv]'); if (!im) return;
+    e.stopPropagation(); const v = document.createElement('div'); v.className = 'plvw'; v.innerHTML = `<img src="${esc(im.src)}" alt="">`; v.onclick = () => v.remove(); document.body.append(v);
+  }, true);
+
+  /* ================= live positions ================= */
+  const others = new Map(); /* id -> {a:{lat,lng,t}, b:{lat,lng,t}, spd, riding, seen} */
+  let ch = null, lastSent = null, lastSentT = 0, sharing = false, ghostHint = false, wasRiding = false;
+  function myPos() {
+    try {
+      if (typeof R !== 'undefined' && R.on && !R.demo && R.last && R.last.pt) return { lat: R.last.pt[0], lng: R.last.pt[1], spd: (R.speed || 0) * 3.6, riding: true };
+    } catch (_) {}
+    return (typeof myLive !== 'undefined' && myLive && isFinite(myLive.lat)) ? { lat: myLive.lat, lng: myLive.lng, spd: 0, riding: riding() } : null;
+  }
+  function riding() { try { return !!(R && R.on && !R.test); } catch (_) { return false; } }
+  async function share() {
+    const c = sb(), me = uid(); if (!c || !me || typeof S === 'undefined' || !S || !S.me) return;
+    const vis = !!(S.me.live && S.me.live.on);
+    const r = riding();
+    if (r && !wasRiding && !vis && !ghostHint) {
+      ghostHint = true;
+      try { banner({ kind: 'Live map', title: "You're in Ghost mode", body: 'Other riders can\'t see you. Tap to go Visible.', tap: () => { S.me.live = { on: true, who: 'all' }; save(); toast('Visible: riders can see you live'); if (typeof VIEW !== 'undefined' && VIEW === 'live' && typeof render === 'function') render(); } }); } catch (_) {}
+    }
+    wasRiding = r;
+    if (!vis) { if (sharing) { sharing = false; lastSent = null; await c.from('live_pos').delete().eq('user_id', me).then(() => {}, () => {}); } return; }
+    const p = myPos(); if (!p) return;
+    const now = Date.now(), moved = lastSent ? (typeof hav === 'function' ? hav([lastSent.lat, lastSent.lng], [p.lat, p.lng]) : 99) : 1e9;
+    const every = p.riding ? 2500 : 20000;
+    if (lastSent && now - lastSentT < every && moved < 15) return;
+    if (lastSent && now - lastSentT < 2000) return;
+    lastSent = p; lastSentT = now; sharing = true;
+    const row = { user_id: me, lat: +p.lat.toFixed(6), lng: +p.lng.toFixed(6), spd: S.me.spdHide ? null : Math.round(Math.max(0, p.spd || 0)), riding: !!p.riding };
+    const { error } = await c.from('live_pos').upsert(row);
+    if (error) { lastSent = null; }
+  }
+  function put(row) {
+    const me = uid(); if (!row || row.user_id === me) return;
+    if (typeof isBlk === 'function' && isBlk(row.user_id)) return;
+    const t = Date.parse(row.updated_at) || Date.now(), o = others.get(row.user_id), now = performance.now();
+    const cur = o ? pos(o, now) : null;
+    others.set(row.user_id, { a: cur || { lat: row.lat, lng: row.lng }, b: { lat: row.lat, lng: row.lng }, t0: now, dur: cur ? 2400 : 1, spd: row.spd, riding: row.riding, seen: Date.now(), ts: t });
+    if (!RIDERS.some(r => r.id === row.user_id) && window.PLC) PLC.refreshRiders();
+  }
+  function pos(o, now) { const f = Math.min(1, (now - o.t0) / o.dur); return { lat: o.a.lat + (o.b.lat - o.a.lat) * f, lng: o.a.lng + (o.b.lng - o.a.lng) * f }; }
+  async function pull() {
+    const c = sb(); if (!c || !uid()) return;
+    const { data, error } = await c.from('live_pos').select('user_id,lat,lng,spd,riding,updated_at'); if (error) return;
+    const ids = new Set();
+    for (const r of data || []) { if (r.user_id === uid()) continue; ids.add(r.user_id); const o = others.get(r.user_id); if (!o || (Date.parse(r.updated_at) || 0) > o.ts) put(r); else o.seen = Date.now(); }
+    for (const k of [...others.keys()]) if (!ids.has(k)) others.delete(k);
+  }
+  function connect() {
+    const c = sb(); if (!c || ch) return;
+    ch = c.channel('live-pos')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_pos' }, p => {
+        if (p.eventType === 'DELETE') { const id = p.old && p.old.user_id; if (id) others.delete(id); return; }
+        put(p.new);
+      })
+      .subscribe(st => { if (st === 'SUBSCRIBED') pull(); });
+  }
+  /* list in the same shape the map uses for riders */
+  function list() {
+    const now = performance.now(), out = [];
+    for (const [id, o] of others) {
+      if (Date.now() - o.ts > 180000 && Date.now() - o.seen > 180000) { others.delete(id); continue; }
+      if (typeof isBlk === 'function' && isBlk(id)) continue;
+      const r = RIDERS.find(x => x.id === id); if (!r) continue;
+      const p = pos(o, now);
+      out.push({ id, name: r.name, h: r.handle, top: r.top || 0, to: '', ini: (r.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2), color: r.color, lat: p.lat, lng: p.lng, spd: o.spd == null ? 0 : o.spd, ph: 0, real: 1, riding: o.riding });
+    }
+    return out;
+  }
+  function hid(id) { const o = others.get(id); if (o && o.spd == null) return true; const r = RIDERS.find(x => x.id === id); return !!(r && r.spdHide); }
+
+  let started = false;
+  function start() {
+    if (started || !sb() || !uid()) return; started = true;
+    const st = document.createElement('style'); st.textContent = css; document.head.append(st);
+    connect(); pull(); share();
+    setInterval(share, 1000);
+    setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pull(); lastSent = null; share(); } });
+    window.addEventListener('pagehide', () => { /* keep the row: it fades out after 3 minutes; Ghost deletes it at once */ });
+  }
+
+  window.PLS = { start, pubExtra, riderExtra, bikesHTML, ridesHTML, isMedia, MEDIA };
+  window.PLL = { list, has: id => others.has(id), hid };
+})();
