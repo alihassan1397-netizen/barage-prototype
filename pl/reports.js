@@ -385,12 +385,14 @@
   let rideW = null, rideRc = null;
   function placeRide() {
     const rec = document.getElementById('rec'), st = document.getElementById('stop'), rl = document.getElementById('rLive');
-    const on = rec && st && rl && rec.getClientRects().length > 0 && getComputedStyle(rec).visibility !== 'hidden' && st.getBoundingClientRect().width > 0;
+    const sw = st ? st.getBoundingClientRect().width : 0;
+    /* STOP grows into a wide slide-to-stop track when pressed (Ali 15:46Z): hide REPORT and CENTER then so they never cover it */
+    const on = rec && st && rl && rec.getClientRects().length > 0 && getComputedStyle(rec).visibility !== 'hidden' && sw > 0 && sw < 110 && !rec.classList.contains('stopon');
     if (!on) { if (rideW) rideW.style.display = 'none'; if (rideRc) rideRc.style.display = 'none'; return; }
-    if (!rideW) { rideW = warnBtn('ride'); rideW.innerHTML = '<span class="kn">' + WARN + '<em>Report</em></span>'; document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); }
+    if (!rideW) { rideW = warnBtn('ride'); rideW.innerHTML = '<span class="kn">' + WARN + '<em>Report</em></span>'; document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(placeRide).observe(rec, { attributes: true, attributeFilter: ['class'] }); }
     if (!rideW.isConnected) document.body.appendChild(rideW);
     rideW.classList.toggle('sdim', st.classList.contains('sdim'));
-    const sr = st.getBoundingClientRect(), W = Math.round(sr.width), H = Math.round(sr.height);
+    const sr = st.getBoundingClientRect(), W = Math.min(90, Math.round(sr.width)), H = Math.min(72, Math.round(sr.height));
     { const z = parseInt(getComputedStyle(st).zIndex, 10), rz = parseInt(getComputedStyle(rec).zIndex, 10); rideW.style.zIndex = String(Math.max(isNaN(z) ? 0 : z, isNaN(rz) ? 0 : rz) + 1); }
     rideW.style.display = 'flex'; rideW.style.width = W + 'px'; rideW.style.height = H + 'px';
     const full = rec.classList.contains('mapv');
