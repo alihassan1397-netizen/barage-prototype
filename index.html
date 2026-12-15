@@ -14,7 +14,7 @@
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
 <script src="pl/auth.js?v=10"></script>
-<script src="pl/reports.js?v=8"></script>
+<script src="pl/reports.js?v=9"></script>
 <script src="pl/chat.js?v=2"></script>
 <script src="pl/social.js?v=5"></script>
 <script src="pl/kbsearch.js?v=2"></script>
@@ -3039,7 +3039,7 @@ async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();retu
     try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().then(q=>{if(q!=='granted')R.motionDenied=true}).catch(()=>{R.motionDenied=true})}catch(_){R.motionDenied=true}
     R.fix0=null;R.watch=navigator.geolocation.watchPosition(onFix,e=>{if(e&&e.code===1&&R.on&&!R.demo)rideDenied()},{enableHighAccuracy:true,maximumAge:0});window.addEventListener('devicemotion',onMotion)}
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{if(R.on)R.wake=w;else w.release()}).catch(()=>{})}catch(_){}
-  recUI();R.map=(S.me.map3d!==false&&m3OK())?rideMap3D({onFail:()=>{if(!R.on)return;const h=$('#rLive');h.querySelectorAll('.mapctl,.mapattr').forEach(e=>e.remove());R.map=new MapView(h,{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});R.map.k=2**12.6;R.mt=0}}):new MapView($('#rLive'),{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});if(R.map.follow){mapControls($('#rLive'),R.map);R.map.o.fit=()=>{R.free=0;R.mt=0;const b=$('#rmRe');if(b)b.hidden=true}}R.map.k=2**12.6;if(R.demo){const q=P.qudra;R.map.cx=MX(q[1]);R.map.cy=MY(q[0])}rideMapUI()
+  recUI();R.map=(S.me.map3d!==false&&m3OK())?rideMap3D({onFail:()=>{if(!R.on)return;const h=$('#rLive');h.querySelectorAll('.mapctl,.mapattr').forEach(e=>e.remove());R.map=new MapView(h,{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});R.map.k=2**12.6;R.mt=0}}):new MapView($('#rLive'),{onTap:(lat,lng)=>{const id=riderAtTap(R.map,lat,lng);if(id)riderPop(id)}});if(R.map.follow){mapControls($('#rLive'),R.map);R.map.o.fit=()=>{R.free=0;R.mt=0;const b=$('#rmRe');if(b)b.hidden=true}}R.map.k=2**12.6;if(R.demo){const q=P.qudra;R.map.cx=MX(q[1]);R.map.cy=MY(q[0])}rideMapUI();window.plRide&&R.map&&R.map.follow&&window.plRide(R.map,$('#rLive'),window.maplibregl)
   if(!demo){setTimeout(senChip,2500);if(R.fix0){try{onFix(R.fix0)}catch(_){}}}if(demo){R.u=[0,0,1];R.mode==='track'?demoTrack():demoRun()}else if(R.mc){R.u=R.mc.u;R.mcChk=[]}else{$('#calOv').classList.add('on');setTimeout(()=>{if(!R.on||R.u)return;if(R.calBest&&R.calBest.w<6){R.u=R.calBest.u;R.lean=0}$('#calOv')?.classList.remove('on');if(!R.u)toast('Lean starts once the phone sits still in its mount')},8000)}
   R.raf=requestAnimationFrame(tick);stopIdle()}
 /* riding map view: map fills the screen, heading-up 3D follow, speed + lean + volume + slide-to-stop on top, other riders shown */

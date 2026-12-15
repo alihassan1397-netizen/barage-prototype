@@ -117,8 +117,15 @@
   }
 
   /* ---------- markers ---------- */
+  /* the ride screen map gets the same markers (Ali 15:25Z: a head-tap asked about mid-ride was not on the map) */
+  let rmap = null; const rmarks = new Map();
   function draw() {
-    if (!map || !ml) return;
+    if (rmap && !rmap.getContainer().isConnected) { rmarks.forEach(m => m.remove()); rmarks.clear(); rmap = null; }
+    if (map && ml) drawOn(map, marks);
+    if (rmap && ml) drawOn(rmap, rmarks);
+    nearMarks();
+  }
+  function drawOn(map, marks) {
     const seen = new Set();
     for (const r of reports) {
       seen.add(r.id);
@@ -132,7 +139,6 @@
       } else m.getElement().classList.toggle('pend', r.status === 'pending');
     }
     for (const [id, m] of marks) if (!seen.has(id)) { m.remove(); marks.delete(id); }
-    nearMarks();
   }
   /* pulse only the reports close to you */
   const NEAR_M = 1500;
@@ -144,8 +150,8 @@
   function nearMarks() {
     const p = me();
     for (const r of reports) {
-      const m = marks.get(r.id); if (!m) continue;
-      m.getElement().classList.toggle('near', !!p && r.status === 'live' && hav(p.lat, p.lng, r.lat, r.lng) < NEAR_M);
+      const on = !!p && r.status === 'live' && hav(p.lat, p.lng, r.lat, r.lng) < NEAR_M;
+      for (const mm of [marks, rmarks]) { const m = mm.get(r.id); if (m) m.getElement().classList.toggle('near', on); }
     }
   }
   setInterval(nearMarks, 3000);
@@ -415,6 +421,16 @@
       if (!el._plr) { el._plr = 1; el.addEventListener('pointerdown', startHold, { capture: true }); }
       marks.forEach(m => { try { m.addTo(map); } catch (_) {} });
       draw(); adminBtn(); placeLive(); setTimeout(placeLive, 900); load();
+    };
+    if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
+  };
+
+  window.plRide = function (m3, el, lib) {
+    if (!m3 || !el) return;
+    const ready = () => {
+      if (!m3.map) return;
+      rmarks.forEach(m => m.remove()); rmarks.clear();
+      rmap = m3.map; ml = ml || lib || window.maplibregl; draw(); load();
     };
     if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
   };
