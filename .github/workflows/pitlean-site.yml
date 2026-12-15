@@ -6,6 +6,9 @@ on:
 concurrency:
   group: pitlean-site
   cancel-in-progress: false
+permissions:
+  contents: read
+  id-token: write
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -15,6 +18,4 @@ jobs:
         with:
           node-version: 22
       - name: Upload changed files to pitlean.com
-        env:
-          DEPLOY_KEY: ${{ secrets.PITLEAN_DEPLOY_KEY }}
         run: node cloudflare/deploy-site.mjs

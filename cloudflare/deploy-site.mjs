@@ -7,14 +7,25 @@ import { createHash } from "node:crypto";
 
 const BASE = process.env.SITE_URL || "https://pitlean.com";
 const KEY = process.env.DEPLOY_KEY;
-if (!KEY) { console.error("DEPLOY_KEY missing"); process.exit(1); }
+// In GitHub Actions (permissions: id-token: write) we sign in with GitHub's own OIDC token; no stored secret.
+let tok = null, tokT = 0;
+async function authHeaders() {
+  if (KEY) return { "x-deploy-key": KEY };
+  const u = process.env.ACTIONS_ID_TOKEN_REQUEST_URL, t = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!u || !t) { console.error("No DEPLOY_KEY and no GitHub OIDC token"); process.exit(1); }
+  if (!tok || Date.now() - tokT > 120e3) {
+    const r = await fetch(u + "&audience=pitlean.com", { headers: { authorization: "Bearer " + t } });
+    tok = (await r.json()).value; tokT = Date.now();
+  }
+  return { authorization: "Bearer " + tok };
+}
 const PART = 20 * 1024 * 1024;
 const SKIP = /^(\.|app\/|cloudflare\/|build-scripts\/)|(^|\/)\.|\.(md|sql)$/i;
 
 async function call(method, path, body, type = "application/json") {
   for (let a = 1; ; a++) {
     try {
-      const r = await fetch(BASE + "/__deploy/" + path, { method, body, headers: { "x-deploy-key": KEY, "content-type": type } });
+      const r = await fetch(BASE + "/__deploy/" + path, { method, body, headers: { ...(await authHeaders()), "content-type": type } });
       if (!r.ok) throw new Error(method + " " + path + " -> " + r.status + " " + (await r.text()).slice(0, 200));
       return r.json();
     } catch (e) { if (a >= 4) throw e; await new Promise(r => setTimeout(r, 1500 * a)); }

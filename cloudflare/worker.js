@@ -20,8 +20,27 @@ function same(a, b) {
 }
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } });
 
+// Deploys are signed by GitHub Actions itself (OIDC token), so no secret is stored anywhere.
+const GH_ISS = "https://token.actions.githubusercontent.com", GH_REPO = "alihassan1397-netizen/barage-prototype", AUD = "pitlean.com";
+let JWKS = null, JWKS_T = 0;
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+async function githubOk(tok) {
+  try {
+    const [h, p, sig] = tok.split("."), head = JSON.parse(new TextDecoder().decode(b64u(h))), claims = JSON.parse(new TextDecoder().decode(b64u(p)));
+    if (head.alg !== "RS256") return false;
+    if (!JWKS || Date.now() - JWKS_T > 3600e3 || !JWKS.keys.some(k => k.kid === head.kid)) { JWKS = await (await fetch(GH_ISS + "/.well-known/jwks")).json(); JWKS_T = Date.now(); }
+    const jwk = JWKS.keys.find(k => k.kid === head.kid); if (!jwk) return false;
+    const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64u(sig), enc.encode(h + "." + p))) return false;
+    const now = Date.now() / 1000;
+    return claims.iss === GH_ISS && claims.aud === AUD && claims.repository === GH_REPO && claims.ref === "refs/heads/claude/project-thread-zoal9j" && claims.exp > now && (claims.nbf || 0) <= now + 60;
+  } catch (_) { return false; }
+}
+
 async function deploy(request, env, path) {
-  if (!env.DEPLOY_KEY || !same(request.headers.get("x-deploy-key"), env.DEPLOY_KEY)) return json({ error: "forbidden" }, 403);
+  const auth = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
+  const okKey = env.DEPLOY_KEY && same(request.headers.get("x-deploy-key"), env.DEPLOY_KEY);
+  if (!okKey && !(auth && await githubOk(auth))) return json({ error: "forbidden" }, 403);
   const KV = env.SITE;
   if (path === "missing" && request.method === "POST") {
     // hashes the client has; returns the ones the live deploy (or extras) does not hold yet
