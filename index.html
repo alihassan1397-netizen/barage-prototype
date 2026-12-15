@@ -3698,14 +3698,23 @@ class Map3D{
       /* zoomed out = the globe sits dead centre (Ali 08:19Z): follow-mode padding shrinks to 0 between z7 and z4 */
       if(z<7){if(this===liveMap&&LV.fol)try{lvFolStop()}catch(_){}if(m.isEasing&&m.isEasing())return;this.globeFit(z)}else this._pb=null});
     /* after an inertia glide (skipped above) settle the globe once it stops */
-    m.on('moveend',()=>{const z=m.getZoom();if(z<7&&!m.isMoving())this.globeFit(z)});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
+    m.on('moveend',()=>{const z=m.getZoom();if(z<7&&!m.isMoving()&&!m.isEasing())this.globeFit(z,1)});
+    /* Ali 16:45Z Dec 15: tilting the globe snapped back flat in one jump. Now the tilt past the allowed angle stretches like
+       a rubber band (gets harder the further you push, max ~16 deg over), then eases back smoothly when you let go. */
+    m.on('pitchstart',()=>{this._rb=null});
+    m.on('pitch',e=>{if(!e||!e.originalEvent)return;const z=m.getZoom();if(z>=7){this._rb=null;return}const lim=Map3D.pLim(z),p=m.getPitch();
+      const rb=this._rb||(this._rb={raw:p,last:p});rb.raw+=p-rb.last;const x=rb.raw-lim;if(x<=0){rb.last=p;return}
+      const M=16,d=lim+M*(1-Math.exp(-x/M));rb.last=d;if(Math.abs(d-p)>.05)this.soft({pitch:d})});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
   /* zoomed out = the globe sits dead centre (Ali 08:19Z): follow padding shrinks to 0 between z7 and z4 and the tilt flattens by z3.
      Ali 12:48Z Dec 15: zooming back out to the globe got stuck. setPadding/setPitch are jumpTo calls, and jumpTo stops MapLibre's
      gesture handlers, so every frame below z7 cancelled the pinch. Apply them with the handlers flagged as mid-update so the pinch keeps going. */
-  globeFit(z){const m=this.map;if(!m)return;const p=m.getPadding(),lim=62*Math.max(0,Math.min(1,(z-3)/3.5)),o={};
+  static pLim(z){return 62*Math.max(0,Math.min(1,(z-3)/3.5))}
+  soft(o){const m=this.map,h=m.handlers,u=h&&h._updatingCamera;if(h)h._updatingCamera=true;try{m.jumpTo(o)}catch(_){}finally{if(h)h._updatingCamera=u}}
+  globeFit(z,end){const m=this.map;if(!m)return;const p=m.getPadding(),lim=Map3D.pLim(z),o={};
     if(p.top||p.bottom||p.left||p.right){if(!this._pb)this._pb={...p};const k=Math.max(0,Math.min(1,(z-4)/3)),b=this._pb,q={top:b.top*k,bottom:b.bottom*k,left:b.left*k,right:b.right*k};if(['top','bottom','left','right'].some(x=>Math.abs((p[x]||0)-q[x])>.5))o.padding=q}
     if(m.getPitch()>lim+.5)o.pitch=lim;if(!o.padding&&o.pitch==null)return;
-    const h=m.handlers,u=h&&h._updatingCamera;if(h)h._updatingCamera=true;try{m.jumpTo(o)}catch(_){}finally{if(h)h._updatingCamera=u}}
+    if(end){this._rb=null;m.easeTo({...o,duration:o.pitch!=null?560:300,easing:t=>1-Math.pow(1-t,3)});return}
+    this.soft(o)}
   /* wireframe phase of the first Live build-in (Ali 08:21Z): outlines + dim roads, then everything fills in over 1.4 s */
   wire(on){const m=this.map;if(!m||!m.getLayer('wobld'))return;const set=(id,k,v)=>{try{m.getLayer(id)&&m.setPaintProperty(id,k,v)}catch(_){}};
     ['obld','bld','bldlo'].forEach(id=>set(id,'fill-extrusion-opacity',on?0:.94));['wobld','wbld','wbldlo'].forEach(id=>set(id,'line-opacity',on?.7:0));['minor','r3','r2','r1','r1i','r0'].forEach(id=>set(id,'line-opacity',on?.35:1))}
