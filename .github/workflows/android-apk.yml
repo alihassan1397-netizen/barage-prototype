@@ -1,0 +1,37 @@
+name: Android test APK
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: android-actions/setup-android@v3
+      - name: Sync web app into Android project
+        working-directory: app
+        run: npm ci && npm run sync
+      - name: Build debug APK
+        working-directory: app/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Rename APK
+        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk Barage-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Barage-test-apk, path: Barage-test.apk }
+      - name: Publish to the "android-test" pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "Barage Android test build" --notes "Latest test APK. Rebuilt on every push."
+          gh release upload android-test Barage-test.apk --clobber
+          gh release edit android-test --notes "Latest test APK, build ${{ github.run_number }} from ${GITHUB_SHA::7} (${{ github.ref_name }})."

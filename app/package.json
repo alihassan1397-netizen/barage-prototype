@@ -1,0 +1,16 @@
+{
+  "name": "barage-android",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "web": "node copy-web.mjs",
+    "sync": "npm run web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "appId": "app.barage.test",
+  "appName": "Barage",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#050506",
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}
