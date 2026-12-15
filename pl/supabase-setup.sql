@@ -14,6 +14,10 @@ create policy "create own profile" on public.profiles for insert with check ((se
 drop policy if exists "edit own profile" on public.profiles;
 create policy "edit own profile" on public.profiles for update using ((select auth.uid()) = id);
 
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+
 -- Each rider's app data (garage, rides, settings). Only the owner can read or write it.
 create table if not exists public.app_state (
   user_id uuid primary key references auth.users on delete cascade,
@@ -24,6 +28,7 @@ alter table public.app_state enable row level security;
 drop policy if exists "own data only" on public.app_state;
 create policy "own data only" on public.app_state for all
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+grant select, insert, update, delete on public.app_state to authenticated;
 
 -- Sign in with USERNAME + password: returns the account email only when the password is right,
 -- so emails are never exposed to someone who just knows a username.
