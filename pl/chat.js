@@ -179,14 +179,18 @@
   /* ---------- realtime ---------- */
   function connect() {
     const c = sb(), me = uid(); if (!c || !me) return;
-    if (inbox) c.removeChannel(inbox);
-    inbox = c.channel('dm:' + me)
+    if (inbox) { const o = inbox; inbox = null; try { c.removeChannel(o); } catch (_) {} }
+    if (connect.ty) { try { c.removeChannel(connect.ty); } catch (_) {} connect.ty = null; }
+    const box = c.channel('dm:' + me); inbox = box; box
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages', filter: 'recipient=eq.' + me }, p => incoming(p.new))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages', filter: 'sender=eq.' + me }, p => { const a = addRow(p.new, true); if (a) { save(); redraw(a.other); } })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'dm_messages', filter: 'sender=eq.' + me }, p => {
         const r = p.new, d = X().S.dm && X().S.dm[r.recipient]; if (!d || !r.read_at) return; const m = d.m.find(x => x.id === r.id); if (m && !m.r) { m.r = 1; save(); redraw(r.recipient); }
       })
-      .subscribe(st => { if (st === 'SUBSCRIBED' && connect.again) loadAll(); connect.again = 1; });
+      .subscribe(st => {
+        if (st === 'SUBSCRIBED') { if (connect.again) loadAll(); connect.again = 1; }
+        else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && inbox === box) { if (connect.retry) return; connect.retry = setTimeout(() => { connect.retry = 0; connect(); }, 3000); }
+      });
     const ty = c.channel('ty:' + me, { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'typing' }, ({ payload }) => {
         const f = payload && payload.from; if (!f || isBlk(f)) return; typingFrom[f] = Date.now() + TYPING_MS; drawTyping(f);

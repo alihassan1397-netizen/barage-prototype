@@ -145,7 +145,7 @@
 
   /* ================= live positions ================= */
   const others = new Map(); /* id -> {a:{lat,lng,t}, b:{lat,lng,t}, spd, riding, seen} */
-  let ch = null, lastSent = null, lastSentT = 0, sharing = false, ghostHint = false, wasRiding = false;
+  let ch = null, lastSent = null, lastSentT = 0, sharing = false, ghostHint = false, wasRiding = false, wasVis = false;
   function myPos() {
     try {
       if (typeof X().R !== 'undefined' && X().R.on && !X().R.demo && X().R.last && X().R.last.pt) return { lat: X().R.last.pt[0], lng: X().R.last.pt[1], spd: (X().R.speed || 0) * 3.6, riding: true };
@@ -162,6 +162,8 @@
       try { banner({ kind: 'Live map', title: "You're in Ghost mode", body: 'Other riders can\'t see you. Tap to go Visible.', tap: () => { X().S.me.live = { on: true, who: 'all' }; save(); toast('Visible: riders can see you live'); if (X().VIEW === 'live' && typeof render === 'function') render(); } }); } catch (_) {}
     }
     wasRiding = r;
+    if (vis && !wasVis) { lastSent = null; try { if (!X().myLive && typeof lvMeWatch === 'function') lvMeWatch(1); } catch (_) {} }
+    wasVis = vis;
     if (!vis) { if (sharing) { sharing = false; lastSent = null; await c.from('live_pos').delete().eq('user_id', me).then(() => {}, () => {}); } return; }
     const p = myPos(); if (!p) return;
     const now = Date.now(), moved = lastSent ? (typeof X().hav === 'function' ? X().hav([lastSent.lat, lastSent.lng], [p.lat, p.lng]) : 99) : 1e9;
@@ -191,12 +193,15 @@
   }
   function connect() {
     const c = sb(); if (!c || ch) return;
-    ch = c.channel('live-pos')
+    const me2 = c.channel('live-pos'); ch = me2; me2
       .on('postgres_changes', { event: '*', schema: 'public', table: 'live_pos' }, p => {
         if (p.eventType === 'DELETE') { const id = p.old && p.old.user_id; if (id) others.delete(id); return; }
         put(p.new);
       })
-      .subscribe(st => { if (st === 'SUBSCRIBED') pull(); });
+      .subscribe(st => {
+        if (st === 'SUBSCRIBED') pull();
+        else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && ch === me2) { ch = null; try { c.removeChannel(me2); } catch (_) {} setTimeout(connect, 3000); }
+      });
   }
   /* list in the same shape the map uses for riders */
   function list() {
@@ -217,7 +222,8 @@
     if (started || !sb() || !uid()) return; started = true;
     connect(); pull(); share();
     setInterval(share, 1000);
-    setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 15000);
+    /* realtime pushes changes at once; a light re-check every 4 s catches anything a dropped connection missed */
+    setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 4000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pull(); lastSent = null; share(); } });
     window.addEventListener('pagehide', () => { /* keep the row: it fades out after 3 minutes; Ghost deletes it at once */ });
   }
