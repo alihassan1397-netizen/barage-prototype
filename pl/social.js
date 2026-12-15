@@ -206,7 +206,7 @@
       if (typeof isBlk === 'function' && isBlk(id)) continue;
       const r = X().RIDERS.find(x => x.id === id); if (!r) continue;
       const p = pos(o, now);
-      out.push({ id, name: r.name, h: r.handle, top: r.top || 0, to: '', ini: (r.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2), color: r.color, lat: p.lat, lng: p.lng, spd: o.spd == null ? 0 : o.spd, ph: 0, real: 1, riding: o.riding });
+      out.push({ id, name: r.name, h: r.handle, top: r.top || 0, to: '', ini: (r.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2), color: r.color, lat: p.lat, lng: p.lng, spd: !o.riding ? 0 : o.spd == null ? null : o.spd, ph: 0, real: 1, riding: o.riding });
     }
     return out;
   }

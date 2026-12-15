@@ -15,7 +15,7 @@
 <script src="pl/auth.js?v=10"></script>
 <script src="pl/reports.js?v=4"></script>
 <script src="pl/chat.js?v=1"></script>
-<script src="pl/social.js?v=2"></script>
+<script src="pl/social.js?v=3"></script>
 <script src="pl/kbsearch.js?v=1"></script>
 <script src="pl/friends.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
@@ -3719,7 +3719,7 @@ class Map3D{
 
   /* riders glide between GPS fixes instead of jumping, and leave a fading arrow wake behind them (Ali) */
   glide(id,m,to,spd){if(m._lb){const le=m._lb.getElement(),k=le&&(le._k||le.querySelector('.tgk'));if(k){const t=spdTag(id,spd);if(k.textContent!==t)k.textContent=t}}const now=performance.now(),from=m._p||to,lat=to[1]*Math.PI/180,dx=(to[0]-from[0])*Math.cos(lat),dy=to[1]-from[1],dm=Math.hypot(dx,dy)*111320;
-    if(dm>1500||dm<.3){m._p=to;m._to=null;m.setLngLat(to);m._lb&&m._lb.setLngLat(to);if(dm>1500)this.wake(id,to,null,0);else if(this.wk&&this.wk.get(id))this.wk.get(id).setLngLat(to);return}
+    if(dm>1500||dm<.3){m._p=to;m._to=null;m.setLngLat(to);m._lb&&m._lb.setLngLat(to);if(dm>1500)this.wake(id,to,null,0);else if(this.wk&&this.wk.get(id)){const w=this.wk.get(id);w.setLngLat(to);if(!(spd>3))w.getElement().classList.remove('on')}return}
     m._from=from;m._to=to;m._t0=now;m._dur=Math.max(300,Math.min(3000,now-(m._lu||now-1000)));m._lu=now;
     const hd=(Math.atan2(dx,dy)*180/Math.PI+360)%360;if(m._lb&&dm>2){m._hdT=hd;if(m._hd==null){m._hd=hd;m.setRotation(hd)}}this.wake(id,from,m._hd!=null?m._hd:hd,(spd==null?dm:spd)>3);
     if(!this._ga){const loop=t=>{let act=0;for(const[,mk]of this.mk)if(mk._hd!=null&&mk._hdT!=null&&Math.abs(((mk._hdT-mk._hd)%360+540)%360-180)>.3&&!mk._ht)mk._ht=t;for(const[rid,mk]of this.mk){if(!mk._to)continue;const k=Math.min(1,(t-mk._t0)/mk._dur),p=[mk._from[0]+(mk._to[0]-mk._from[0])*k,mk._from[1]+(mk._to[1]-mk._from[1])*k];mk._p=p;mk.setLngLat(p);mk._lb&&mk._lb.setLngLat(p);const w=this.wk&&this.wk.get(rid);w&&w.setLngLat(p);if(k<1)act=1;else mk._to=null}for(const[rid,mk]of this.mk){if(mk._hdT==null||mk._hd==null)continue;const dt=Math.min(.1,Math.max(0,(t-(mk._ht||t))/1000));mk._ht=t;const d=((mk._hdT-mk._hd)%360+540)%360-180;if(Math.abs(d)<.3){if(d){mk._hd=mk._hdT;mk.setRotation(mk._hd)}continue}mk._hd=(mk._hd+d*Math.min(1,dt/.32)+360)%360;mk.setRotation(mk._hd);const w=this.wk&&this.wk.get(rid);w&&w.setRotation(mk._hd);act=1}
