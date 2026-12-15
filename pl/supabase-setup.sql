@@ -10,9 +10,9 @@ alter table public.profiles enable row level security;
 drop policy if exists "usernames are public" on public.profiles;
 create policy "usernames are public" on public.profiles for select using (true);
 drop policy if exists "create own profile" on public.profiles;
-create policy "create own profile" on public.profiles for insert with check (auth.uid() = id);
+create policy "create own profile" on public.profiles for insert with check ((select auth.uid()) = id);
 drop policy if exists "edit own profile" on public.profiles;
-create policy "edit own profile" on public.profiles for update using (auth.uid() = id);
+create policy "edit own profile" on public.profiles for update using ((select auth.uid()) = id);
 
 -- Each rider's app data (garage, rides, settings). Only the owner can read or write it.
 create table if not exists public.app_state (
@@ -23,14 +23,14 @@ create table if not exists public.app_state (
 alter table public.app_state enable row level security;
 drop policy if exists "own data only" on public.app_state;
 create policy "own data only" on public.app_state for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- Sign in with USERNAME + password: returns the account email only when the password is right,
 -- so emails are never exposed to someone who just knows a username.
 create extension if not exists pgcrypto with schema extensions;
 create or replace function public.login_email(u text, pw text)
 returns text language sql security definer stable
-set search_path = public, extensions, auth
+set search_path = ''
 as $$
   select au.email::text
   from auth.users au join public.profiles p on p.id = au.id

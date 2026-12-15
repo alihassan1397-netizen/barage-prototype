@@ -4,6 +4,6 @@
    Leave both empty to run in PREVIEW mode: accounts stay in this browser only and the
    email code is shown on screen instead of being emailed. */
 window.PITLEAN_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: ''
+  supabaseUrl: 'https://qqylrwhldagfibiongkf.supabase.co',
+  supabaseAnonKey: 'sb_publishable_qP5hJ0scDMdpzKpIVD6Dug_7aAMvpGV'
 };
