@@ -241,7 +241,11 @@
     $('#pR').onclick = e => busy(e.target, async () => { const s = await API.sendCode(email, mode !== 'reset'); err(''); if (s) vCode(mode, email, s); else { const h = $('.pl-er'); h.innerHTML = '<span class="pl-ok">New code sent.</span>'; } });
     $('#pV').onclick = e => busy(e.target, async () => {
       if (c.value.length !== 6) throw new Error('Enter the 6 digits from the email.');
-      const user = await API.verifyCode(email, c.value);
+      if (vCode.busy) return; vCode.busy = true;
+      let user;
+      try { user = await API.verifyCode(email, c.value); }
+      catch (x) { const s = await API.session().catch(() => null); if (s && s.email === email) user = s; else throw x; }
+      finally { vCode.busy = false; }
       if (mode === 'reset') return vNewPass(user);
       const prof = await API.profile(user.id);
       if (prof && prof.username) return enter(user, prof.username);
