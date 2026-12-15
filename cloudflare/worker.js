@@ -33,7 +33,7 @@ async function githubOk(tok) {
     const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64u(sig), enc.encode(h + "." + p))) return false;
     const now = Date.now() / 1000;
-    return claims.iss === GH_ISS && claims.aud === AUD && claims.repository === GH_REPO && claims.ref === "refs/heads/claude/project-thread-zoal9j" && claims.exp > now && (claims.nbf || 0) <= now + 60;
+    return claims.iss === GH_ISS && claims.aud === AUD && claims.repository === GH_REPO && (claims.ref === "refs/heads/main" || claims.ref === "refs/heads/claude/project-thread-zoal9j") && claims.exp > now && (claims.nbf || 0) <= now + 60;
   } catch (_) { return false; }
 }
 

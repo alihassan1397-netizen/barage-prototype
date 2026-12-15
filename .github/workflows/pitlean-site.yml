@@ -1,7 +1,7 @@
 name: Deploy pitlean.com
 on:
   push:
-    branches: [claude/project-thread-zoal9j]
+    branches: [main, claude/project-thread-zoal9j]
   workflow_dispatch:
 concurrency:
   group: pitlean-site
