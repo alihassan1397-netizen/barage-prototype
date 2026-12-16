@@ -52,7 +52,7 @@ body::after,body::before{display:none!important}
 .btn:active{transform:scale(.965)!important}
 .btn.pri,.btn.wh{background:#f1f1f3!important;color:#0b0b0d!important}
 .btn.pri:active,.btn.wh:active{background:#dcdce0!important}
-.btn.red{background:var(--acc)!important;color:#fff!important}
+.btn.red{background:var(--acc)!important;color:var(--on-acc,#fff)!important}
 .btn.danger{background:rgba(232,48,74,.14)!important;color:#ff5a6e!important}
 .btn.sm{min-height:38px!important;border-radius:14px!important;font-size:14.5px!important;padding:0 14px!important}
 .btn[disabled]{opacity:.4}
@@ -117,6 +117,7 @@ body::after,body::before{display:none!important}
 .sw::after{top:2px!important;left:2px!important;width:27px!important;height:27px!important;background:#fff!important;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .3s var(--ez)!important}
 .sw[aria-checked=true]{background:var(--acc)!important}
 .sw[aria-checked=true]::after{transform:translateX(20px)!important}
+html.acclt .sw[aria-checked=true]::after{background:#111!important}
 
 /* ---------- search ---------- */
 .usearch{display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;border-radius:20px;background:#1f1f23}
@@ -172,7 +173,7 @@ body::after,body::before{display:none!important}
 .ucal .cal button{max-height:none!important;aspect-ratio:auto!important;height:46px;border-radius:14px!important;background:none!important;box-shadow:none!important;border:0!important;font:500 17px/1 var(--sans)!important;color:#f1f1f3!important;transition:background .25s,transform .2s var(--ez)}
 .ucal .cal button.rd{font-weight:600!important}
 .ucal .cal button.rd::after{bottom:4px!important;width:4px!important;height:4px!important;margin-left:-2px!important;background:var(--acc)!important}
-.ucal .cal button.on{background:var(--acc)!important;color:#fff!important}
+.ucal .cal button.on{background:var(--acc)!important;color:var(--on-acc,#fff)!important}
 .ucal .cal button.on::after{background:#fff!important;opacity:.85}
 .ucal .cal button.td:not(.on){box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)!important}
 .ucal .cal button:active{transform:scale(.92)}
@@ -197,8 +198,9 @@ body::after,body::before{display:none!important}
 .fab.ksw .ksb{display:grid!important;background:none!important;flex:0 0 40%}
 .fab.ksw .ksb::before{display:none!important}
 .fab.ksw .kst svg{width:30px;height:30px}
-.fab.ksw b{font:650 17px/1 var(--sans)!important;letter-spacing:-.01em!important;text-transform:none!important;text-shadow:none!important;color:#fff}
-.fab.ksw:active{transform:scale(.95)!important;background:#c92740!important}
+.fab.ksw{color:var(--on-acc,#fff)!important}
+.fab.ksw b{font:650 17px/1 var(--sans)!important;letter-spacing:-.01em!important;text-transform:none!important;text-shadow:none!important;color:inherit}
+.fab.ksw:active{transform:scale(.95)!important;background:color-mix(in srgb,var(--acc) 86%,#000)!important}
 
 /* ---------- Group rides + clubs ---------- */
 .uhero+.b2row{margin-top:18px}
@@ -228,7 +230,7 @@ body::after,body::before{display:none!important}
 .dmr .dl{display:flex;align-items:center;gap:8px;margin-top:4px}
 .dmr .dl span{flex:1;font-size:16.5px;color:#a6a6ad;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmr.un .dl span{color:#fff}
-.dmr .dl i{font-style:normal;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:#fff;font:700 12px/22px var(--sans);text-align:center}
+.dmr .dl i{font-style:normal;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:var(--on-acc,#fff);font:700 12px/22px var(--sans);text-align:center}
 .dmnew{width:100%;margin-top:24px}
 
 /* ---------- chat conversation (full screen) ---------- */
@@ -258,7 +260,7 @@ body::after,body::before{display:none!important}
 .dmsend{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:none;border:0;color:#d8d8dc;transition:background .2s,color .2s,transform .2s var(--ez)}
 .dmsend svg{width:22px;height:22px}
 .dmsend:active{transform:scale(.9)}
-.cinp:focus-within .dmsend{background:var(--acc);color:#fff}
+.cinp:focus-within .dmsend{background:var(--acc);color:var(--on-acc,#fff)}
 .sheet.chatfull .dmsh #sx{border:0!important;box-shadow:none!important;backdrop-filter:none!important}
 .sheet.chatfull #dmC{justify-content:flex-start!important}
 
@@ -380,9 +382,9 @@ h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 
 .rsu2 .rmode{margin:0!important}
 .rsu2 .rmh{height:auto!important;white-space:normal!important;font-size:17px!important;color:#a6a6ad!important;margin:24px 0 0!important;max-width:none!important;line-height:1.4}
 .rsu2 .gow{flex:1;display:grid;place-items:center;min-height:270px;padding:16px 0}
-.rsu2 .go.gox{width:min(62vw,30svh,250px)!important;height:min(62vw,30svh,250px)!important;border-radius:50%!important;background:var(--acc)!important;border:0!important;backdrop-filter:none!important;padding:0!important;box-shadow:0 0 0 9px #6a1a28!important;transition:transform .25s var(--ez)!important}
+.rsu2 .go.gox{width:min(62vw,30svh,250px)!important;height:min(62vw,30svh,250px)!important;border-radius:50%!important;background:var(--acc)!important;border:0!important;backdrop-filter:none!important;padding:0!important;box-shadow:0 0 0 9px color-mix(in srgb,var(--acc) 45%,#000)!important;transition:transform .25s var(--ez)!important}
 .rsu2 .go.gox:active{transform:scale(.95)}
-.rsu2 .go.gox i{background:none!important;font:800 italic clamp(40px,12vw,58px)/1 var(--num)!important;letter-spacing:-.01em;text-transform:none!important;color:#fff}
+.rsu2 .go.gox i{background:none!important;font:800 italic clamp(40px,12vw,58px)/1 var(--num)!important;letter-spacing:-.01em;text-transform:none!important;color:var(--on-acc,#fff)}
 .rsu2 .rbk{padding-left:calc(50% - 130px)!important;margin-bottom:6px}
 .rsu2 .rbd{margin-bottom:14px}
 .rsu2 .rsrows{margin-top:6px}
@@ -653,3 +655,18 @@ body:has(.upg.wbar) .botfade{background:var(--bg)!important;opacity:1!important}
 .ptr.spin svg{animation:ptrs .8s linear infinite}
 .ptr.ok svg{color:var(--acc)}
 @keyframes ptrs{to{transform:rotate(360deg)}}
+
+/* ---------- short phones (iPhone SE / 8, Ali 11:50Z Dec 16): Ride setup fits without the button covering the text ---------- */
+.rsu2>*{flex-shrink:0!important}.rsu2 .gow{flex:1 0 auto!important}
+@media (max-height:780px){
+  .rsu2 h1.t2{margin:6px 0 14px!important}
+  .rsu2 .rmh{margin-top:12px!important;font-size:16px!important}
+  .rsu2 .gow{min-height:0;padding:18px 0 14px}
+  .rsu2 .go.gox{width:176px!important;height:176px!important}
+  .rsu2 .go.gox i{font-size:clamp(36px,10vw,50px)!important}
+  .rsu2 .b2row{margin:14px 0 6px}
+}
+
+/* ---------- light app colour (Pitlean fam White / Yellow, Ali 11:50Z Dec 16): text and icons on the colour turn dark ---------- */
+html.acclt .hpg i,html.acclt .rec .slst>button,html.acclt .rec .slst>button em,html.acclt .rc.sel .rck{color:#111!important}
+html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
