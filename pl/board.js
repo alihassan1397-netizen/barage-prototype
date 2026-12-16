@@ -25,7 +25,12 @@
   { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).append(st); }
 
   async function fetchBoard(m) {
-    const c = sb(); if (!c || loading[m]) return; loading[m] = true;
+    const c = sb(); if (loading[m]) return;
+    if (!c) { const S = X().S, R = X().RIDERS || [], me = typeof meRow === 'function' ? meRow() : null; if (!S) return;
+      const rows = R.filter(r => !(typeof isBlk === 'function' && isBlk(r.id))).map(r => ({ id: r.id, username: r.handle, pub: { name: r.name, avatar: r.avatar }, val: +r[m] || 0 }));
+      if (me) rows.push({ id: 'me', username: S.me.handle, pub: {}, val: +me[m] || 0, is_me: true });
+      rows.sort((a, b) => b.val - a.val).forEach((r, i) => r.rnk = i + 1); cache[m] = { t: Date.now(), rows }; return; }
+    loading[m] = true;
     try {
       const { data, error } = await c.rpc('leaderboard', { metric: m, lim: LIMIT });
       if (!error) { cache[m] = { t: Date.now(), rows: data || [] }; if (rerender) rerender(); }
@@ -41,7 +46,8 @@
   function rowHTML(row, rank, extraCls) {
     const p = row.pub || {}, bikes = Array.isArray(p.bikes) ? p.bikes : [];
     const name = row.is_me ? ((X().S && X().S.me && X().S.me.name) || row.username) : (p.name || row.username);
-    return `<button class="li${row.is_me ? ' me lbme' : ''}${extraCls || ''}" data-u="${row.is_me ? 'me' : esc(row.id)}" type="button"><span class="rank">${rank}</span>${typeof avOf === 'function' ? avOf(avatarFor(row)) : ''}<div class="sp"><div class="t">${esc(name)}${row.is_me ? ' (you)' : ''}</div><div class="s">${esc(bikes[0] || '@' + row.username)}${bikes.length > 1 ? ' +' + (bikes.length - 1) : ''}</div></div><div class="r">${M[metric][1](row.val)}</div></button>`;
+    /* Ali's mockup 16 Dec: "01" italic rank, photo, name (· you), value on the right */
+    return `<button class="lbr${row.is_me ? ' me lbme' : ''}${extraCls || ''}" data-u="${row.is_me ? 'me' : esc(row.id)}" type="button"><span class="lrk">${String(rank).padStart(2, '0')}</span>${typeof avOf === 'function' ? avOf(avatarFor(row)) : ''}<b class="lnm">${esc(name)}${row.is_me ? ' · you' : ''}</b><span class="lvl2">${M[metric][1](row.val)}</span></button>`;
   }
   function friendsRows() {
     const S = X().S, R = X().RIDERS || [], me = uid(); if (!S) return [];
@@ -52,22 +58,25 @@
   }
   function html() {
     let list;
-    const seg = `<div class="row" style="flex-wrap:wrap;gap:8px"><div class="seg">${Object.entries(M).map(([id, m]) => `<button class="${metric === id ? 'on' : ''}" data-m="${id}" type="button">${m[0]}</button>`).join('')}</div><div class="seg"><button class="${scope === 'all' ? 'on' : ''}" data-s="all" type="button">Everyone</button><button class="${scope === 'follow' ? 'on' : ''}" data-s="follow" type="button">Friends</button></div></div>`;
+    const seg = `<div class="utabs">${Object.entries(M).map(([id, m]) => `<button class="${metric === id ? 'on' : ''}" data-m="${id}" type="button">${m[0]}</button>`).join('')}</div><div class="b2row"><button class="btn${scope === 'all' ? ' wh' : ''}" data-s="all" type="button">Everyone</button><button class="btn${scope === 'follow' ? ' wh' : ''}" data-s="follow" type="button">Friends</button></div>`;
     if (scope === 'follow') {
       const rows = friendsRows(); let rank = 0, prev = null;
-      list = rows.length > 1 ? rows.map((r, i) => { if (r.val !== prev) { rank = i + 1; prev = r.val; } return (r.is_me ? '<div class="lbmk"></div>' : '') + rowHTML(r, rank); }).join('') : '<div class="empty">Add friends to see how you compare.</div>';
+      list = rows.length > 1 ? rows.map((r, i) => { if (r.val !== prev) { rank = i + 1; prev = r.val; } return (r.is_me ? '<div class="lbmk"></div>' : '') + rowHTML(r, rank); }).join('') : '<div class="lbld">Add friends to see how you compare.</div>';
     } else {
       const c = cache[metric];
       if (!c || Date.now() - c.t > 60000) fetchBoard(metric);
+      const c2 = cache[metric]; if (!c && c2) return html();
       if (!c) list = '<div class="lbld">Loading the leaderboard…</div>';
       else {
         const top = c.rows.filter((r, i) => i < LIMIT || !r.is_me), me = c.rows.find(r => r.is_me), meIn = me && top.includes(me);
         list = top.slice(0, LIMIT).map(r => (r.is_me ? '<div class="lbmk"></div>' : '') + rowHTML(r, r.rnk)).join('');
         if (me && !meIn) list += `<div class="lbgap">• • •</div><div class="lbmk"></div>` + rowHTML(me, me.rnk);
-        if (!c.rows.length) list = '<div class="empty">No riders yet.</div>';
+        if (!c.rows.length) list = '<div class="lbld">No riders yet.</div>';
       }
     }
-    return `<div class="plb">${seg}<div class="list lb lbl">${list}</div><p class="note">Everyone with a Pitlean account, ranked by the stats their app shares. Top ${LIMIT} shown; your spot always stays in reach.</p></div>`;
+    const cap = { km: 'Distance ridden', wk: 'Distance this week', rides: 'Rides recorded', lean: 'Max lean' }[metric];
+    const foot = { km: 'Distances', wk: 'Weekly distances', rides: 'Ride counts', lean: 'Lean angles' }[metric];
+    return `<div class="plb">${seg}<div class="ucard lbcard"><span class="cap">${cap}</span><div class="lb lbl">${list}</div></div><p class="lbft">${foot} reflect the selected leaderboard filter.</p></div>`;
   }
   function wire(el, rr) {
     rerender = () => { if (el.isConnected) { el.innerHTML = html(); wire(el, rr); } };

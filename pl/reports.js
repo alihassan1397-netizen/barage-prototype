@@ -184,19 +184,45 @@
     const n = adminRows.filter(r => r.status === 'pending').length;
     if (!admin) { b && b.remove(); return; }
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pladm'; b.onclick = adminList; host.appendChild(b); }
-    b.textContent = n ? `APPROVALS · ${n}` : 'ADMIN';
+    b.textContent = n ? `Approvals · ${n}` : 'Admin';
     placeLive();
   }
+  /* Admin (Ali's mockup 16 Dec): a page with the report's spot on a map and a "Map reports" card:
+     Waiting / Reviewed tabs, each report with Location (View on map) and Dismiss / Approve. */
+  let admTab = 'wait', admSel = null;
   function adminList() {
-    /* Ali Dec 16: once a speed-cam is approved it leaves this list. To delete one, tap it on the map, then Delete. */
-    const rows = adminRows.filter(r => r.status === 'pending').map(r => `<div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${KINDS[r.kind].label}${r.status === 'pending' ? ' · waiting' : ''}</b>
-      <span>@${esc(r.username || '?')} · ${ago(r.created_at)}${r.kind !== 'cam' ? ` · ${r.yes} still / ${r.no} not` : ''}</span></div>
-      <button data-go="${r.id}">Map</button><button class="ok" data-ap="${r.id}">✓</button><button class="bad" data-rj="${r.id}">✕</button></div>`).join('');
-    sheet(`<button class="x" data-x>Close</button><h3>Admin · map reports</h3>${rows || '<div class="em">Nothing waiting for approval. To delete a camera, tap it on the map.</div>'}`, w => {
-      const act = async (fn, args) => { await sb().rpc(fn, args); w.remove(); await load(); adminList(); };
-      w.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = adminRows.find(x => x.id === b.dataset.go); w.remove(); if (map && r) map.easeTo({ center: [r.lng, r.lat], zoom: 16, duration: 800 }); });
-      w.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.ap, approve: true }));
-      w.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.rj, approve: false }));
+    if (!window.UI) return;
+    const X = window.PLX || {};
+    const MV = X.MapView;
+    let mv = null;
+    const rowsOf = t => adminRows.filter(r => t === 'wait' ? r.status === 'pending' : r.status !== 'pending');
+    const sel = () => { const L = rowsOf(admTab); return L.find(r => r.id === admSel) || L[0] || null; };
+    const stat = r => r.status === 'pending' ? 'Pending' : r.status === 'live' ? 'Approved' : r.status === 'rejected' ? 'Dismissed' : esc(r.status || '');
+    const item = r => `<div class="adi${sel() && sel().id === r.id ? ' on' : ''}" data-pick="${r.id}"><div class="adh"><b>${KINDS[r.kind].label}</b><span>${stat(r)}</span></div>
+      <p>Reported on the live map${r.username ? ' by @' + esc(r.username) : ''} · ${ago(r.created_at)}</p>
+      <button class="urow" type="button" data-go="${r.id}"><b>Location</b><span>View on map</span><i>${UI.I.chev}</i></button>
+      ${r.status === 'pending' ? `<div class="b2row"><button class="btn" type="button" data-rj="${r.id}">Dismiss</button><button class="btn wh" type="button" data-ap="${r.id}">Approve</button></div>` : ''}</div>`;
+    const body = () => { const L = rowsOf(admTab), nw = rowsOf('wait').length;
+      return `<div class="utabs"><button type="button" data-at="wait" class="${admTab === 'wait' ? 'on' : ''}">Waiting · ${nw}</button><button type="button" data-at="rev" class="${admTab === 'rev' ? 'on' : ''}">Reviewed</button></div>
+      <div class="adl">${L.map(item).join('') || `<p class="adem">${admTab === 'wait' ? 'Nothing waiting for approval. To delete a camera, tap it on the map.' : 'Nothing reviewed yet.'}</p>`}</div>`; };
+    const showSel = el => { const r = sel(); const lb = el.querySelector('#admL'); if (lb) lb.textContent = r ? 'Report location' : 'No report selected';
+      if (mv && r) { mv.set({ pins: [{ lat: r.lat, lng: r.lng, k: '!', c: '#f2b705', n: KINDS[r.kind].label }] }); mv.o.fit = () => { mv.cx = X.MX ? X.MX(r.lng) : mv.cx; mv.cy = X.MY ? X.MY(r.lat) : mv.cy; mv.k = 2 ** 15.5; mv.req && mv.req(); }; mv.o.fit(); } };
+    UI.page(`${UI.backBar('Live Map')}<div class="mapc admap" id="admM"><span class="mlbl" id="admL">Report location</span></div>
+      <div class="ucard adcard"><span class="cap">Admin</span><h2 class="t3" style="margin:6px 0 18px!important">Map reports</h2><div id="admB">${body()}</div></div>`, {
+      wire: el => {
+        if (MV) { try { mv = new MV(el.querySelector('#admM')); window.mapControls && mapControls(el.querySelector('#admM'), mv); [60, 520].forEach(t => setTimeout(() => { mv && mv.resize && mv.resize(); showSel(el); }, t)); } catch (_) { mv = null; } }
+        const act = async (fn, args, msg) => { const { error } = await sb().rpc(fn, args); toast(error ? 'Could not do that' : msg); await load(); redraw(); };
+        const redraw = () => { el.querySelector('#admB').innerHTML = body(); bind(); showSel(el); };
+        const bind = () => {
+          el.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { admTab = b.dataset.at; admSel = null; redraw(); });
+          el.querySelectorAll('[data-pick]').forEach(b => b.onclick = e => { if (e.target.closest('button')) return; admSel = b.dataset.pick; redraw(); });
+          el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = adminRows.find(x => x.id === b.dataset.go); UI.closeAll(); if (map && r) setTimeout(() => map.easeTo({ center: [r.lng, r.lat], zoom: 16, duration: 800 }), 300); });
+          el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.ap, approve: true }, 'Speed-cam approved'));
+          el.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.rj, approve: false }, 'Report dismissed'));
+        };
+        bind();
+      },
+      onClose: () => { mv && mv.destroy && mv.destroy(); mv = null; }
     });
   }
 
