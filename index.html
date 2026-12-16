@@ -20,7 +20,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/helmet.js?v=1"></script>
 <script src="pl/auth.js?v=15"></script>
 <script src="pl/reports.js?v=17"></script>
-<script src="pl/crash.js?v=2"></script>
+<script src="pl/crash.js?v=3"></script>
 <script src="pl/osmspeed.js?v=4"></script>
 <script src="pl/places.js?v=2"></script>
 <script src="pl/chat.js?v=3"></script>
@@ -3421,7 +3421,7 @@ function mcDraw(){const G=$('#mcG');if(!G)return;
   document.addEventListener('touchend',up,{capture:true});document.addEventListener('touchcancel',up,{capture:true});
   document.addEventListener('mousedown',down,true);document.addEventListener('mousemove',e=>{if(st&&e.buttons)move(e)},true);document.addEventListener('mouseup',up,true)})();
 function mcEnd(){MC.on=false;if(MC.gw!=null){try{navigator.geolocation.clearWatch(MC.gw)}catch(_){}MC.gw=null}cancelAnimationFrame(MC.raf);clearTimeout(MC.nod);window.removeEventListener('devicemotion',mcMotion);const o=MC.ov;if(o){o.classList.remove('on');setTimeout(()=>o.remove(),250)}MC.ov=null;mcStat()}
-window.BRG_DBG=()=>({R,MC,leanSm,SNS,HUD});
+window.BRG_DBG=()=>({R,MC,leanSm,SNS,HUD});window.PLMAP={get live(){return liveMap},get lib(){return window.maplibregl||M3.lib},go:v=>go(v),recMin:()=>{if(R.on&&!R.min)recMin()},folStop:()=>{try{lvFolStop()}catch(_){}}};
 /* slide-to-stop dims after 3 s without a touch (Ali Dec 14); any touch on the ride screen brings it back */
 function stopIdle(){const st=$('#stop');if(!st)return;st.classList.remove('sdim');clearTimeout(stopIdle.t);stopIdle.t=setTimeout(()=>{if(R.on)$('#stop')?.classList.add('sdim')},3000)}
 ['pointerdown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(R.on)stopIdle()},{capture:true,passive:true}));

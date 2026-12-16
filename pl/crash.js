@@ -5,7 +5,7 @@
    button (dismiss). The bottom of the screen is "Report now". At 0, or on Report now, the crash and its location go on
    the Pitlean map for the community (reports, kind crash) and a "Crash reported" popup shows.
    Riders nearby get a "Crash detected nearby" popup with "Show on map".
-   The popup after a report has a "Call 998 · Ambulance" button (Ali 11:10Z Dec 16): the rider taps it, nothing dials by itself.
+   The popup after a report has a "Call 999 · Police" and "Call 998 · Ambulance" buttons (Ali 11:10-11:11Z Dec 16): the rider taps it, nothing dials by itself.
    Test: Ride setup > "Test crash alert", PLCrash.test() or ?sos=test. A test never posts anything. */
 (function () {
   'use strict';
@@ -27,6 +27,7 @@
   const dbg = () => { try { return window.BRG_DBG ? BRG_DBG() : null; } catch (_) { return null; } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hav = (a, b, c, d) => { const r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, h = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 12742e3 * Math.asin(Math.sqrt(h)); };
+  const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 6e4); return m < 1 ? 'just now' : m + ' min ago'; };
   const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
   const toast = t => { const e = document.getElementById('toast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
   const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (_) {} try { window.webkit && webkit.messageHandlers && webkit.messageHandlers.pl && webkit.messageHandlers.pl.postMessage({ t: 'haptic', k: 'heavy' }); } catch (_) {} };
@@ -69,7 +70,18 @@
   .plcp button{width:100%;height:50px;border:0;border-radius:99px;font:700 16px/1 var(--sans,Inter,sans-serif);cursor:pointer}
   .plcp .p0{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:99px;background:#ff2d3d;color:#fff;text-decoration:none;font:800 17px/1 var(--sans,Inter,sans-serif);-webkit-tap-highlight-color:transparent}
   .plcp .p0 svg{width:20px;height:20px}
+  .plcp .p0b{background:#3a1015;border:1.5px solid #ff2d3d}
   .plcp .p1{background:#fff;color:#0b0b0d}.plcp .p2{background:#28282d;color:#f4f4f5}
+  .plcpin{display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:5}
+  .plcpin .bub{background:#ff2d3d;color:#fff;border-radius:14px;padding:8px 12px 7px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5);margin-bottom:8px;position:relative;white-space:nowrap;animation:plcpB .35s cubic-bezier(.34,1.5,.5,1)}
+  .plcpin .bub::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#ff2d3d}
+  .plcpin .bub b{display:block;font:800 15px/1.1 var(--sans,Inter,sans-serif)}
+  .plcpin .bub span{display:block;font:600 12px/1.2 var(--sans,Inter,sans-serif);opacity:.9;margin-top:2px}
+  .plcpin.min .bub{display:none}
+  .plcpin i{display:block;width:18px;height:18px;border-radius:50%;background:#ff2d3d;border:3px solid #fff;margin-bottom:-9px;animation:plcpR 1.2s ease-out infinite}
+  @keyframes plcpR{0%{box-shadow:0 0 0 0 rgba(255,45,61,.7)}100%{box-shadow:0 0 0 22px rgba(255,45,61,0)}}
+  @keyframes plcpB{from{transform:scale(.4);opacity:0}}
+  .plcp.bot{align-items:flex-end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(transparent 35%,rgba(0,0,0,.55))}
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -147,7 +159,7 @@
     el.setAttribute('aria-label', 'Crash detected');
     el.innerHTML = `<button class="good" type="button" data-good>I'm good<small>Tap to cancel the alert</small></button>
       <div class="mid">${test ? '<span class="tst">TEST · NOTHING IS SENT</span>' : ''}<div class="ic">${WARN}</div><h1>Crash detected</h1>
-        <div class="lbl" data-lbl>Sending a crash alert with your location to Pitlean in</div>
+        <div class="lbl" data-lbl>Reporting your crash and location, then calling 999 in</div>
         <div class="num" data-n>${CFG.count}</div></div>
       <button class="rep" type="button" data-rep>Report now<small>Send the alert straight away</small></button>`;
     document.body.appendChild(el);
@@ -164,7 +176,7 @@
     sos.n--;
     const n = sos.el.querySelector('[data-n]'); n.textContent = Math.max(0, sos.n); n.classList.remove('tk'); void n.offsetWidth; n.classList.add('tk');
     vib([250]); beep(sos.n <= 3);
-    if (sos.n <= 0) send();
+    if (sos.n <= 0) send(true);
   }
   function close() {
     if (!sos) return; const el = sos.el; clearInterval(sos.t); sos = null;
@@ -182,7 +194,7 @@
       navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 20000 });
     });
   }
-  async function send() {
+  async function send(auto) {
     if (!sos || sos.done) return;
     sos.done = true; clearInterval(sos.t);
     const s = sos; s.el.classList.add('sent');
@@ -206,25 +218,33 @@
       }
     }
     close();
-    if (ok) popup({
+    const card = () => ok ? popup({
       title: 'Crash detected',
       text: s.test ? 'This was a test. In a real crash, your crash and location now show on the Pitlean map for riders near you.'
         : 'Your crash and location are now on the Pitlean map. Riders near you can see it and come to help.',
-      b1: 'OK', b2: null, call: true, test: s.test
-    });
-    else popup({ title: 'Alert not sent', text: msg, b1: 'Try again', f1: () => open(s.test, s.why), b2: 'Close', call: true, test: s.test });
+      b1: 'OK', b2: null, call: true, test: s.test, bottom: !!pos
+    }) : popup({ title: 'Alert not sent', text: msg, b1: 'Try again', f1: () => open(s.test, s.why), b2: 'Close', call: true, test: s.test });
+    if (ok && pos) {
+      showOnMap(pos.lat, pos.lng, s.test ? 'Test · your location' : 'Your location · just now', () => { card(); autoCall(); });
+    } else { card(); autoCall(); }
+    /* Ali 11:12Z: no answer for 10 s = call 999 anyway. iPhone never dials by itself: this opens the "Call 999" prompt
+       (one tap, by the rider or anyone next to them). Not on Report now (the rider is awake and has the buttons). */
+    function autoCall() {
+      if (!auto) return;
+      if (s.test) { toast('Test: in a real crash this now opens a call to 999'); return; }
+      try { const a = document.createElement('a'); a.href = 'tel:999'; document.body.appendChild(a); a.click(); a.remove(); } catch (_) {}
+    }
   }
 
   /* ---------- popups ---------- */
   function popup(o) {
-    const w = document.createElement('div'); w.className = 'plcp'; w.setAttribute('role', 'alertdialog');
+    const w = document.createElement('div'); w.className = 'plcp' + (o.bottom ? ' bot' : ''); w.setAttribute('role', 'alertdialog');
     w.innerHTML = `<div class="cd"><div class="bd">${WARN}</div><div class="h">${esc(o.title)}</div><div class="t">${esc(o.text)}</div><div class="bs">
-      ${o.call ? `<a class="p0" href="${o.test ? '#' : 'tel:998'}" data-call>${PHONE}Call 998 · Ambulance</a>` : ''}<button class="p1" type="button" data-1>${esc(o.b1)}</button>${o.b2 ? `<button class="p2" type="button" data-2>${esc(o.b2)}</button>` : ''}</div></div>`;
+      ${o.call ? `<a class="p0" href="${o.test ? '#' : 'tel:999'}" data-call="999">${PHONE}Call 999 · Police</a><a class="p0 p0b" href="${o.test ? '#' : 'tel:998'}" data-call="998">${PHONE}Call 998 · Ambulance</a>` : ''}<button class="p1" type="button" data-1>${esc(o.b1)}</button>${o.b2 ? `<button class="p2" type="button" data-2>${esc(o.b2)}</button>` : ''}</div></div>`;
     document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('on'));
     const x = () => { w.classList.remove('on'); setTimeout(() => w.remove(), 200); };
     w.querySelector('[data-1]').addEventListener('click', () => { x(); o.f1 && o.f1(); });
-    const cl = w.querySelector('[data-call]');
-    if (cl) cl.addEventListener('click', e => { if (o.test) { e.preventDefault(); toast('Test: this would call 998 (ambulance)'); } });
+    w.querySelectorAll('[data-call]').forEach(cl => cl.addEventListener('click', e => { if (o.test) { e.preventDefault(); toast('Test: this would call ' + cl.dataset.call); } }));
     const b2 = w.querySelector('[data-2]'); if (b2) b2.addEventListener('click', () => { x(); o.f2 && o.f2(); });
     return w;
   }
@@ -233,7 +253,6 @@
   function myPos() {
     const d = dbg(), R = d && d.R;
     if (R && R.on && R.here) return { lat: R.here[0], lng: R.here[1] };
-    try { if (typeof myLive !== 'undefined' && myLive && Date.now() - myLive.t < 10 * 60000) return { lat: myLive.lat, lng: myLive.lng }; } catch (_) {}
     try { const p = JSON.parse(localStorage.getItem('pl:lastPos') || 'null'); if (p && Date.now() - p.t < 30 * 60000) return p; } catch (_) {}
     return null;
   }
@@ -244,17 +263,35 @@
   }).catch(() => {}); } catch (_) {}
 
   function seen() { try { return JSON.parse(localStorage.getItem('pl:crashSeen') || '[]'); } catch (_) { return []; } }
-  function showOnMap(lat, lng) {
+  /* fly the Live map to a crash and pin a pulsing red dot with a "Crash detected" bubble on it */
+  let pin = null;
+  function showOnMap(lat, lng, label, after) {
     try { UI.closeAll && UI.closeAll(); } catch (_) {}
-    try { typeof go === 'function' && go('live'); } catch (_) {}
+    const PM = window.PLMAP;
+    try { PM && PM.recMin(); } catch (_) {}
+    try { PM && PM.go('live'); } catch (_) {}
     let k = 0;
     const f = () => {
-      let m = null; try { m = typeof liveMap !== 'undefined' && liveMap && liveMap.map; } catch (_) {}
-      if (!m) { if (k++ < 30) setTimeout(f, 200); return; }
-      try { liveMap.follow = false; } catch (_) {}
-      m.flyTo({ center: [lng, lat], zoom: 15.5, duration: 1400 });
+      let m = null, lib = null;
+      try { m = PM && PM.live && PM.live.map; lib = PM && PM.lib; } catch (_) {}
+      if (!m || !lib) { if (k++ < 40) setTimeout(f, 150); else after && after(); return; }
+      if (pin) { try { pin.remove(); } catch (_) {} }
+      const el = document.createElement('div'); el.className = 'plcpin';
+      el.innerHTML = `<div class="bub"><b>Crash detected</b><span>${esc(label || 'just now')}</span></div><i></i>`;
+      el.addEventListener('click', e => { e.stopPropagation(); el.classList.toggle('min'); });
+      pin = new lib.Marker({ element: el, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(m);
+      try { PM.folStop(); } catch (_) {}
+      const fly = d => m.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), 16), offset: [0, -Math.round(m.getContainer().clientHeight * .17)], duration: d, essential: true });
+      fly(1200);
+      /* a freshly opened Live map runs its own first camera move: if that pulled the pin off screen, fly back */
+      [1500, 3000].forEach(t => setTimeout(() => {
+        try { if (!pin) return; const r = el.getBoundingClientRect(), c = m.getContainer().getBoundingClientRect();
+          if (r.right < c.left || r.left > c.right || r.bottom < c.top || r.top > c.bottom) { PM.folStop(); fly(700); } } catch (_) {}
+      }, t));
+      setTimeout(() => after && after(), 900);
+      clearTimeout(showOnMap.t); showOnMap.t = setTimeout(() => { try { pin && pin.remove(); } catch (_) {} pin = null; }, 30 * 60000);
     };
-    setTimeout(f, 300);
+    setTimeout(f, 250);
   }
   let busy = false;
   async function poll() {
@@ -272,7 +309,7 @@
         old.push(r.id); try { localStorage.setItem('pl:crashSeen', JSON.stringify(old.slice(-200))); } catch (_) {}
         vib([200, 100, 200]);
         popup({ title: 'Crash detected nearby', text: `A rider crashed ${km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km'} from you. If you are close and it is safe, check on them.`,
-          b1: 'Show on map', f1: () => showOnMap(r.lat, r.lng), b2: 'Close' });
+          b1: 'Show on map', f1: () => showOnMap(r.lat, r.lng, ago(r.created_at)), b2: 'Close' });
         break;
       }
     } catch (_) {}
@@ -282,6 +319,6 @@
   if (window.PL && PL.ready && PL.ready.then) PL.ready.then(() => setTimeout(poll, 4000));
 
   /* ---------- test ---------- */
-  window.PLCrash = { test: () => open(true, { test: 1 }), cfg: CFG, _open: open, _close: close, _popup: popup };
+  window.PLCrash = { test: () => open(true, { test: 1 }), cfg: CFG, _open: open, _close: close, _popup: popup, show: showOnMap };
   try { if (/[?&]sos=test\b/.test(location.search)) setTimeout(() => open(true, { test: 1 }), 1200); } catch (_) {}
 })();
