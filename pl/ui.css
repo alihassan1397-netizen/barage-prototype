@@ -103,6 +103,8 @@ body::after,body::before{display:none!important}
 /* ---------- photo hero ---------- */
 .uhero{position:relative;border-radius:var(--r);overflow:hidden;height:190px;background:#151518}
 .uhero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05) brightness(.82)}
+.uhero:has(img[src*="bg/cover-"]){background:#000}
+.uhero img[src*="bg/cover-"]{filter:none;object-fit:contain;object-position:right center}
 .uhero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.72))}
 .uhero>div{position:absolute;left:20px;right:20px;bottom:20px;z-index:1}
 .uhero small{display:block;font:700 12.5px/1 var(--sans);letter-spacing:.17em;text-transform:uppercase;color:#d8d8dc}
