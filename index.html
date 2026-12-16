@@ -29,7 +29,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/invites.js?v=1"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=3"></script>
-<script src="pl/sfx.js?v=2"></script>
+<script src="pl/sfx.js?v=3"></script>
 <script src="pl/ui.js?v=4"></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/push.js?v=1"></script>
@@ -2348,7 +2348,7 @@ function addFriend(id){if(window.PLF&&window.PL&&PL.user)return PLF.add(id);S.me
 /* banner notifications (Ali): slide down from the top like a normal app notification, stay 3 s, tap to open, swipe up to dismiss */
 const BNQ=[];let BNON=0;
 function banner(o){BNQ.push(o);if(!BNON)bnNext()}
-function bnNext(){const o=BNQ.shift();if(!o){BNON=0;return}BNON=1;try{const k=o.sfx||({'Achievement unlocked':'medal','Chats':'chat','Friends':'notif','Ride invite':'notif'})[o.kind];k&&window.sfx&&sfx(k)}catch(_){}let el=$('#bnr');if(!el){el=document.createElement('div');el.id='bnr';el.className='bnr';el.setAttribute('role','status');document.body.append(el)}
+function bnNext(){const o=BNQ.shift();if(!o){BNON=0;return}BNON=1;try{const k=o.sfx||({'Achievement unlocked':'medal','Chats':'chat','Friends':'notif','Ride invite':'notif','Pass-by alert':'pass'})[o.kind];k&&window.sfx&&sfx(k)}catch(_){}let el=$('#bnr');if(!el){el=document.createElement('div');el.id='bnr';el.className='bnr';el.setAttribute('role','status');document.body.append(el)}
   el.innerHTML=`<span class="bni">${o.img?`<img src="${esc(o.img)}" alt="">`:o.ico||''}</span><span class="bnt"><span class="bnk">${esc(o.kind||'Pitlean')}<em>now</em></span><b>${esc(o.title)}</b>${o.body?`<span>${esc(o.body)}</span>`:''}</span>`;
   el.classList.remove('on');void el.offsetWidth;el.classList.add('on');let y0=null,done=false;const hide=()=>{if(done)return;done=true;clearTimeout(t);el.classList.remove('on');el.style.transform='';setTimeout(bnNext,380)};const t=setTimeout(hide,3000);
   el.onclick=()=>{hide();o.tap&&o.tap()};el.ontouchstart=e=>{y0=e.touches[0].clientY};el.ontouchmove=e=>{if(y0==null)return;const d=Math.min(0,e.touches[0].clientY-y0);el.style.transform=`translateY(${d}px)`};el.ontouchend=e=>{const d=(e.changedTouches[0].clientY-(y0??0));y0=null;if(d<-25)hide();else el.style.transform=''}}
