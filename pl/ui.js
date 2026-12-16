@@ -51,8 +51,8 @@
   const stack = [];
   function page(html, o) {
     o = o || {};
-    const dim = document.createElement('div'); dim.className = 'upgdim';
-    const el = document.createElement('section'); el.className = 'upg' + (o.cls ? ' ' + o.cls : ''); el.setAttribute('role', 'dialog');
+    const dim = document.createElement('div'); dim.className = 'upgdim' + (o.bar === false ? '' : ' wbar');
+    const el = document.createElement('section'); el.className = 'upg' + (o.bar === false ? '' : ' wbar') + (o.cls ? ' ' + o.cls : ''); el.setAttribute('role', 'dialog');
     el.innerHTML = `<div class="in uin">${html}</div>`;
     document.body.append(dim, el);
     const rec = { el, dim, o };

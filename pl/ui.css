@@ -270,3 +270,76 @@ body::after,body::before{display:none!important}
 .cinp:focus-within .dmsend{background:var(--acc);color:#fff}
 .sheet.chatfull .dmsh #sx{border:0!important;box-shadow:none!important;backdrop-filter:none!important}
 .sheet.chatfull #dmC{justify-content:flex-start!important}
+
+/* ---------- Garage > Motorcycles ---------- */
+.ghero{position:relative;display:block;width:100%;height:230px;border-radius:var(--r);overflow:hidden;background:radial-gradient(90% 80% at 60% 30%,#1c1c20,#050506);border:0;padding:0;color:#fff;text-align:left;transition:transform .25s var(--ez)}
+.ghero:active{transform:scale(.985)}
+.ghero>img,.ghero>svg,.ghero>.bk,.ghero>div:not(.ghi){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ghero>img{filter:brightness(.85)}
+.ghero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.78))}
+.ghero .pill{position:absolute;top:14px;right:14px;z-index:2}
+.ghi{position:absolute;left:20px;right:20px;bottom:20px;z-index:2}
+.ghi small{display:block;font:700 12.5px/1 var(--sans);letter-spacing:.17em;text-transform:uppercase;color:#d8d8dc}
+.ghi b{display:block;margin-top:8px;font:700 30px/1.02 var(--sans);letter-spacing:-.035em}
+.gol{display:flex;flex-direction:column;gap:10px}
+.gor{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:22px;background:var(--card);border:0;color:inherit;text-align:left;font:inherit}
+.gorp{position:relative;width:76px;height:56px;border-radius:14px;overflow:hidden;background:#111;flex:none}
+.gorp>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gor b{display:block;font:650 16.5px/1.2 var(--sans)}
+.gor small{display:block;color:var(--mut);font-size:14px;margin-top:3px}
+.gors{flex:none;padding:8px 12px;border-radius:12px;background:#2a2a2f;font:600 13.5px/1 var(--sans);color:#fff}
+
+/* ---------- Rider tab ---------- */
+.pfb2{margin:18px 0 8px!important}
+#v-riders .pft{margin:22px 0 18px!important}
+.pfhc{background:var(--card)!important;border-radius:var(--r)!important;padding:24px 22px 8px!important}
+.pfhc>small{font-family:var(--sans)!important;color:#b4b4bb!important}
+.pfbig b{font-size:76px!important}
+.pfbig em{font:500 30px/1 var(--sans)!important;font-style:normal!important}
+.pfs{margin:28px 0 22px!important}
+.pfs b{font:700 36px/1 var(--num)!important}
+.pfs span{font-size:16px!important}
+#v-riders .ulink{border-top:1px solid rgba(255,255,255,.09)}
+
+/* ---------- Notifications ---------- */
+.ntfpg .utabs{margin:0 0 22px}
+.ntfhd{display:flex;align-items:center;margin:30px 0 16px}
+.ntfhd .cap{flex:1}
+.nclr{background:none;border:0;color:#a6a6ad;font:500 15px/1 var(--sans);padding:6px 0}
+#ntfL{display:flex;flex-direction:column;gap:16px}
+.ntc{position:relative;background:var(--card);border-radius:var(--r);padding:22px 22px 4px}
+.ntc .ntt,.ntc .nt{display:block;font:700 19px/1.25 var(--sans);letter-spacing:-.02em;padding-right:30px}
+.ntc .nt b{font-weight:700}
+.ntc .ntsub,.ntc .ns{color:#a6a6ad;font-size:16px;margin-top:5px}
+.ntc .b2row{margin:20px 0 18px}
+.ntc .nb{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 18px}
+.ntc .nx{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:none;border:0;color:#6e6e76}
+.ntc .nx svg{width:16px;height:16px}
+.ntc.new::before{content:"";position:absolute;left:9px;top:30px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+
+/* ---------- Settings / Privacy ---------- */
+.upg .secl{margin:30px 0 16px}
+.upg .urows .urow .av{width:40px;height:40px}
+.stacc{margin-top:26px}
+.stcr{margin:30px 0 4px;font-size:11px;line-height:1.4;color:var(--mut);opacity:.5;text-align:center}
+.frl{margin-top:16px}
+.placct{border:0!important;padding:0!important;margin:0!important}
+.placct .pl-who{color:#a6a6ad;font-size:15px;margin:0 0 14px}
+.placct .pl-out{min-height:52px;border:0!important;background:var(--btn2)!important;color:#ff5a6e!important;border-radius:var(--rb)!important;font:650 16.5px/1 var(--sans)!important}
+.placct .pl-del{display:block;margin:16px auto 0;background:none;border:0;color:#7a7a82;font:500 14.5px/1 var(--sans);text-decoration:none}
+.pfl,.pill{font:650 13.5px/1 var(--sans)!important;letter-spacing:-.005em!important;text-transform:none!important;padding:9px 13px!important;border:1px solid rgba(255,255,255,.16)!important}
+/* sub pages that keep the bottom bar (mockup: Notifications, Settings, Privacy, Garage...) */
+.upg.wbar,.upgdim.wbar{bottom:var(--dockh,84px)}
+.upg.wbar{padding-bottom:40px}
+
+/* ---------- Host a ride ---------- */
+.hsub{color:#a6a6ad;font-size:17px;margin:-8px 0 26px;line-height:1.4}
+.hrows .urow{min-height:80px}
+.hrows .urow>b{flex:none}
+.hrows .urow>span.set{color:#fff}
+.hrows .urow.pk>span{color:#fff}
+.hname input{flex:1;min-width:0;text-align:right;background:none;border:0;outline:0;color:#fff;font:400 16.5px/1 var(--sans);padding:0}
+.hname input::placeholder{color:#a6a6ad}
+.hdt{position:relative}
+.hdt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+.mapc.hmap{height:250px!important;margin-top:18px}
