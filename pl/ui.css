@@ -583,3 +583,18 @@ html.noride #recBtn{display:none!important}
 .cap.secl{text-transform:none;letter-spacing:-.01em;font:650 16px/1.2 var(--sans);color:#a6a6ad}
 /* RIDE button stays out of full pages (it peeked above the bar) */
 body:has(.upg.on) #recBtn:not(.live){opacity:0;pointer-events:none;transition:opacity .2s}
+
+/* Rides: bike picker pill level with the title + menu (Ali 08:10Z Dec 16) */
+.rhd .rbwrap{position:relative;flex:none}
+.rbpill{display:flex;align-items:center;gap:8px;height:44px;max-width:52vw;padding:0 14px 0 18px;border-radius:16px;background:#1d1d20;border:0;color:var(--ink);font:600 16px/1 var(--sans);cursor:pointer;transition:transform .2s var(--ez),background .2s}
+.rbpill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbpill svg{width:18px;height:18px;flex:none;transition:transform .25s var(--ez)}
+.rbpill[aria-expanded="true"] svg{transform:rotate(180deg)}
+.rbpill:active{transform:scale(.96)}
+.rbmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:220px;max-width:80vw;padding:6px;border-radius:20px;background:#232327;box-shadow:0 18px 40px rgba(0,0,0,.55);opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .18s ease,transform .22s var(--ez)}
+.rbmenu.on{opacity:1;transform:none;pointer-events:auto}
+.rbmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px 0 10px;border:0;border-radius:14px;background:none;color:var(--ink);font:500 16.5px/1.2 var(--sans);text-align:left;cursor:pointer}
+.rbmenu button:active,.rbmenu button:hover{background:rgba(255,255,255,.06)}
+.rbmenu button i{width:20px;flex:none;display:grid;place-items:center;font-style:normal;color:var(--acc)}
+.rbmenu button i svg{width:18px;height:18px}
+.rbmenu button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
