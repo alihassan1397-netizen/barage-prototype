@@ -510,3 +510,23 @@ body:has(.dock .drow .dlv:not(.solo)) .fab.ksw.live{bottom:calc(var(--dockh,80px
 .mapc.rlmap .mctl,.mapc.rlmap .msb,.mapc.rlmap .mzb,.mapc.rlmap .mfs,.mapc.rlmap .m3d,.mapc.rlmap .mcmp,.mapc.rlmap .mre{display:none!important}
 .mapc.rlmap canvas,.mapc.rlmap .maplibregl-map{pointer-events:none}
 .st2{row-gap:18px}
+/* Test sensors (Ali 05:53Z): only lean, compass, pitch, G-force and the map; no ride numbers, timer, minimise or report */
+#rec.rtst .spd,#rec.rtst .rstats>div:nth-child(1),#rec.rtst .rstats>div:nth-child(2),#rec.rtst #kT,#rec.rtst #rMin,#rec.rtst #net,#rec.rtst #netRc,#rec.rtst .plwarn,#rec.rtst .pladm,#rec.rtst .laps,#rec.rtst #rmFull{display:none!important}
+#rec.rtst .rstats{grid-template-columns:1fr 1fr!important}
+#rec.rtst .rtop{position:relative}
+#rec.rtst .rtop::after{content:"Sensor test";margin-left:auto;font:700 17px/1 var(--sans);letter-spacing:-.01em;color:#fff;padding-right:4px}
+/* My rides day card: ride lines only (Ali 05:55Z) */
+.mapc.rmini.traj{background:#141417!important;height:220px!important}
+.mapc.rmini.traj>canvas,.mapc.rmini.traj .mapctl,.mapc.rmini.traj .mapattr,.mapc.rmini.traj .maplibregl-map{display:none!important}
+.mapc.rmini.traj{background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px)!important;background-size:18px 18px!important}
+.dtraj{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.dtraj svg{width:100%;height:100%}
+.dtraj .tb{fill:none;stroke:rgba(232,48,74,.18);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.dtraj .tl{fill:none;stroke:var(--acc);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1;animation:tjDraw 2.4s calc(.15s + var(--d,0s)) cubic-bezier(.45,0,.2,1) forwards}
+.dtraj .tb{opacity:0;animation:tjFade .6s calc(1.6s + var(--d,0s)) ease forwards}
+.dtraj .ts{fill:#5bd46f;stroke:#141417;stroke-width:2.5}
+.dtraj .te{fill:#fff;stroke:#141417;stroke-width:2.5;opacity:0;animation:tjFade .3s calc(2.4s + var(--d,0s)) ease forwards}
+.dtno{color:#8e8e96;font-size:15px}
+@keyframes tjDraw{to{stroke-dashoffset:0}}
+@keyframes tjFade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dtraj .tl{animation:none;stroke-dashoffset:0}.dtraj .tb,.dtraj .te{animation:none;opacity:1}}
