@@ -5,7 +5,7 @@
    button (dismiss). The bottom of the screen is "Report now". At 0, or on Report now, the crash and its location go on
    the Pitlean map for the community (reports, kind crash) and a "Crash reported" popup shows.
    Riders nearby get a "Crash detected nearby" popup with "Show on map".
-   Nothing here calls emergency services.
+   The popup after a report has a "Call 998 · Ambulance" button (Ali 11:10Z Dec 16): the rider taps it, nothing dials by itself.
    Test: Ride setup > "Test crash alert", PLCrash.test() or ?sos=test. A test never posts anything. */
 (function () {
   'use strict';
@@ -67,11 +67,15 @@
   .plcp .t{display:block;margin:0 0 16px;font:500 15px/1.4 var(--sans,Inter,sans-serif);color:#b8b8bf;white-space:normal;text-transform:none}
   .plcp .bs{display:flex;flex-direction:column;gap:9px}
   .plcp button{width:100%;height:50px;border:0;border-radius:99px;font:700 16px/1 var(--sans,Inter,sans-serif);cursor:pointer}
+  .plcp .p0{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:99px;background:#ff2d3d;color:#fff;text-decoration:none;font:800 17px/1 var(--sans,Inter,sans-serif);-webkit-tap-highlight-color:transparent}
+  .plcp .p0 svg{width:20px;height:20px}
   .plcp .p1{background:#fff;color:#0b0b0d}.plcp .p2{background:#28282d;color:#f4f4f5}
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   const WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5L22 20.5H2z"/><path d="M12 10v4.5M12 17.6v.1"/></svg>';
+
+  const PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg>';
 
   /* ---------- detection ---------- */
   const S = { spd: [], imp: null, downT: 0, stopT: 0, quiet: 0, gl: null, lastSpd: 0 };
@@ -206,19 +210,21 @@
       title: 'Crash detected',
       text: s.test ? 'This was a test. In a real crash, your crash and location now show on the Pitlean map for riders near you.'
         : 'Your crash and location are now on the Pitlean map. Riders near you can see it and come to help.',
-      b1: 'OK', b2: null
+      b1: 'OK', b2: null, call: true, test: s.test
     });
-    else popup({ title: 'Alert not sent', text: msg, b1: 'Try again', f1: () => open(s.test, s.why), b2: 'Close' });
+    else popup({ title: 'Alert not sent', text: msg, b1: 'Try again', f1: () => open(s.test, s.why), b2: 'Close', call: true, test: s.test });
   }
 
   /* ---------- popups ---------- */
   function popup(o) {
     const w = document.createElement('div'); w.className = 'plcp'; w.setAttribute('role', 'alertdialog');
     w.innerHTML = `<div class="cd"><div class="bd">${WARN}</div><div class="h">${esc(o.title)}</div><div class="t">${esc(o.text)}</div><div class="bs">
-      <button class="p1" type="button" data-1>${esc(o.b1)}</button>${o.b2 ? `<button class="p2" type="button" data-2>${esc(o.b2)}</button>` : ''}</div></div>`;
+      ${o.call ? `<a class="p0" href="${o.test ? '#' : 'tel:998'}" data-call>${PHONE}Call 998 · Ambulance</a>` : ''}<button class="p1" type="button" data-1>${esc(o.b1)}</button>${o.b2 ? `<button class="p2" type="button" data-2>${esc(o.b2)}</button>` : ''}</div></div>`;
     document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('on'));
     const x = () => { w.classList.remove('on'); setTimeout(() => w.remove(), 200); };
     w.querySelector('[data-1]').addEventListener('click', () => { x(); o.f1 && o.f1(); });
+    const cl = w.querySelector('[data-call]');
+    if (cl) cl.addEventListener('click', e => { if (o.test) { e.preventDefault(); toast('Test: this would call 998 (ambulance)'); } });
     const b2 = w.querySelector('[data-2]'); if (b2) b2.addEventListener('click', () => { x(); o.f2 && o.f2(); });
     return w;
   }
