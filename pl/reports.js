@@ -108,6 +108,11 @@
     text-shadow:0 1px 4px #000;white-space:nowrap;pointer-events:none}
   .plrm.q .src{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#f2b705;display:flex;align-items:center;justify-content:center;color:#111}
   .plrm.q .src svg{width:28px;height:28px}
+  .plrp .plrwho{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:8px 10px;border-radius:14px;background:#28282d;cursor:pointer}
+  .plrp .plrwho[hidden]{display:none}
+  .plrp .plrwho img{width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #ff2d3d}
+  .plrp .plrwho b{display:block;font:700 14px/1.2 var(--sans,Inter,sans-serif);color:#fff}
+  .plrp .plrwho small{display:block;font:500 12px/1.2 var(--sans,Inter,sans-serif);color:#9a9aa2}
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -192,6 +197,7 @@
     const el = document.createElement('div'); el.className = 'plrp';
     el.innerHTML = `<div class="hd"><img src="${KINDS[r.kind].icon}" alt=""><div><b>${KINDS[r.kind].label}</b><span>${esc(sub)}</span>` +
       `${CAM(r.kind) ? '<span class="lim"></span>' : ''}${admin && a ? `<span>by @${esc(a.username || '?')}</span>` : ''}</div></div>` +
+      (r.kind === 'crash' && !mine ? '<button class="plrwho" data-who hidden></button>' : '') +
       (btns ? `<div class="bt">${btns}</div>` : '');
     if (CAM(r.kind) && window.PLOSM && PLOSM.limitAt) {
       const L = el.querySelector('.lim'); L.textContent = 'Checking speed limit…';
@@ -205,6 +211,14 @@
     on('[data-ap]', () => act('review_report', { rid: id, approve: true }, KINDS[r.kind].label + ' approved'));
     on('[data-rj]', () => act('review_report', { rid: id, approve: false }, KINDS[r.kind].label + ' rejected'));
     on('[data-rm]', () => act('remove_report', { rid: id }, 'Deleted'));
+    /* Ali 11:51Z: a crash shows who broadcast it; tap = their profile */
+    const wb = el.querySelector('[data-who]');
+    if (wb && window.PLCrash && PLCrash.who) PLCrash.who(r.by_user).then(rd => {
+      if (!rd || !wb.isConnected) return;
+      const av = window.avFor ? avFor(rd) : (rd.avatar || 'avatar/default.webp');
+      wb.innerHTML = `<img src="${esc(av)}" alt=""><span><b>@${esc(rd.handle || 'rider')}</b><small>View profile</small></span>`; wb.hidden = false;
+      wb.onclick = e => { e.stopPropagation(); pp.remove(); PLCrash.openProfile(rd.id); };
+    });
   }
 
   /* ---------- admin ---------- */
