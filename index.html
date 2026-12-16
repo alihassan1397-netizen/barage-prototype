@@ -1600,6 +1600,7 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .mcal .mc-dots{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}.mcal .mc-dots i{width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}.mcal .mc-dots i.on{background:rgba(255,255,255,.55)}.mcal .mc-dots i.ok{background:var(--acc,#ff2d3d)}
 .mcal h3{font-family:var(--cond);font-weight:800;font-size:30px;text-transform:uppercase;margin:0 0 6px}.mcal p{margin:0 auto;max-width:340px}
 .mcal .mc-warn{min-height:20px;color:#ffb020;font-weight:600;margin-top:6px}
+.mcal .mc-note{margin:6px auto 0;max-width:340px;font-size:13px;color:#ffb020;font-weight:600}
 .mcal .mc-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px auto 14px;width:min(100%,340px)}.mcal .mc-bar i{display:block;height:100%;width:0;background:var(--acc,#ff2d3d)}
 .mcal .mc-end{display:none;gap:10px;justify-content:center}.mcal.done .mc-end{display:flex}.mcal.done .mc-bar{opacity:.0}
 .rstart .mcbtn{display:block;width:min(100%,320px);margin:4px auto 10px}
@@ -3340,10 +3341,10 @@ async function mountCal(bid){if(window.PL&&!PL.canRide()){PL.noRide('Calibration
   const b=bike(bid),ov=document.createElement('div');ov.className='mcal';ov.id='mCal';
   ov.innerHTML=`<div class="mc-top"><b>Calibrate mount</b><span class="mut">${esc(b?bikeDisp(b):'')}</span><span class="sp"></span><button class="btn sm ghost" id="mcX" type="button">Cancel</button></div>
   <div class="mc-viz"><svg class="mc-rig" viewBox="-240 -330 480 350" aria-hidden="true"><g id="mcG"></g></svg><div class="mc-ang" id="mcA">0°</div></div>
-  <div class="mc-dots">${MCS.map(()=>'<i></i>').join('')}</div><h3 id="mcH"></h3><p id="mcP" class="mut"></p><p id="mcW" class="mc-warn"></p>
+  <p class="mc-note">Bike stopped, engine can run. You can't calibrate while riding or moving.</p><div class="mc-dots">${MCS.map(()=>'<i></i>').join('')}</div><h3 id="mcH"></h3><p id="mcP" class="mut"></p><p id="mcW" class="mc-warn"></p>
   <div class="mc-bar"><i id="mcBar"></i></div><div class="mc-end"><button class="btn sm ghost" id="mcRe" type="button">Start again</button><button class="btn sm" id="mcOk" type="button">Done</button></div>`;
   ($('#rec')||document.body).appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
-  Object.assign(MC,{on:true,bid,ov,lt:0,got:false,raf:0});mcReset();window.addEventListener('devicemotion',mcMotion);
+  Object.assign(MC,{on:true,bid,ov,lt:0,got:false,raf:0,spd:0,gw:null});if(!R.on&&navigator.geolocation){try{MC.gw=navigator.geolocation.watchPosition(pp=>{MC.spd=Math.max(0,pp.coords.speed||0)},()=>{},{enableHighAccuracy:true,maximumAge:2000})}catch(_){}}mcReset();window.addEventListener('devicemotion',mcMotion);
   $('#mcX').onclick=()=>mcEnd();$('#mcOk').onclick=()=>mcEnd();$('#mcRe').onclick=mcReset;
   clearTimeout(MC.nod);MC.nod=setTimeout(()=>{if(MC.on&&!MC.got){const w=$('#mcW');if(w)w.textContent=location.hostname.includes('claude')?'Inside Claude the motion sensors are blocked. Open the test site on your phone.':'No motion sensor data from this device.'}},2500);
   const loop=()=>{if(!MC.on)return;mcDraw();MC.raf=requestAnimationFrame(loop)};loop()}
@@ -3351,7 +3352,7 @@ function mcReset(){Object.assign(MC,{step:0,buf:[],u:null,gL:null,gR:null,W:[[0,
 function mcStepUI(){const i=Math.min(MC.step,2),d=MC.step>3;$('#mcH').textContent=d?'Mount learned':MCS[i][0];
   $('#mcP').textContent=d?`Saved for this bike. Tilt the bike to check: the gauge follows it right away. Recalibrate if you move the mount.`:MCS[i][1];
   $$('#mCal .mc-dots i').forEach((x,j)=>{x.classList.toggle('on',j<=MC.step);x.classList.toggle('ok',j<MC.step)});MC.ov.classList.toggle('done',d);try{navigator.vibrate&&MC.step&&navigator.vibrate(18)}catch(_){}}
-function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;if(!MC.got){MC.got=true;const w=$('#mcW');if(w)w.textContent=''}
+function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;if(MC.step<=3&&((R.on&&!R.demo?R.speed:MC.spd)>1.5)){MC.st=0;MC.prog=0;if(MC.warn!=='mv'){MC.warn='mv';const el=$('#mcW');if(el)el.textContent='You are moving. Stop the bike to calibrate.'}return}if(MC.warn==='mv'){MC.warn='';const el=$('#mcW');if(el)el.textContent=''}if(!MC.got){MC.got=true;const w=$('#mcW');if(w)w.textContent=''}
   const now=performance.now();let dt=(now-(MC.lt||now))/1000;MC.lt=now;if(!(dt>0&&dt<.2))dt=.016;
   const gn=norm([g.x,g.y,g.z]),w=e.rotationRate;
   if(MC.step>3){const m=MC.m,hw=w&&w.alpha!=null&&m.k;if(hw)MC.L+=(w.beta*m.f[0]+w.gamma*m.f[1]+w.alpha*m.f[2])*m.k*dt;MC.L+=(mcTilt(gn,m)-MC.L)*Math.min(1,dt/(hw?.25:.05));return}
@@ -3392,7 +3393,7 @@ function mcDraw(){const G=$('#mcG');if(!G)return;
   document.addEventListener('touchstart',down,{passive:true,capture:true});document.addEventListener('touchmove',move,{passive:true,capture:true});
   document.addEventListener('touchend',up,{capture:true});document.addEventListener('touchcancel',up,{capture:true});
   document.addEventListener('mousedown',down,true);document.addEventListener('mousemove',e=>{if(st&&e.buttons)move(e)},true);document.addEventListener('mouseup',up,true)})();
-function mcEnd(){MC.on=false;cancelAnimationFrame(MC.raf);clearTimeout(MC.nod);window.removeEventListener('devicemotion',mcMotion);const o=MC.ov;if(o){o.classList.remove('on');setTimeout(()=>o.remove(),250)}MC.ov=null;mcStat()}
+function mcEnd(){MC.on=false;if(MC.gw!=null){try{navigator.geolocation.clearWatch(MC.gw)}catch(_){}MC.gw=null}cancelAnimationFrame(MC.raf);clearTimeout(MC.nod);window.removeEventListener('devicemotion',mcMotion);const o=MC.ov;if(o){o.classList.remove('on');setTimeout(()=>o.remove(),250)}MC.ov=null;mcStat()}
 window.BRG_DBG=()=>({R,MC,leanSm,SNS,HUD});
 /* slide-to-stop dims after 3 s without a touch (Ali Dec 14); any touch on the ride screen brings it back */
 function stopIdle(){const st=$('#stop');if(!st)return;st.classList.remove('sdim');clearTimeout(stopIdle.t);stopIdle.t=setTimeout(()=>{if(R.on)$('#stop')?.classList.add('sdim')},3000)}
