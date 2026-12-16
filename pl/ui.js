@@ -36,7 +36,7 @@
 
   /* top bar of a tab: logo + name on the left, round icon buttons on the right */
   function top(name, btns) {
-    return `<div class="ubar"><img class="lg" src="icons/icon-192.png" alt=""><b>${esc(name)}</b><span class="sp"></span>${(btns || []).map(b => `<button class="ib" type="button" id="${b.id}" aria-label="${esc(b.label)}">${I[b.ico] || ''}${b.dot ? '<i class="dt"></i>' : ''}</button>`).join('')}</div>`;
+    return `<div class="ubar"><img class="lg" src="icons/icon-192.png?v=3" alt=""><b>${esc(name)}</b><span class="sp"></span>${(btns || []).map(b => `<button class="ib" type="button" id="${b.id}" aria-label="${esc(b.label)}">${I[b.ico] || ''}${b.dot ? '<i class="dt"></i>' : ''}</button>`).join('')}</div>`;
   }
   /* top bar of a sub page: back chevron + where Back goes */
   function backBar(name, btns) {
