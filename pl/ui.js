@@ -1,0 +1,100 @@
+/* Pitlean UI v2 helpers (Ali's mockups, 16 Dec 2026): line icons, the logo top bar, and full-screen sub pages that
+   slide in from the right and close with Back or a swipe from the left edge (iOS style). Used by index.html. */
+(function () {
+  const sv = (d, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.8}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const I = {
+    back: sv('<path d="M15 5l-7 7 7 7"/>', 2.2),
+    chev: sv('<path d="M9 6l6 6-6 6"/>', 2.2),
+    down: sv('<path d="M6 9l6 6 6-6"/>', 2.2),
+    left: sv('<path d="M14.5 6l-6 6 6 6"/>', 2),
+    right: sv('<path d="M9.5 6l6 6-6 6"/>', 2),
+    sliders: sv('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/><path d="M4 12h16"/>'),
+    bell: sv('<path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/>'),
+    plus: sv('<path d="M12 5v14M5 12h14"/>', 2),
+    compose: sv('<rect x="4" y="4" width="16" height="13" rx="2"/><path d="M8 21l3-4M12 8v5M9.5 10.5h5"/>'),
+    search: sv('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>', 2),
+    flag: sv('<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>'),
+    users: sv('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.2a3 3 0 010 5.6M17.5 14.3c1.7.6 2.8 2.2 3.1 4.7"/>'),
+    target: sv('<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>'),
+    wrench: sv('<path d="M14.5 4.5a4.5 4.5 0 00-5.8 5.8L3.5 15.5a2.1 2.1 0 003 3l5.2-5.2a4.5 4.5 0 005.8-5.8l-2.7 2.7-2.6-.6-.6-2.6z"/>'),
+    clock: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+    eye: sv('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+    lock: sv('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>'),
+    shield: sv('<path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z"/>'),
+    rides: sv('<path d="M17 7H8.5a3.5 3.5 0 000 7h7a3.5 3.5 0 010 7H6"/>', 2),
+    cam: sv('<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>'),
+    dots: sv('<circle cx="6" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="18" cy="12" r=".9" fill="currentColor"/>', 1.6),
+    full: sv('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', 2),
+    send: sv('<path d="M5 19L19 5M9 5h10v10"/>', 2),
+    check: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.2),
+    x: sv('<path d="M6 6l12 12M18 6L6 18"/>', 2),
+    pin: sv('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
+    trophy: sv('<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H5v1.5A3.5 3.5 0 008.3 11M16 6h3v1.5a3.5 3.5 0 01-3.3 3.5M12 13v4M8.5 20h7M10 17h4"/>')
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* top bar of a tab: logo + name on the left, round icon buttons on the right */
+  function top(name, btns) {
+    return `<div class="ubar"><img class="lg" src="icons/icon-192.png" alt=""><b>${esc(name)}</b><span class="sp"></span>${(btns || []).map(b => `<button class="ib" type="button" id="${b.id}" aria-label="${esc(b.label)}">${I[b.ico] || ''}${b.dot ? '<i class="dt"></i>' : ''}</button>`).join('')}</div>`;
+  }
+  /* top bar of a sub page: back chevron + where Back goes */
+  function backBar(name, btns) {
+    return `<div class="ubar"><button class="back" type="button" data-uback>${I.back}<span>${esc(name)}</span></button><span class="sp"></span>${(btns || []).map(b => `<button class="ib" type="button" id="${b.id}" aria-label="${esc(b.label)}">${I[b.ico] || ''}</button>`).join('')}</div>`;
+  }
+  /* rows inside one card: {t, v, ico, id, k, sw (true/false = a switch row), note} */
+  const rowsHTML = L => `<div class="urows">${L.map(r => r.sw != null
+    ? `<div class="urow sw-row"${r.id ? ` id="${r.id}"` : ''}>${r.ico ? I[r.ico] : ''}<b>${esc(r.t)}</b><span></span><button class="sw" type="button" role="switch" aria-checked="${r.sw ? 'true' : 'false'}" aria-label="${esc(r.t)}"${r.k ? ` data-k="${esc(r.k)}"` : ''}></button>${r.note ? `<p class="unote">${esc(r.note)}</p>` : ''}</div>`
+    : `<button class="urow" type="button"${r.id ? ` id="${r.id}"` : ''}${r.k ? ` data-k="${esc(r.k)}"` : ''}>${r.ico ? I[r.ico] : ''}<b>${esc(r.t)}</b><span>${r.v == null ? '' : r.v}</span><i>${I.chev}</i></button>`).join('')}</div>`;
+
+  /* full-screen sub pages, stacked; each closes on Back, on swipe from the left edge, or on UI.close() */
+  const stack = [];
+  function page(html, o) {
+    o = o || {};
+    const dim = document.createElement('div'); dim.className = 'upgdim';
+    const el = document.createElement('section'); el.className = 'upg' + (o.cls ? ' ' + o.cls : ''); el.setAttribute('role', 'dialog');
+    el.innerHTML = `<div class="in uin">${html}</div>`;
+    document.body.append(dim, el);
+    const rec = { el, dim, o };
+    stack.push(rec);
+    el.querySelectorAll('[data-uback]').forEach(b => b.onclick = () => close(rec));
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('on'); dim.classList.add('on'); }));
+    edge(rec);
+    o.wire && o.wire(el, rec);
+    return rec;
+  }
+  function close(rec) {
+    rec = rec || stack[stack.length - 1]; if (!rec || rec.closing) return;
+    rec.closing = 1; const i = stack.indexOf(rec); if (i >= 0) stack.splice(i, 1);
+    rec.el.classList.remove('drag'); rec.el.style.transform = ''; rec.el.classList.remove('on'); rec.dim.classList.remove('on'); rec.dim.style.opacity = '';
+    rec.o.onClose && rec.o.onClose();
+    setTimeout(() => { rec.el.remove(); rec.dim.remove(); }, reduce() ? 0 : 480);
+  }
+  function closeAll() { [...stack].reverse().forEach(close); }
+  /* swipe from the left 28 px: the page follows the finger, past a third (or a flick) it closes */
+  function edge(rec) {
+    const el = rec.el; let st = null;
+    el.addEventListener('touchstart', e => { const t = e.touches[0]; if (t.clientX > 28 || e.touches.length > 1) return; st = { x: t.clientX, y: t.clientY, t: performance.now(), on: false }; }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      if (!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
+      if (!st.on) { if (dx > 10 && dx > Math.abs(dy) * 1.2) { st.on = true; el.classList.add('drag'); } else if (Math.abs(dy) > 10) { st = null; return; } else return; }
+      e.preventDefault(); const x = Math.max(0, dx); el.style.transform = `translateX(${x}px)`; rec.dim.style.opacity = String(.5 * (1 - x / innerWidth));
+    }, { passive: false });
+    const end = e => {
+      if (!st) return; const s = st; st = null; if (!s.on) return; const dx = e.changedTouches[0].clientX - s.x, v = dx / Math.max(1, performance.now() - s.t);
+      el.classList.remove('drag'); rec.dim.style.opacity = '';
+      if (dx > innerWidth * .33 || v > .5) close(rec); else el.style.transform = '';
+    };
+    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+  }
+  /* numbers that count up once (ease out), used on big stats */
+  function countUp(root) {
+    if (reduce()) return;
+    (root || document).querySelectorAll('[data-cu]').forEach(n => {
+      const to = parseFloat(n.dataset.cu); if (!isFinite(to) || to <= 0) return; const dec = +(n.dataset.cd || 0), t0 = performance.now(), D = 900;
+      const f = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); n.textContent = (to * e).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); if (k < 1) requestAnimationFrame(f); };
+      n.textContent = '0'; requestAnimationFrame(f);
+    });
+  }
+  window.UI = { I, top, backBar, rows: rowsHTML, page, close, closeAll, countUp, get open() { return stack.length; }, esc };
+})();

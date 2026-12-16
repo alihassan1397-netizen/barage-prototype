@@ -28,6 +28,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/invites.js?v=1"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=1"></script>
+<script src="pl/ui.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -1648,7 +1649,7 @@ a.ig{height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2)
 <nav class="dock glass" id="dock" aria-label="Sections"><button class="dgrab" id="dGrab" type="button" aria-label="Shortcuts. Drag up or tap" aria-expanded="false"><i></i></button><div class="dmore" id="dMore"></div><div class="drow">
   <button data-v="home" class="on" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15V15a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg>Home</button>
   <button data-v="rides" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><path d="M15.5 5.5H8a3.5 3.5 0 0 0 0 7h8a3.5 3.5 0 0 1 0 7H8.5"/></svg>Rides</button>
-  <button data-v="live" class="dlv solo" type="button" aria-label="Live map"><span class="dlvp"><i class="dlvd"></i><b>LIVE MAP</b></span><span class="dlva" id="dlvA" aria-hidden="true"></span><span class="lvic" hidden><b class="lvb" id="lvB"></b></span></button>
+  <button data-v="live" class="dlv solo" type="button" aria-label="Live map"><span class="dlvp"><i class="dlvd"></i><b>Live Map</b></span><span class="dlva" id="dlvA" aria-hidden="true"></span><span class="lvic" hidden><b class="lvb" id="lvB"></b></span></button>
   <button data-v="chats" type="button"><span class="lvic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.6s-3.8 7.6-8.5 7.6c-1.1 0-2.2-.2-3.2-.5L4 20l1.3-3.9A7.2 7.2 0 0 1 3.5 11.1C3.5 6.9 7.3 3.5 12 3.5z"/><path d="M8.3 11.1h.01M12 11.1h.01M15.7 11.1h.01" stroke-width="2.6"/></svg><b class="dmb" id="dmB" hidden></b></span>Chats</button>
   <button data-v="riders" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 20.5v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1z"/></svg>Rider</button>
 </div></nav>
@@ -1820,7 +1821,7 @@ function badgeHTML(L){return '<div class="badges">'+L.map(b=>`<div class="badge$
 function hexHsl(hex){let h=String(hex||'#c8873e').replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');const n=parseInt(h,16);const r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let H=0,Sa=0,L=(mx+mn)/2;if(mx!==mn){const d=mx-mn;Sa=L>.5?d/(2-mx-mn):d/(mx+mn);H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}return[H,Sa,L]}
 const MSRC=[['phone','Phone player','Android: the ride dashboard controls whatever is playing (Spotify, YouTube Music, anything). iPhone: volume only, so link Spotify or Apple Music for full controls.'],['spotify','Spotify','Link your Spotify account (Premium) in the app for play, skip, seek and the song name on iPhone and Android.'],['apple','Apple Music','Link Apple Music in the iPhone app for play, skip, seek and the song name.']];
 const ACCENTS=[['Red','#ff2d3d'],['Orange','#ff7a1a'],['Amber','#ffb020'],['Lime','#9be15d'],['Teal','#1fd1c1'],['Blue','#3d8bff'],['Violet','#9a5cff'],['Pink','#ff4fa3'],['Chrome','#d9dde3']];
-function theme(hex){hex=/^#[0-9a-f]{6}$/i.test(hex||'')?hex:(S&&S.me&&S.me.accent)||'#ff2d3d';const R=document.documentElement.style;const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;const L=.2126*r+.7152*g+.0722*b;
+function theme(hex){hex='#e8304a';/* Ali 16 Dec mockups: one fixed red, the app colour setting is gone */const R=document.documentElement.style;const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;const L=.2126*r+.7152*g+.0722*b;
   R.setProperty('--acc',hex);R.setProperty('--acc2',`color-mix(in srgb,${hex} 40%,#000)`);R.setProperty('--on-acc',L>.6?'#111':'#fff')}
 
 /* ---------- toast, sheet, modal ---------- */
@@ -2593,21 +2594,23 @@ function pinPop(){if(!LV.pin)return;const r=RIDERS.find(x=>x.id===LV.pinFor);
 /* ---------- RIDES ---------- */
 let rideF='all',rideMap=null;
 function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab==='mine'?'on':''}" data-rk="mine" type="button">My rides</button><button class="${rideTab==='group'?'on':''}" data-rk="group" type="button">Group rides</button><button class="${rideTab==='clubs'?'on':''}" data-rk="clubs" type="button">Clubs</button></div>`;
-  if(rideTab==='clubs'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`<h1>Rides</h1>${tabsR}${clubsBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});bindClubs(el);return}
-  if(rideTab==='group'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`<h1>Rides</h1>${tabsR}${evBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$('#evN').onclick=evCreate;$$('[data-ef]',el).forEach(x=>x.onclick=()=>{evF=x.dataset.ef;rRides()});bindEvents(el);return}
+  if(rideTab==='clubs'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`${UI.top('PitLean')}<h1>Rides</h1>${tabsR}${clubsBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});bindClubs(el);return}
+  if(rideTab==='group'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`${UI.top('PitLean')}<h1>Rides</h1>${tabsR}${evBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$('#evN').onclick=evCreate;$$('[data-ef]',el).forEach(x=>x.onclick=()=>{evF=x.dataset.ef;rRides()});bindEvents(el);return}
   const rs=ridesOf(rideF==='all'?null:rideF);const a=agg(rs);
-  $('#v-rides').innerHTML=`<h1>Rides</h1>${tabsR}
-  <div class="chips"><button class="chip${rideF==='all'?' on':''}" data-b="all" type="button">All bikes</button>${S.bikes.map(b=>`<button class="chip${rideF===b.id?' on':''}" data-b="${b.id}" type="button">${esc(b.name)}</button>`).join('')}</div>
-  <div class="stats" style="margin:12px 0"><div><b>${fmt(a.km)}</b><span>km in ${a.rides} rides</span></div><div><b>${a.top?fmt(a.top):'–'}</b><span>top km/h</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>max lean</span></div></div>
-  <div class="card" style="margin-bottom:10px"><div class="row" style="margin-bottom:8px"><button class="ibtn" id="cP" type="button" aria-label="Previous month">${ICO.l}</button><b class="sp cond" style="text-align:center;font-size:20px" id="calT"></b><button class="ibtn" id="cN" type="button" aria-label="Next month">${ICO.r}</button></div><div class="cal" id="cal"></div></div>
-  <div class="mapc" id="hMap"><span class="mapbadge glass" id="mBadge"></span></div>
-  <div class="daynav"><button class="btn" id="dP" type="button">${ICO.l} Earlier</button><button class="btn" id="dN" type="button">Later ${ICO.r}</button></div><div class="list" id="dayList" style="margin:10px 0 6px"></div>
+  const bkOpts=`<option value="all"${rideF==='all'?' selected':''}>All bikes</option>${S.bikes.map(b=>`<option value="${b.id}"${rideF===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}`;
+  $('#v-rides').innerHTML=`${UI.top('PitLean',[{id:'rFlt',ico:'sliders',label:'Choose bike'}])}<h1>Rides</h1>${tabsR}
+  <div class="ucard rsum"><div class="rbsel"><span class="cap">${rideF==='all'?'All bikes':esc(bikeName(rideF))}</span>${UI.I.down}<select id="rBkS" aria-label="Bike">${bkOpts}</select></div>
+  <div class="bignum"><b data-cu="${a.km}">${fmt(a.km)}</b><em>km</em></div>
+  <div class="st3"><div><b>${a.top?fmt(a.top)+' km/h':'–'}</b><span>Top speed</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>Max lean</span></div><div><b>${a.rides}</b><span>Recorded ride${a.rides===1?'':'s'}</span></div></div></div>
+  <div class="ucard ucal"><div class="calh"><b id="calT"></b><button class="cnav" id="cP" type="button" aria-label="Previous month">${UI.I.left}</button><button class="cnav" id="cN" type="button" aria-label="Next month">${UI.I.right}</button></div><div class="cal" id="cal"></div></div>
+  <div class="mapc rmini" id="hMap"><span class="mlbl" id="mBadge"></span></div>
+  <div class="daynav" hidden><button id="dP" type="button"></button><button id="dN" type="button"></button></div><div class="list" id="dayList" style="margin:12px 0 6px"></div>
   <h2>All rides</h2>
   ${rs.length?`<div class="row rselbar" style="margin:4px 0 10px">${rideSel?`<b class="cond" style="font-size:18px">${rideSel.size} selected</b><span class="sp"></span><button class="btn sm" id="rsAll" type="button">${rideSel.size===rs.length?'None':'All'}</button><button class="btn sm danger" id="rsDel" type="button"${rideSel.size?'':' disabled'}>Delete</button><button class="btn sm" id="rsX" type="button">Done</button>`:`<span class="mut small">${rs.length} ride${rs.length===1?'':'s'}</span><span class="sp"></span><button class="btn sm" id="rsOn" type="button">Select</button>`}</div>`:''}
   ${rs.length?`<div class="grid${rideSel?' selm':''}">${rs.map(r=>{const d=new Date(r.t0);return `<button class="rc${rideSel&&rideSel.has(r.id)?' sel':''}" data-r="${r.id}" type="button">${rideSel?`<i class="rck">${rideSel.has(r.id)?'✓':''}</i>`:''}<div class="mp"><canvas data-th="${r.id}"></canvas>${r.mode==='track'?'<span class="trk">Track</span>':''}${(r.photos||[]).length?`<span class="phn">${ICO.cam}${r.photos.length}</span>`:''}</div><div class="bd"><div class="d">${niceS(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}</div><div class="t">${esc(placeName(r.place)||'Ride')}</div><div class="m"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${Math.max(r.leanL,r.leanR)}°</b><span>lean</span></div><div><b>${fmt(r.top)}</b><span>km/h</span></div></div></div></button>`}).join('')}</div>`:'<div class="empty">No rides yet. Tap the red RIDE button to record one.</div>'}`;
   thQueue();
   {if(!selDay){const l=[...S.rides].sort((x,y)=>y.t0-x.t0)[0];selDay=ymd(l?new Date(l.t0):new Date())}if(!calM){const d=parseYmd(selDay);calM=[d.getFullYear(),d.getMonth()]}{const g=rRides.g=(rRides.g||0)+1,f=()=>{if(g!==rRides.g||!$('#hMap'))return;homeMap&&homeMap.destroy();homeMap=new MapView($('#hMap'));mapControls($('#hMap'),homeMap);drawCal();drawDay(true);wireCal()};if(VIEW==='rides'&&go.busy)requestAnimationFrame(()=>setTimeout(f,0));else f()}}
-  phWire($('#v-rides'),rs,rRides);$$('#v-rides [data-rk]').forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
+  phWire($('#v-rides'),rs,rRides);{const bs=$('#rBkS');bs&&(bs.onchange=()=>{rideF=bs.value;rRides()});const fb=$('#rFlt');fb&&(fb.onclick=()=>{try{bs.showPicker?bs.showPicker():bs.focus()}catch(_){bs.focus()}})}if(!rRides.cu){rRides.cu=1;UI.countUp($('#v-rides .rsum'))}$$('#v-rides [data-rk]').forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
   const q=k=>$('#'+k,$('#v-rides'));q('rsOn')&&(q('rsOn').onclick=()=>{rideSel=new Set();rRides()});q('rsX')&&(q('rsX').onclick=()=>{rideSel=null;rRides()});
   q('rsAll')&&(q('rsAll').onclick=()=>{rideSel=rideSel.size===rs.length?new Set():new Set(rs.map(r=>r.id));rRides()});
   q('rsDel')&&(q('rsDel').onclick=()=>{const n=rideSel.size;if(!n)return;ask(`Delete ${n} ride${n>1?'s':''}? This can't be undone.`,'Delete',()=>{S.rides=S.rides.filter(r=>!rideSel.has(r.id));rideSel=null;save();toast(`${n} ride${n>1?'s':''} deleted`);rRides()})})}
@@ -2935,11 +2938,12 @@ function evCreate(o){o=o&&o.club?o:{};const t=new Date(Date.now()+2*864e5);const
    $('#sx',m).onclick=closeSheet;
    $('#eS',m).onclick=()=>{const ti=$('#eT',m).value.trim();if(!ti)return $('#eT',m).focus();const[hh,mm]=($('#eH',m).value||'06:00').split(':').map(Number);const d=parseYmd($('#eD',m).value||ymd(t));d.setHours(hh,mm);
      Object.assign(e,{title:ti,t:d.getTime(),pace:$('#eP',m).value,notes:$('#eN',m).value.trim()});S.events.push(e);save();if(e.club){toast('Posted to '+(clubById(e.club)?.name||'the club'));return clubSheet(e.club,'rides')}closeSheet();rideTab='group';evF='up';go('rides');setTimeout(()=>shareEv(e),500)}},()=>{evMap&&evMap.destroy();evMap=null})}
-function evBody(){let body='';const now=Date.now()-3*3600e3;let L=S.events.filter(e=>!e.club||evF==='mine').filter(e=>evF==='mine'?(e.host==='me'||e.going.includes('me')):e.t>=now).sort((x,y)=>evF==='mine'?y.t-x.t:x.t-y.t);
-    body=`<button class="newev" id="evN" type="button"><span>${ICO.plus}</span><div><b>Start a group ride</b><small>Time, meetup and destination in one link. No more WhatsApp threads.</small></div></button>
-    <div class="chips" style="margin:14px 0 10px"><button class="chip${evF==='up'?' on':''}" data-ef="up" type="button">Upcoming near Dubai</button><button class="chip${evF==='mine'?' on':''}" data-ef="mine" type="button">Mine</button></div>
-    <div class="evs">${L.map(evCard).join('')||'<div class="empty">No group rides yet. Start one.</div>'}</div>
-    <p class="note">Host levels: Novice until 5 hosted rides, Leader from 5, Legend from 15. Group rides and hosts here are samples.</p>`;return body}
+function evBody(){const now=Date.now()-3*3600e3;const city=esc(S.me.city||'Dubai');let L=S.events.filter(e=>!e.club||evF==='mine').filter(e=>evF==='mine'?(e.host==='me'||e.going.includes('me')):e.t>=now).sort((x,y)=>evF==='mine'?y.t-x.t:x.t-y.t);
+    /* Ali's mockup 16 Dec: photo hero, Host a ride / My rides, then the list or a calm empty card */
+    return `<div class="uhero"><img src="bg/hero-group.webp" alt=""><div><small>Group rides in ${city}</small><b>Ride together</b></div></div>
+    <div class="b2row"><button class="btn wh" id="evN" type="button">Host a ride</button><button class="btn" data-ef="${evF==='mine'?'up':'mine'}" type="button">${evF==='mine'?'Upcoming':'My rides'}</button></div>
+    <h2>${evF==='mine'?'Your group rides':'Upcoming near '+city}</h2>
+    <div class="evs">${L.map(evCard).join('')||`<div class="uempty"><div class="ico">${UI.I.flag}</div><b>${evF==='mine'?'No group rides yet':'No upcoming rides'}</b><span>Start a group ride and choose where to meet.</span></div>`}</div>`}
 function boardHTML(){if(window.PLB&&window.PL&&PL.user)return PLB.html();const me=meRow();let body='';const M={km:['Total km','km',v=>fmt(v)+' km'],wk:['This week','wk',v=>fmt(v)+' km'],rides:['Rides','rides',v=>fmt(v)],lean:['Max lean','lean',v=>v+'°']};
     let all=[me,...RIDERS.filter(r=>!isBlk(r.id))];if(lbScope==='follow')all=all.filter(r=>r.me||frSt(r.id)==='friend');const k=M[lbM][1];all.sort((x,y)=>y[k]-x[k]);
     body=`<div class="row" style="flex-wrap:wrap;gap:8px"><div class="seg">${Object.entries(M).map(([id,m])=>`<button class="${lbM===id?'on':''}" data-m="${id}" type="button">${m[0]}</button>`).join('')}</div><div class="seg"><button class="${lbScope==='all'?'on':''}" data-s="all" type="button">Everyone</button><button class="${lbScope==='follow'?'on':''}" data-s="follow" type="button">Friends</button></div></div>
@@ -3896,18 +3900,26 @@ function dmUnread(id){const d=S.dm&&S.dm[id];if(!d)return 0;return d.m.filter(m=
 function dmBadge(){if(!S)return;const b=$('#dmB');if(!b)return;if(!S||!S.dm)dmSeed();const n=Object.keys(S.dm||{}).filter(id=>!isBlk(id)).reduce((t,id)=>t+dmUnread(id),0);b.hidden=!n;b.textContent=n>9?'9+':String(n);const btn=b.closest('[data-v]');btn&&btn.setAttribute('aria-label',n?`Chats, ${n} unread`:'Chats')}
 function dmWhen(t){const d=new Date(t),now=new Date();if(ymd(d)===ymd(now))return hm(d);const y=new Date(now);y.setDate(y.getDate()-1);if(ymd(d)===ymd(y))return 'Yesterday';return niceS(d)}
 function rChats(){dmSeed();const ids=Object.keys(S.dm).filter(id=>S.dm[id].m.length&&!isBlk(id)&&RIDERS.some(r=>r.id===id)).sort((a,b)=>S.dm[b].m.at(-1).t-S.dm[a].m.at(-1).t);
-  $('#v-chats').innerHTML=`<div class="row"><div class="sp"><h1 style="margin:0">Chats</h1><div class="mut small">Private messages with other riders</div></div><button class="btn pri" id="dmNew" type="button">${ICO.plus} New chat</button></div>
-  ${ids.length?`<div class="dml">${ids.map((id,i)=>{const r=who(id),last=S.dm[id].m.at(-1),u=dmUnread(id);return `<button class="dmr${u?' un':''}" type="button" data-dm="${esc(id)}" style="--i:${i}">${avOf(r)}<div class="sp"><div class="dn"><b>${esc(r.name)}</b><small>${dmWhen(last.t)}</small></div><div class="dl"><span>${last.u==='me'?'You: ':''}${esc(last.x)}</span>${u?`<i>${u}</i>`:''}</div></div></button>`}).join('')}</div>`
-  :`<div class="empty">No chats yet. Tap New chat, or open any rider's profile and tap Message.</div>`}`;
-  $('#dmNew').onclick=dmPick;$$('#v-chats [data-dm]').forEach(x=>x.onclick=()=>dmOpen(x.dataset.dm))}
+  /* Ali's mockup 16 Dec: logo bar with a new-chat button, big title, search, MESSAGES list, white New chat button */
+  const q=(rChats.q||'').trim().toLowerCase();const L=q?ids.filter(id=>{const r=who(id);return (r.name+' '+(r.handle||'')).toLowerCase().includes(q)}):ids;
+  const v=$('#v-chats'),fresh=!v.querySelector('#dmQ');
+  const list=L.length?`<div class="dml">${L.map((id,i)=>{const r=who(id),last=S.dm[id].m.at(-1),u=dmUnread(id);return `<button class="dmr${u?' un':''}" type="button" data-dm="${esc(id)}" style="--i:${i}">${avOf(r)}<div class="sp"><div class="dn"><b>${esc(r.name)}</b><small>${dmWhen(last.t)}</small></div><div class="dl"><span>${last.u==='me'?'You: ':''}${esc(last.x)}</span>${u?`<i>${u}</i>`:''}</div></div></button>`}).join('')}</div>`
+    :q?`<div class="uempty"><div class="ico">${UI.I.search}</div><b>No chats match</b><span>Try another name.</span></div>`:`<div class="uempty"><div class="ico">${UI.I.compose}</div><b>No chats yet</b><span>Start one, or open any rider's profile and tap Message.</span></div>`;
+  if(fresh){v.innerHTML=`${UI.top('PitLean',[{id:'dmNew2',ico:'compose',label:'New chat'}])}<h1>Chats</h1>
+  <div class="usearch">${UI.I.search}<input id="dmQ" type="search" placeholder="Search conversations" autocomplete="off" enterkeyhint="search" value="${esc(rChats.q||'')}"></div>
+  <span class="cap secl">Messages</span><div id="dmLst">${list}</div><button class="btn wh dmnew" id="dmNew" type="button">New chat</button>`;
+    $('#dmNew').onclick=dmPick;$('#dmNew2').onclick=dmPick;$('#dmQ').oninput=e=>{rChats.q=e.target.value;rChats()}}
+  else $('#dmLst').innerHTML=list;
+  $$('#v-chats [data-dm]').forEach(x=>x.onclick=()=>dmOpen(x.dataset.dm))}
 function dmPick(){sheet(`<div class="sh"><h3>New chat</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <div class="rsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="lq" type="search" placeholder="Name, @handle, bike or city" autocomplete="off" enterkeyhint="search"></div>
   <div class="list" id="lqL">${riderRows('')}</div>`,m=>{$('#sx',m).onclick=closeSheet;const q=$('#lq',m),wl=()=>$$('#lqL [data-u]',m).forEach(x=>x.onclick=()=>dmOpen(x.dataset.u));wl();q.oninput=()=>{$('#lqL',m).innerHTML=riderRows(q.value);wl()}})}
 function dmHTML(id){const d=S.dm[id];let last='';return (d&&d.m.length?d.m.map(m=>{const t=new Date(m.t),day=ymd(t),me=m.u==='me';const sep=day!==last?`<div class="cday">${day===ymd(new Date())?'Today':niceS(t)}</div>`:'';last=day;return sep+`<div class="cmsg${me?' me':''}${m.p?' pend':''}${m.f?' fail':''}"${m.c?` data-c="${esc(m.c)}"`:''}><div class="cbub"><span>${esc(m.x)}</span><em>${hm(t)}</em></div></div>`}).join('')+(window.PLC?PLC.seen(id):''):`<div class="empty">Say hi to ${esc(who(id).name)}.</div>`)+(dmOpen.typ===id?`<div class="cmsg dmtyp"><div class="cbub"><span><i></i><i></i><i></i></span></div></div>`:'')}
 function dmOpen(id){dmSeed();if(isBlk(id))return toast('Unblock this rider to message them');const r=who(id);if(!S.dm[id])S.dm[id]={read:Date.now(),m:[]};S.dm[id].read=Date.now();save();dmBadge();dmOpen.cur=id;window.PLC&&PLC.open(id);
-  sheet(`<div class="sh dmsh" data-dm="${esc(id)}"><button class="dmhd" id="dmP" type="button" aria-label="Open ${esc(r.name)}'s profile">${avOf(r)}<span class="sp"><b>${esc(r.name)}</b><small>@${esc(r.handle||'')}${LIVE_ROUTES[id]?' · riding now':''}<span id="dmOn">${window.PLC&&PLC.on(id)?' · online':''}</span></small></span>${window.PLP?'<span class="chev">'+PLP.CHEV+'</span>':''}</button><button class="ibtn glass" id="sx" type="button" aria-label="Back">${window.PLP?PLP.BACK:ICO.x}</button></div>
-  <p class="dmsafe">Only the two of you can read this chat. Never message while riding.</p>
-  <div class="chat" id="dmC">${dmHTML(id)}</div><div class="cin"><input id="dmT" maxlength="1000" placeholder="Message ${esc(r.name)}" enterkeyhint="send" autocomplete="off"><button class="btn pri" id="dmS" type="button" aria-label="Send">Send</button></div>`,m=>{
+  sheet(`<div class="sh dmsh" data-dm="${esc(id)}"><button class="dmhd" id="dmP" type="button" aria-label="Chat options for ${esc(r.name)}">${avOf(r)}<span class="sp"><b>${esc(r.name)}</b><small>@${esc(r.handle||'')}${LIVE_ROUTES[id]?' · riding now':''}<span id="dmOn">${window.PLC&&PLC.on(id)?' · online':''}</span></small></span><span class="ib dmdots" aria-hidden="true">${UI.I.dots}</span></button><button class="ibtn glass" id="sx" type="button" aria-label="Back">${UI.I.back}</button></div>
+  <button class="dmtop" id="dmPf" type="button" aria-label="Open ${esc(r.name)}'s profile">${avOf(r)}<b>${esc(r.name)}</b><small>@${esc(r.handle||'')}${r.city?' · '+esc(r.city):''}</small></button>
+  <div class="chat" id="dmC">${dmHTML(id)}</div><div class="cin"><div class="cinp"><input id="dmT" maxlength="1000" placeholder="Message ${esc(r.name)}" enterkeyhint="send" autocomplete="off"><button class="dmsend" id="dmS" type="button" aria-label="Send">${UI.I.send}</button></div></div>`,m=>{
+   $('#dmPf',m).onclick=()=>{typeof riderPage==='function'?riderPage(id):riderSheet(id)};
    const C=$('#dmC',m),T=$('#dmT',m),sb=$('#sbd');const down=(sm)=>requestAnimationFrame(()=>sb.scrollTo({top:sb.scrollHeight,behavior:sm?'smooth':'auto'}));down();
    $('#sx',m).onclick=closeSheet;$('#dmP',m).onclick=()=>window.PLP?PLP.chatMenu(id):riderSheet(id);
    const send=()=>{const x=T.value.trim();if(!x)return;const mm={u:'me',t:Date.now(),x};S.dm[id].m.push(mm);S.dm[id].read=Date.now();save();T.value='';C.innerHTML=dmHTML(id);down(1);T.focus();if(window.PLC){PLC.send(id,mm);return}
@@ -4022,17 +4034,19 @@ function clubMeta(c){return `${c.members.length} member${c.members.length===1?''
 function clubAct(c){if(cMem(c))return cAdm(c)?`<span class="tag ${c.reqs.length?'creq':''}">${c.reqs.length?c.reqs.length+' request'+(c.reqs.length===1?'':'s'):(c.owner==='me'?'Owner':'Admin')}</span>`:'<span class="tag">Member</span>';
   return cReq(c)?'<button class="btn sm" type="button" data-cj disabled>Requested</button>':`<button class="btn sm pri" type="button" data-cj>${c.open?'Join':'Request'}</button>`}
 function clubCard(c){return `<div class="club" data-club="${c.id}" role="button" tabindex="0">${clubAv(c)}<div class="sp"><b>${esc(c.name)}</b><span class="mut small">${clubMeta(c)}</span></div>${clubAct(c)}</div>`}
-function clubsBody(){const L=clubsInit(),mine=L.filter(cMem),rest=L.filter(c=>!cMem(c));
-  return `<button class="newev" id="clN" type="button"><span>${ICO.plus}</span><div><b>Create a club</b><small>Your crew, its own rides and its own chat.</small></div></button>
-  <h2>Your clubs</h2><div class="clubs">${mine.map(clubCard).join('')||'<div class="empty">You are not in a club yet. Join one below or start your own.</div>'}</div>
-  <h2>Find clubs</h2><div class="clubs">${rest.map(clubCard).join('')||'<div class="empty">No other clubs yet.</div>'}</div>
-  <p class="note">Clubs, members and chats here are samples. In the prototype a closed sample club accepts your request after a few seconds.</p>`}
+function clubsBody(){const L=clubsInit(),mine=L.filter(cMem);const city=esc(S.me.city||'Dubai');
+  return `<div class="uhero"><img src="bg/hero-clubs.webp" alt=""><div><small>${city} community</small><b>Riding clubs</b></div></div>
+  <div class="b2row"><button class="btn wh" id="clN" type="button">Create a club</button><button class="btn" id="clF" type="button">Find clubs</button></div>
+  <h2>Your clubs</h2><div class="clubs">${mine.map(clubCard).join('')||`<div class="uempty"><div class="ico">${UI.I.users}</div><b>Find your riding group</b><span>Clubs you join will appear here.</span></div>`}</div>
+  <button class="ulink" id="clD" type="button" style="margin-top:22px">${UI.I.search}<b>Discover clubs</b><span>Browse</span><i>${UI.I.chev}</i></button>`}
+/* Find clubs / Discover clubs: a full page with every club you are not in */
+function clubsFind(){const pg=UI.page(`${UI.backBar('Clubs')}<h1 class="t2">Find clubs</h1><div class="clubs" id="clFL"></div>`,{wire:el=>{const draw=()=>{const rest=clubsInit().filter(c=>!cMem(c));$('#clFL',el).innerHTML=rest.map(clubCard).join('')||`<div class="uempty"><div class="ico">${UI.I.users}</div><b>No other clubs yet</b><span>Create one and invite your crew.</span></div>`;bindClubs(el)};draw();clubsFind.redraw=draw},onClose:()=>{clubsFind.redraw=null;VIEW==='rides'&&rRides()}})}
 function clubRefresh(id,tab){if(VIEW==='rides'&&rideTab==='clubs')rRides();if(id&&$('#sheet').classList.contains('on')&&$('#sbd .clsh')?.dataset.c===id)clubSheet(id,tab||clubSheet.tab)}
 function clubJoin(c){if(cMem(c)||cReq(c))return;
   if(c.open){c.members.push('me');save();banner({kind:'Clubs',title:'You joined '+c.name,body:'Club rides and the chat are open to you now'});return clubRefresh(c.id)}
   c.reqs.push('me');save();toast('Request sent to the admins');clubRefresh(c.id);
   if(c.sample)setTimeout(()=>{if(!cReq(c))return;c.reqs=c.reqs.filter(x=>x!=='me');c.members.push('me');save();banner({kind:'Clubs',title:c.name+' accepted you',body:'You can see club rides and chat now'});clubRefresh(c.id)},5000)}
-function bindClubs(root){$('#clN',root)&&($('#clN',root).onclick=()=>clubForm());
+function bindClubs(root){$('#clN',root)&&($('#clN',root).onclick=()=>clubForm());$('#clF',root)&&($('#clF',root).onclick=clubsFind);$('#clD',root)&&($('#clD',root).onclick=clubsFind);
   $$('.club',root).forEach(el=>{const c=clubById(el.dataset.club);el.onclick=e=>{if(e.target.closest('[data-cj]')){e.stopPropagation();return clubJoin(c)}clubSheet(c.id)};el.onkeydown=e=>{if(e.key==='Enter')clubSheet(c.id)}})}
 function chatHTML(c){let last='';return c.chat.map(m=>{const d=new Date(m.t),day=ymd(d),me=m.u==='me',p=who(m.u);const sep=day!==last?`<div class="cday">${day===ymd(new Date())?'Today':niceS(d)}</div>`:'';last=day;
   if(m.u==='sys')return sep+`<div class="cday csys">${esc(m.x)}</div>`;return sep+`<div class="cmsg${me?' me':''}">${me?'':`<button class="cmav" type="button" data-u="${m.u}" aria-label="${esc(p.name)}">${avOf(p)}</button>`}<div class="cbub">${me?'':`<b>${esc(p.name)}</b>`}<span>${esc(m.x)}</span><em>${hm(d)}</em></div></div>`}).join('')||'<div class="empty">No messages yet. Say hi to the club.</div>'}
@@ -5110,6 +5124,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
+<link rel="stylesheet" href="pl/ui.css?v=1">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
