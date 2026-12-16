@@ -530,3 +530,47 @@ body:has(.dock .drow .dlv:not(.solo)) .fab.ksw.live{bottom:calc(var(--dockh,80px
 @keyframes tjDraw{to{stroke-dashoffset:0}}
 @keyframes tjFade{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.dtraj .tl{animation:none;stroke-dashoffset:0}.dtraj .tb,.dtraj .te{animation:none;opacity:1}}
+/* Profile sheet in the new style (Ali 06:35Z Dec 16): sentence-case title and labels, Change username row */
+.sheet .sh h3{font:800 28px/1.1 var(--sans)!important;text-transform:none!important;letter-spacing:-.02em}
+.fld>span{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;font-weight:600!important;margin-bottom:6px!important}
+.urow.pfun{background:#1f1f23;border-radius:16px;padding:0 16px;min-height:58px;margin:0 0 12px;border:0}
+.urow.pfun>svg{width:22px;height:22px}
+.urow.pfun>b{font-size:16.5px}
+.urow.pfun>span{font-size:15.5px}
+.unpg .unsub{color:#a6a6ad;font-size:16px;line-height:1.4;margin:6px 0 22px}
+.unin b{font:600 18px/1 var(--sans);color:#a6a6ad}
+.unh{min-height:22px;margin:10px 4px 22px;color:#a6a6ad;font-size:15px;line-height:1.4}
+.unh.ok{color:#3ecf7a}.unh.no{color:#ff6b7f}
+.unin.lock{opacity:.55}
+.unpg .btn:disabled{opacity:.38}
+html.noride #recBtn{display:none!important}
+/* Home top buttons = the same rounded squares as the Motorcycles page (Ali 06:46Z Dec 16) */
+#v-home .top{gap:10px}
+#v-home .top .ibtn{width:48px!important;height:48px!important;border-radius:18px!important;background:#1d1d20!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;display:grid;place-items:center;flex:none}
+#v-home .top .ibtn svg{width:23px!important;height:23px!important}
+#v-home .top .hgar{display:flex!important}
+#v-home .top .hgar svg{width:20px!important;height:20px!important}
+#v-home .top .bell i{top:6px;right:6px}
+#v-home .top .bsel{min-width:0;flex:1 1 auto}
+#v-home .top .bsel>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Tab change without overlap (Ali 07:02Z Dec 16): the old page fades out fast, then the new one slides in, so the two never draw over each other */
+@media (prefers-reduced-motion:no-preference){
+.view.vout.out-l{animation:vOutL2 .14s ease-out both!important}
+.view.vout.out-r{animation:vOutR2 .14s ease-out both!important}
+.view.in-r{animation:vInR2 .3s cubic-bezier(.22,1,.36,1) .1s both!important}
+.view.in-l{animation:vInL2 .3s cubic-bezier(.22,1,.36,1) .1s both!important}
+}
+@keyframes vOutL2{to{transform:translateX(-5%);opacity:0}}
+@keyframes vOutR2{to{transform:translateX(5%);opacity:0}}
+@keyframes vInR2{from{transform:translateX(8%);opacity:0}to{transform:none;opacity:1}}
+@keyframes vInL2{from{transform:translateX(-8%);opacity:0}to{transform:none;opacity:1}}
+
+/* Rider tab (Ali 07:06Z Dec 16): top part frozen down to the tabs, Instagram shortcut, Find friends beside the friends search */
+#v-riders .pfhead{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 -200px 0 200px var(--bg);clip-path:inset(-400px -400px 0 -400px)}
+#v-riders .pfhead .pft{margin-bottom:0!important;padding-bottom:0}
+#v-riders .pfbody{padding-top:18px}
+.pfig{display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none!important;color:var(--ink)}
+.pfig svg{width:20px!important;height:20px!important}
+.pffr{display:flex;gap:10px;align-items:center;margin:0 0 14px}
+.pffr .usearch{flex:1;min-width:0}
+.pffr .btn{flex:none;height:52px;padding:0 18px;white-space:nowrap}
