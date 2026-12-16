@@ -502,3 +502,7 @@ a.ig,.ig,a.ig:visited,a.ig:hover{text-decoration:none!important}
 /* ride start "Learning the mount": Report/Admin buttons step aside while it shows (Ali 05:13Z) */
 body:has(.cal-ov.on) .plwarn:not(.lv),body:has(.cal-ov.on) .pladm{opacity:0!important;pointer-events:none!important;transition:opacity .2s}
 .cal-ov span.mut{font-size:15px}
+/* minimised ride bar sits above the raised LIVE MAP box when it pops out with riders (Ali 05:28Z) */
+.fab.ksw.live{transition:bottom .55s cubic-bezier(.22,1,.36,1),transform .2s!important}
+body:has(.dock .drow .dlv:not(.solo)) .fab.ksw.live{bottom:calc(var(--dockh,80px) + 44px)!important}
+.fab.ksw.live .ksb,.fab.ksw.live .kst{display:none!important}
