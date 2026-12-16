@@ -3242,7 +3242,7 @@ function recIdle(){$('#rec').classList.remove('rtst');if(!RIDEBIKE||!S.bikes.som
     let st=0;bk.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(pickNear,90)},{passive:true});cards.forEach(c=>c.onclick=()=>bk.scrollTo({left:cen(c),behavior:'smooth'}))}}
   $('#rGo').onclick=()=>recGo(false,false,$('#rGo'));$('#rDemo').onclick=()=>recGo(true,false,$('#rGo'));$('#rTest').onclick=()=>recGo(false,true,$('#rGo'));
   try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='denied'?'Location is blocked. iPhone: Settings > Privacy > Location Services':''}).catch(()=>{})}catch(_){}}
-async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;
+async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;SNS.off=0;SNS.ys=0;
   if(!demo){if(!navigator.geolocation){R.on=false;const m=$('#rMsg');if(m)m.innerHTML='GPS is not available on this device.';return}
     /* nothing here waits any more (Ali 08:03Z): motion permission is asked inside the tap but not awaited, GPS fixes arrive while the ride screen is already up ("Searching GPS") */
     try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().then(q=>{if(q!=='granted')R.motionDenied=true}).catch(()=>{R.motionDenied=true})}catch(_){R.motionDenied=true}
@@ -3312,7 +3312,7 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(...a)
    moves to when the bike leans LEFT, f = u x s = forward. Lean = angle of gravity about f. G = the phone's linear acceleration
    on the horizontal side / forward axes. Some browsers report the accelerometer inverted: that sign (SNS.c) is checked against
    deviceorientation (beta/gamma), else learned from GPS speeding up, and kept for next time. */
-const SNS={c:0,cs:0,ys:0,gl:null,ev:null,gr:null,ori:null,lt:0};
+const SNS={c:0,cs:0,ys:0,gl:null,ev:null,gr:null,ori:null,lt:0,off:0};
 try{const v=+localStorage.getItem('pl:accSign');if(v===1||v===-1)SNS.c=v}catch(_){}
 addEventListener('deviceorientation',e=>{if(e&&e.beta!=null&&e.gamma!=null)SNS.ori={b:e.beta*D2R,g:e.gamma*D2R,t:performance.now()}});
 /* gravity reading for this event, same sign convention as accelerationIncludingGravity, unit length */
@@ -3344,7 +3344,12 @@ function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.las
     if(Math.abs(tg)>8)SNS.ys=Math.max(-80,Math.min(80,SNS.ys+Math.sign(tg*yaw)*Math.min(1,Math.abs(yaw)/10)));
     if(Math.abs(SNS.ys)>20&&Math.abs(tg)>8&&Math.sign(yaw)*Math.sign(SNS.ys)===Math.sign(tg)){const km=Math.atan(R.speed*Math.abs(yaw)*D2R/9.81)*R2D,a=Math.abs(tg);if(km>a)tg=Math.sign(tg)*(a+(Math.min(km,a+15)-a)*.5)}}
   /* smoothing: quick while riding, calm when stopped (engine idle); a single wild sample can't move it more than 200 deg/s */
-  const tau=R.test?.05:still?.25:.06,step=(tg-R.lean)*Math.min(1,dt/tau),lim=200*dt;R.lean+=Math.max(-lim,Math.min(lim,step));
+  /* auto level (Ali 07:43Z Dec 16: upright must read 0): riding straight (no turn, no sideways G) is upright, so a small
+     offset from a slightly crooked mount or calibration is learned out over ~3 s. Never learned when stopped (side stand). */
+  if(!R.test&&!still&&R.speed>4&&w&&w.alpha!=null){const yaw=Math.abs(dot([w.beta,w.gamma,w.alpha],gr));if(yaw<4&&Math.abs(tg-SNS.off)<8&&Math.abs(HUD.g[0])<.08)SNS.off+=(tg-SNS.off)*Math.min(1,dt/3)}
+  SNS.off=Math.max(-8,Math.min(8,SNS.off||0));tg-=SNS.off;
+  /* response (Ali 07:43Z Dec 16: "still delayed and slow"): fused gravity is already smooth, so only a light filter */
+  const tau=R.test?.03:still?.07:.03,step=(tg-R.lean)*Math.min(1,dt/tau),lim=300*dt;R.lean+=Math.max(-lim,Math.min(lim,step));
   R.lean=Math.max(-70,Math.min(70,R.lean));if(R.test){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}else leanMax()}
 function mcTilt(gn,m){return Math.max(-70,Math.min(70,-Math.atan2(dot(gn,m.s),dot(gn,m.u))*R2D))}
 const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -3537,7 +3542,7 @@ function lCalTap(){if(!R.on||R.demo||R.test){mountCal(RIDEBIKE);return}
   const G=SNS.gr,fr=snsFrame();if(!G||!fr){toast('No motion sensor data yet');return}
   const k=dot(fr.s,G),s=norm(fr.s.map((x,i)=>x-k*G[i])),f=norm(crs(G,s)),u=G.slice();
   if(R.mc)R.mc=Object.assign({},R.mc,{u,s,f});R.u=u;R._fr={u,s,f};R.mcChk=null;
-  R.lean=0;leanSm.v=0;leanSm.o=0;leanSm.n=0;try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}toast('Lean zeroed · straight up is now 0°')}
+  R.lean=0;SNS.off=0;leanSm.v=0;leanSm.o=0;leanSm.n=0;try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}toast('Lean zeroed · straight up is now 0°')}
 /* Lean rider (Ali's 121-pose reference, -60..60 deg, one frame per degree in lean/atlas.webp, 11x11 cells of 260x177,
    ground contact at 130,162). Two layers blend between neighbouring degrees so the motion is continuous. */
 const LAT={"w": 260, "h": 177, "ax": 130, "ay": 162, "cols": 6, "aw": 1560, "ah": 885, "d": [-60.0, -55.9, -53.2, -51.8, -48.5, -45.0, -41.6, -38.2, -33.3, -25.8, -21.3, -15.1, -10.0, -7.0, 0.0, 9.0, 19.9, 20.4, 22.8, 27.2, 29.4, 32.3, 37.0, 43.5, 50.4, 50.6, 60.0]};
@@ -3685,9 +3690,9 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
 function leanSm(){const now=performance.now();let dt=(now-(leanSm.t||now))/1000;leanSm.t=now;dt=Math.min(.1,Math.max(0,dt));
-  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:still?.22:R.mc?.04:.05;let v=leanSm.v==null?raw:leanSm.v;
+  const raw=R.lean||0,still=!R.demo&&R.speed<1.5,tau=R.demo?.12:still?.06:.025;let v=leanSm.v==null?raw:leanSm.v;
   v+=(raw-v)*(dt>0?1-Math.exp(-dt/tau):1);leanSm.v=v;
-  const a=Math.abs(v),dz=still?1.8:R.mc?.6:1,full=dz+2.5,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
+  const a=Math.abs(v),dz=still?2:1.5,full=dz+2,k=a<=dz?0:a>=full?1:((a-dz)/(full-dz))**2*(3-2*(a-dz)/(full-dz));
   const o=v*k;leanSm.o=o;const n=leanSm.n==null?Math.round(Math.abs(o)):leanSm.n;
   if(Math.abs(Math.abs(o)-n)>(still?1.2:.8))leanSm.n=Math.round(Math.abs(o));else leanSm.n=n;return o}
 
