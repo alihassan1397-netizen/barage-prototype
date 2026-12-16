@@ -1,0 +1,31 @@
+/* Pitlean sound effects (Ali 05:32Z Dec 16 picked from the sound board):
+   save = 4A wrench clink, medal = 5B rising three, notif = 5A rumble chime, chat = 6A radio blip.
+   Made in code with Web Audio (no files). Never plays during a ride. Mute: Settings > Sounds (localStorage pl:sfx = 'off'). */
+(function () {
+  let A = null;
+  const ctx = () => { if (!A) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; A = new C(); } if (A.state === 'suspended') A.resume(); return A; };
+  /* iOS only lets audio start after a tap: wake the context on the first touch */
+  const unlock = () => { try { const c = ctx(); if (c) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (_) {} };
+  ['touchend', 'pointerup', 'keydown'].forEach(e => document.addEventListener(e, unlock, { once: true, passive: true, capture: true }));
+  const env = (g, t, a, d, v) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const tone = (c, f, t, d, o) => { o = o || {}; const os = c.createOscillator(), g = c.createGain(); os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t); env(g, t, o.a || 0.005, d, o.v || 0.3); os.connect(g).connect(c.destination); os.start(t); os.stop(t + (o.a || 0.005) + d + 0.05); };
+  const noise = (c, t, d, o) => { o = o || {}; const a = 0.005, n = Math.floor(c.sampleRate * (d + a + 0.05)), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; fl.type = 'bandpass'; fl.Q.value = o.q || 1; fl.frequency.value = o.f || 1200; env(g, t, a, d, o.v || 0.3); s.connect(fl).connect(g).connect(c.destination); s.start(t); };
+  const SND = {
+    save: (c, t) => [0, 0.11].forEach((d, i) => { tone(c, 2400 - i * 300, t + d, 0.25, { type: 'triangle', v: 0.12 }); tone(c, 3700 - i * 400, t + d, 0.18, { v: 0.06 }); }),
+    medal: (c, t) => [523, 659, 784, 1047].forEach((f, i) => tone(c, f, t + i * 0.07, 0.3, { type: 'triangle', v: 0.15 })),
+    notif: (c, t) => { tone(c, 70, t, 0.6, { v: 0.3, a: 0.05 }); [784, 988, 1319].forEach((f, i) => tone(c, f, t + i * 0.08, 0.6, { v: 0.12 })); },
+    chat: (c, t) => { tone(c, 1400, t, 0.06, { type: 'square', v: 0.06 }); tone(c, 1400, t + 0.1, 0.06, { type: 'square', v: 0.06 }); noise(c, t + 0.17, 0.08, { v: 0.08, f: 2500, q: 0.5 }); }
+  };
+  const riding = () => { try { const R = window.PLX && PLX.R; return !!(R && R.on); } catch (_) { return false; } };
+  let last = 0;
+  window.sfx = function (name) {
+    try {
+      const f = SND[name]; if (!f || sfx.off() || riding() || document.hidden) return;
+      const now = Date.now(); if (now - last < 250) return; last = now; /* never stack two sounds */
+      const c = ctx(); if (!c || c.state !== 'running') return;
+      f(c, c.currentTime + 0.02);
+    } catch (_) {}
+  };
+  sfx.off = () => { try { return localStorage.getItem('pl:sfx') === 'off'; } catch (_) { return false; } };
+  sfx.set = on => { try { on ? localStorage.removeItem('pl:sfx') : localStorage.setItem('pl:sfx', 'off'); } catch (_) {} };
+})();
