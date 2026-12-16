@@ -187,10 +187,14 @@
   async function pull() {
     const c = sb(); if (!c || !uid()) return;
     const { data, error } = await c.from('live_pos').select('user_id,lat,lng,spd,riding,updated_at'); if (error) return;
+    feedOk = Date.now();
     const ids = new Set();
     for (const r of data || []) { if (r.user_id === uid()) continue; ids.add(r.user_id); const o = others.get(r.user_id); if (!o || (Date.parse(r.updated_at) || 0) > o.ts) put(r); else o.seen = Date.now(); }
     for (const k of [...others.keys()]) if (!ids.has(k)) others.delete(k);
   }
+  /* live feed health for the ride screen's network chip: realtime channel joined + a recent good read */
+  let feedSub = false, feedOk = 0;
+  function feed() { return { on: started, sub: feedSub, ok: feedOk }; }
   function connect() {
     const c = sb(); if (!c || ch) return;
     const me2 = c.channel('live-pos'); ch = me2; me2
@@ -199,8 +203,8 @@
         put(p.new);
       })
       .subscribe(st => {
-        if (st === 'SUBSCRIBED') pull();
-        else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && ch === me2) { ch = null; try { c.removeChannel(me2); } catch (_) {} setTimeout(connect, 3000); }
+        if (st === 'SUBSCRIBED') { feedSub = true; pull(); }
+        else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && ch === me2) { feedSub = false; ch = null; try { c.removeChannel(me2); } catch (_) {} setTimeout(connect, 3000); }
       });
   }
   /* list in the same shape the map uses for riders */
@@ -225,10 +229,12 @@
     /* realtime pushes changes at once; a light re-check every 4 s catches anything a dropped connection missed */
     setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 4000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pull(); lastSent = null; share(); } });
+    window.addEventListener('online', () => { if (!ch) connect(); pull(); lastSent = null; share(); });
+    window.addEventListener('offline', () => { feedOk = 0; });
     window.addEventListener('pagehide', () => { /* keep the row: it fades out after 3 minutes; Ghost deletes it at once */ });
   }
 
   { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).append(st); }
   window.PLS = { start, pubExtra, riderExtra, bikesHTML, ridesHTML, isMedia, MEDIA };
-  window.PLL = { list, has: id => others.has(id), hid };
+  window.PLL = { list, has: id => others.has(id), hid, feed };
 })();
