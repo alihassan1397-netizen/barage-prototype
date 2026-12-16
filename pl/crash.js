@@ -6,7 +6,7 @@
    the Pitlean map for the community (reports, kind crash) and a "Crash reported" popup shows.
    Riders nearby get a "Crash detected nearby" popup with "Show on map".
    The popup after a report has a "Call 999 · Police" and "Call 998 · Ambulance" buttons (Ali 11:10-11:11Z Dec 16): the rider taps it, nothing dials by itself.
-   Test: PLCrash.test() or ?sos=test (Ali 11:49Z: no button in the ride menu). A test never posts anything. */
+   Test: "Test crash alert" button on the Test sensors screen only (Ali 12:09Z), PLCrash.test() or ?sos=test. A test never posts anything. */
 (function () {
   'use strict';
   const G = 9.81;
@@ -79,6 +79,9 @@
   .plcp .p0 svg{width:20px;height:20px}
   .plcp .p0b{background:#3a1015;border:1.5px solid #ff2d3d}
   .plcp .p1{background:#fff;color:#0b0b0d}.plcp .p2{background:#28282d;color:#f4f4f5}
+  #rec .rsosT{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;width:100%;height:44px;margin:10px 0 0;border:1.5px solid #ff2d3d;border-radius:99px;
+    background:rgba(255,45,61,.1);color:#ff4d5c;font:700 15px/1 var(--sans,Inter,sans-serif);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #rec .rsosT:active{background:rgba(255,45,61,.22)}
   .plcpin{display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:5}
   .plcpin .bub{display:flex;align-items:center;gap:8px;background:#ff2d3d;color:#fff;border-radius:14px;padding:8px 12px 7px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5);margin-bottom:8px;position:relative;white-space:nowrap;animation:plcpB .35s cubic-bezier(.34,1.5,.5,1)}
   .plcpin .bub::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#ff2d3d}
@@ -233,7 +236,7 @@
         : 'Your crash and location are now on the Pitlean map. Riders near you can see it and come to help.',
       b1: 'OK', b2: null, call: true, test: s.test, bottom: !!pos
     }) : popup({ title: 'Alert not sent', text: msg, b1: 'Try again', f1: () => open(s.test, s.why), b2: 'Close', call: true, test: s.test });
-    if (ok && pos) {
+    if (ok && pos && !s.test) {
       showOnMap(pos.lat, pos.lng, s.test ? 'Test · your location' : 'Your location · just now', () => { card(); autoCall(); });
     } else { card(); autoCall(); }
     /* Ali 11:12Z: no answer for 10 s = call 999 anyway. iPhone never dials by itself: this opens the "Call 999" prompt
@@ -346,6 +349,8 @@
   if (window.PL && PL.ready && PL.ready.then) PL.ready.then(() => setTimeout(poll, 4000));
 
   /* ---------- test ---------- */
+  /* Ali 12:09Z: the test button lives only on the Test sensors screen */
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#rSosT')) { e.stopPropagation(); open(true, { test: 1 }); } }, true);
   window.PLCrash = { test: () => open(true, { test: 1 }), cfg: CFG, _open: open, _close: close, _popup: popup, show: showOnMap, who, openProfile, _poll: poll };
   try { if (/[?&]sos=test\b/.test(location.search)) setTimeout(() => open(true, { test: 1 }), 1200); } catch (_) {}
 })();
