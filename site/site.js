@@ -36,6 +36,12 @@
       olmClose(); olmSet(w, on);
     });
   });
+  /* the map card's button (Ali 10:32Z): signed in it plays the same build-up as the top-right one, and while it's
+     on screen the top-right button hides */
+  $$('[data-live]').forEach(a => {
+    if (signedIn) a.addEventListener('click', e => { if (window.PLGlobe && PLGlobe.live) { e.preventDefault(); PLGlobe.live(a); } });
+    new IntersectionObserver(es => { document.body.classList.toggle('olmhide', es[0].isIntersecting); olmClose(); }, { threshold: .6 }).observe(a);
+  });
   document.addEventListener('click', e => { if (!e.target.closest('[data-olm]')) olmClose(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') olmClose(); });
 

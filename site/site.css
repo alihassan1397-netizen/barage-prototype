@@ -209,3 +209,10 @@ body.morphing{overflow:hidden}
 .gapp.on{opacity:1;pointer-events:auto}
 body.zooming .genter,body.zooming .gback{opacity:0;pointer-events:none;transition:opacity .4s}
 body.inapp{overflow:hidden}body.inapp>*:not(.gapp){visibility:hidden}
+
+/* Ali 10:33Z: iPhone card = App Store "coming soon" badge, not a link */
+.appsoon{display:inline-flex;align-items:center;gap:10px;cursor:default;user-select:none}
+.appsoon svg{width:18px;height:20px;margin-top:-2px}
+/* Ali 10:32Z: while the map card's "Open the live map" is on screen, the top-right one steps away */
+.acct [data-olm]{transition:opacity .3s,transform .3s}
+body.olmhide .acct [data-olm]{opacity:0;transform:translateY(-6px);pointer-events:none}

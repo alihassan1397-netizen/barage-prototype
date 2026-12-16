@@ -1,6 +1,6 @@
 /* Pitlean website hero: a staged "drone shot" scene (Ali 10:13Z Dec 16).
    1. Low drone camera glides down Sheikh Zayed Road by Downtown, slightly faster than a crew of riders,
-      with a little hand-held shake; speed cameras sit by the road and the crew gets a "Speed camera ahead" alert.
+      with a slow float; speed cameras sit by the road and the crew gets a "Speed camera ahead" alert.
    2. The camera pulls out over the city: friend groups riding together in clusters in different areas.
    3. One rider in a group stops: crash detected, the crew is alerted.
    It's a showcase loop drawn on the hero map, not live data. PLCinema.run(map, ml) -> Promise (resolves when done). */
@@ -45,9 +45,6 @@
   .cin-g.on{opacity:1}
   .cin-g i{width:8px;height:8px;border-radius:50%;background:#2ecc71;box-shadow:0 0 8px #2ecc71}
   .cin-g span{color:rgba(255,255,255,.6);font-weight:600}
-  .cin-glow{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(46,204,113,.38),rgba(46,204,113,0) 65%);pointer-events:none;animation:cinBr 2.4s ease-in-out infinite}
-  .cin-glow.red{background:radial-gradient(circle,rgba(232,48,74,.5),rgba(232,48,74,0) 65%)}
-  @keyframes cinBr{50%{transform:scale(1.25)}}
   .cin-crash{width:18px;height:18px;border-radius:50%;background:#e8304a;box-shadow:0 0 0 0 rgba(232,48,74,.7);animation:cinCrash 1s ease-out infinite;pointer-events:none}
   @keyframes cinCrash{0%{box-shadow:0 0 0 0 rgba(232,48,74,.75)}100%{box-shadow:0 0 0 46px rgba(232,48,74,0)}}
   .cin-card{display:flex;align-items:center;gap:10px;background:rgba(18,18,20,.94);border:1px solid rgba(232,48,74,.6);border-radius:16px;padding:10px 14px 10px 10px;
@@ -62,8 +59,6 @@
 
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  /* smooth hand-held shake: a few summed sines */
-  const shake = (t, a) => a * (Math.sin(t * 1.7) * .5 + Math.sin(t * 3.1 + 1.3) * .3 + Math.sin(t * 7.3 + .4) * .2);
 
   function run(map, ml) {
     style();
@@ -82,22 +77,24 @@
           c.m = mk(el, [SZR[0][0], SZR[0][1]], { rotationAlignment: 'map', pitchAlignment: 'viewport' }); return c; });
         const camsAt = [1250, 2350];
         camsAt.forEach(s => { const p = at(s, NE + 16); const el = document.createElement('div'); el.className = 'cin-cam'; mk(el, [p.lng, p.lat]); });
-        const V = 31, VCAM = 36, T1 = 12;    /* crew ~31 m/s, the drone a little faster so it glides past them */
-        const s0 = 700, c0 = s0 + 120;   /* the drone starts just ahead of the crew so they ride in the lower third, then it pulls away over them */
+        /* action-movie drone (Ali 10:31Z): starts low behind the crew and off to the side, accelerates, sweeps across the road
+           and overtakes them, so they slide under the camera and fall away behind. No hand-held jitter, only a slow float. */
+        const V = 31, T1 = 11, s0 = 700, LEAD = 95, GAIN = 360;
+        const c0 = s0 - LEAD;
         const t0 = performance.now();
         await new Promise(res => {
           const step = now => {
             if (dead) return res();
-            const t = (now - t0) / 1000;
+            const t = (now - t0) / 1000, u = clamp(t / T1, 0, 1), e = ease(u);
             const sp = s0 + V * t;
-            crew.forEach((c, i) => { const wob = Math.sin(t * 1.3 + i * 2) * 0.6; const p = at(sp + c.gap + Math.sin(t * .7 + i) * 2, NE - 2 + c.lane * 3.6 + wob); c.m.setLngLat([p.lng, p.lat]); c.m.setRotation(p.h); });
-            /* the alert shows while the next camera is 80-300 m ahead */
-            const next = camsAt.find(s => s > sp); const d = next ? next - sp : 1e9;
+            crew.forEach((c, i) => { const p = at(sp + c.gap + Math.sin(t * .5 + i * 1.7) * 1.5, NE - 2 + c.lane * 3.6 + Math.sin(t * .8 + i * 2) * .35); c.m.setLngLat([p.lng, p.lat]); c.m.setRotation(p.h); });
+            /* the alert shows while the next camera is 40-320 m ahead */
+            const next = camsAt.find(x => x > sp); const d = next ? next - sp : 1e9;
             if (crew[0].alert) { crew[0].alert.classList.toggle('on', d < 320 && d > 40); if (d < 320) crew[0].alert.lastChild.textContent = 'Speed camera in ' + Math.max(50, Math.round(d / 50) * 50) + ' m'; }
-            const sc = c0 + VCAM * t, cp = at(sc, NE + 2 + Math.sin(t * .4) * 6);
-            const zin = ease(clamp(t / 1.6, 0, 1));
-            map.jumpTo({ center: [cp.lng + shake(t, 0.000018), cp.lat + shake(t + 9, 0.000016)], zoom: 15.6 + 1.5 * zin + shake(t + 3, 0.04),
-              bearing: cp.h + 8 * Math.sin(t * .35) + shake(t + 5, 0.9), pitch: 70 + shake(t + 7, 1.2) });
+            const sc = c0 + V * t + GAIN * e, side = NE + 2 + 26 * (1 - e) - 6 * Math.sin(u * Math.PI);
+            const cp = at(sc, side);
+            map.jumpTo({ center: [cp.lng, cp.lat], zoom: 17.4 - 0.5 * e + 0.05 * Math.sin(t * 1.1),
+              bearing: cp.h - 14 + 26 * e, pitch: 74 + 1.5 * Math.sin(t * .6) });
             if (t >= T1) return res();
             requestAnimationFrame(step);
           };
@@ -115,7 +112,6 @@
         const dots = [];
         groups.forEach((g, gi) => {
           const lab = document.createElement('div'); lab.className = 'cin-g'; lab.innerHTML = `<i></i>${g.n} <span>· ${g.k}</span>`;
-          g.glow = document.createElement('div'); g.glow.className = 'cin-glow'; g.gm = mk(g.glow, [g.c.lng, g.c.lat]);
           g.lab = lab; g.lm = mk(lab, [g.c.lng, g.c.lat], { anchor: 'bottom' });
           for (let j = 0; j < g.k; j++) { const el = document.createElement('div'); el.className = 'cin-r' + (j ? ' fr' : ''); el.innerHTML = j ? ARROW_W : ARROW; el.style.transform += ''; el.firstChild.style.width = el.firstChild.style.height = '16px'; el.style.width = el.style.height = '16px';
             const m = mk(el, [g.c.lng, g.c.lat], { rotationAlignment: 'map', pitchAlignment: 'map' }); dots.push({ g, j, m, gi }); }
@@ -129,16 +125,16 @@
             const t = (now - t2) / 1000;
             dots.forEach(d => {
               const g = d.g, r = (g.c.h || 0) * Math.PI / 180, off = (d.j % 2 ? 1 : -1) * 6;
-              let along = ((t * 32) % 600) - 300 - d.j * 22; if (g === crashG && crashed && d.j === 2) along = crashAt;
+              let along = t * 30 - 160 - d.j * 22; if (g === crashG && crashed && d.j === 2) along = crashAt;
               const x = Math.sin(r) * along + Math.cos(r) * off, y = Math.cos(r) * along - Math.sin(r) * off;
               d.m.setLngLat([g.c.lng + x / KX, g.c.lat + y / KY]); d.m.setRotation(g.c.h || 0);
-              if (d.j === 0) { const ll = [g.c.lng + x / KX, g.c.lat + y / KY]; g.gm.setLngLat(ll); g.lm.setLngLat(ll); }
+              if (d.j === 0) g.lm.setLngLat([g.c.lng + x / KX, g.c.lat + y / KY]);
               if (g === crashG && d.j === 2) d.pos = [g.c.lng + x / KX, g.c.lat + y / KY];
             });
             groups.forEach((g, i) => { if (t > 1.2 + i * .25) g.lab.classList.add('on'); });
             /* ---------- 3. a crash in one group ---------- */
             if (!crashed && t > 5.2) {
-              crashed = true; const d = dots.find(x => x.g === crashG && x.j === 2); crashAt = ((t * 32) % 600) - 300 - 2 * 22; crashG.glow.classList.add('red');
+              crashed = true; const d = dots.find(x => x.g === crashG && x.j === 2); crashAt = t * 30 - 160 - 2 * 22;
               const ring = document.createElement('div'); ring.className = 'cin-crash'; mk(ring, d.pos);
               const card = document.createElement('div'); card.className = 'cin-card'; card.innerHTML = `<img src="${ROOT}pl/ic/crash.webp" alt=""><div>Crash detected · @maya<small>Jumeirah cruisers alerted, location shared</small></div>`;
               mk(card, d.pos, { anchor: 'bottom' }); requestAnimationFrame(() => card.classList.add('on'));
