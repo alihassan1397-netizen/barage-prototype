@@ -23,7 +23,9 @@
   const live = () => !!sb();
 
   /* ---------- status ---------- */
-  function is() { return !!st.active && st.until > Date.now(); }
+  /* until pl/supabase-pro.sql has been run on the server (my_pro missing), nothing is locked: Pro switches on with the SQL */
+  let notReady = false;
+  function is() { return notReady || (!!st.active && st.until > Date.now()); }
   function set(n) {
     const was = is(); st = { ...st, ...n }; st.active = st.until > Date.now();
     try { localStorage.setItem(CK, JSON.stringify({ plan: st.plan, until: st.until, trialUsed: st.trialUsed })); } catch (_) {}
@@ -40,8 +42,14 @@
       const { data, error } = await c.rpc('my_pro');
       if (error) throw error;
       const r = Array.isArray(data) ? data[0] : data;
+      const was = is(); notReady = false;
       set({ plan: r && r.plan, until: r && r.pro_until ? Date.parse(r.pro_until) : 0, trialUsed: !!(r && r.trial_used), server: true });
-    } catch (_) { set({ server: false }); }
+      if (was !== is()) subs.forEach(f => { try { f(is()); } catch (_) {} });
+    } catch (e) {
+      const m = String((e && e.message) || '');
+      if (/my_pro|function|schema cache|does not exist|PGRST202/i.test(m) || (e && e.code === 'PGRST202')) { const was = is(); notReady = true; if (!was) subs.forEach(f => { try { f(true); } catch (_) {} }); }
+      set({ server: false });
+    }
   }
   const localSave = () => { try { localStorage.setItem(LK, JSON.stringify({ plan: st.plan, until: st.until, trialUsed: st.trialUsed })); } catch (_) {} };
 
