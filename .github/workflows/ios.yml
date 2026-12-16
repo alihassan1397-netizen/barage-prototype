@@ -13,7 +13,8 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    # macos-26 runners kept sitting in GitHub's queue and getting cancelled; macos-15 has far more capacity
+    runs-on: macos-15
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -22,8 +23,12 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@v4
-      - name: Xcode version
-        run: xcodebuild -version
+      - name: Use the newest Xcode on the runner (App Store uploads need the iOS 26 SDK)
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
       - name: Which App Store Connect secrets are set (names only)
         run: for n in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do if [ -n "${!n}" ]; then echo "$n set"; else echo "$n MISSING"; fi; done
       - name: Generate the Xcode project
