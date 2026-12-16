@@ -24,7 +24,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/chat.js?v=3"></script>
 <script src="pl/social.js?v=7"></script>
 <script src="pl/spectators.js?v=3"></script>
-<script src="pl/kbsearch.js?v=3"></script>
+<script src="pl/kbsearch.js?v=4"></script>
 <script src="pl/friends.js?v=2"></script>
 <script src="pl/board.js?v=3"></script>
 <script src="pl/profile.js?v=3"></script>
@@ -2588,7 +2588,7 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
     <button type="button" class="rb${S.me.spdHide?'':' on'}" id="lrSp" aria-label="Live speed ${S.me.spdHide?'hidden':'shared'}"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>${S.me.spdHide?'<path d="M3 3l18 18"/>':''}</svg><small>Speed</small></button>
    </div>${gvsHTML('lvgv')}${gvbHTML('lgvb lgvbl')}<button type="button" class="lvloc" id="lvLoc" data-keep-pop aria-label="Go to my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
   ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}`;
-  $('#lvSr').onclick=e=>{e.stopPropagation();findRidersSheet()};
+  $('#lvSr').onclick=e=>{e.stopPropagation();window.PLFind?PLFind.open(e.currentTarget):findRidersSheet()};
   $('#lrSp')&&($('#lrSp').onclick=()=>spdSet(!S.me.spdHide));$('#lrPb').onclick=()=>{S.me.passAlert=S.me.passAlert===false;save();toast(S.me.passAlert!==false?'Pass-by alerts on':'Pass-by alerts off');lrSync()};
   gvsWire(el);$$('.gvb',el).forEach(gvbWire);
   const lvOpts={onTap:(lat,lng)=>{if(LV.pinMode){LV.pin={lat,lng,name:'Meetup pin'};LV.pinMode=false;window.PLI&&PLI.pin(LV.pinFor,LV.pin);const r=RIDERS.find(x=>x.id===LV.pinFor);toast('Pin dropped. @'+(r?r.handle:'rider')+' can see it now');rLive();setTimeout(pinPop,350);return}
@@ -3104,7 +3104,7 @@ function rRiders(){const a=agg(S.rides.filter(r=>!r.demo)),el=$('#v-riders'),n=h
     const ach=$('#pfAch',b);ach&&(ach.onclick=achPage);const hl=$('#pfHost',b);hl&&(hl.onclick=()=>hostLevelPage(n,L));
     $$('[data-pfb]',b).forEach(x=>x.onclick=()=>{S.me.cur=x.dataset.pfb;save();go('garage')});const ad=$('#pfAdd',b);ad&&(ad.onclick=()=>{go('garage');bikeEdit(null)});
     const wu=()=>$$('[data-pfu]',b).forEach(x=>x.onclick=()=>riderPage(x.dataset.pfu));wu();
-    const fd=$('#rFind',b);fd&&(fd.onclick=findRidersPage);
+    const fd=$('#rFind',b);fd&&(fd.onclick=e=>window.PLFind?PLFind.open(e.currentTarget):findRidersPage());
     const q=$('#pfq',b);q&&(q.oninput=()=>{const t=q.value.trim().toLowerCase();$('#pfFl',b).innerHTML=t?(L=>L.length?pfPeople(L):'<div class="empty">No friend matches that.</div>')(fr.filter(r=>(r.name+' '+r.handle+' '+(r.city||'')).toLowerCase().includes(t))):pfPeople(fr);wu()})};
   wire();
   $$('[data-pft]',el).forEach(t=>t.onclick=()=>{if(PF_TAB===t.dataset.pft)return;PF_TAB=t.dataset.pft;$$('[data-pft]',el).forEach(x=>x.classList.toggle('on',x===t));$('.pfbody',el).innerHTML=tabBody[PF_TAB]();wire();pfAnim(el,0)});
