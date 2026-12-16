@@ -372,13 +372,17 @@
     return b;
   }
   function placeLive() {
-    // Live map: only the admin button here (the warning button lives on the ride screen only)
+    // Live map: yellow REPORT button above the locate button (Ali 03:49Z Dec 16: wanted on the normal Live map too), admin button above it
     if (!host) return;
-    const a = host.querySelector('.pladm'); if (!a) return;
     const hr = host.getBoundingClientRect(), loc = host.querySelector('#lvLoc'), lr = loc && loc.getBoundingClientRect();
-    a.style.top = 'auto';
-    if (lr && lr.height) { a.style.bottom = Math.round(hr.bottom - lr.top + 12) + 'px'; a.style.left = Math.round(lr.left - hr.left) + 'px'; }
-    else { a.style.bottom = '230px'; a.style.left = '22px'; }
+    let w = host.querySelector('.plwarn.lv');
+    if (!w) { w = warnBtn('lv'); host.appendChild(w); }
+    w.style.top = 'auto';
+    let wb = 230, wl = 22;
+    if (lr && lr.height) { wb = Math.round(hr.bottom - lr.top + 12); wl = Math.round(lr.left - hr.left + (lr.width - 52) / 2); }
+    w.style.bottom = wb + 'px'; w.style.left = wl + 'px';
+    const a = host.querySelector('.pladm'); if (!a) return;
+    a.style.top = 'auto'; a.style.bottom = (wb + 52 + 12) + 'px'; a.style.left = Math.round(lr && lr.height ? lr.left - hr.left : 22) + 'px';
   }
   // Ride screen only: a rounded square the size of STOP, mirrored on the left, dimming with it.
   // Full-screen ride map: mirror of STOP. Normal ride screen (CALIBRATE sits there): bottom-left of the map preview.

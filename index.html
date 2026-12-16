@@ -18,7 +18,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
 <script src="pl/auth.js?v=10"></script>
-<script src="pl/reports.js?v=11"></script>
+<script src="pl/reports.js?v=12"></script>
 <script src="pl/chat.js?v=3"></script>
 <script src="pl/social.js?v=6"></script>
 <script src="pl/kbsearch.js?v=3"></script>
@@ -1784,7 +1784,7 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea
   document.addEventListener('touchend',e=>{if(eat||y0!=null){e.stopPropagation();eat=false;y0=null;return}},{capture:true,passive:true});
   document.addEventListener('click',e=>{if(typing()&&!e.target.closest('input,textarea,select,label,[contenteditable],button'))document.activeElement.blur()},true)})();
 function plClean(){const sm=id=>/^r\d+$/.test(id||'');S.events=(S.events||[]).filter(e=>!e.sample&&!sm(e.host));if(S.dm)for(const k in S.dm)if(sm(k))delete S.dm[k];S.clubs=(S.clubs||[]).filter(c=>!c.sample);S.notifs=(S.notifs||[]).filter(n=>!n.demo&&!sm(n.rid));S.lmReq=(S.lmReq||[]).filter(x=>x.id!=='rq-jais');S.me.follow=(S.me.follow||[]).filter(x=>!sm(x));if(S.me.friends)for(const k in S.me.friends)if(sm(k))delete S.me.friends[k];save()}
-function boot(){{const fr=window.PL&&PL.takeFresh();if(fr){S=blank();Object.assign(S.me,{name:fr,handle:fr,city:''});S.notifs=[];seedEvents();save();return}}S=load();if(S){if(!S.notifs&&window.PL)S.notifs=[];if(!S.notifs){const r=RIDERS.find(x=>LIVE_ROUTES[x.id])||RIDERS[0];S.notifs=[{id:'seed',t:Date.now()-26*6e4,read:false,k:'pass',rid:r.id,at:'Al Qudra',demo:1}];save()}if(!S.events){S.events=[];seedEvents();save()}return}let old=null;try{old=JSON.parse(localStorage.getItem('barage:v1')||'null')}catch(_){}
+function boot(){setTimeout(()=>{try{if(S&&S.rides&&(S.demoRides||S.rides.some(r=>r.demo===1))){/* Ali 04:03Z Dec 16: delete demo rides fully. Only rides from the Demo button carry demo===1; real rides are never touched */S.rides=S.rides.filter(r=>r.demo!==1);delete S.demoRides;save();render()}}catch(_){}},0);{const fr=window.PL&&PL.takeFresh();if(fr){S=blank();Object.assign(S.me,{name:fr,handle:fr,city:''});S.notifs=[];seedEvents();save();return}}S=load();if(S){if(!S.notifs&&window.PL)S.notifs=[];if(!S.notifs){const r=RIDERS.find(x=>LIVE_ROUTES[x.id])||RIDERS[0];S.notifs=[{id:'seed',t:Date.now()-26*6e4,read:false,k:'pass',rid:r.id,at:'Al Qudra',demo:1}];save()}if(!S.events){S.events=[];seedEvents();save()}return}let old=null;try{old=JSON.parse(localStorage.getItem('barage:v1')||'null')}catch(_){}
   if(old&&old.v===1&&old.bikes&&old.bikes.length){S=Object.assign(blank(),old,{v:2});S.me=Object.assign(blank().me,old.me);S.rides=S.rides.filter(r=>!r.sample);seedRides();seedEvents();save()}else seed()}
 
 /* ---------- other riders (sample) ---------- */
@@ -2642,20 +2642,20 @@ function phView(L,i,redo){let v=$('#phv');if(!v){v=document.createElement('div')
 /* change which bike a ride counts for, also after it ended (Ali 18:46Z Dec 15). Odometer, km and medals follow the ride. */
 function rbPickHTML(r){if(!S.bikes||S.bikes.length<2)return '';return `<div class="rbpk" role="group" aria-label="Bike for this ride">${S.bikes.map(b=>`<button type="button" data-rbk="${esc(b.id)}" class="${b.id===r.bike?'on':''}" style="--c:${esc(b.color||'#ff2d3d')}"><i></i>${esc(bikeDisp(b))}</button>`).join('')}</div>`}
 function rbPickWire(m,r,after){$$('[data-rbk]',m).forEach(x=>x.onclick=e=>{e.stopPropagation();if(r.bike===x.dataset.rbk)return;r.bike=x.dataset.rbk;save();$$('[data-rbk]',m).forEach(y=>y.classList.toggle('on',y===x));try{window.sfx&&sfx('tick')}catch(_){}toast('Ride moved to '+bikeDisp(bike(r.bike)));after&&after()})}
-function rideSheet(id,up){const r=S.rides.find(x=>x.id===id);if(!r)return;const d=new Date(r.t0),pl=S.places.find(p=>p.id===r.place);
+function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&rideSheet.tmp.id===id?rideSheet.tmp:null);if(!r)return;const d=new Date(r.t0),pl=S.places.find(p=>p.id===r.place);
   sheet(`<div class="sh"><h3>${esc(placeName(r.place)||'Ride')}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
-  <div class="mut" style="margin:-8px 0 12px">${r.mode==='track'?'<span class="tag trk">Track</span> ':''}${nice(d)} · ${hm(d)} ${S.bikes.length>1?'':' · '+esc(bikeName(r.bike))}${r.demo?' · <span class="tag">Demo</span>':r.sample?' · <span class="tag">Sample</span>':''}</div>${rbPickHTML(r)}
+  <div class="mut" style="margin:-8px 0 12px">${r.mode==='track'?'<span class="tag trk">Track</span> ':''}${nice(d)} · ${hm(d)} ${S.bikes.length>1?'':' · '+esc(bikeName(r.bike))}${r.demo?' · <span class="tag">Demo</span>':r.sample?' · <span class="tag">Sample</span>':''}</div>${r.demo?'':rbPickHTML(r)}
   <div class="stats" style="margin-top:4px"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${dur(r.secs)}</b><span>riding time</span></div><div><b>${fmt(r.avg)}</b><span>avg km/h</span></div><div><b>${fmt(r.top)}</b><span>top km/h (GPS)</span></div><div><b>${r.leanL}°</b><span>max lean left</span></div><div><b>${r.leanR}°</b><span>max lean right</span></div>${r.g?`<div><b>${r.g.toFixed(2)}</b><span>top G</span></div>`:''}</div>${r.track&&r.track.some(p=>p[5]>5)?`<h2>G-force <small>top ${(Math.max(...r.track.map(p=>p[5]||0))/100).toFixed(2)} G</small></h2><div class="gch"><canvas></canvas></div>`:''}
   ${r.laps&&r.laps.length?(()=>{const bst=Math.min(...r.laps);return `<h2>Laps <small>${r.laps.length} · best ${lapF(bst)}</small></h2><div class="lapl">${r.laps.map((x,i)=>`<div class="${x===bst?'best':''}"><span>Lap ${i+1}</span><b>${lapF(x)}</b><em>${x===bst?'Best':'+'+(x-bst).toFixed(1)+' s'}</em></div>`).join('')}</div>`})():''}
   <div class="mapc" id="rMap" style="margin-top:14px"></div>
   <div class="note"><span style="color:var(--ok)">●</span> start &nbsp; <span style="color:#fff">●</span> end &nbsp; <span style="color:var(--acc)">●</span> top speed and max lean</div>
   ${phGrid(r)}
   ${pl?`<label class="fld" style="margin-top:14px"><span>Destination name</span><input id="rP" value="${esc(pl.name)}" placeholder="Name this place"></label>`:''}
-  <button class="btn danger wide" id="rDel" type="button" style="margin-top:14px">Delete ride</button>`,m=>{
+  ${r.demo?'':'<button class="btn danger wide" id="rDel" type="button" style="margin-top:14px">Delete ride</button>'}`,m=>{
    if(up&&!matchMedia('(prefers-reduced-motion: reduce)').matches){[...m.children].slice(0,10).forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(26px)'},{opacity:1,transform:'none'}],{duration:420,delay:i*45,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))}rbPickWire(m,r);
    rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);rideMap.o.fit();mapControls($('#rMap',m),rideMap);countUp(m,'.stats b',900,120);routeDraw(rideMap,r);try{gChart(m,r)}catch(_){}
    const phR=()=>{const g=$('.phs',m);g.outerHTML=phGrid(r);phWire(m,[r],phR)};phWire(m,[r],phR);$('#sx',m).onclick=closeSheet;$('#rP',m)&&($('#rP',m).onchange=e=>{pl.name=e.target.value.trim();save();toast('Place renamed')});
-   $('#rDel',m).onclick=()=>ask('Delete this ride?','Delete',()=>{S.rides=S.rides.filter(x=>x.id!==id);save();closeSheet()})},()=>{rideMap&&rideMap.destroy();rideMap=null;render()})}
+   $('#rDel',m)&&($('#rDel',m).onclick=()=>ask('Delete this ride?','Delete',()=>{S.rides=S.rides.filter(x=>x.id!==id);save();closeSheet()}))},()=>{rideMap&&rideMap.destroy();rideMap=null;render()})}
 
 /* ---------- wheel medals: a tyre with a metal hub, drag to spin like a coin ---------- */
 let MUID=0;
@@ -2960,14 +2960,43 @@ function visCard(){const v=rideVis(),L=pubRides();return `<h2>Rides on your prof
   <div class="mut small" style="margin-bottom:8px">${v==='hidden'?'Other riders see no rides on your profile. Your stats and medals still show.':`Other riders who open your profile see your rides · ${L.length} shown.`}</div>
   ${v==='hidden'?'':`<div class="list">${L.slice(0,3).map(miniRide).join('')||'<div class="empty">No rides to show yet.</div>'}</div>`}</div>`}
 let rideSel=null;
-function rRiders(){const a=agg(S.rides);const el=$('#v-riders');let body='';const fav=a.fav,n=hostedBy('me'),L=level(n);body=`<div class="card"><div class="prof"><div class="av lg">${avatar(S.me)}</div><div class="sp"><div class="pname">${esc(S.me.name)}</div><div class="mut">@${esc(S.me.handle)} · ${esc(S.me.city)}</div>${S.me.instagram?igLink(S.me.instagram):'<button class="ig" id="pIg" type="button">'+ICO.ig+' Add your Instagram</button>'}</div><button class="btn sm" id="pEd" type="button">Edit</button></div>
-    <div class="bgs" style="margin-top:12px">${S.bikes.map(b=>`<span class="chip" style="height:30px">${esc(b.name)}</span>`).join('')}<span class="lvl ${L.cls}">${L.n} host · ${n}</span></div>
-    <div class="counters"><div><b>${fmt(a.weekKm)}<small class="mut" style="font-size:14px"> km</small></b><span>this week</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>max lean angle</span></div><div><b>${fmt(a.km)}<small class="mut" style="font-size:14px"> km</small></b><span>recorded in ${a.rides} rides</span></div>${favTile(fav)}<div><b>${fmt(a.longest,1)}<small class="mut" style="font-size:14px"> km</small></b><span>longest ride</span></div><div><b>${a.streak}</b><span>day best streak</span></div></div></div>
-    ${visCard()}<h2>Achievements</h2><div id="myMedals"></div>`;
-  el.innerHTML=`<div class="row" style="align-items:center"><h1 style="margin:0">Rider</h1><span class="sp"></span><button class="btn sm jbtn" id="rFind" type="button">Find riders</button>${bellBtn()}</div><div style="height:12px"></div>${body}<h2 id="rFindH">Find riders</h2><div class="rsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="rq" type="search" placeholder="Search by name, @handle, bike or city" value="${esc(rq)}" autocomplete="off"></div><div class="list" id="rList">${riderRows(rq)}</div>${window.PL?'':'<p class="note">Other riders are samples.</p>'}`;
+/* Rider tab = your profile, Ali's mockup (Dec 16): photo hero with avatar, name and level, three action buttons,
+   Rides / Garage / Friends tabs, a ride history card and big plain numbers that count up the first time you open it. */
+let PF_TAB='rides',PF_SEEN=0;
+function pfCover(bikes){const b=(bikes||[]).find(x=>safeImg(x.photo||x.p));return b?safeImg(b.photo||b.p):''}
+function pfHero(o){/* o: {cover,av,name,handle,city,lvl,live} */return `<div class="pfh${o.cover?' pfph':''}">${o.cover?`<img class="pfc" src="${esc(o.cover)}" alt="">`:''}<i class="pfg"></i>
+  ${o.lvl?`<span class="pfl">${esc(o.lvl)}</span>`:''}<div class="pfi"><span class="av pfa">${o.av}</span><div class="sp"><b class="pfn">${esc(o.name)}</b><span class="pfu">@${esc(o.handle)}${o.city?' · '+esc(o.city):''}</span>${o.live?'<span class="pflv"><i></i>Riding now</span>':''}</div></div></div>`}
+function pfTabs(cur,L){return `<div class="pft" role="tablist">${L.map(([k,n])=>`<button type="button" role="tab" data-pft="${k}" class="${cur===k?'on':''}">${n}</button>`).join('')}</div>`}
+function pfHist(rides,km){return `<div class="pfhc"><small>Ride history</small><div class="pfbig"><b class="pfnum">${fmt(rides)}</b><em>${rides===1?'ride':'rides'}</em></div><div class="pfrow"><span>Total distance</span><b class="pfnum">${fmt(km)} km</b></div></div>`}
+function pfStats(L){return `<div class="pfs">${L.map(([v,n])=>`<div><b class="pfnum">${v}</b><span>${n}</span></div>`).join('')}</div>`}
+function pfBikes(L){return L.length?`<div class="pfbk">${L.map(x=>`<button type="button" class="pfbc" ${x.attr||''}><span class="pfbp">${x.pic}</span><b>${esc(x.n)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</button>`).join('')}</div>`:'<div class="empty">No bikes yet.</div>'}
+function pfPeople(L){return L.length?`<div class="pfpl">${L.map(r=>`<button type="button" class="pfpr" data-pfu="${esc(r.id)}">${avOf(r)}<span class="sp"><b>${esc(r.name)}</b><small>@${esc(r.handle)}${r.city?' · '+esc(r.city):''}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`).join('')}</div>`:'<div class="empty">No friends yet. Find riders below and add them.</div>'}
+function pfAnim(root,first){const L=$$('.pft~.pfbody>*',root);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)L.slice(0,6).forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:380,delay:i*50,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}));if(first)countUp(root,'.pfnum',1100,120)}
+function rRiders(){const a=agg(S.rides.filter(r=>!r.demo)),el=$('#v-riders'),n=hostedBy('me'),L=level(n);
+  const ig=S.me.instagram?String(S.me.instagram).replace(/^@/,''):'';
+  const hero=pfHero({cover:pfCover(S.bikes),av:avatar(S.me),name:S.me.name||S.me.handle,handle:S.me.handle,city:S.me.city,lvl:L.n});
+  const acts=`<div class="pfa3"><button class="btn" id="pEd" type="button">Edit profile</button><button class="btn pri" id="rFind" type="button">Find riders</button>${ig?`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">Instagram ↗</a>`:'<button class="btn" id="pIg" type="button">+ Instagram</button>'}</div>`;
+  const fr=Object.entries(S.me.friends||{}).filter(([,v])=>v==='friend').map(([k])=>RIDERS.find(r=>r.id===k)).filter(Boolean);
+  const v=rideVis();
+  const tabBody={
+   rides:()=>`${pfHist(a.rides,a.km)}${pfStats([[`${fmt(a.weekKm)} km`,'This week'],[a.lean?a.lean+'°':'–','Maximum lean'],[`${fmt(a.longest,1)} km`,'Longest ride'],[`${a.streak}`,'Best day streak']])}
+     <label class="pfsw"><span class="sp"><b>Show my rides to others</b><small>${v==='hidden'?'Hidden. Your stats and medals still show.':`${pubRides().length} ${pubRides().length===1?'ride':'rides'} on your profile`}</small></span><input type="checkbox" id="pfVis" ${v==='hidden'?'':'checked'}><i></i></label>
+     ${v==='hidden'?'':`<div class="list">${pubRides().slice(0,3).map(miniRide).join('')}</div>`}<h2>Achievements</h2><div id="myMedals"></div>`,
+   garage:()=>pfBikes(S.bikes.map(b=>({pic:bikePic(b),n:bikeDisp(b),s:fmt(odoNow(b.id).km)+' km',attr:`data-pfb="${esc(b.id)}"`})))+`<button class="btn wide" id="pfAdd" type="button" style="margin-top:12px">+ Add a bike</button>`,
+   friends:()=>pfPeople(fr)};
+  if(!tabBody[PF_TAB])PF_TAB='rides';
+  el.innerHTML=`<div class="row pftop"><h1 style="margin:0">Rider</h1><span class="sp"></span>${bellBtn()}</div>${hero}${acts}${pfTabs(PF_TAB,[['rides','Rides'],['garage','Garage'],['friends','Friends'+(fr.length?' · '+fr.length:'')]])}<div class="pfbody">${tabBody[PF_TAB]()}</div>
+    <h2 id="rFindH">Find riders</h2><div class="rsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="rq" type="search" placeholder="Search by name, @handle, bike or city" value="${esc(rq)}" autocomplete="off"></div><div class="list" id="rList">${riderRows(rq)}</div>${window.PL?'':'<p class="note">Other riders are samples.</p>'}`;
+  const wire=()=>{const b=$('.pfbody',el);const ml=$('#myMedals',b);if(ml){const ML=medalList(S.rides.filter(r=>!r.demo),true);ml.innerHTML=medalsHTML(ML);bindMedals(ml,ML)}
+    const vs=$('#pfVis',b);vs&&(vs.onchange=()=>{S.me.rideVis=vs.checked?'public':'hidden';save();toast(vs.checked?'Your rides are shown to others':'Your rides are hidden from others');rRiders()});
+    $$('[data-pfb]',b).forEach(x=>x.onclick=()=>{S.me.cur=x.dataset.pfb;save();go('garage')});const ad=$('#pfAdd',b);ad&&(ad.onclick=()=>{go('garage');bikeEdit(null)});
+    $$('[data-pfu]',b).forEach(x=>x.onclick=()=>riderPage(x.dataset.pfu))};
+  wire();
+  $$('[data-pft]',el).forEach(t=>t.onclick=()=>{if(PF_TAB===t.dataset.pft)return;PF_TAB=t.dataset.pft;$$('[data-pft]',el).forEach(x=>x.classList.toggle('on',x===t));$('.pfbody',el).innerHTML=tabBody[PF_TAB]();wire();pfAnim(el,0)});
+  if(!PF_SEEN&&!go.busy){PF_SEEN=1;pfAnim(el,1)}else if(!PF_SEEN){PF_SEEN=1;setTimeout(()=>pfAnim(el,1),60)}
   $('#rFind',el).onclick=()=>{$('#rFindH',el).scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('#rq',el).focus({preventScroll:true}),350)};const wl=()=>$$('#rList [data-u]',el).forEach(x=>x.onclick=()=>riderSheet(x.dataset.u));wl();
   $('#rq',el).oninput=e=>{rq=e.target.value;$('#rList',el).innerHTML=riderRows(rq);wl()};
-  const ML=medalList(S.rides,true);$('#myMedals').innerHTML=medalsHTML(ML);bindMedals($('#myMedals'),ML);$$('[data-vis]',el).forEach(x=>x.onclick=()=>{S.me.rideVis=x.dataset.vis;save();toast(x.dataset.vis==='hidden'?'Your rides are hidden from others':'Your rides are shown to others');rRiders()});$('#pEd').onclick=profileEdit;$('#pIg')&&($('#pIg').onclick=profileEdit)}
+  $('#pEd').onclick=profileEdit;$('#pIg')&&($('#pIg').onclick=profileEdit)}
 function riderSheet(id){if(window.PLP&&PLP.card(id))return;const r=RIDERS.find(x=>x.id===id);window.PLF&&PLF.seen(id);const f=S.me.follow.includes(id);const n=hostedBy(id),L=level(n);
   sheet(`<div class="sh">${avOf(r,'lg')}<div class="sp"><h3>${esc(r.name)}</h3><div class="mut">@${esc(r.handle)} · ${esc(r.city)}</div></div><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   ${npCard(id)}
@@ -3485,17 +3514,18 @@ function motoSVG(cx,cy,u,L){const s=L>=0?1:-1,a=Math.min(1,Math.abs(L)/50),k=a*a
   </g></g>`}
 function recStop(){R.on=false;R.min=false;clearTimeout(R.tmo);setTimeout(rideBtnUpd,0);R.map&&R.map.destroy();R.map=null;cancelAnimationFrame(R.raf);clearInterval(R.timer);if(R.watch!=null)navigator.geolocation.clearWatch(R.watch);window.removeEventListener('devicemotion',onMotion);try{R.wake?.release()}catch(_){}R.wake=null}
 function rideDone(r){try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r&&x.id!==r.id)),true).filter(b=>b.got).map(b=>b.id));const now=badgeList(agg(S.rides),true).filter(b=>b.got&&!was.has(b.id));
-    now.slice(0,3).forEach((b,i)=>setTimeout(()=>banner({kind:'Achievement unlocked',title:b.n,body:b.d,ico:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>',tap:()=>go('riders')}),900+i*3400))}catch(_){}sheet(`<div class="done"><button class="dpill up" id="dMore" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>Slide up for ride details</span></button><div class="dck"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Ride saved</h3><div class="mut">${esc(placeName(r.place)||'Your ride')}${r.demo?' · Demo':''}</div>${rbPickHTML(r)}
+    now.slice(0,3).forEach((b,i)=>setTimeout(()=>banner({kind:'Achievement unlocked',title:b.n,body:b.d,ico:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>',tap:()=>go('riders')}),900+i*3400))}catch(_){}sheet(`<div class="done"><button class="dpill up" id="dMore" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>Slide up for ride details</span></button><div class="dck"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>${r.demo?'Demo ride done':'Ride saved'}</h3><div class="mut">${r.demo?'Demo · not saved to your rides':esc(placeName(r.place)||'Your ride')}</div>${r.demo?'':rbPickHTML(r)}
   ${routeSVG(r.track)}<div class="dnum"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${dur(r.secs)}</b><span>time</span></div></div>
-  <button class="dpill dn" id="dClose" type="button"><span>Slide down to close</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="dsaved">Already saved to your log</div></div>`,m=>{countUp(m,'.dnum b',1100,250);rbPickWire(m,r);const open=()=>{if(open.d)return;open.d=1;const sh0=$('#sheet');sh0._dUp&&sh0._dUp();const f=sheetClose;sheetClose=null;sheet.noAnim=1;try{rideSheet(r.id,1)}finally{sheet.noAnim=0}try{f&&f()}catch(_){}};$('#dMore',m).onclick=open;$('#dClose',m).onclick=()=>closeSheet();
+  <button class="dpill dn" id="dClose" type="button"><span>Slide down to close</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="dsaved">${r.demo?'Demo rides are not saved':'Already saved to your log'}</div></div>`,m=>{countUp(m,'.dnum b',1100,250);rbPickWire(m,r);const open=()=>{if(open.d)return;open.d=1;const sh0=$('#sheet');sh0._dUp&&sh0._dUp();const f=sheetClose;sheetClose=null;sheet.noAnim=1;try{rideSheet(r.id,1)}finally{sheet.noAnim=0}try{f&&f()}catch(_){}};$('#dMore',m).onclick=open;$('#dClose',m).onclick=()=>closeSheet();
     let y0=null;const sh=$('#sheet');const ts=e=>{y0=e.touches[0].clientY},tm=e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy<-50){y0=null;sh.removeEventListener('touchstart',ts);sh.removeEventListener('touchmove',tm);open()}};sh.addEventListener('touchstart',ts,{passive:true});sh.addEventListener('touchmove',tm,{passive:true});
     sh._dUp=()=>{sh.removeEventListener('touchstart',ts);sh.removeEventListener('touchmove',tm)};
-    let wy=0;m.addEventListener('wheel',e=>{wy+=e.deltaY;if(wy>60){wy=0;open()}},{passive:true})},()=>{const sh=$('#sheet');sh._dUp&&sh._dUp();toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}})}
+    let wy=0;m.addEventListener('wheel',e=>{wy+=e.deltaY;if(wy>60){wy=0;open()}},{passive:true})},()=>{const sh=$('#sheet');sh._dUp&&sh._dUp();if(r.demo)return;toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}})}
 function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Sensor test ended. Nothing saved');return}const b=bike(RIDEBIKE);
   if(R.pts.length<3||R.dist<50){$('#rec').innerHTML=`<div class="rstart"><p style="font-size:18px;color:var(--ink)">That ride was too short to save.</p><button class="btn pri" id="rBack" type="button">Back</button></div>`;$('#rBack').onclick=recIdle;return}
   const r={id:rid(),bike:b.id,t0:R.t0,track:R.pts,demo:R.demo?1:0,sample:R.demo?1:0};rideStats(r);r.top=Math.max(r.top,Math.round(R.top));r.leanL=Math.max(r.leanL,Math.round(R.maxL));r.leanR=Math.max(r.leanR,Math.round(R.maxR));if(R.gMax>.05)r.g=+R.gMax.toFixed(2);{let gm=0;for(const p of R.pts)if(p[5]>gm)gm=p[5];if(gm>5)r.g=+(gm/100).toFixed(2)}if(R.mode==='track'){r.mode='track';r.laps=R.laps.slice()}
-  const st=r.track[0];const far=r.track.reduce((m,p)=>hav(st,p)>hav(st,m)?p:m,st);let pl=null,best=1500;for(const p of S.places){if(hav([p.lat,p.lng],st)<1500)continue;for(const q of r.track){const d=hav([p.lat,p.lng],q);if(d<best){best=d;pl=p}}}if(!pl){pl={id:'pl-'+rid(),name:R.mode==='track'?'Track day':'',lat:far[0],lng:far[1]};S.places.push(pl)}r.place=pl.id;
-  S.rides.push(r);save();selDay=ymd(new Date(r.t0));calM=null;$('#rec').classList.remove('on');document.body.style.overflow='';go('home');rideDone(r)}
+  const st=r.track[0];const far=r.track.reduce((m,p)=>hav(st,p)>hav(st,m)?p:m,st);let pl=null,best=1500;for(const p of S.places){if(hav([p.lat,p.lng],st)<1500)continue;for(const q of r.track){const d=hav([p.lat,p.lng],q);if(d<best){best=d;pl=p}}}if(!pl){pl={id:'pl-'+rid(),name:R.mode==='track'?'Track day':'',lat:far[0],lng:far[1]};if(!r.demo)S.places.push(pl)}r.place=r.demo?null:pl.id;
+  /* Ali 03:31Z Dec 16: demo rides never go into the ride history. The summary still shows, it just isn't saved */
+  if(r.demo){rideSheet.tmp=r}else{S.rides.push(r);save()}selDay=ymd(new Date(r.t0));calM=null;$('#rec').classList.remove('on');document.body.style.overflow='';go('home');rideDone(r)}
 
 /* swipe up or down anywhere on the bar (not only the handle) to open or close the shortcuts, glove friendly */
 (()=>{const d=$('#dock'),m=$('#dMore'),g=$('#dGrab');let st=null;
@@ -3831,8 +3861,15 @@ class Map3D{
     const ov=(a,b,e)=>Math.abs(a.p.x-b.p.x)<(a.w+b.w)/2+e&&Math.abs(a.p.y-b.p.y)<(a.h+b.h)/2+e,S=new Set();
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(ov(a,b,a.mk._stk&&b.mk._stk?16:4)){S.add(a);S.add(b)}}
     const st=[...S].filter(o=>o.p.x>-20&&o.p.x<W+20&&o.p.y>-20&&o.p.y<H+20).sort((a,b)=>a.p.y-b.p.y);let ln='';
-    if(st.length>1){const gap=6,tot=st.reduce((t,o)=>t+o.h+gap,-gap),cy=st.reduce((t,o)=>t+o.p.y,0)/st.length,top=Math.min(90,H*.15),bot=Math.min(150,H*.22);let y=Math.max(top,Math.min(H-bot-tot,cy-16-tot/2));
-      for(const o of st){const x=12+o.w/2;o.mk._lb.setOffset([x-o.p.x,y+o.h-o.p.y]);if(!o.mk._stk){o.mk._stk=1;o.el.classList.add('stk')}const ly=y+o.h/2,ex=12+o.w;ln+=`<path d="M${ex.toFixed(1)} ${ly.toFixed(1)}L${o.p.x.toFixed(1)} ${o.p.y.toFixed(1)}"/><circle cx="${o.p.x.toFixed(1)}" cy="${o.p.y.toFixed(1)}" r="2.4"/>`;y+=o.h+gap}}
+    if(st.length>1){const gap=6,tot=st.reduce((t,o)=>t+o.h+gap,-gap),cy=st.reduce((t,o)=>t+o.p.y,0)/st.length,top=Math.min(90,H*.15);let bot=Math.min(150,H*.22);let y=Math.max(top,Math.min(H-bot-tot,cy-16-tot/2));
+      /* Ali 03:49Z Dec 16: small map = the stack sits on the screen's left edge; full-screen map = the stack sits right next to
+         the group (left of it, or right of it when there's no room), so the lines stay short */
+      const full=H>innerHeight*.6,mw=Math.max(...st.map(o=>o.w)),mnx=Math.min(...st.map(o=>o.p.x)),mxx=Math.max(...st.map(o=>o.p.x));let lx=12,rs=0;
+      if(full){lx=mnx-26-mw;if(lx<12){lx=mxx+26;rs=1;if(lx+mw>W-12){lx=12;rs=0}}}
+      /* Ali 03:49Z Dec 16: never over the yellow REPORT (or CENTER) button: the stack stays above it */
+      {const hr=host.getBoundingClientRect();for(const b of document.querySelectorAll('.plwarn.ride,.plrc')){if(b.style.display==='none'||!b.offsetWidth)continue;const r=b.getBoundingClientRect(),bx=r.left-hr.left,by=r.top-hr.top;
+        if(bx<lx+mw+8&&bx+r.width>lx-8&&by<H&&by+r.height>0){const nb=H-by+8;if(nb>bot){bot=nb;y=Math.max(Math.min(top,8),Math.min(H-bot-tot,cy-16-tot/2))}}}}
+      for(const o of st){const x=lx+o.w/2;o.mk._lb.setOffset([x-o.p.x,y+o.h-o.p.y]);if(!o.mk._stk){o.mk._stk=1;o.el.classList.add('stk')}const ly=y+o.h/2,ex=rs?lx:lx+o.w;ln+=`<path d="M${ex.toFixed(1)} ${ly.toFixed(1)}L${o.p.x.toFixed(1)} ${o.p.y.toFixed(1)}"/><circle cx="${o.p.x.toFixed(1)}" cy="${o.p.y.toFixed(1)}" r="2.4"/>`;y+=o.h+gap}}
     for(const o of L)if(o.mk._stk&&!(st.length>1&&st.includes(o))){o.mk._stk=0;o.mk._lb.setOffset([0,-16]);o.el.classList.remove('stk')}
     if(sv._l!==ln){sv.innerHTML=ln;sv._l=ln}}
   fly(lat,lng,z){this.map&&this.map.easeTo({center:[lng,lat],zoom:z||14.5,duration:900})}
@@ -4284,17 +4321,22 @@ if(!document.getElementById('sbar'))document.body.insertAdjacentHTML('beforeend'
   rc.addEventListener('touchend',fin);rc.addEventListener('touchcancel',fin)}
 
 /* full rider profile page (Ali 08:06Z): big header, stats, their bikes as garage cards, rides. Swipe right or Back closes. */
-function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.querySelector('.rpg')?.remove();const n=hostedBy(id),L=level(n),fs=frSt(id);
-  const bk=(r.bikes||[]).map((nm,i)=>{const w=String(nm).trim().split(/\s+/),b={make:w[0]||nm,model:w.slice(1).join(' '),color:['#ff2d3d','#2d7dff','#f5b400','#3dd68c'][i%4]};const ph=window.PLS&&r.real&&(r.bikePics||[])[i];return `<div class="rpgb"${window.PLS&&r.real?` data-plbk="${i}" data-rid="${esc(r.id)}"`:''}>${ph&&ph.p?`<img src="${esc(ph.p)}" alt="${esc(nm)}" data-plv style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block">`:ph&&ph.hid?'<div style="aspect-ratio:4/3;display:grid;place-items:center;font-size:34px">🔒</div>':defArt(b,2)}<b>${esc(nm)}</b></div>`}).join('');
+function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.querySelector('.rpg')?.remove();const n=hostedBy(id),L=level(n),fs=frSt(id),real=!!(window.PLS&&r.real);
+  /* Ali's mockup (Dec 16): photo hero, Friends / Message / Instagram, Rides / Garage / Friends tabs, ride history card, plain big numbers */
+  const pics=r.bikePics||[];const cover=real?((pics.find(x=>x&&x.p&&!x.hid)||{}).p||''):'';
+  const bikes=(r.bikes||[]).map((nm,i)=>{const w=String(nm).trim().split(/\s+/),b={make:w[0]||nm,model:w.slice(1).join(' '),color:['#ff2d3d','#2d7dff','#f5b400','#3dd68c'][i%4]};const ph=real&&pics[i];
+    return {pic:ph&&ph.p?`<img src="${esc(ph.p)}" alt="${esc(nm)}">`:ph&&ph.hid?'<span style="display:grid;place-items:center;height:100%;font-size:30px">🔒</span>':defArt(b,2),n:nm,attr:real?`data-plbk="${i}" data-rid="${esc(r.id)}"`:''}});
+  const ig=String(r.ig||'').replace(/^@/,'').trim(),igOk=ig&&!(!r.real)&&/^[A-Za-z0-9._]{1,30}$/.test(ig);
+  const fbtn=fs==='friend'?'<span class="btn">✓ Friends</span>':fs==='sent'?'<span class="btn">Request sent</span>':`<button class="btn" id="rpgF" type="button">${fs==='in'?'Accept':'+ Add friend'}</button>`;
   const el=document.createElement('section');el.className='rpg';el.setAttribute('role','dialog');el.setAttribute('aria-label',r.name+"'s profile");
-  el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Profile</span></div>
-   <div class="rpgh">${avOf(r,'lg')}<div class="sp"><h1>${esc(r.name)}</h1><div class="mut">@${esc(r.handle)}${r.city?' · '+esc(r.city):''}</div><span class="lvl ${L.cls}">${L.n}</span></div></div>
+  const ridesTab=()=>`${pfHist(r.rides||0,r.km||0)}${pfStats([[`${fmt(r.wk||0)} km`,'This week'],[(r.lean||0)+'°','Maximum lean']])}<h2>Recent rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:real?PLS.ridesHTML(r):'<div class="empty">No rides to show.</div>'}`;
+  el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Rider profile</span></div>
+   ${pfHero({cover,av:avatar(r),name:r.name,handle:r.handle,city:r.city,lvl:L.n,live:window.PLL&&PLL.has?PLL.has(id):0})}
    ${npCard(id)}
-   <div class="row" style="flex-wrap:wrap;margin:12px 0">${fs==='friend'?'<span class="btn" style="pointer-events:none;color:#5bd46f">✓ Friends</span>':fs==='sent'?'<span class="btn" style="pointer-events:none;color:var(--mut)">Request sent</span>':`<button class="btn pri" id="rpgF" type="button">${fs==='in'?'Accept friend request':'Add friend'}</button>`}${isBlk(id)?'':`<button class="btn" id="rpgM" type="button">${DM_IC} Message</button>`}${igLink(r.ig,!r.real)}</div>
-   <div class="counters"><div><b>${fmt(r.wk)}<small class="mut" style="font-size:14px"> km</small></b><span>this week</span></div><div><b>${r.lean}°</b><span>max lean angle</span></div><div><b>${fmt(r.km)}</b><span>total km</span></div><div><b>${fmt(r.rides)}</b><span>rides</span></div></div>
-   <div class="hostc"><span class="lvl ${L.cls}">${L.n}</span><div class="sp"><b>${n} group rides hosted</b><div class="mut small">${L.next?`${L.next.at-n} more to ${L.next.n}`:'Top host level'}</div></div></div>
-   ${bk?`<h2>Garage</h2><div class="rpgg">${bk}</div>`:''}
-   <h2>Rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:window.PLS&&r.real?PLS.ridesHTML(r):`<div class="list">${[0,1,2].map(i=>{const d=new Date(Date.now()-(i*3+1)*864e5);return `<div class="li"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${ICO.road}</div><div class="sp"><div class="t">${esc(i===1?'Hatta loop':r.place)}</div><div class="s">${niceS(d)} · ${fmt(Math.round(r.wk/(3+i)),1)} km · ${r.lean-4*i}° lean</div></div></div>`}).join('')}</div>`}`;
+   <div class="row pfa3">${fbtn}${isBlk(id)?'':`<button class="btn pri" id="rpgM" type="button">Message</button>`}${igOk?`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">Instagram ↗</a>`:''}</div>
+   ${pfTabs('rides',[['rides','Rides'],['garage','Garage'],...(real?[['friends','Friends']]:[])])}<div class="pfbody">${ridesTab()}</div>`;
+  {const body=()=>el.querySelector('.pfbody');let cur='rides';el.querySelectorAll('[data-pft]').forEach(t=>t.onclick=()=>{const k=t.dataset.pft;if(k==='friends'){window.PLP&&PLP.friendsPage&&PLP.friendsPage(id);return}if(k===cur)return;cur=k;el.querySelectorAll('[data-pft]').forEach(x=>x.classList.toggle('on',x===t));body().innerHTML=k==='garage'?pfBikes(bikes):ridesTab();pfAnim(el,0)});
+   const rv=riderPage.seen=riderPage.seen||{};const first=!rv[id];rv[id]=1;requestAnimationFrame(()=>pfAnim(el,first))}
   document.body.appendChild(el);document.body.style.overflow='hidden';
   const close=()=>{if(el._c)return;el._c=1;el.classList.add('out');setTimeout(()=>{el.remove();if(!document.querySelector('.rpg'))document.body.style.overflow=''},260)};
   el.querySelector('#rpgX').onclick=close;el.querySelector('#rpgF')&&(el.querySelector('#rpgF').onclick=()=>{addFriend(id);riderPage(id)});el.querySelector('#rpgM')&&(el.querySelector('#rpgM').onclick=()=>dmOpen(id));el.setAttribute('data-scroll','');window.PLP&&PLP.page(el,id,close);
@@ -4932,7 +4974,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .lvinc{position:absolute;left:0;right:0;top:var(--cy,70%);text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 .lvinc b{font:700 13px/1 'Barlow Condensed',Barlow,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#e9e9ee}
 .lvinc span{font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:#8d8c91;font-variant-numeric:tabular-nums}
-.lvintro .lvtop,.lvintro .top5,.lvintro .lrail,.lvintro .lgvb,.lvintro .gvs,.lvintro .lvloc,.lvintro .mapctl,.lvintro .maplibregl-marker,.lvintro .m3lab{opacity:0!important;pointer-events:none!important}
+.lvintro .lvtop,.lvintro .top5,.lvintro .lrail,.lvintro .lgvb,.lvintro .gvs,.lvintro .lvloc,.lvintro .mapctl,.lvintro .maplibregl-marker,.lvintro .m3lab,.lvintro .plwarn,.lvintro .pladm{opacity:0!important;pointer-events:none!important}
 .lvintro-out .lvtop,.lvintro-out .top5,.lvintro-out .lrail,.lvintro-out .lgvb,.lvintro-out .gvs,.lvintro-out .lvloc,.lvintro-out .mapctl{animation:lviIn .4s cubic-bezier(.22,1,.36,1) both}
 .lvintro-out .lrail,.lvintro-out .lvloc{animation-delay:.05s}.lvintro-out .lgvb,.lvintro-out .mapctl{animation-delay:.1s}
 .lvintro-out .maplibregl-marker{animation:lviFade .4s ease both}
@@ -5021,6 +5063,58 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .rbpk button i{width:9px;height:9px;border-radius:50%;background:var(--c);opacity:.5}
 .rbpk button.on{color:#fff;border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}.rbpk button.on i{opacity:1}
 .done .rbpk{justify-content:safe center}
+
+/* Rider profile (Ali's mockup, Dec 16) */
+.pftop{align-items:center;margin-bottom:14px}
+.pfh{position:relative;border-radius:22px;overflow:hidden;min-height:188px;display:flex;align-items:flex-end;background:radial-gradient(120% 90% at 85% 0%,rgba(255,45,61,.22),transparent 60%),linear-gradient(160deg,#1c1c20,#0b0b0d);border:1px solid rgba(255,255,255,.07)}
+.pfh.pfph{min-height:212px}
+.pfh .pfc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05) brightness(.8)}
+.pfh .pfg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.78) 100%)}
+.pfl{position:absolute;top:12px;right:12px;padding:6px 11px;border-radius:999px;background:rgba(10,10,12,.72);font:800 12px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:#f2f2f4;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.pfi{position:relative;display:flex;align-items:center;gap:12px;padding:16px;width:100%}
+.pfi .pfa{width:68px;height:68px;border:2.5px solid #f2ede6;flex:none;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.pfh .pfn{text-transform:none!important}.pfn{display:block;font:700 30px/1.05 Barlow,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfu{display:block;margin-top:4px;font-size:15px;color:rgba(255,255,255,.82)}
+.pflv{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:600;color:#3dff8e}.pflv i{width:7px;height:7px;border-radius:50%;background:#3dff8e}
+.rpg .rpgt span{font:700 19px/1 Barlow,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#fff}
+.pfa3{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.pfa3 .btn{min-height:48px;border-radius:14px;border:0!important;box-shadow:none!important;outline:0;font:600 15px/1 Barlow,system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:0 8px;background:#1b1b1f;border:0;color:#f2f2f4;white-space:nowrap}
+.pfa3 .btn.pri{background:#f2f2f4!important;color:#0b0b0d!important}
+.pft{display:flex;gap:26px;margin:16px 0 14px;border-bottom:1px solid rgba(255,255,255,.1)}
+.pft button{position:relative;padding:10px 0 12px;font:600 16px/1 Barlow,system-ui,sans-serif;color:var(--mut);background:none;border:0}
+.pft button.on{color:#fff}
+.pft button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:2px;background:var(--acc,#ff2d3d);transform:scaleX(0);transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.pft button.on::after{transform:none}
+.pfhc{border-radius:20px;background:#17171a;padding:18px 18px 6px}
+.pfhc>small{font:800 12px/1 Barlow,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.pfbig{display:flex;align-items:baseline;gap:10px;margin:10px 0 8px}
+.pfbig b{font:800 italic 64px/1 var(--cond);letter-spacing:-.01em}
+.pfbig em{font:800 italic 30px/1 var(--cond)}
+.pfrow{display:flex;justify-content:space-between;align-items:center;padding:12px 0 14px;border-top:1px solid rgba(255,255,255,.08);font-size:16px}
+.pfrow span{color:#d6d6da}.pfrow b{font-weight:700}
+.pfs{display:grid;grid-template-columns:1fr 1fr;gap:22px 14px;margin:22px 2px 18px}
+.pfs b{display:block;font:700 30px/1 Barlow,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.pfs span{display:block;margin-top:7px;font-size:14px;color:var(--mut)}
+.pfsw{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:#141417;margin:6px 0 10px;cursor:pointer}
+.pfsw b{display:block;font-size:15px}.pfsw small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.pfsw input{position:absolute;opacity:0;pointer-events:none}
+.pfsw i{flex:none;width:50px;height:30px;border-radius:15px;background:#3a3a40;position:relative;transition:background .2s}
+.pfsw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.22,1,.36,1)}
+.pfsw input:checked+i{background:#34c759}.pfsw input:checked+i::after{transform:translateX(20px)}
+.pfbk{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pfbc{display:flex;flex-direction:column;align-items:stretch;text-align:left;border-radius:18px;overflow:hidden;background:#141417;border:1px solid rgba(255,255,255,.06);padding:0 0 10px;color:inherit}
+.pfbp{display:block;aspect-ratio:4/3;overflow:hidden;background:#0d0d0f}.pfbp>img,.pfbp>svg{width:100%;height:100%;object-fit:cover;display:block}
+.pfbc b{padding:9px 11px 0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pfbc small{padding:2px 11px 0;color:var(--mut);font-size:13px}
+.pfpl{display:flex;flex-direction:column}
+.pfpr{display:flex;align-items:center;gap:12px;padding:10px 2px;border:0;border-bottom:1px solid rgba(255,255,255,.06);background:none;color:inherit;text-align:left}
+.pfpr .av{width:46px;height:46px}.pfpr b{display:block;font-size:16px}.pfpr small{color:var(--mut);font-size:13px}.pfpr svg{color:var(--mut)}
+/* Ali 03:42Z Dec 16: nobody live nearby = the LIVE MAP box shrinks into the bar (same height as the bar, not raised);
+   once someone near you goes live it grows back up into the raised box with their photos. Animated both ways. */
+.dock .drow .dlv{transition:height .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),border-radius .55s cubic-bezier(.22,1,.36,1),box-shadow .4s,border-color .25s!important}
+.dock .drow .dlv.solo{height:50px;margin-top:0;margin-bottom:0;border-radius:17px!important;box-shadow:none}
+.dlv.solo .dlvp{top:6px;left:6px;right:6px;height:calc(100% - 12px);border-radius:12px}
+.dlv.solo .dlvp b{font-size:15px}
+@media (prefers-reduced-motion: reduce){.dock .drow .dlv{transition:none!important}}
 /* smooth.py (Ali 18:46Z Dec 15): Top 5 slides out / back in */
 .top5{transition:transform .34s cubic-bezier(.22,1,.36,1),opacity .28s ease!important;cursor:pointer}
 .top5.away{transform:translateX(calc(-100% - 16px))!important;opacity:0;pointer-events:none}
