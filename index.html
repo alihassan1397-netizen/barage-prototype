@@ -40,7 +40,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/ui.js?v=4"></script>
 <script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
-<script src="pl/pro.js?v=1"></script>
+<script src="pl/pro.js?v=2"></script>
 <script src="pl/story.js?v=2"></script>
 <script src="pl/push.js?v=1"></script>
 <script src="pl/native.js?v=2"></script>
@@ -2743,14 +2743,14 @@ function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&ri
   /* Ali's mockup 16 Dec: "Ride log" page. Place as the title, map with the route, one stats card, photos, then G-force and laps */
   const g=r.g?r.g.toFixed(2)+' G':(r.track&&r.track.some(p=>p[5]>5)?(Math.max(...r.track.map(p=>p[5]||0))/100).toFixed(2)+' G':'–');
   UI.page(`${UI.backBar('Ride log',[{id:'rlM',ico:'dots',label:'Ride options'}])}<div class="umenu" id="rlMenu">${pl?'<button type="button" data-rl="name">Rename place</button>':''}<button type="button" data-rl="photo">Add photo</button>${r.demo?'':'<button type="button" data-rl="del" class="red">Delete ride</button>'}</div>
-  <h1 class="t2 rlh">${esc(rideTitle(r))}</h1><p class="hsub">${r.mode==='track'?'Track · ':''}${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · Demo':''}</p>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
+  <h1 class="t2 rlh">${esc(rideTitle(r))}</h1><div class="rlsub"><p class="hsub">${r.mode==='track'?'Track · ':''}${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · Demo':''}</p>${window.PRO?PRO.shareBtn(r):''}</div>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
   <div class="mapc rlmap" id="rMap"><span class="mlbl">Route · Start to finish</span></div>
   <div class="ucard rlst"><span class="cap">Ride distance</span><div class="bignum"><b class="cu">${fmt(r.km,1)}</b><em>km</em></div>
    <div class="st3"><div><b>${dur(r.secs)}</b><span>Ride time</span></div><div><b>${fmt(r.avg)} km/h</b><span>Average</span></div><div><b>${fmt(r.top)} km/h</b><span>Top speed</span></div></div>${PROK?`<div class="hr"></div>
    <div class="st3"><div><b>${r.leanL||0}°</b><span>Left lean</span></div><div><b>${r.leanR||0}°</b><span>Right lean</span></div><div><b>${g}</b><span>Peak force</span></div></div>`:''}</div>
-  ${window.PRO&&!PROK?PRO.rideBlock(r):''}
+  ${window.PRO&&!PROK?PRO.rideBlock(r,1):''}
   ${phGrid(r)}
-  ${PROK&&r.track&&r.track.some(p=>p[5]>5)?`<h2>G-force</h2><div class="gch ucard"><canvas></canvas></div>`:''}${PROK&&window.PRO?PRO.storyBtn(r):''}
+  ${PROK&&r.track&&r.track.some(p=>p[5]>5)?`<h2>G-force</h2><div class="gch ucard"><canvas></canvas></div>`:''}
   ${PROK&&r.laps&&r.laps.length?(()=>{const bst=Math.min(...r.laps);return `<h2>Laps <small>${r.laps.length} · best ${lapF(bst)}</small></h2><div class="lapl">${r.laps.map((x,i)=>`<div class="${x===bst?'best':''}"><span>Lap ${i+1}</span><b>${lapF(x)}</b><em>${x===bst?'Best':'+'+(x-bst).toFixed(1)+' s'}</em></div>`).join('')}</div>`})():''}`,
   {cls:'rlpg',bar:false,down:true,wire:m=>{rbPickWire(m,r);window.PRO&&PRO.wire(m,[r]);
    rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);{const mv=rideMap;setTimeout(()=>{if(rideMap!==mv||mv.dead)return;mv.resize&&mv.resize();mv.o.fit();try{routeDraw(mv,r)}catch(_){}},80)}countUp(m,'.rlst .cu',900,180);try{gChart(m,r)}catch(_){}
@@ -5391,7 +5391,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=20">
+<link rel="stylesheet" href="pl/ui.css?v=21">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>

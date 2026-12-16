@@ -281,12 +281,15 @@
       <div class="pc"><span class="cap">Data points</span><div class="v">${(T.length || 0).toLocaleString()}</div></div></div>`;
   }
   /* the block the ride pages show under the basic stats: open for the fam, blurred for everyone else */
-  function rideBlock(r) {
-    const h = `<h2 style="margin-top:22px">Sensor data</h2>`;
-    if (is()) return h + sensorCards(r) + storyBtn(r);
-    return h + lockHTML(sensorCards(r), 'ride', 'Your full ride data is saved', 'Lean, G-force and every sensor card from this ride. Join the Pitlean fam to unlock them.') + storyBtn(r);
+  /* noStory: the Ride log page has its own glowing Share ride button at the top (Ali 17:21Z Dec 16) */
+  function rideBlock(r, noStory) {
+    const h = `<h2 style="margin-top:22px">Sensor data</h2>`, sb = noStory ? '' : storyBtn(r);
+    if (is()) return h + sensorCards(r) + sb;
+    return h + lockHTML(sensorCards(r), 'ride', 'Your full ride data is saved', 'Lean, G-force and every sensor card from this ride. Join the Pitlean fam to unlock them.') + sb;
   }
   function storyBtn(r) { if (!r || r.demo || !r.track || r.track.length < 3) return ''; return `<button class="btn prstory" type="button" data-story="${esc(r.id)}">${IC.share}Share ride story${is() ? '' : ' ' + IC.lock}</button>`; }
+  /* Ride log: compact green pill on the right, just above the route map, pulsing like it has energy */
+  function shareBtn(r) { if (!r || r.demo || !r.track || r.track.length < 3) return ''; return `<button class="rlshare" type="button" data-story="${esc(r.id)}" aria-label="Share ride story"><i aria-hidden="true"></i>${IC.share}<span>Share ride</span>${is() ? '' : IC.lock}</button>`; }
   const swipeHint = () => `<p class="prhint"><i></i></p><p class="prhint" style="margin-top:6px">Swipe down to dismiss</p>`;
 
   function wire(root, rides) {
@@ -413,7 +416,7 @@
   setInterval(() => { if (st.until && st.active && st.until <= Date.now()) set({}); }, 60000);
 
   window.PRO = {
-    is, gate, paywall, load, startTrial, rideLocked, rideBlock, sensorCards, lockHTML, storyBtn, swipeHint, wire,
+    is, gate, paywall, load, startTrial, rideLocked, rideBlock, sensorCards, lockHTML, storyBtn, shareBtn, swipeHint, wire,
     accent, themeStyle, restyleOpen, settingsHTML, settingsWire, boardNote, FREE_DAYS,
     isAdmin: () => admin, state: () => ({ ...st, active: is() }), on: f => subs.add(f), icons: IC
   };
