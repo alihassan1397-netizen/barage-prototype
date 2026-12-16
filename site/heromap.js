@@ -76,10 +76,10 @@
   m3World = () => true;
   /* places the camera visits, slowly turning at each (Dubai first: where Pitlean started) */
   const STOPS = [
-    { c: [55.2744, 25.1972], z: 15.3, p: 62 },   /* Downtown, Burj Khalifa */
-    { c: [55.1400, 25.0805], z: 15.0, p: 64 },   /* Dubai Marina */
-    { c: [55.2560, 25.2290], z: 14.6, p: 60 },   /* Sheikh Zayed Road / DIFC */
-    { c: [55.3470, 25.2420], z: 14.4, p: 58 }    /* Dubai Creek */
+    { c: [55.2744, 25.1972], z: 14.4, p: 62 },   /* Downtown, Burj Khalifa */
+    { c: [55.1400, 25.0805], z: 14.2, p: 64 },   /* Dubai Marina */
+    { c: [55.2560, 25.2290], z: 13.9, p: 60 },   /* Sheikh Zayed Road / DIFC */
+    { c: [55.3470, 25.2420], z: 13.8, p: 58 }    /* Dubai Creek */
   ];
   let LIB = null;
   function lib() {
@@ -92,33 +92,71 @@
     return LIB;
   }
   function webgl() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (_) { return false; } }
+
+  /* riders on the map right now, as coarse areas only (Ali 08:25Z Dec 16): public.live_areas() rounds every visible
+     rider to a ~5 km grid cell and returns cell centres + counts, so nobody's spot shows before sign-in. */
+  const CFG = () => window.PITLEAN_CONFIG || {};
+  async function liveAreas() {
+    const c = CFG(); if (!c.supabaseUrl || !c.supabaseAnonKey) return [];
+    try {
+      const r = await fetch(c.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/live_areas', { method: 'POST', headers: { apikey: c.supabaseAnonKey, authorization: 'Bearer ' + c.supabaseAnonKey, 'content-type': 'application/json' }, body: '{}' });
+      if (!r.ok) return [];
+      const d = await r.json(); return Array.isArray(d) ? d.filter(a => isFinite(a.lat) && isFinite(a.lng)) : [];
+    } catch (_) { return []; }
+  }
+  /* glow radius ~1.8 km on the ground, whatever the zoom */
+  const R10 = 1800 / (156543 * 0.906 / 1024);
+  const rad = k => ['interpolate', ['exponential', 2], ['zoom'], 8, R10 / 4 * k, 18, R10 * 256 * k];
+  function addLive(map) {
+    const src = { type: 'geojson', data: m3FC([]) };
+    map.addSource('live', src);
+    map.addLayer({ id: 'liveGlow', type: 'circle', source: 'live', paint: { 'circle-color': '#e8304a', 'circle-radius': rad(1), 'circle-blur': 1, 'circle-opacity': .55, 'circle-pitch-alignment': 'map' } });
+    map.addLayer({ id: 'liveRing', type: 'circle', source: 'live', paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': rad(1), 'circle-stroke-color': '#ff4d63', 'circle-stroke-width': 2, 'circle-stroke-opacity': .8, 'circle-pitch-alignment': 'map' } });
+    map.addLayer({ id: 'liveCore', type: 'circle', source: 'live', paint: { 'circle-color': '#ff5a6e', 'circle-radius': rad(.18), 'circle-blur': .6, 'circle-opacity': .9, 'circle-pitch-alignment': 'map' } });
+    let A = [];
+    const load = async () => { A = await liveAreas(); try { map.getSource('live').setData(m3FC(A.map(a => ({ type: 'Feature', properties: { n: a.n || 1 }, geometry: { type: 'Point', coordinates: [a.lng, a.lat] } })))); } catch (_) {} };
+    load(); const iv = setInterval(load, 30000);
+    return {
+      areas: () => A,
+      tick(t) { /* breathe: glow swells, a ring runs outward and fades */
+        const f = (t / 2200) % 1, b = 0.5 + 0.5 * Math.sin(t / 2200 * Math.PI * 2);
+        try { map.setPaintProperty('liveGlow', 'circle-radius', rad(0.85 + 0.3 * b)); map.setPaintProperty('liveGlow', 'circle-opacity', 0.35 + 0.3 * b);
+          map.setPaintProperty('liveRing', 'circle-radius', rad(0.25 + 1.1 * f)); map.setPaintProperty('liveRing', 'circle-stroke-opacity', 0.85 * (1 - f)); } catch (_) {}
+      },
+      stop() { clearInterval(iv); }
+    };
+  }
   /* o.globe: { center:[lng,lat], zoom } = start as an interactive spinning globe (drag to turn, scroll to zoom) */
   function mount(el, o) {
     o = o || {};
     let dead = false, map = null, raf = 0, i = 0, tt = 0, user = false;
     const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    const api = { map: null, stop() { dead = true; cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
+    const api = { map: null, live: null, stop() { dead = true; try { api.live && api.live.stop(); } catch (_) {} cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
     if (!webgl()) { el.classList.add('hm-fail'); o.onFail && o.onFail(); return api; }
     lib().then(ml => {
       if (dead) return;
       const st = STOPS[0], G = o.globe;
       map = api.map = new ml.Map({ container: el, style: m3Style({ bld: m3FC([]) }),
         center: G ? G.center : st.c, zoom: G ? G.zoom : st.z, pitch: G ? 0 : st.p, bearing: G ? 0 : -20,
-        interactive: !!G, attributionControl: false, fadeDuration: 0, maxPitch: 75, renderWorldCopies: false });
+        interactive: !!G, attributionControl: false, fadeDuration: 450, maxPitch: 75, renderWorldCopies: false });
       if (G) { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disable();
         ['mousedown', 'touchstart', 'wheel'].forEach(ev => el.addEventListener(ev, () => { user = true; clearTimeout(tt); tt = setTimeout(() => { user = false; }, 6000); }, { passive: true })); }
       map.on('error', () => {});
       map.once('load', () => {
         el.classList.add('hm-on'); o.onLoad && o.onLoad(map);
+        const live = o.live ? addLive(map) : null; api.live = live;
         if (reduce) return;
         let last = performance.now();
         const spin = t => { if (dead) return; const dt = Math.min(64, t - last); last = t;
           if (G) { if (!user && !map.isMoving() && map.getZoom() < 3) { const c = map.getCenter(); map.setCenter([c.lng - dt * 0.004, c.lat]); } }
           else if (!map.isMoving()) map.setBearing(map.getBearing() + dt * 0.006);
+          spin.n = (spin.n || 0) + 1; if (live && spin.n % 2 === 0) live.tick(t);
           raf = requestAnimationFrame(spin); };
         raf = requestAnimationFrame(spin);
         if (!G && o.tour !== false) {
-          const next = () => { if (dead) return; i = (i + 1) % STOPS.length; const s = STOPS[i];
+          const next = () => { if (dead) return;
+            const hot = live ? live.areas().slice().sort((a, b) => (b.n || 1) - (a.n || 1)).slice(0, 3).map(a => ({ c: [a.lng, a.lat], z: 13.4, p: 60 })) : [];
+            const L = hot.concat(STOPS); i = (i + 1) % L.length; const s = L[i];
             map.flyTo({ center: s.c, zoom: s.z, pitch: s.p, bearing: map.getBearing() + 40, duration: 6500, curve: 1.3, essential: true });
             map.once('moveend', () => { if (dead) return; tt = setTimeout(next, 16000); }); };
           tt = setTimeout(next, 16000);
