@@ -564,3 +564,13 @@ html.noride #recBtn{display:none!important}
 @keyframes vOutR2{to{transform:translateX(5%);opacity:0}}
 @keyframes vInR2{from{transform:translateX(8%);opacity:0}to{transform:none;opacity:1}}
 @keyframes vInL2{from{transform:translateX(-8%);opacity:0}to{transform:none;opacity:1}}
+
+/* Rider tab (Ali 07:06Z Dec 16): top part frozen down to the tabs, Instagram shortcut, Find friends beside the friends search */
+#v-riders .pfhead{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 -200px 0 200px var(--bg);clip-path:inset(-400px -400px 0 -400px)}
+#v-riders .pfhead .pft{margin-bottom:0!important;padding-bottom:0}
+#v-riders .pfbody{padding-top:18px}
+.pfig{display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none!important;color:var(--ink)}
+.pfig svg{width:20px!important;height:20px!important}
+.pffr{display:flex;gap:10px;align-items:center;margin:0 0 14px}
+.pffr .usearch{flex:1;min-width:0}
+.pffr .btn{flex:none;height:52px;padding:0 18px;white-space:nowrap}
