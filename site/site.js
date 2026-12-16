@@ -38,7 +38,7 @@
       v.addEventListener('playing', () => v.classList.add('on')); hm.append(v); v.play().catch(() => {});
     } else if (window.PLHero) {
       const el = document.createElement('div'); el.className = 'hm'; hm.append(el);
-      const run = PLHero.mount(el, { tour: true });
+      const run = PLHero.mount(el, { tour: true, live: true });
       /* hide the map when the hero is off screen */
       new IntersectionObserver(es => { el.style.visibility = es[0].isIntersecting ? '' : 'hidden'; }).observe(hm);
       addEventListener('pagehide', () => run.stop());
@@ -50,7 +50,7 @@
   if (mc && window.PLHero) {
     const el = document.createElement('div'); el.className = 'hm'; mc.prepend(el);
     let started = false;
-    new IntersectionObserver(es => { if (es[0].isIntersecting && !started) { started = true; PLHero.mount(el, { tour: false }); } }, { rootMargin: '200px' }).observe(mc);
+    new IntersectionObserver(es => { if (es[0].isIntersecting && !started) { started = true; PLHero.mount(el, { tour: false, live: true }); } }, { rootMargin: '200px' }).observe(mc);
   }
 
   /* reveal on scroll */

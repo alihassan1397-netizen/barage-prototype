@@ -14,7 +14,27 @@
   let opened = false;
   /* returning from the live map with the back button: skip the dot */
   if (sessionStorage.getItem('pl:site:open') === '1') openSite(true);
-  orb.addEventListener('click', () => { if (opened) { if (signedIn()) build(); return; } signedIn() ? build() : openSite(); });
+  orb.addEventListener('click', () => { if (opened) { signedIn() ? build() : askJoin(); return; } signedIn() ? build() : openSite(); });
+  /* scrolling at the dot goes to the website (Ali 08:25Z) */
+  const scrollOpen = e => { if (opened || building) return; if (e.type === 'keydown' && !['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key)) return; if (e.type === 'wheel' && e.deltaY <= 0) return; openSite(); };
+  addEventListener('wheel', scrollOpen, { passive: true }); addEventListener('keydown', scrollOpen);
+  let ty0 = null; addEventListener('touchstart', e => { ty0 = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', e => { if (ty0 != null && ty0 - e.touches[0].clientY > 30) { ty0 = null; scrollOpen({ type: 'touch' }); } }, { passive: true });
+
+  /* pressing the dot again when signed out: "Join as spectator?" -> sign-up */
+  function askJoin() {
+    if (document.querySelector('.ask')) return;
+    const a = document.createElement('div'); a.className = 'ask'; a.setAttribute('role', 'dialog'); a.setAttribute('aria-modal', 'true'); a.setAttribute('aria-labelledby', 'askT');
+    a.innerHTML = `<div class="askc"><div class="aske"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+      <h3 id="askT">Join as spectator?</h3><p>Make a free account to watch riders live on the map from your computer, chat with them and set up your profile.</p>
+      <div class="askb"><a class="btn w" href="/map/?join=1">Join as spectator</a><button class="btn g" type="button" data-x>Not now</button></div>
+      <p class="asks">Already have an account? <a href="/map/?signin=1">Sign in</a></p></div>`;
+    document.body.append(a); requestAnimationFrame(() => a.classList.add('on'));
+    const close = () => { a.classList.remove('on'); setTimeout(() => a.remove(), 300); removeEventListener('keydown', esc); orb.focus(); };
+    const esc = e => { if (e.key === 'Escape') close(); };
+    a.addEventListener('click', e => { if (e.target === a || e.target.closest('[data-x]')) close(); });
+    addEventListener('keydown', esc); setTimeout(() => a.querySelector('.btn.w').focus(), 60);
+  }
 
   /* ---------- signed out: dot floats up, website appears ---------- */
   function openSite(instant) {

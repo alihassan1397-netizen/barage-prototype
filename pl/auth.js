@@ -677,8 +677,8 @@
     dbg.innerHTML = '<div class="pldbg-m"></div><a class="pldbg-back" href="/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Pitlean.com</a><div class="pldbg-lock"><b>Live map locked</b><span>Sign in to watch riders as a spectator</span></div>';
     document.body.appendChild(dbg);
     dbg.querySelector('.pldbg-back').onclick = () => { try { sessionStorage.setItem('pl:site:open', '1'); } catch (_) {} };
-    const s = document.createElement('script'); s.src = '/site/heromap.js?v=1';
-    s.onload = () => { try { dbg && (dbg._m = window.PLHero.mount(dbg.querySelector('.pldbg-m'), { tour: true })); } catch (_) {} };
+    const s = document.createElement('script'); s.src = '/site/heromap.js?v=2';
+    s.onload = () => { try { dbg && (dbg._m = window.PLHero.mount(dbg.querySelector('.pldbg-m'), { tour: true, live: true })); } catch (_) {} };
     document.head.appendChild(s);
   }
   function deskBgOff() {
