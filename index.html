@@ -1653,7 +1653,7 @@ a.ig{height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2)
 #rec .rstats b{font-variant-numeric:tabular-nums}
 /* pass-by spot pin (Ali 08:16Z Dec 16) */
 .pspot{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;cursor:pointer}.pspot img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:3px solid #e8304a;background:#222}.pspot span{font:600 12px Inter,system-ui,sans-serif;color:#fff;background:#1a1a1e;border-radius:999px;padding:4px 10px;white-space:nowrap}.pspot:after{content:'';width:3px;height:12px;background:#e8304a;border-radius:2px}
-.ntc .pmap{margin:10px 0 8px}
+.ntc .pmap{margin:12px 0 0}
 </style>
 </head>
 <body data-tag="1">
@@ -2374,12 +2374,17 @@ let passDemoT=0;
 function passDemo(){if(window.PL)return;clearTimeout(passDemoT);if(myLive)return;passDemoT=setTimeout(()=>passCheck(true),7000)}
 function ntfRow(n){const r=RIDERS.find(x=>x.id===n.rid);if(!r||isBlk(r.id))return '';const nm=esc(r.handle||r.name);
   if(NTF_TAB==='pass'&&n.k!=='pass')return '';if(NTF_TAB==='friend'&&n.k==='pass')return '';
-  const pf=window.PLF&&PLF.row(n,r);if(pf)return `<div class="ntc ${n.read?'':'new'}"><button class="nx" data-nx="${n.id}" type="button" aria-label="Dismiss">${UI.I.x}</button><div class="nt">${pf.txt}</div><div class="ns">${agoTxt(n.t)}</div>${pf.btns}</div>`;const f=frSt(r.id);
+  /* Ali 10:52Z Dec 16: iPhone-sized compact rows; tap opens to show the buttons, tap again closes */
+  const card=(title,sub,more)=>{const op=NTF_OPEN===n.id;return `<div class="ntc ${n.read?'':'new'} ${op?'open':''} ${title?'':'nott'}" data-nid="${n.id}" role="button" tabindex="0" aria-expanded="${op}"><img class="nav" src="${esc(safeImg(r.avatar)||DEFAV)}" alt=""><div class="nmain"><div class="ntop"><b class="ntt">${title||sub}</b><span class="ntm">${agoShort(n.t)}</span><button class="nx" data-nx="${n.id}" type="button" aria-label="Dismiss">${UI.I.x}</button></div>${title?`<div class="ntsub">${sub}</div>`:''}<div class="nmore"><div class="nmi">${more}</div></div></div></div>`};
+  const pf=window.PLF&&PLF.row(n,r);if(pf)return card('',pf.txt,`<div class="ns">${passWhen(n.t)}</div>${pf.btns||''}`);const f=frSt(r.id);
   const vp=`<button class="btn" data-vp="${r.id}" type="button">View profile</button>`;
   const btns=n.k==='pass'?(f==='friend'?`<div class="b2row">${vp.replace('class="btn"','class="btn wh"')}<button class="btn" type="button" disabled>Friends</button></div>`:f==='sent'?`<div class="b2row">${vp.replace('class="btn"','class="btn wh"')}<button class="btn" type="button" disabled>Request sent</button></div>`:`<div class="b2row"><button class="btn wh" data-af="${r.id}" type="button">Add friend</button>${vp}</div>`):`<div class="b2row">${vp.replace('class="btn"','class="btn wh"')}</div>`;
-  const t=n.k==='pass'?`You passed ${nm}`:`${nm} is now your friend`;const when=n.k==='pass'?`<div class="ns">${passWhen(n.t)}</div>`:'';const spot=n.k==='pass'&&n.lat!=null?`<button class="btn wide pmap" data-psm="${n.id}" type="button">Show on map</button>`:'';
+  const t=n.k==='pass'?`You passed ${nm}`:`${nm} is now your friend`;const spot=n.k==='pass'&&n.lat!=null?`<button class="btn wide pmap" data-psm="${n.id}" type="button">Show on map</button>`:'';
   const sub=n.k==='pass'?(n.at?`A rider you crossed paths with near ${esc(n.at)}.`:'You were both visible on the live map.'):'They accepted your friend request.';
-  return `<div class="ntc ${n.read?'':'new'}"><button class="nx" data-nx="${n.id}" type="button" aria-label="Dismiss">${UI.I.x}</button><b class="ntt">${t}</b>${when}<div class="ntsub">${sub}</div>${spot}${btns}</div>`}
+  return card(t,sub,`<div class="ns">${passWhen(n.t)}</div>${spot}${btns}`)}
+let NTF_OPEN=null;
+function agoShort(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'now':m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'}
+function ntfToggle(L,c){const was=c.classList.contains('open');$$('.ntc.open',L).forEach(x=>{x.classList.remove('open');x.setAttribute('aria-expanded','false')});if(!was){c.classList.add('open');c.setAttribute('aria-expanded','true')}NTF_OPEN=was?null:c.dataset.nid}
 function passWhen(t){const d=new Date(t),hm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),y=new Date();y.setHours(0,0,0,0);const day=t>=y.getTime()?'Today':t>=y.getTime()-864e5?'Yesterday':d.toLocaleDateString([],{day:'numeric',month:'short'});return `${day}, ${hm} · ${agoTxt(t)}`}
 /* pass-by spot on the Live map: one pin with the rider's photo, taken off on tap or when another spot opens */
 function passPinOff(){try{passSpot.mk&&passSpot.mk.remove()}catch(_){}passSpot.mk=null}
@@ -2387,7 +2392,8 @@ function passSpot(id){const n=(S.notifs||[]).find(x=>x.id===id);if(!n||n.lat==nu
   passPinOff();const el=document.createElement('button');el.type='button';el.className='pspot';el.setAttribute('aria-label','Where you passed');el.innerHTML=`<img src="${r?(safeImg(r.avatar)||DEFAV):DEFAV}" alt=""><span>${r?'@'+esc(r.handle):'Rider'} · ${new Date(n.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>`;el.onclick=e=>{e.stopPropagation();passPinOff()};
   passSpot.mk=new (window.maplibregl||M3.lib).Marker({element:el,anchor:'bottom'}).setLngLat([n.lng,n.lat]).addTo(m);try{lvFolStop()}catch(_){}m.flyTo({center:[n.lng,n.lat],padding:{top:0,bottom:0,left:0,right:0},zoom:Math.max(m.getZoom(),16),duration:1100,essential:true})};setTimeout(f,250)}
 function ntfDraw(){const L=$('#ntfL');if(!L)return;const N=S.notifs||[];const H=N.map(ntfRow).join('');L.innerHTML=H||`<div class="uempty"><div class="ico">${UI.I.bell}</div><b>Nothing yet</b><span>When you ride Visible and pass another Visible rider, it shows up here.</span></div>`;
-  $$('[data-af]',L).forEach(b=>b.onclick=()=>{addFriend(b.dataset.af);ntfDraw()});$$('[data-nx]',L).forEach(b=>b.onclick=()=>{S.notifs=(S.notifs||[]).filter(n=>n.id!==b.dataset.nx);save();bellUpd();ntfDraw()});$$('[data-vp]',L).forEach(b=>b.onclick=()=>riderSheet(b.dataset.vp));$$('[data-psm]',L).forEach(b=>b.onclick=()=>passSpot(b.dataset.psm));window.PLF&&PLF.wire(L)}
+  $$('[data-af]',L).forEach(b=>b.onclick=()=>{addFriend(b.dataset.af);ntfDraw()});$$('[data-nx]',L).forEach(b=>b.onclick=()=>{S.notifs=(S.notifs||[]).filter(n=>n.id!==b.dataset.nx);save();bellUpd();ntfDraw()});$$('[data-vp]',L).forEach(b=>b.onclick=()=>riderSheet(b.dataset.vp));$$('[data-psm]',L).forEach(b=>b.onclick=()=>passSpot(b.dataset.psm));window.PLF&&PLF.wire(L);
+  L.onclick=e=>{if(e.target.closest('button,a,input'))return;const c=e.target.closest('.ntc[data-nid]');c&&ntfToggle(L,c)};L.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ntc[data-nid]')){e.preventDefault();ntfToggle(L,e.target)}}}
 let NTF_TAB='all';
 function openNotifs(){UI.page(`${UI.backBar('Rider')}<h1 class="t2">Notifications</h1>
   <div class="utabs" id="ntfT">${[['all','All'],['pass','Pass-bys'],['friend','Friends']].map(([k,n])=>`<button type="button" data-nt="${k}" class="${NTF_TAB===k?'on':''}">${n}</button>`).join('')}</div>
