@@ -18,7 +18,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
 <script src="pl/auth.js?v=13"></script>
-<script src="pl/reports.js?v=13"></script>
+<script src="pl/reports.js?v=14"></script>
+<script src="pl/places.js?v=1"></script>
 <script src="pl/chat.js?v=3"></script>
 <script src="pl/social.js?v=6"></script>
 <script src="pl/kbsearch.js?v=3"></script>
@@ -2894,7 +2895,7 @@ function tapMenu(at,html,onMount,below){closeTMenu();closePop();const z=parseFlo
   const vw=innerWidth/z,vh=innerHeight/z,x=at[0]/z,y=at[1]/z,w=m.offsetWidth,h=m.offsetHeight;let left=below?x:x+14,top=below?y+6:y-h/2;if(!below&&left+w>vw-8)left=x-14-w;left=Math.max(8,Math.min(vw-w-8,left));top=Math.max(8+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0),Math.min(vh-h-8,top));
   m.style.left=left+'px';m.style.top=top+'px';m.style.transformOrigin=below?'20px 0':(left>x?'0':'100%')+' '+Math.max(0,Math.min(h,y-top))+'px';requestAnimationFrame(()=>m.classList.add('on'));
   m._out=e=>{if(!m.contains(e.target))closeTMenu()};setTimeout(()=>document.addEventListener('pointerdown',m._out,true),0);m.addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(closeTMenu,150)});onMount&&onMount(m);return m}
-function lmPop(l,at){if(at){const ll=l.lat.toFixed(5)+','+l.lng.toFixed(5);tapMenu(at,`<div class="tmh"><b>${esc(l.n)}</b><span>${esc(l.kind||'Landmark')}</span></div><a href="https://www.google.com/maps/dir/?api=1&destination=${ll}" target="_blank" rel="noopener"><span class="mi g">G</span>Google Maps</a><a href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener"><span class="mi w">W</span>Waze</a><a href="https://maps.apple.com/?daddr=${ll}" target="_blank" rel="noopener"><span class="mi a"></span>Apple Maps</a>${l.note||l.photo||l.by?'<button type="button" class="tmd">Details</button>':''}`,m=>{const d=m.querySelector('.tmd');d&&(d.onclick=()=>{closeTMenu();lmPop(l)})});return}
+function lmPop(l,at){if(at){const ll=l.lat.toFixed(5)+','+l.lng.toFixed(5);tapMenu(at,`<div class="tmh"><b>${esc(l.n)}</b><span>${esc(l.kind||'Landmark')}</span></div><a href="https://www.google.com/maps/dir/?api=1&destination=${ll}" target="_blank" rel="noopener"><span class="mi g">G</span>Google Maps</a><a href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener"><span class="mi w">W</span>Waze</a><a href="https://maps.apple.com/?daddr=${ll}" target="_blank" rel="noopener"><span class="mi a"></span>Apple Maps</a>`);return} /* Ali 16 Dec: no Details button */
   pop(`${l.photo?`<img src="${esc(safeImg(l.photo))}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-bottom:10px">`:''}<div class="ph"><b>${esc(l.n)}</b><span>${esc(l.kind||'Landmark')}${l.by?' · suggested by @'+esc(l.by):''}</span></div>${l.note?`<p class="mut small" style="margin:4px 0 10px">${esc(l.note)}</p>`:''}${mapsRows({lat:l.lat,lng:l.lng,name:l.n})}<div class="phint">Swipe away to close</div>`)}
 function lmSuggest(pre){pre=pre||{};let ph='',at=pre.lat?{lat:pre.lat,lng:pre.lng}:null,mv=null;
   sheet(`<div class="sh"><h3>Suggest a place</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>

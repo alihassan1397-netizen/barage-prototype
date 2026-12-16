@@ -29,6 +29,12 @@
     letter-spacing:.04em;padding:7px 10px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity .12s}
   .plrm .tip.on{opacity:1}
   @keyframes plrP{from{transform:scale(.2)}}
+  /* Ali 16 Dec: under the three icons, a rounded "Suggest a place" button (slide onto it and let go) */
+  .plrm .sug{position:absolute;transform:translate(-50%,-50%) scale(.6);opacity:0;padding:0 20px;height:46px;border-radius:16px;background:#f1f1f3;color:#0b0b0d;display:flex;align-items:center;gap:8px;
+    font:700 15px/1 var(--sans,Inter,-apple-system,system-ui,sans-serif);white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.55);transition:transform .2s cubic-bezier(.34,1.5,.5,1) .04s,opacity .14s .04s}
+  .plrm.on .sug{transform:translate(-50%,-50%) scale(1);opacity:1}
+  .plrm .sug.hov{transform:translate(-50%,-50%) scale(1.12);background:#fff}
+  .plrm .sug svg{width:18px;height:18px}
   .plrk{width:36px;height:36px;cursor:pointer;position:relative;--rc:#f2b705}
   .plrk.k-tap{--rc:#2f8cff}.plrk.k-crash{--rc:#ff2d3d}
   .plrk img{width:100%;height:100%;border-radius:50%;display:block;pointer-events:none;background:#0c0c0e;box-shadow:0 3px 10px rgba(0,0,0,.6);transform:scale(var(--cz,1));transform-origin:50% 50%}
@@ -181,7 +187,7 @@
   function adminBtn() {
     if (!host) return;
     let b = host.querySelector('.pladm');
-    const n = adminRows.filter(r => r.status === 'pending').length;
+    const n = adminRows.filter(r => r.status === 'pending').length + (window.PLA ? PLA.pending : 0);
     if (!admin) { b && b.remove(); return; }
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pladm'; b.onclick = adminList; host.appendChild(b); }
     b.textContent = n ? `Approvals · ${n}` : 'Admin';
@@ -208,8 +214,9 @@
     const showSel = el => { const r = sel(); const lb = el.querySelector('#admL'); if (lb) lb.textContent = r ? 'Report location' : 'No report selected';
       if (mv && r) { mv.set({ pins: [{ lat: r.lat, lng: r.lng, k: '!', c: '#f2b705', n: KINDS[r.kind].label }] }); mv.o.fit = () => { mv.cx = X.MX ? X.MX(r.lng) : mv.cx; mv.cy = X.MY ? X.MY(r.lat) : mv.cy; mv.k = 2 ** 15.5; mv.req && mv.req(); }; mv.o.fit(); } };
     UI.page(`${UI.backBar('Live Map')}<div class="mapc admap" id="admM"><span class="mlbl" id="admL">Report location</span></div>
-      <div class="ucard adcard"><span class="cap">Admin</span><h2 class="t3" style="margin:6px 0 18px!important">Map reports</h2><div id="admB">${body()}</div></div>`, {
+      <div class="ucard adcard"><span class="cap">Admin</span><h2 class="t3" style="margin:6px 0 18px!important">Map reports</h2><div id="admB">${body()}</div></div><div id="admP"></div>`, {
       wire: el => {
+        window.PLA && PLA.adminCard(el.querySelector('#admP'), (lat, lng) => { UI.closeAll(); if (map) setTimeout(() => map.easeTo({ center: [lng, lat], zoom: 16, duration: 800 }), 300); });
         if (MV) { try { mv = new MV(el.querySelector('#admM')); window.mapControls && mapControls(el.querySelector('#admM'), mv); [60, 520].forEach(t => setTimeout(() => { mv && mv.resize && mv.resize(); showSel(el); }, t)); } catch (_) { mv = null; } }
         const act = async (fn, args, msg) => { const { error } = await sb().rpc(fn, args); toast(error ? 'Could not do that' : msg); await load(); redraw(); };
         const redraw = () => { el.querySelector('#admB').innerHTML = body(); bind(); showSel(el); };
@@ -249,8 +256,11 @@
     const up = h.y > 170, cx = Math.min(Math.max(h.x, R + 36), W - R - 36);
     const angs = up ? [-150, -90, -30] : [150, 90, 30];
     h.pos = ORDER.map((k, i) => { const a = angs[i] * Math.PI / 180; return { k, x: cx + R * Math.cos(a), y: h.y + R * Math.sin(a) }; });
+    // the Suggest a place button sits on the other side of the finger from the icons
+    h.sug = window.PLA ? { x: Math.min(Math.max(h.x, 110), W - 110), y: h.y + (up ? 84 : -84), w: 200, h: 56 } : null;
     el.innerHTML = `<div class="dot" style="left:${h.x}px;top:${h.y}px"></div>` +
       h.pos.map(p => `<div class="opt" data-k="${p.k}" style="left:${p.x}px;top:${p.y}px"><img src="${KINDS[p.k].icon}" alt=""></div>`).join('') +
+      (h.sug ? `<div class="sug" style="left:${h.sug.x}px;top:${h.sug.y}px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><path d="M12 7.5v5M9.5 10h5"/></svg>Suggest a place</div>` : '') +
       `<div class="tip"></div>`;
     document.body.appendChild(el); h.el = el;
     requestAnimationFrame(() => el.classList.add('on'));
@@ -261,9 +271,12 @@
     e.preventDefault(); e.stopPropagation();
     let best = null, bd = 48;
     for (const p of h.pos) { const d = Math.hypot(e.clientX - p.x, e.clientY - p.y); if (d < bd) { bd = d; best = p; } }
-    if ((best && best.k) !== h.sel) {
-      h.sel = best && best.k;
+    const onSug = !best && h.sug && Math.abs(e.clientX - h.sug.x) < h.sug.w / 2 + 14 && Math.abs(e.clientY - h.sug.y) < h.sug.h / 2 + 14;
+    if ((onSug ? 'place' : best && best.k) !== h.sel) {
+      h.sel = onSug ? 'place' : best && best.k;
       h.el.querySelectorAll('.opt').forEach(o => o.classList.toggle('hov', o.dataset.k === h.sel));
+      const sg = h.el.querySelector('.sug'); sg && sg.classList.toggle('hov', onSug);
+      if (onSug && navigator.vibrate) try { navigator.vibrate(6); } catch (_) {}
       const tip = h.el.querySelector('.tip');
       if (best) { tip.textContent = KINDS[best.k].label; tip.style.left = best.x + 'px'; tip.style.top = best.y + 'px'; tip.classList.add('on'); if (navigator.vibrate) try { navigator.vibrate(6); } catch (_) {} }
       else tip.classList.remove('on');
@@ -274,6 +287,7 @@
     if (h.on && e) { e.preventDefault(); e.stopPropagation(); }
     const pick = h.on && h.sel;
     cancel();
+    if (pick === 'place') { window.PLA && PLA.suggest(h.lat, h.lng); return; }
     if (pick) add(pick, h.lat, h.lng);
   }
   function cancel() {
@@ -466,6 +480,8 @@
     };
     if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
   };
+
+  window.PLR = { adminBtn: () => adminBtn() };
 
   /* ---------- start once signed in ---------- */
   if (window.PL && PL.ready) PL.ready.then(async () => {
