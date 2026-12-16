@@ -40,6 +40,8 @@
     opacity:0;transition:opacity .35s, transform .35s;pointer-events:none}
   .cin-alert.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
   .cin-alert img{width:16px;height:16px}
+  .cin-d{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.18),0 0 10px 2px rgba(255,255,255,.35);pointer-events:none}
+  .cin-d.lead{background:#ff4d63;box-shadow:0 0 0 2px rgba(255,77,99,.28),0 0 12px 3px rgba(232,48,74,.6)}
   .cin-g{font:700 12px/1 Inter,system-ui,sans-serif;color:#fff;background:rgba(18,18,20,.86);border:1px solid rgba(255,255,255,.16);border-radius:999px;
     padding:6px 10px 6px 6px;display:flex;align-items:center;gap:6px;white-space:nowrap;transform:translateY(-26px);opacity:0;transition:opacity .5s;pointer-events:none}
   .cin-g.on{opacity:1}
@@ -113,8 +115,8 @@
         groups.forEach((g, gi) => {
           const lab = document.createElement('div'); lab.className = 'cin-g'; lab.innerHTML = `<i></i>${g.n} <span>· ${g.k}</span>`;
           g.lab = lab; g.lm = mk(lab, [g.c.lng, g.c.lat], { anchor: 'bottom' });
-          for (let j = 0; j < g.k; j++) { const el = document.createElement('div'); el.className = 'cin-r' + (j ? ' fr' : ''); el.innerHTML = j ? ARROW_W : ARROW; el.style.transform += ''; el.firstChild.style.width = el.firstChild.style.height = '16px'; el.style.width = el.style.height = '16px';
-            const m = mk(el, [g.c.lng, g.c.lat], { rotationAlignment: 'map', pitchAlignment: 'map' }); dots.push({ g, j, m, gi }); }
+          for (let j = 0; j < g.k; j++) { const el = document.createElement('div'); el.className = 'cin-d' + (j ? '' : ' lead');
+            const m = mk(el, [g.c.lng, g.c.lat]); dots.push({ g, j, m, gi }); }
         });
         crew.forEach(c => { try { c.m.remove(); } catch (_) {} });
         map.flyTo({ center: [55.272, 25.172], zoom: 11.9, pitch: 50, bearing: 6, offset: [0, Math.round(map.getContainer().clientHeight * .2)], duration: 3200, curve: 1.2, essential: true });
@@ -124,17 +126,18 @@
             if (dead) return res();
             const t = (now - t2) / 1000;
             dots.forEach(d => {
-              const g = d.g, r = (g.c.h || 0) * Math.PI / 180, off = (d.j % 2 ? 1 : -1) * 6;
-              let along = t * 30 - 160 - d.j * 22; if (g === crashG && crashed && d.j === 2) along = crashAt;
+              /* staggered riding formation (Ali 10:55Z: crisp dots, not ghost arrows in a file) */
+              const g = d.g, r = (g.c.h || 0) * Math.PI / 180, off = (d.j % 2 ? 1 : -1) * 38 + Math.sin(t * .9 + d.j * 1.9) * 8;
+              let along = t * 30 - 160 - d.j * 95 + Math.sin(t * .6 + d.j) * 12; if (g === crashG && crashed && d.j === 2) along = crashAt;
               const x = Math.sin(r) * along + Math.cos(r) * off, y = Math.cos(r) * along - Math.sin(r) * off;
-              d.m.setLngLat([g.c.lng + x / KX, g.c.lat + y / KY]); d.m.setRotation(g.c.h || 0);
+              d.m.setLngLat([g.c.lng + x / KX, g.c.lat + y / KY]);
               if (d.j === 0) g.lm.setLngLat([g.c.lng + x / KX, g.c.lat + y / KY]);
               if (g === crashG && d.j === 2) d.pos = [g.c.lng + x / KX, g.c.lat + y / KY];
             });
             groups.forEach((g, i) => { if (t > 1.2 + i * .25) g.lab.classList.add('on'); });
             /* ---------- 3. a crash in one group ---------- */
             if (!crashed && t > 5.2) {
-              crashed = true; const d = dots.find(x => x.g === crashG && x.j === 2); crashAt = t * 30 - 160 - 2 * 22;
+              crashed = true; const d = dots.find(x => x.g === crashG && x.j === 2); crashAt = t * 30 - 160 - 2 * 95;
               const ring = document.createElement('div'); ring.className = 'cin-crash'; mk(ring, d.pos);
               const card = document.createElement('div'); card.className = 'cin-card'; card.innerHTML = `<img src="${ROOT}pl/ic/crash.webp" alt=""><div>Crash detected · @maya<small>Jumeirah cruisers alerted, location shared</small></div>`;
               mk(card, d.pos, { anchor: 'bottom' }); requestAnimationFrame(() => card.classList.add('on'));
