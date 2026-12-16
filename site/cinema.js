@@ -251,6 +251,7 @@
     const clean = () => { marks.forEach(m => { try { m.remove(); } catch (_) {} }); marks.length = 0; try { map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); } catch (_) {} };
     const h = { done: new Promise(() => {}), stop() { dead = true; cancelAnimationFrame(raf); clean(); },
       /* for previews/tests: jump the world to a moment of the cycle */
+      tc() { return mod((performance.now() - t0) / 1000 - T_IN, C); },
       seek(s) { t0 = performance.now() - (s + T_IN) * 1000; const tg = target(mod(s, C)), m = mpx(tg.c); cam.x = m[0]; cam.y = m[1]; cam.z = tg.z; cam.p = tg.p; cam.b = tg.b; } };
     window.PLCinema.cur = h; return h;
   }
