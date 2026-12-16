@@ -499,3 +499,6 @@ h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 
 @media (prefers-reduced-motion:reduce){.svf{transition:none}}
 /* Instagram handle on rider profiles: no underline (Ali 05:08Z) */
 a.ig,.ig,a.ig:visited,a.ig:hover{text-decoration:none!important}
+/* ride start "Learning the mount": Report/Admin buttons step aside while it shows (Ali 05:13Z) */
+body:has(.cal-ov.on) .plwarn:not(.lv),body:has(.cal-ov.on) .pladm{opacity:0!important;pointer-events:none!important;transition:opacity .2s}
+.cal-ov span.mut{font-size:15px}

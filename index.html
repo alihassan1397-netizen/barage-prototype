@@ -3221,7 +3221,7 @@ function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.add('nov
   </div>
   </div>
   <div class="slst" id="stop"><i id="slF"></i><span>Slide left to stop</span><button id="slK" type="button" aria-label="Stop ride: slide left to stop"><b class="sq"></b><em>Stop</em></button></div>
-  <div class="cal-ov" id="calOv"><div><b>Learning the mount</b><span class="mut">Put the phone in its mount and keep the bike upright and still for a second</span></div></div>`;
+  <div class="cal-ov" id="calOv"><div><b>Learning the mount</b><span class="mut">Hold the bike upright and still</span></div></div>`;
   const sk=$('#muSk');const skTo=e=>{const r=sk.getBoundingClientRect();if(!playlist.length){MU.t=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*MU.dur;skDraw();return}if(aud.duration)aud.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*aud.duration;skDraw()};
   sk.onpointerdown=e=>{sk.setPointerCapture(e.pointerId);skTo(e);sk.onpointermove=skTo};sk.onpointerup=sk.onpointercancel=()=>{sk.onpointermove=null};
   sk.onkeydown=e=>{if(!aud.duration)return;if(e.key==='ArrowRight')aud.currentTime+=5;if(e.key==='ArrowLeft')aud.currentTime-=5;skDraw()};skDraw();
@@ -5225,7 +5225,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=7">
+<link rel="stylesheet" href="pl/ui.css?v=8">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
