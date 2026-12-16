@@ -689,7 +689,7 @@ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
 /* google-style map controls */
 .mapctl .mcmp{display:none!important}.mapctl .mcmp.on{display:grid!important}
 .mapctl .mcmp svg{transition:transform .1s linear}
-.mapctl .m3d{font-size:15px!important;letter-spacing:.04em}.mapctl .m3d.act{color:var(--acc)}
+.mapctl .m3d{font-size:15px!important;letter-spacing:.04em}.mapctl .m3d.act{color:var(--acc)}.mapctl .m3d.dis{opacity:.4}.mapctl .m3d.nope{animation:m3nope .32s ease}@keyframes m3nope{20%{transform:translateX(-4px)}50%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
 
 /* medal perf: no svg filters, one shadow, contained paint */
 .medal .face svg.brk,.medal.lock .face svg.brk{filter:none!important}
@@ -2137,7 +2137,7 @@ class MapView{
   ctx.setTransform(this.dpr,0,0,this.dpr,0,0);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:ACCC.v});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}{const w=this.cv.width,h=this.cv.height;this._ccx=this.cx;this._ccy=this.cy;this._ck=this.k;this._cb=this.bear;this._ct=this.tilt;this._cw=w;this._chh=h}drawRidersOv(this);if(this.layers.riders)this.reqSlow()}
 }
 function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth · build 14 Dec c1</span>`);
-  host.querySelector('[data-a="3d"]').onclick=()=>{/* Ali 18:46Z Dec 15: tapping 3D again and again froze the app. One change at a time, ignore taps while it moves */const n=performance.now();if(n-(v._t3||0)<800)return;v._t3=n;v.anim({t:(v.tilt||0)>8?0:45})};host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
+  host.querySelector('[data-a="3d"]').onclick=()=>{/* Ali 18:46Z Dec 15: tapping 3D again and again froze the app. One change at a time, ignore taps while it moves */const n=performance.now();if(v._tl){/* globe: no tilt (Ali 06:50Z Dec 16), just a little no-shake */const b=host.querySelector('.m3d');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return}if(n-(v._t3||0)<800)return;v._t3=n;v.anim({t:(v.tilt||0)>8?0:45})};host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3){d3.classList.toggle('act',!!v.tilt);d3.classList.toggle('dis',!!v._tl)}};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
   const setFull=on=>{host.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';let sc=document.querySelector('.mscrim');if(on){if(!sc){sc=document.createElement('div');sc.className='mscrim';document.body.append(sc)}sc.onclick=()=>setFull(false);requestAnimationFrame(()=>sc.classList.add('on'))}else if(sc){sc.classList.remove('on');setTimeout(()=>sc.remove(),250)}
     const sb=host.querySelector('.msrch');if(sb)sb.hidden=!on;if(!on){v.srch=[];v.req();closePop()}setTimeout(()=>{v.resize();if(!on)v.o.fit&&v.o.fit()},30)};
   host.querySelector('[data-a=full]').onclick=()=>setFull(!host.classList.contains('full'));
@@ -3910,21 +3910,22 @@ class Map3D{
       if(z<7){if(this===liveMap&&LV.fol)try{lvFolStop()}catch(_){}if(m.isEasing&&m.isEasing())return;this.globeFit(z)}else this._pb=null});
     /* after an inertia glide (skipped above) settle the globe once it stops */
     m.on('moveend',()=>{const z=m.getZoom();if(z<7&&!m.isMoving()&&!m.isEasing())this.globeFit(z,1)});
-    /* Ali 16:45Z Dec 15: tilting the globe snapped back flat in one jump. Now the tilt past the allowed angle stretches like
-       a rubber band (gets harder the further you push, max ~16 deg over), then eases back smoothly when you let go. */
-    m.on('pitchstart',()=>{this._rb=null});
-    m.on('pitch',e=>{if(!e||!e.originalEvent)return;const z=m.getZoom();if(z>=7){this._rb=null;return}const lim=Map3D.pLim(z),p=m.getPitch();
-      const rb=this._rb||(this._rb={raw:p,last:p});rb.raw+=p-rb.last;const x=rb.raw-lim;if(x<=0){rb.last=p;return}
-      const M=16,d=lim+M*(1-Math.exp(-x/M));rb.last=d;if(Math.abs(d-p)>.05)this.soft({pitch:d})});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
+    /* Ali 06:50Z Dec 16: tilting the globe again and again froze the map. On the globe (below z7) tilting is now switched off
+       completely: the touch/mouse tilt handlers are disabled, so the globe just refuses to tilt and its core stays centred.
+       Pitch only follows pLim down when you zoom out of a tilted street view. The old rubber band (PR 11) is gone. */
+    this.tiltLock(m.getZoom()<7);m.on('zoom',()=>{const g=m.getZoom()<7;if(g!==this._tl)this.tiltLock(g)});
+    m.on('pitch',e=>{if(!e||!e.originalEvent)return;const z=m.getZoom();if(z>=7)return;const lim=Map3D.pLim(z);if(m.getPitch()>lim+.5)this.soft({pitch:lim})});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
   /* zoomed out = the globe sits dead centre (Ali 08:19Z): follow padding shrinks to 0 between z7 and z4 and the tilt flattens by z3.
      Ali 12:48Z Dec 15: zooming back out to the globe got stuck. setPadding/setPitch are jumpTo calls, and jumpTo stops MapLibre's
      gesture handlers, so every frame below z7 cancelled the pinch. Apply them with the handlers flagged as mid-update so the pinch keeps going. */
   static pLim(z){return 62*Math.max(0,Math.min(1,(z-3)/3.5))}
+  tiltLock(on){const m=this.map;if(!m)return;this._tl=on;try{on?m.touchPitch.disable():m.touchPitch.enable()}catch(_){}
+    try{const mp=m.dragRotate&&m.dragRotate._mousePitch;if(mp)on?mp.disable():mp.enable()}catch(_){}this.ctl&&this.ctl()}
   soft(o){const m=this.map,h=m.handlers,u=h&&h._updatingCamera;if(h)h._updatingCamera=true;try{m.jumpTo(o)}catch(_){}finally{if(h)h._updatingCamera=u}}
   globeFit(z,end){const m=this.map;if(!m)return;const p=m.getPadding(),lim=Map3D.pLim(z),o={};
-    if(p.top||p.bottom||p.left||p.right){if(!this._pb)this._pb={...p};const k=Math.max(0,Math.min(1,(z-4)/3)),b=this._pb,q={top:b.top*k,bottom:b.bottom*k,left:b.left*k,right:b.right*k};if(['top','bottom','left','right'].some(x=>Math.abs((p[x]||0)-q[x])>.5))o.padding=q}
+    if(p.top||p.bottom||p.left||p.right){if(!this._pb)this._pb={...p};const k=Math.max(0,Math.min(1,(z-5)/2)),b=this._pb,q={top:b.top*k,bottom:b.bottom*k,left:b.left*k,right:b.right*k};if(['top','bottom','left','right'].some(x=>Math.abs((p[x]||0)-q[x])>.5))o.padding=q}
     if(m.getPitch()>lim+.5)o.pitch=lim;if(!o.padding&&o.pitch==null)return;
-    if(end){this._rb=null;m.easeTo({...o,duration:o.pitch!=null?560:300,easing:t=>1-Math.pow(1-t,3)});return}
+    if(end){m.easeTo({...o,duration:o.pitch!=null?560:300,easing:t=>1-Math.pow(1-t,3)});return}
     this.soft(o)}
   /* wireframe phase of the first Live build-in (Ali 08:21Z): outlines + dim roads, then everything fills in over 1.4 s */
   wire(on){const m=this.map;if(!m||!m.getLayer('wobld'))return;const set=(id,k,v)=>{try{m.getLayer(id)&&m.setPaintProperty(id,k,v)}catch(_){}};
@@ -3977,7 +3978,7 @@ class Map3D{
         if(this.meMk){this.meMk.setLngLat(this._mp);this.meMk.setRotation(this._hdC)}if(this._tr)this.trDraw();
         if(this._folT&&t-this._folT<2500&&!this._drag){this.map.jumpTo({center:this._mp,bearing:this._hdC,padding:this._pad});/* draw the map in this same frame so the arrow and the map never drift apart (flicker, Ali 09:43Z) */try{this.map.redraw()}catch(_){}}
         this._ml=requestAnimationFrame(loop)};this._ml=requestAnimationFrame(loop)}}
-  anim(o){if(!this.map)return;const e={duration:700};if(o.t!=null)e.pitch=o.t?Math.max(55,o.t):0;if(o.b!=null)e.bearing=-o.b;this.map.easeTo(e)}
+  anim(o){if(!this.map)return;const e={duration:700};if(o.t&&this.map.getZoom()<7){if(o.b==null)return;o.t=null}if(o.t!=null)e.pitch=o.t?Math.max(55,o.t):0;if(o.b!=null)e.bearing=-o.b;this.map.easeTo(e)}
   zoomAt(f){this.map&&this.map.easeTo({zoom:this.map.getZoom()+Math.log2(f),duration:350})}
   camGet(){const m=this.map;if(!m||!this.loaded)return this._cam||null;const c=m.getCenter();return{m3:1,c:[c.lng,c.lat],z:m.getZoom(),b:m.getBearing(),p:m.getPitch()}}
   camSet(c){if(!c)return;if(!this.map||!this.loaded){this._cam=c;this._fit=null;return}this.map.jumpTo({center:c.c,zoom:c.z,bearing:c.b,pitch:c.p})}
