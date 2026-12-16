@@ -50,6 +50,7 @@
   /* full-screen chat */
   .sheet.chatfull{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100dvh);max-height:none;width:100%;border-radius:0!important;border:0!important}
   .sheet.chatfull .grab{display:none}
+  .sheet.chatfull.kbup .cin{padding-bottom:8px!important}
   .sheet.chatfull #sbd{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:0}
   .sheet.chatfull #dmC{flex:1;justify-content:flex-end}
   .sheet.chatfull .dmsh{position:sticky;top:0;z-index:3;background:#111114;margin:0 -18px;padding:calc(env(safe-area-inset-top) + 8px) 12px 10px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:8px}
@@ -172,16 +173,49 @@
   }
 
   /* ---------- chat: full screen, tap the name for chat settings ---------- */
+  /* Ali 08:12Z Dec 16: the message box jumped around with the iPhone keyboard (gap above it, hidden behind it, stuck to the
+     top). iOS fires visualViewport events late or not at all while the keyboard slides, so while the chat is open we follow
+     the visible area every frame, drop the home-bar padding while the keyboard is up, keep the newest messages in view, and
+     put the page back where it was when the keyboard closes. */
+  let chatRaf = 0, lastFit = '', baseH = 0, baseO = -1, focusY = null;
+  const chatOpen = sh => sh && sh.classList.contains('chatfull') && sh.classList.contains('on');
+  const typing = sh => { const a = document.activeElement; return !!(a && sh.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)); };
   function fitChat() {
     const sh = document.getElementById('sheet'), vv = window.visualViewport; if (!sh) return;
-    if (!sh.classList.contains('chatfull') || !vv) { sh.style.removeProperty('--vvh'); sh.style.removeProperty('--vvt'); return; }
-    sh.style.setProperty('--vvh', vv.height + 'px'); sh.style.setProperty('--vvt', vv.offsetTop + 'px');
+    if (!sh.classList.contains('chatfull') || !vv) { sh.style.removeProperty('--vvh'); sh.style.removeProperty('--vvt'); sh.classList.remove('kbup'); lastFit = ''; return; }
+    const o = screen.orientation ? screen.orientation.type : (innerWidth > innerHeight ? 'l' : 'p');
+    if (o !== baseO) { baseO = o; baseH = 0; }
+    const tp = typing(sh);
+    if (!tp) baseH = Math.max(baseH, vv.height);
+    const h = Math.round(vv.height), t = Math.max(0, Math.round(vv.offsetTop));
+    const kb = tp && (vv.height < (baseH || innerHeight) - 120 || innerHeight - vv.height > 120);
+    const key = h + '|' + t + '|' + kb; if (key === lastFit) return;
+    const sb = document.getElementById('sbd'), atEnd = sb && sb.scrollHeight - sb.scrollTop - sb.clientHeight < 80;
+    lastFit = key;
+    sh.style.setProperty('--vvh', h + 'px'); sh.style.setProperty('--vvt', t + 'px'); sh.classList.toggle('kbup', kb);
+    if (sb && atEnd) sb.scrollTop = sb.scrollHeight;
+  }
+  function chatLoop() {
+    cancelAnimationFrame(chatRaf);
+    const tick = () => { const sh = document.getElementById('sheet'); fitChat(); if (chatOpen(sh)) chatRaf = requestAnimationFrame(tick); else chatRaf = 0; };
+    chatRaf = requestAnimationFrame(tick);
   }
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitChat); visualViewport.addEventListener('scroll', fitChat); }
+  document.addEventListener('focusin', e => {
+    const sh = document.getElementById('sheet'); if (!chatOpen(sh) || !sh.contains(e.target)) return;
+    if (focusY === null) focusY = scrollY; fitChat(); if (!chatRaf) chatLoop();
+  });
+  document.addEventListener('focusout', e => {
+    const sh = document.getElementById('sheet'); if (!sh || !sh.contains(e.target)) return;
+    setTimeout(() => {
+      if (typing(sh)) return;
+      if (focusY !== null && Math.abs(scrollY - focusY) > 1) scrollTo(0, focusY); focusY = null; fitChat();
+    }, 60);
+  });
   let offT = 0;
   function sheetOpen(html) {
     const sh = document.getElementById('sheet'); if (!sh) return; clearTimeout(offT);
-    sh.classList.toggle('chatfull', /class="sh dmsh/.test(html)); fitChat();
+    sh.classList.toggle('chatfull', /class="sh dmsh/.test(html)); lastFit = ''; fitChat(); if (sh.classList.contains('chatfull')) chatLoop();
   }
   function sheetClosed() {
     const sh = document.getElementById('sheet'); if (!sh) return; clearTimeout(offT);
