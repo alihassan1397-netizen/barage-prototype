@@ -124,3 +124,9 @@ begin
 end $$;
 revoke all on function public.admin_places() from public, anon;
 grant execute on function public.admin_places() to authenticated;
+
+-- ===== Place types v2 (Ali 16 Dec 09:43Z): Garage, Hangout / food, Photo op =====
+-- Food and Cafe spots join Hangout / food; new type 'photo' = a scenic spot for photos and videos.
+update public.places set kind = 'hangout' where kind in ('food', 'cafe');
+alter table public.places drop constraint if exists places_kind_check;
+alter table public.places add constraint places_kind_check check (kind in ('garage', 'hangout', 'photo'));

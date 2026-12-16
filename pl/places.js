@@ -1,4 +1,4 @@
-/* Pitlean suggested places (Ali 16 Dec 2026): garages, hangout spots, food spots and cafes.
+/* Pitlean suggested places (Ali 16 Dec 2026): garages, hangout / food spots and photo ops (scenic spots for photos and videos).
    Anyone holds the Live map and slides onto "Suggest a place" (pl/reports.js), picks the type, names it and may add a photo.
    It goes to alighoxt (admin) and shows on everyone's map with its own pin only after approval.
    Tapping a place opens a card on the spot: approved photos (sideways), then "Submit a photo", the bold name, the type,
@@ -17,11 +17,12 @@
   /* the four kinds: pin colour + a line glyph drawn inside the pin's dark disc (24x30 pin, disc at 12,11.5 r 6.2) */
   const KINDS = {
     garage: { label: 'Garage', c: '#ff8a1f', g: '<path d="M14.1 8.6a2.4 2.4 0 0 0-3 3L8.4 14.3a.9.9 0 0 0 1.3 1.3l2.7-2.7a2.4 2.4 0 0 0 3-3l-1.3 1.3-1.2-.3-.3-1.2z"/>' },
-    hangout: { label: 'Hangout spot', c: '#a66bff', g: '<circle cx="10.2" cy="10" r="1.4"/><circle cx="14" cy="10" r="1.4"/><path d="M7.7 14.6c.4-1.4 1.3-2.1 2.5-2.1s2.1.7 2.5 2.1M11.6 12.9c.6-.4 1.4-.4 2.4-.4 1.2 0 2.1.7 2.4 2.1"/>' },
-    food: { label: 'Food spot', c: '#2fbf5b', g: '<path d="M9.6 8v3.2M8.6 8v2.6a1 1 0 0 0 2 0V8M9.6 11.2v4M14.2 15.2V8c-1.2.6-1.6 2-1.6 3.4h1.6"/>' },
-    cafe: { label: 'Cafe spot', c: '#d39a5c', g: '<path d="M8.4 10h6v2.6a2.6 2.6 0 0 1-2.6 2.6h-.8a2.6 2.6 0 0 1-2.6-2.6zM14.4 10.6h.6a1.2 1.2 0 0 1 0 2.4h-.8M10 7.6v.9M12 7.2v1.3"/>' }
+    hangout: { label: 'Hangout / food', c: '#a66bff', g: '<circle cx="10.2" cy="10" r="1.4"/><circle cx="14" cy="10" r="1.4"/><path d="M7.7 14.6c.4-1.4 1.3-2.1 2.5-2.1s2.1.7 2.5 2.1M11.6 12.9c.6-.4 1.4-.4 2.4-.4 1.2 0 2.1.7 2.4 2.1"/>' },
+    photo: { label: 'Photo op', c: '#38b6ff', g: '<path d="M8.3 10.2h1.8l.9-1.3h2l.9 1.3h1.8v4.6H8.3z"/><circle cx="12" cy="12.5" r="1.5"/>' }
   };
-  const ORDER = ['garage', 'hangout', 'food', 'cafe'];
+  /* Ali 09:43Z Dec 16: Food and Cafe folded into Hangout / food; old rows show as Hangout / food */
+  KINDS.food = KINDS.cafe = KINDS.hangout;
+  const ORDER = ['garage', 'hangout', 'photo'];
   const pinSVG = (k, w) => { const K = KINDS[k] || KINDS.garage; w = w || 26; return `<svg viewBox="0 0 24 30" width="${w}" height="${Math.round(w * 1.25)}" aria-hidden="true"><path d="M12 29s10-10.4 10-17.5A10 10 0 0 0 2 11.5C2 18.6 12 29 12 29z" fill="${K.c}"/><circle cx="12" cy="11.5" r="6.6" fill="#141416"/><g fill="none" stroke="${K.c}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">${K.g}</g></svg>`; };
   const glyph = (k, w) => { const K = KINDS[k]; return `<svg viewBox="6.5 6 11 11" width="${w || 22}" height="${w || 22}" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">${K.g}</g></svg>`; };
   const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
@@ -48,8 +49,8 @@
   .plpc .go:active{background:#dcdce0}
   .plpc .adm{display:block;margin:8px auto 0;border:0;background:none;color:#8e8e96;font:600 12px/1 var(--sans,Inter,-apple-system,system-ui,sans-serif);padding:6px;cursor:pointer}
   .plpc .pnd{margin:0 4px 10px;font-size:12px;color:#f2b705}
-  .plsg .kch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 22px}
-  .plsg .kch button{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px;border-radius:18px;border:1.5px solid transparent;background:#1a1a1e;color:#fff;font:650 15px/1.15 var(--sans,Inter,-apple-system,system-ui,sans-serif);text-align:left;cursor:pointer}
+  .plsg .kch{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 22px}
+  .plsg .kch button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:96px;padding:10px 6px;text-align:center!important;border-radius:18px;border:1.5px solid transparent;background:#1a1a1e;color:#fff;font:650 15px/1.15 var(--sans,Inter,-apple-system,system-ui,sans-serif);text-align:left;cursor:pointer}
   .plsg .kch button .gi{width:34px;height:34px;border-radius:50%;background:#141416;display:grid;place-items:center;flex:none}
   .plsg .kch button.on{border-color:#fff;background:#232328}
   .plsg .lbl{display:block;font:600 14px/1 var(--sans,Inter,-apple-system,system-ui,sans-serif);color:#a1a1aa;margin:0 2px 10px}
