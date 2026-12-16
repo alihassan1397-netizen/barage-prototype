@@ -132,7 +132,7 @@
 
   function openRiders() {
     if (typeof sheet !== 'function') return;
-    const R = riding(), S = X(), img = r => (r && S.safeImg && S.safeImg(r.avatar)) || S.DEFAV || '';
+    const R = riding(), S = X(), img = r => window.avFor(r);
     const rows = R.map(l => {
       const r = rider(l.id) || { handle: l.h }, name = r.name || '@' + (r.handle || l.h || 'rider');
       return `<div class="plspr"><span class="av"><img src="${esc(img(r))}" alt=""><i title="Riding" style="background:#e8304a"></i></span><span class="nm"><b>${esc(name)}</b><span>${r.handle ? '@' + esc(r.handle) + ' · ' : ''}riding now</span></span><span class="bt"><button class="btn sm" type="button" data-spmap="${esc(l.id)}">Map</button><button class="btn sm" type="button" data-spm="${esc(l.id)}">Message</button><button class="btn sm" type="button" data-spp="${esc(l.id)}">Profile</button></span></div>`;
@@ -150,7 +150,7 @@
   function openList() {
     if (typeof sheet !== 'function') return;
     const me = uid(), L = list();
-    const S = X(), img = r => (r && S.safeImg && S.safeImg(r.avatar)) || S.DEFAV || '';
+    const S = X(), img = r => window.avFor(r);
     const rows = L.map(id => {
       const mine = id === me, r = rider(id) || (mine && PL.user && PL.user.username ? { handle: PL.user.username, avatar: X().S && X().S.me && X().S.me.avatar } : null);
       const name = r ? (r.name || '@' + r.handle) : 'Pitlean rider', h = r && r.handle ? '@' + r.handle + ' · ' : '';

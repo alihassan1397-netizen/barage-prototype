@@ -4,7 +4,7 @@
   const sb = () => window.PL && PL.client;
   const rid = id => (X().RIDERS || []).find(r => r.id === id);
   const e = s => (X().esc ? X().esc(s) : String(s == null ? '' : s));
-  const img = u => (X().safeImg && X().safeImg(u)) || X().DEFAV || '';
+  const img = p => window.avFor(p);
   const fmtN = n => (typeof fmt === 'function' ? fmt(n) : String(n));
   const live = id => !!((window.LIVE_ROUTES || {})[id] || (window.PLL && PLL.has && PLL.has(id)));
   const cache = {}; /* friends lists by rider id: {t, list} */
@@ -86,7 +86,7 @@
   }
   function friendsBtn(list) {
     const n = list.length, f = list.slice(0, 4);
-    return `<div class="fa">${f.map(x => `<img src="${e(img(x.avatar))}" alt="">`).join('')}</div><b>${n}</b><span>${n === 1 ? 'Friend' : 'Friends'}</span>${CHEV}`;
+    return `<div class="fa">${f.map(x => `<img src="${e(img(x))}" alt="">`).join('')}</div><b>${n}</b><span>${n === 1 ? 'Friend' : 'Friends'}</span>${CHEV}`;
   }
   function friendsPage(id) {
     const r = rid(id); if (!r) return;
@@ -101,7 +101,7 @@
       const ls = el.querySelector('.ls'); if (!ls) return;
       if (!list || !list.length) { ls.innerHTML = `<div class="empty">No friends yet.</div>`; return; }
       const me = window.PL && PL.user && PL.user.id;
-      ls.innerHTML = list.map(x => `<button class="rw" type="button" data-f="${e(x.id)}"><img src="${e(img(x.avatar))}" alt=""><span><b>${e(x.name || x.username)}</b><small>@${e(x.username)}${x.city ? ' · ' + e(x.city) : ''}${x.id === me ? ' · you' : ''}</small></span></button>`).join('');
+      ls.innerHTML = list.map(x => `<button class="rw" type="button" data-f="${e(x.id)}"><img src="${e(img(x))}" alt=""><span><b>${e(x.name || x.username)}</b><small>@${e(x.username)}${x.city ? ' · ' + e(x.city) : ''}${x.id === me ? ' · you' : ''}</small></span></button>`).join('');
       ls.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
         const f = b.dataset.f; if (f === me) return;
         if (!rid(f)) { toast('This rider is not loaded yet'); return; }
@@ -123,7 +123,7 @@
     const s = document.createElement('div'); s.className = 'plsc-s';
     const c = document.createElement('div'); c.className = 'plsc'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', r.name);
     const bikes = (r.bikes || []).filter(Boolean);
-    c.innerHTML = `<div class="pt"><img src="${e(img(r.avatar))}" alt=""><div class="sp"><b>${e(r.name)}</b><small>@${e(r.handle || '')}${r.city ? ' · ' + e(r.city) : ''}</small>${live(id) ? '<span class="lv"><i></i>Riding now</span>' : ''}</div></div>
+    c.innerHTML = `<div class="pt"><img src="${e(img(r))}" alt=""><div class="sp"><b>${e(r.name)}</b><small>@${e(r.handle || '')}${r.city ? ' · ' + e(r.city) : ''}</small>${live(id) ? '<span class="lv"><i></i>Riding now</span>' : ''}</div></div>
       <div class="st"><div><b>${fmtN(r.km || 0)}</b><span>km</span></div><div><b>${fmtN(r.rides || 0)}</b><span>rides</span></div><div><b class="fn">${r.real && sb() ? '…' : '–'}</b><span>friends</span></div></div>
       ${bikes.length ? `<div class="bk">🏍 ${bikes.map(e).join(' · ')}</div>` : ''}
       <button class="btn pri" type="button" id="plscV">View profile</button>`;
