@@ -198,3 +198,6 @@ body.open .more>div{overflow:visible}
 body.morphing .stage,body.morphing .nav,body.morphing main>section:not(.hero),body.morphing footer,body.morphing .scroll,body.morphing .hero-media{opacity:0!important;pointer-events:none;transition:opacity .5s}
 body.morphing{overflow:hidden}
 .ask .aske.loc{background:rgba(255,255,255,.08);color:#fff}
+
+/* Ali 09:37Z: entry dot removed */
+.stage .orb,.stage .orbcap{display:none!important}
