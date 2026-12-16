@@ -155,19 +155,20 @@
       const st = STOPS[0], G = o.globe;
       map = api.map = new ml.Map({ container: el, style: G ? m3Style({ bld: m3FC([]) }) : heroDark(m3Style({ bld: m3FC([]) })),
         center: G ? G.center : st.c, zoom: G ? G.zoom : st.z, pitch: G ? 0 : st.p, bearing: G ? 0 : -20,
-        interactive: !!G, attributionControl: false, fadeDuration: 450, maxPitch: 75, renderWorldCopies: false });
+        interactive: !!G, attributionControl: false, fadeDuration: 450, maxPitch: 75, renderWorldCopies: false,
+        /* Ali 16:00Z: lighter on cheap PCs: no high-DPI rendering for the background map */
+        pixelRatio: G ? Math.min(2, devicePixelRatio || 1) : Math.min(1, devicePixelRatio || 1), maxTileCacheSize: 120 });
       if (G) { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disable();
         ['mousedown', 'touchstart', 'wheel'].forEach(ev => el.addEventListener(ev, () => { user = true; clearTimeout(tt); tt = setTimeout(() => { user = false; }, 6000); }, { passive: true })); }
       map.on('error', () => {});
       if (!G) {
         /* Ali 11:40Z: cameras/cursors/tags hide behind 3D buildings; nothing under the heading */
         const hero = el.closest('.hero'), hz = hero ? [...hero.querySelectorAll('h1,.lead')] : [];
-        if (window.PLOcc) api.occ = PLOcc.attach(map, { ml, avoid: () => hz.map(n => { const r = n.getBoundingClientRect(); return { left: r.left - 16, right: r.right + 16, top: r.top - 12, bottom: r.bottom + 12 }; }) });
+        if (window.PLOcc) api.occ = PLOcc.attach(map, { ml, ms: 220, avoid: () => hz.map(n => { const r = n.getBoundingClientRect(); return { left: r.left - 16, right: r.right + 16, top: r.top - 12, bottom: r.bottom + 12 }; }) });
         if (hero) el.classList.add('hm-far'); /* far distance fades into the dark page, so tiles swapping detail there never pop */
       }
       map.once('load', () => {
         /* Ali 11:42Z: no buildings popping in/out. Keep building-detail tiles further out in the pitched view */
-        if (!G) { try { map.setSourceTileLodParams(3, 3, 'ofm'); } catch (_) {} }
         el.classList.add('hm-on'); o.onLoad && o.onLoad(map);
         const live = o.live ? addLive(map) : null; api.live = live;
         if (reduce) return;
@@ -179,7 +180,11 @@
           raf = requestAnimationFrame(spin); };
         raf = requestAnimationFrame(spin);
         /* Ali 13:36Z: the homepage hero is one continuous world (site/cinema.js): riders always riding, only the camera moves */
-        if (!G && o.tour !== false && window.PLCinema && PLCinema.world) { api.cine = PLCinema.world(map, ml); return; }
+        if (!G && o.tour !== false && window.PLCinema && PLCinema.world) { api.cine = PLCinema.world(map, ml);
+          /* if the machine can't keep up (under ~40 fps over the first seconds), render the map at lower resolution */
+          let n = 0, t1 = 0; const probe = t => { if (dead) return; if (!t1) t1 = t; n++; if (t - t1 < 3000) return requestAnimationFrame(probe);
+            const fps = n * 1000 / (t - t1); if (fps < 40) { try { map.setPixelRatio(fps < 25 ? .6 : .75); } catch (_) {} el.classList.add('hm-lite'); } };
+          setTimeout(() => requestAnimationFrame(probe), 4000); return; }
         if (!G && o.tour !== false) {
           let hops = 0;
           const next = () => { if (dead) return;

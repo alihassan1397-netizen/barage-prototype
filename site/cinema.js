@@ -109,6 +109,7 @@
        51-62  side tracking shot of the Al Khail riders: a ride invite goes out
        62-67  glide back to the Downtown crew, and round again */
   const C = 67, TR = 5;
+  const SPEED = 1.45; /* Ali 16:00Z: the whole loop plays faster (about 46 s) */
   function world(map, ml) {
     style();
     let dead = false, raf = 0; const marks = [];
@@ -156,8 +157,10 @@
     const inv = document.createElement('div'); inv.className = 'cin-cw inv'; inv.innerHTML = `<div class="cin-card"><i class="cin-dot"></i><div>Ride invite · Meydan loop, 9 PM<small>@zay invited the Al Khail riders</small></div></div>`;
     const invM = mk(inv, [55.27, 25.19], { anchor: 'bottom' });
 
-    let lastTc = -1;
+    let lastTc = -1, fno = 0;
+    const far = ll => { const m = mpx(ll), span = 4 * Math.pow(2, -cam.z); return Math.abs(m[0] - cam.x) > span || Math.abs(m[1] - cam.y) > span; };
     function place(tc, tAbs) {
+      fno++;
       /* the crew */
       const sp = crewS(tc), cf = resetFade(tc, CREW_RESET);
       crew.forEach((c, i) => {
@@ -171,6 +174,8 @@
       if (d < 320) { const txt = 'Speed camera in ' + Math.max(50, Math.round(d / 50) * 50) + ' m'; if (crew[0].alert.lastChild.textContent !== txt) crew[0].alert.lastChild.textContent = txt; }
       /* the groups */
       G.forEach(g => {
+        /* groups far outside the view only move every 6th frame (cheap PCs) */
+        if (g.r[0].ll && far(g.r[0].ll) && (fno + g.r.length) % 6) return;
         const s = g.sOf(tc), f = resetFade(tc, g.reset);
         let lead = null;
         g.r.forEach(r => {
@@ -231,7 +236,7 @@
     const zk = () => { const z = map.getZoom(), k = Math.max(.5, Math.min(1, Math.pow(2, (z - 16) * .35))); box.style.setProperty('--cinz', k.toFixed(3)); box.classList.toggle('cin-far', z < 14.2); };
     const frame = now => {
       if (dead) return;
-      const tAbs = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+      const tAbs = (now - t0) / 1000 * SPEED, dt = Math.min(.05, (now - last) / 1000) * SPEED; last = now;
       const tc = mod(tAbs - T_IN, C);
       place(tc, tAbs);
       let tg;
@@ -251,8 +256,8 @@
     const clean = () => { marks.forEach(m => { try { m.remove(); } catch (_) {} }); marks.length = 0; try { map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); } catch (_) {} };
     const h = { done: new Promise(() => {}), stop() { dead = true; cancelAnimationFrame(raf); clean(); },
       /* for previews/tests: jump the world to a moment of the cycle */
-      tc() { return mod((performance.now() - t0) / 1000 - T_IN, C); },
-      seek(s) { t0 = performance.now() - (s + T_IN) * 1000; const tg = target(mod(s, C)), m = mpx(tg.c); cam.x = m[0]; cam.y = m[1]; cam.z = tg.z; cam.p = tg.p; cam.b = tg.b; } };
+      tc() { return mod((performance.now() - t0) / 1000 * SPEED - T_IN, C); },
+      seek(s) { t0 = performance.now() - (s + T_IN) * 1000 / SPEED; const tg = target(mod(s, C)), m = mpx(tg.c); cam.x = m[0]; cam.y = m[1]; cam.z = tg.z; cam.p = tg.p; cam.b = tg.b; } };
     window.PLCinema.cur = h; return h;
   }
   window.PLCinema = { run: world, world };

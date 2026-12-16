@@ -58,11 +58,13 @@
         if (hide !== el.classList.contains('plocc')) fade(el, hide);
       });
     };
-    /* check on every rendered frame while moving, throttled to ~12 per second */
-    const onRender = () => { const t = performance.now(); if (t - last < 80) { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { last = performance.now(); check(); }); return; } last = t; check(); };
+    /* check on rendered frames while moving, throttled (default ~12 per second) */
+    const gap = o.ms || 80;
+    let pend = 0;
+    const onRender = () => { if (pend) return; const t = performance.now(), w = gap - (t - last); if (w > 0) { pend = setTimeout(() => { pend = 0; last = performance.now(); check(); }, w); return; } last = t; check(); };
     map.on('render', onRender);
     const iv = setInterval(check, 400);
-    return { check, stop() { dead = true; clearInterval(iv); cancelAnimationFrame(raf); try { map.off('render', onRender); map.off('styledata', scan); } catch (_) {} try { (map._plMarks || []).forEach(m => { const e = m.getElement(); if (e.classList.contains('plocc')) fade(e, false); }); } catch (_) {} } };
+    return { check, stop() { dead = true; clearInterval(iv); clearTimeout(pend); try { map.off('render', onRender); map.off('styledata', scan); } catch (_) {} try { (map._plMarks || []).forEach(m => { const e = m.getElement(); if (e.classList.contains('plocc')) fade(e, false); }); } catch (_) {} } };
   }
   window.PLOcc = { attach, patch };
 })();
