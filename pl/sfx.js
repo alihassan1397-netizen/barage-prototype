@@ -1,5 +1,5 @@
 /* Pitlean sound effects (Ali 05:32Z Dec 16 picked from the sound board):
-   save = 4A wrench clink, medal = 5B rising three, notif = 5A rumble chime, chat = 6A radio blip.
+   save = 4A wrench clink, medal = 5B rising three, notif = 5A rumble chime, chat = 6A radio blip, intro = 8D visor down (07:12Z).
    Made in code with Web Audio (no files). Never plays during a ride. Mute: Settings > Sounds (localStorage pl:sfx = 'off'). */
 (function () {
   let A = null;
@@ -8,12 +8,14 @@
   const unlock = () => { try { const c = ctx(); if (c) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (_) {} };
   ['touchend', 'pointerup', 'keydown'].forEach(e => document.addEventListener(e, unlock, { once: true, passive: true, capture: true }));
   const env = (g, t, a, d, v) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
-  const tone = (c, f, t, d, o) => { o = o || {}; const os = c.createOscillator(), g = c.createGain(); os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t); env(g, t, o.a || 0.005, d, o.v || 0.3); os.connect(g).connect(c.destination); os.start(t); os.stop(t + (o.a || 0.005) + d + 0.05); };
-  const noise = (c, t, d, o) => { o = o || {}; const a = 0.005, n = Math.floor(c.sampleRate * (d + a + 0.05)), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; fl.type = 'bandpass'; fl.Q.value = o.q || 1; fl.frequency.value = o.f || 1200; env(g, t, a, d, o.v || 0.3); s.connect(fl).connect(g).connect(c.destination); s.start(t); };
+  const tone = (c, f, t, d, o) => { o = o || {}; const os = c.createOscillator(), g = c.createGain(); os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t); if (o.f2) os.frequency.exponentialRampToValueAtTime(o.f2, t + d); env(g, t, o.a || 0.005, d, o.v || 0.3); os.connect(g).connect(c.destination); os.start(t); os.stop(t + (o.a || 0.005) + d + 0.05); };
+  const noise = (c, t, d, o) => { o = o || {}; const a = o.a || 0.005, n = Math.floor(c.sampleRate * (d + a + 0.05)), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; fl.type = 'bandpass'; fl.Q.value = o.q || 1; fl.frequency.setValueAtTime(o.f || 1200, t); if (o.f2) fl.frequency.exponentialRampToValueAtTime(o.f2, t + d); env(g, t, a, d, o.v || 0.3); s.connect(fl).connect(g).connect(c.destination); s.start(t); };
   const SND = {
     save: (c, t) => [0, 0.11].forEach((d, i) => { tone(c, 2400 - i * 300, t + d, 0.25, { type: 'triangle', v: 0.12 }); tone(c, 3700 - i * 400, t + d, 0.18, { v: 0.06 }); }),
     medal: (c, t) => [523, 659, 784, 1047].forEach((f, i) => tone(c, f, t + i * 0.07, 0.3, { type: 'triangle', v: 0.15 })),
     notif: (c, t) => { tone(c, 70, t, 0.6, { v: 0.3, a: 0.05 }); [784, 988, 1319].forEach((f, i) => tone(c, f, t + i * 0.08, 0.6, { v: 0.12 })); },
+    /* 8D visor down: visor snap, breath in, turbo spool (Live map intro, first open per launch) */
+    intro: (c, t) => { noise(c, t, 0.04, { v: 0.6, f: 1600, q: 2 }); noise(c, t + 0.03, 0.02, { v: 0.5, f: 5000, q: 3 }); noise(c, t + 0.3, 0.6, { v: 0.12, f: 700, f2: 1100, q: 0.8, a: 0.3 }); tone(c, 900, t + 1.1, 1.1, { type: 'triangle', v: 0.05, a: 0.6, f2: 4200 }); noise(c, t + 1.1, 1.1, { v: 0.12, f: 1500, f2: 6000, q: 2, a: 0.6 }); },
     chat: (c, t) => { tone(c, 1400, t, 0.06, { type: 'square', v: 0.06 }); tone(c, 1400, t + 0.1, 0.06, { type: 'square', v: 0.06 }); noise(c, t + 0.17, 0.08, { v: 0.08, f: 2500, q: 0.5 }); }
   };
   const riding = () => { try { const R = window.PLX && PLX.R; return !!(R && R.on); } catch (_) { return false; } };

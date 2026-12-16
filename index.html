@@ -29,7 +29,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/invites.js?v=1"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=3"></script>
-<script src="pl/sfx.js?v=1"></script>
+<script src="pl/sfx.js?v=2"></script>
 <script src="pl/ui.js?v=4"></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/push.js?v=1"></script>
@@ -4397,7 +4397,7 @@ const LVI_SP=2;
 function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.intro||window.BRG_NOINTRO)return;LV.intro=1;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(_){}
   const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d',D=lviDots();
-  host.classList.add('lvintro');const ov=document.createElement('div');ov.className='lvin';ov.setAttribute('aria-label','Loading the map');
+  try{window.sfx&&sfx('intro')}catch(_){}/* Ali 07:12Z Dec 16: 8D visor down */host.classList.add('lvintro');const ov=document.createElement('div');ov.className='lvin';ov.setAttribute('aria-label','Loading the map');
   ov.innerHTML='<canvas></canvas><div class="lvinc"><b>Building map</b><span>&nbsp;</span></div>';host.appendChild(ov);
   const cv=ov.querySelector('canvas'),g=cv.getContext('2d'),cap=ov.querySelector('b'),co=ov.querySelector('span');
   let W=0,H=0,dp=1,R=0,cx=0,cy=0,jumped=0,fin=null,xf=0,skip=0,t0=performance.now(),raf=0,lastCap='';
