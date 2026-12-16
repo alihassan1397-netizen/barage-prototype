@@ -559,7 +559,7 @@ html.noride #recBtn{display:none!important}
 @media (prefers-reduced-motion:no-preference){
 .view.vout.out-l,.view.vout.out-r{animation:vOutF .16s ease-out both!important}
 .view.vout.vsw{animation:vOutSw .16s ease-out both!important}
-.view.in-r,.view.in-l{animation:vInF .26s ease-out .05s both!important}
+.view.in-r,.view.in-l{animation:vInF .24s ease-out both!important}
 }
 @keyframes vOutF{from{opacity:var(--so,1)}to{opacity:0}}
 @keyframes vOutSw{from{transform:translateX(var(--sx,0px));opacity:var(--so,1)}to{transform:translateX(var(--sx,0px));opacity:0}}
