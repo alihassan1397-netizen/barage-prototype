@@ -216,3 +216,6 @@ body.inapp{overflow:hidden}body.inapp>*:not(.gapp){visibility:hidden}
 /* Ali 10:32Z: while the map card's "Open the live map" is on screen, the top-right one steps away */
 .acct [data-olm]{transition:opacity .3s,transform .3s}
 body.olmhide .acct [data-olm]{opacity:0;transform:translateY(-6px);pointer-events:none}
+
+/* Ali 10:50Z: the night rider photo keeps its colours */
+.photo.color img{filter:none}
