@@ -109,7 +109,7 @@ footer .sp{flex:1}
 @media (max-width:620px){.grid{grid-template-columns:1fr}.acct .btn.g{display:none}section.s{padding:80px 0}.stats{gap:26px}}
 
 /* ---------- entry: red pulsing dot, "Press the globe to join" (Ali 08:04Z Dec 16) ---------- */
-html.in .deny,html.in .out-only{display:none!important}
+html.in .out-only{display:none!important}
 .stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px}
 .orb{position:relative;width:120px;height:120px;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center;flex:none;
   transition:transform 1.1s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
@@ -122,12 +122,8 @@ html.in .deny,html.in .out-only{display:none!important}
 @keyframes orbRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(5.2);opacity:0}}
 .orbcap{margin:26px 0 0;color:#d6d6dc;font-size:17px;font-weight:500;letter-spacing:.01em;transition:opacity .5s,transform .6s}
 .orb:focus-visible{outline:2px solid #fff;outline-offset:8px;border-radius:50%}
-.deny,.stage h1,.stage .lead,.stage .cta{opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1)}
-.deny{display:inline-flex;align-items:center;gap:12px;margin:18px 0 26px;padding:10px 18px 10px 10px;border-radius:999px;background:rgba(232,48,74,.12);border:1px solid rgba(232,48,74,.4);color:#ffd5db;font-size:15px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.deny b{color:#fff}
-.deny .dl{width:32px;height:32px;border-radius:50%;background:#e8304a;color:#fff;display:grid;place-items:center;flex:none}
-.deny .dl svg{width:16px;height:16px}
-.stage h1{margin:0;font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:800;font-size:clamp(56px,8.4vw,124px);line-height:.88;letter-spacing:-.015em}
+.stage h1,.stage .lead,.stage .cta{opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1)}
+.stage h1{margin:22px 0 0;font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:800;font-size:clamp(56px,8.4vw,124px);line-height:.88;letter-spacing:-.015em}
 .stage h1 em{color:var(--acc)}
 .stage p.lead{margin:20px auto 30px;max-width:540px;font-size:clamp(17px,1.4vw,19.5px);color:#c7c7cd;line-height:1.5}
 .cta{justify-content:center}
@@ -143,8 +139,8 @@ body.gate .nav,body.gate main>section:not(.hero),body.gate footer{opacity:0;visi
 /* opened: dot floats up, the rest arrives */
 body.open .orb{transform:scale(.82)}
 body.open .orbcap{opacity:0;height:0;margin:0;transform:translateY(-10px)}
-body.open .deny,body.open .stage h1,body.open .stage .lead,body.open .stage .cta{opacity:1;transform:none;pointer-events:auto}
-body.open .deny{transition-delay:.35s}body.open .stage h1{transition-delay:.5s}body.open .stage .lead{transition-delay:.62s}body.open .stage .cta{transition-delay:.74s}
+body.open .stage h1,body.open .stage .lead,body.open .stage .cta{opacity:1;transform:none;pointer-events:auto}
+body.open .stage h1{transition-delay:.5s}body.open .stage .lead{transition-delay:.62s}body.open .stage .cta{transition-delay:.74s}
 body.open .hero-media,body.open .hero::before{opacity:1}
 body.open .scroll{opacity:1;pointer-events:auto}
 body.instant *{transition:none!important}
@@ -182,3 +178,23 @@ body.open .more>div{overflow:visible}
 .askc p{margin:0 0 24px;color:var(--mut)}
 .askb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .askc .asks{margin:18px 0 0;font-size:14.5px}.askc .asks a{color:#fff;font-weight:600}
+
+/* "Open the live map" button: drops down Login / Sign up when signed out (Ali 08:32Z) */
+.olm{position:relative;display:inline-flex;flex-direction:column;align-items:center}
+.olm .olmb svg{transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.olm.on .olmb svg{transform:rotate(180deg)}
+.olmd{position:absolute;top:calc(100% + 10px);left:50%;display:flex;flex-direction:column;gap:8px;width:max(100%,170px);transform:translateX(-50%);pointer-events:none;z-index:5}
+.acct .olmd{left:auto;right:0;transform:none}
+.olmd .btn{width:100%;opacity:0;transform:translateY(-14px) scale(.92);transition:opacity .25s,transform .45s cubic-bezier(.22,1,.36,1),background .2s;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.olm.on .olmd{pointer-events:auto}
+.olm.on .olmd .btn{opacity:1;transform:none}
+.olm.on .olmd .btn:nth-child(2){transition-delay:.07s,.07s,0s}
+.olm .olmb:focus-visible,.olmd .btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+/* signed in: the pill flies to the middle and becomes a circle, then the globe */
+.morph{position:fixed;z-index:63;background:#fff;color:#0b0b0d;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:9px;font:600 15.5px "Inter",sans-serif;white-space:nowrap;overflow:hidden;pointer-events:none}
+.morph span,.morph svg{transition:opacity .25s}
+.morph.round span,.morph.round svg{opacity:0}
+.morph svg{width:18px;height:18px;flex:none}
+body.morphing .stage,body.morphing .nav,body.morphing main>section:not(.hero),body.morphing footer,body.morphing .scroll,body.morphing .hero-media{opacity:0!important;pointer-events:none;transition:opacity .5s}
+body.morphing{overflow:hidden}
+.ask .aske.loc{background:rgba(255,255,255,.08);color:#fff}

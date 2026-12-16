@@ -55,41 +55,44 @@
     return dots = o;
   }
   let building = false;
-  function build() {
-    if (building) return; building = true;
+  /* opt (from "Open the live map"): { x, y, r0, lng, lat, auto } = start from the white circle, end on the visitor's spot,
+     then zoom in by itself and open the live map */
+  function build(opt) {
+    if (building) return; building = true; opt = opt || {};
+    const auto = !!opt.auto, white = !!opt.white;
     document.body.classList.add('building'); document.body.classList.remove('gate');
     const cv = document.createElement('canvas'); cv.className = 'gbuild'; document.body.append(cv);
     const hud = document.createElement('div'); hud.className = 'ghud'; hud.innerHTML = '<b>Building your globe</b><span></span><i><em></em></i>'; document.body.append(hud);
     const cap = hud.querySelector('b'), co = hud.querySelector('span'), bar = hud.querySelector('em');
     const g = cv.getContext('2d'), D = landDots();
-    const o = orb.getBoundingClientRect(), ox = o.left + o.width / 2, oy = o.top + o.height / 2;
+    const o = orb.getBoundingClientRect(), ox = opt.x != null ? opt.x : o.left + o.width / 2, oy = opt.y != null ? opt.y : o.top + o.height / 2, r0 = opt.r0 || 9;
+    const endLng = opt.lng != null ? opt.lng : 55.27, endLat = opt.lat != null ? opt.lat : 25.2;
     let W, H, dp, R, cx, cy;
     const size = () => { W = innerWidth; H = innerHeight; dp = Math.min(2, devicePixelRatio || 1); cv.width = W * dp; cv.height = H * dp; R = Math.min(W, H) * 0.34; cx = W / 2; cy = H / 2; };
     size(); addEventListener('resize', size);
     const cl = x => x < 0 ? 0 : x > 1 ? 1 : x, k = (t, a, b) => cl((t - a) / (b - a)), eo = x => 1 - Math.pow(1 - x, 3), eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-    const P0 = 25 * Math.PI / 180, sP0 = Math.sin(P0), cP0 = Math.cos(P0);
-    let L0 = 140 * Math.PI / 180; /* turns from East Asia west to Dubai */
+    const P0 = Math.max(-60, Math.min(60, endLat)) * Math.PI / 180, sP0 = Math.sin(P0), cP0 = Math.cos(P0);
+    const L_START = endLng + 85; let L0 = L_START * Math.PI / 180; /* turns west onto Dubai (or onto you) */
     const proj = (lo, la, r, x0, y0) => { const cl2 = Math.cos(la), d = lo - L0, z = sP0 * Math.sin(la) + cP0 * cl2 * Math.cos(d);
       return [x0 + r * cl2 * Math.sin(d), y0 - r * (cP0 * Math.sin(la) - sP0 * cl2 * Math.cos(d)), z]; };
     const DUR = reduce ? 0.6 : 4.6, t0 = performance.now(); let raf = 0, done = false, hm = null, hmEl = null;
     /* the real globe loads underneath while the drawing runs */
     hmEl = document.createElement('div'); hmEl.className = 'gglobe'; document.body.insertBefore(hmEl, cv);
     const zFor = r => Math.log2(r * 2 * Math.PI / 512);
-    const endLng = 55.27;
-    hm = window.PLHero ? PLHero.mount(hmEl, { globe: { center: [endLng, 25], zoom: zFor(R) + 0.12 }, onLoad: m => { m.on('zoom', () => { if (m.getZoom() > 4.2) enter(); }); } }) : null;
+    hm = window.PLHero ? PLHero.mount(hmEl, { globe: { center: [endLng, endLat], zoom: zFor(R) + 0.12 }, onLoad: m => { if (!auto) m.on('zoom', () => { if (m.getZoom() > 4.2) enter(); }); }, onFail: () => { if (auto) setTimeout(enter, 4600); } }) : null;
     const frame = now => {
       raf = requestAnimationFrame(frame);
       const t = (now - t0) / 1000 * (4.6 / DUR);
       g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, W, H);
       /* 1. the dot leaves its spot and grows into the globe outline */
       const gr = eio(k(t, 0, 0.9));
-      const x0 = ox + (cx - ox) * gr, y0 = oy + (cy - oy) * gr, r = 9 + (R - 9) * gr;
-      L0 = (140 - (140 - endLng) * eio(k(t, 0, 4.5))) * Math.PI / 180;
+      const x0 = ox + (cx - ox) * gr, y0 = oy + (cy - oy) * gr, r = r0 + (R - r0) * gr;
+      L0 = (L_START - (L_START - endLng) * eio(k(t, 0, 4.5))) * Math.PI / 180;
       /* shock rings */
       for (let i = 0; i < 3; i++) { const f = k(t, 0.1 + i * 0.18, 1.1 + i * 0.18); if (f > 0 && f < 1) { g.beginPath(); g.arc(x0, y0, r + f * R * 0.6, 0, Math.PI * 2); g.strokeStyle = `rgba(232,48,74,${0.5 * (1 - f)})`; g.lineWidth = 2; g.stroke(); } }
       /* red core fades as it becomes the sphere */
       const core = 1 - k(t, 0.6, 1.3);
-      if (core > 0) { const gd = g.createRadialGradient(x0, y0, 0, x0, y0, r); gd.addColorStop(0, `rgba(255,70,90,${core})`); gd.addColorStop(1, `rgba(232,48,74,${core * 0.85})`); g.beginPath(); g.arc(x0, y0, r, 0, Math.PI * 2); g.fillStyle = gd; g.fill(); }
+      if (core > 0) { const gd = g.createRadialGradient(x0, y0, 0, x0, y0, r); gd.addColorStop(0, white ? `rgba(255,255,255,${core})` : `rgba(255,70,90,${core})`); gd.addColorStop(1, white ? `rgba(255,255,255,${core})` : `rgba(232,48,74,${core * 0.85})`); g.beginPath(); g.arc(x0, y0, r, 0, Math.PI * 2); g.fillStyle = gd; g.fill(); }
       /* dark sphere body */
       const body = k(t, 0.8, 1.6);
       if (body > 0) { const gd = g.createRadialGradient(x0 - r * .35, y0 - r * .4, r * .1, x0, y0, r); gd.addColorStop(0, `rgba(34,34,38,${body})`); gd.addColorStop(1, `rgba(14,14,16,${body})`); g.beginPath(); g.arc(x0, y0, r, 0, Math.PI * 2); g.fillStyle = gd; g.fill(); }
@@ -124,11 +127,12 @@
       }
       /* 5. Dubai lights up */
       const pin = k(t, 3.5, 4.2);
-      if (pin > 0) { const p = proj(55.27 * Math.PI / 180, 25.2 * Math.PI / 180, r, x0, y0); if (p[2] > 0) { g.beginPath(); g.arc(p[0], p[1], 4, 0, Math.PI * 2); g.fillStyle = '#e8304a'; g.fill(); g.beginPath(); g.arc(p[0], p[1], 4 + 18 * ((t * 1.4) % 1), 0, Math.PI * 2); g.strokeStyle = `rgba(232,48,74,${1 - ((t * 1.4) % 1)})`; g.lineWidth = 1.5; g.stroke(); } }
+      if (pin > 0) { const p = proj(endLng * Math.PI / 180, endLat * Math.PI / 180, r, x0, y0); if (p[2] > 0) { g.beginPath(); g.arc(p[0], p[1], 4, 0, Math.PI * 2); g.fillStyle = '#e8304a'; g.fill(); g.beginPath(); g.arc(p[0], p[1], 4 + 18 * ((t * 1.4) % 1), 0, Math.PI * 2); g.strokeStyle = `rgba(232,48,74,${1 - ((t * 1.4) % 1)})`; g.lineWidth = 1.5; g.stroke(); } }
       /* HUD */
       const pc = Math.round(100 * k(t, 0.2, 4.0));
-      cap.textContent = pc < 30 ? 'Building your globe' : pc < 60 ? 'Surveying the land' : pc < 95 ? 'Finding riders' : 'Live map ready';
-      co.textContent = `${(L0 * 180 / Math.PI).toFixed(4)}° E  ·  25.0000° N  ·  ${pc}%`; bar.style.width = pc + '%';
+      cap.textContent = pc < 30 ? 'Building your globe' : pc < 60 ? 'Surveying the land' : pc < 95 ? (opt.here ? 'Finding you' : 'Finding riders') : 'Live map ready';
+      const lg = ((L0 * 180 / Math.PI + 540) % 360) - 180;
+      co.textContent = `${Math.abs(lg).toFixed(4)}° ${lg < 0 ? 'W' : 'E'}  ·  ${Math.abs(endLat).toFixed(4)}° ${endLat < 0 ? 'S' : 'N'}  ·  ${pc}%`; bar.style.width = pc + '%';
       hud.classList.toggle('on', t > 0.5); 
       if (t >= 4.6 && !done) { done = true; handoff(); }
     };
@@ -136,9 +140,19 @@
     function handoff() {
       const ready = hm && hm.map && hmEl.classList.contains('hm-on');
       if (!ready) { if (!hmEl.classList.contains('hm-fail')) { setTimeout(handoff, 200); return; } enter(); return; }
-      try { hm.map.jumpTo({ center: [endLng, 25], zoom: zFor(R) + 0.12 }); } catch (_) {}
+      try { hm.map.jumpTo({ center: [endLng, endLat], zoom: zFor(R) + 0.12 }); } catch (_) {}
       document.body.classList.add('globe');
       cv.classList.add('out'); setTimeout(() => { cancelAnimationFrame(raf); cv.remove(); }, 900);
+      if (auto) {
+        /* slowly zoom into the visitor's spot, then open the live map */
+        hm.hold = true;
+        hud.innerHTML = `<b>${opt.here ? 'Zooming in on you' : 'Zooming in on Dubai'}</b><span>Opening the live map as a spectator</span>`; hud.classList.add('on', 'tip');
+        setTimeout(() => {
+          try { hm.map.flyTo({ center: [endLng, endLat], zoom: 12, pitch: 0, duration: reduce ? 0 : 6500, curve: 1.25, essential: true }); hm.map.once('moveend', enter); }
+          catch (_) { enter(); }
+        }, 700);
+        return;
+      }
       hud.innerHTML = '<b>You are a spectator</b><span>Scroll to zoom into the live map</span>'; hud.classList.add('on', 'tip');
       const go = document.createElement('button'); go.className = 'btn w genter'; go.type = 'button'; go.textContent = 'Open the live map'; go.onclick = enter; document.body.append(go);
       const back = document.createElement('button'); back.className = 'btn g gback'; back.type = 'button'; back.textContent = 'Website'; back.onclick = () => { try { sessionStorage.setItem('pl:site:open', '1'); } catch (_) {} location.reload(); }; document.body.append(back);
@@ -150,6 +164,60 @@
       document.body.classList.add('leaving');
       setTimeout(() => { location.href = '/map/#live'; }, 520);
     }
+  }
+  /* "Open the live map" when signed in (Ali 08:32Z): ask for the location first, then the white pill flies to the
+     middle, turns into a circle, the circle builds into the globe and the globe zooms in on you */
+  let living = false;
+  function askLoc() {
+    return new Promise(res => {
+      const a = document.createElement('div'); a.className = 'ask'; a.setAttribute('role', 'dialog'); a.setAttribute('aria-modal', 'true'); a.setAttribute('aria-labelledby', 'locT');
+      a.innerHTML = `<div class="askc"><div class="aske loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg></div>
+        <h3 id="locT">Share your location?</h3><p>The globe zooms in on where you are and the live map opens there. Spectators never show up on the map.</p>
+        <div class="askb"><button class="btn w" type="button" data-y>Share location</button><button class="btn g" type="button" data-x>Not now</button></div></div>`;
+      document.body.append(a); requestAnimationFrame(() => a.classList.add('on'));
+      let done = false;
+      const fin = v => { if (done) return; done = true; removeEventListener('keydown', esc); a.classList.remove('on'); setTimeout(() => a.remove(), 300); res(v); };
+      const esc = e => { if (e.key === 'Escape') fin(null); };
+      addEventListener('keydown', esc);
+      a.addEventListener('click', e => {
+        if (e.target === a) { fin(null); return; }
+        if (e.target.closest('[data-x]')) { fin(false); return; }
+        const y = e.target.closest('[data-y]'); if (!y) return;
+        if (!navigator.geolocation) { fin(false); return; }
+        y.disabled = true; y.textContent = 'Waiting for your browser';
+        navigator.geolocation.getCurrentPosition(p => fin({ lng: p.coords.longitude, lat: p.coords.latitude }), () => fin(false), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+      });
+      setTimeout(() => a.querySelector('[data-y]').focus(), 60);
+    });
+  }
+  async function live(btn) {
+    if (living || building) return; living = true;
+    const at = await askLoc();
+    if (at === null) { living = false; btn && btn.focus(); return; } /* closed the box: stay on the website */
+    const b = btn.getBoundingClientRect(), W = innerWidth, H = innerHeight, D = 96;
+    const m = document.createElement('div'); m.className = 'morph'; m.innerHTML = btn.innerHTML;
+    Object.assign(m.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+    document.body.append(m); btn.style.visibility = 'hidden';
+    document.body.classList.add('morphing');
+    const go = () => { building = false; build(Object.assign({ x: W / 2, y: H / 2, r0: D / 2, auto: true, white: true }, at ? { lng: at.lng, lat: at.lat, here: true } : {})); setTimeout(() => m.remove(), 120); };
+    if (reduce || !m.animate) { go(); return; }
+    const ease = 'cubic-bezier(.65,0,.35,1)';
+    /* 1. fly to the middle of the screen */
+    await m.animate([{ left: b.left + 'px', top: b.top + 'px' }, { left: (W - b.width) / 2 + 'px', top: (H - b.height) / 2 + 'px' }], { duration: 750, easing: ease, fill: 'forwards' }).finished;
+    /* 2. squeeze into a round circle */
+    m.classList.add('round');
+    await m.animate([{ left: (W - b.width) / 2 + 'px', top: (H - b.height) / 2 + 'px', width: b.width + 'px', height: b.height + 'px' },
+      { left: (W - D) / 2 + 'px', top: (H - D) / 2 + 'px', width: D + 'px', height: D + 'px' }], { duration: 650, easing: ease, fill: 'forwards' }).finished;
+    /* 3. a soft breath, then it becomes the globe */
+    await m.animate([{ transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(255,255,255,.35)' }, { transform: 'scale(1.06)', boxShadow: '0 0 0 22px rgba(255,255,255,0)' }, { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(255,255,255,0)' }], { duration: 700, easing: 'ease-in-out' }).finished;
+    go();
+  }
+  window.PLGlobe = { live };
+  /* coming from another page's "Open the live map" */
+  if (/[?&]go=live\b/.test(location.search) && signedIn()) {
+    history.replaceState(null, '', '/');
+    if (!opened) openSite(true);
+    setTimeout(() => { const b = document.querySelector('.stage .olmb'); b && live(b); }, 400);
   }
   /* prefetch the app for signed-in visitors so the hand-over is quick */
   if (signedIn()) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = '/map/'; document.head.append(l); }
