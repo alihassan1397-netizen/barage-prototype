@@ -55,5 +55,7 @@
     }
   };
   try { Object.defineProperty(navigator, 'wakeLock', { get() { return wake; }, configurable: true }); } catch (_) {}
+  /* back in front: ask the app for the GPS fixes it kept while the page was asleep */
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') post({ t: 'flush' }); });
   document.documentElement.classList.add('pl-native');
 })();

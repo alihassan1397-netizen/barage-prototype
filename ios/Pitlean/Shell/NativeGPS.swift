@@ -7,6 +7,11 @@ import UIKit
 final class NativeGPS: NSObject, CLLocationManagerDelegate {
     var deliver: (([[String: Double]]) -> Void)?
     var denied: (() -> Void)?
+    /// each fix taken while the app is in the background during a ride (live map sharing)
+    var bgFix: ((CLLocation) -> Void)?
+    /// what happened in the background, for checking a ride afterwards (window.__PLN.diag in the page)
+    private(set) var bgCount = 0
+    private(set) var bgLast: Double = 0
 
     private let mgr = CLLocationManager()
     private var watching = false
@@ -62,6 +67,27 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
         if watching || riding { ask(); mgr.startUpdatingLocation() } else { mgr.stopUpdatingLocation() }
     }
 
+    /// The app went to the background: make sure a ride keeps its GPS (iOS needs these set while still allowed).
+    func enteredBackground() {
+        guard riding else { return }
+        if mgr.authorizationStatus == .authorizedAlways || mgr.authorizationStatus == .authorizedWhenInUse {
+            mgr.allowsBackgroundLocationUpdates = true
+            mgr.showsBackgroundLocationIndicator = true
+        }
+        mgr.startUpdatingLocation()
+    }
+
+    var authText: String {
+        switch mgr.authorizationStatus {
+        case .authorizedAlways: return "always"
+        case .authorizedWhenInUse: return "whenInUse"
+        case .denied: return "denied"
+        case .restricted: return "restricted"
+        default: return "notDetermined"
+        }
+    }
+    var isRiding: Bool { riding }
+
     func flush() {
         guard !pending.isEmpty else { return }
         let p = pending; pending = []
@@ -91,6 +117,8 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
             flush()
             deliver?(fixes)
         } else if riding {
+            bgCount += fixes.count
+            if let l = locs.last { bgLast = l.timestamp.timeIntervalSince1970 * 1000; bgFix?(l) }
             pending.append(contentsOf: fixes)
             if pending.count > 20000 { pending.removeFirst(pending.count - 20000) }
         }

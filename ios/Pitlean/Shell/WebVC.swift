@@ -7,6 +7,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     private var web: WKWebView!
     private let geo = NativeGPS()
+    private let live = LiveShare()
     private let offline = UIView()
     private var loadedOnce = false
 
@@ -47,9 +48,12 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         buildOffline()
 
         geo.deliver = { [weak self] fixes in self?.send(fixes) }
+        geo.bgFix = { [weak self] l in self?.live.fix(l) }
+        live.js = { [weak self] js in self?.web.evaluateJavaScript(js) }
         geo.denied = { [weak self] in self?.web.evaluateJavaScript("window.__PLN&&__PLN.err(1,'Location is off for Pitlean')") }
 
         NotificationCenter.default.addObserver(self, selector: #selector(active), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(background), name: UIApplication.didEnterBackgroundNotification, object: nil)
         web.load(URLRequest(url: Self.home))
         Push.shared.web = self
     }
@@ -68,9 +72,21 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         web.evaluateJavaScript("window.__PLN&&__PLN.fix(\(s))")
     }
 
+    /// Back in front: hand over the fixes taken in the background (only into a loaded page, never one that is
+    /// still loading; the page also asks for them itself when it becomes visible).
     @objc private func active() {
-        geo.flush()
+        if pageReady { flushGPS() }
         if !loadedOnce { web.load(URLRequest(url: Self.home)) }
+    }
+
+    @objc private func background() { geo.enteredBackground() }
+
+    private func flushGPS() {
+        geo.flush()
+        let d: [String: Any] = ["bg": geo.bgCount, "last": geo.bgLast, "auth": geo.authText, "riding": geo.isRiding]
+        if let j = try? JSONSerialization.data(withJSONObject: d), let s = String(data: j, encoding: .utf8) {
+            web.evaluateJavaScript("window.__PLN&&(__PLN.diag=\(s))")
+        }
     }
 
     // MARK: messages from the page
@@ -80,6 +96,8 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         switch t {
         case "geo": geo.setWatching((b["on"] as? Int ?? 0) > 0)
         case "geo1": geo.oneShot()
+        case "flush": flushGPS()
+        case "live": live.configure(b)
         case "pushAsk": Push.shared.ask()
         case "pushClear": Push.shared.clearBadge()
         case "wake":
@@ -116,6 +134,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         loadedOnce = true; offline.isHidden = true; pageReady = true
         let q = queued; queued = []
         for js in q { w.evaluateJavaScript(js) }
+        flushGPS()
         if let t = Push.shared.token { w.evaluateJavaScript("window.__PLN&&__PLN.pushToken(\"\(t)\")") }
     }
     func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { pageReady = false }
