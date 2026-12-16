@@ -7,13 +7,14 @@
   const touch = () => matchMedia('(pointer:coarse)').matches;
   let ov = null, src = null, list = null, mo = null;
   const css = `
-  .plks{position:fixed;left:0;right:0;top:0;height:100%;z-index:700;background:rgba(6,6,8,.9);display:flex;flex-direction:column;
+  .plks{position:fixed;left:0;right:0;top:0;height:100%;z-index:700;background:#060608;box-shadow:0 0 0 200vmax #060608;display:flex;flex-direction:column;
     -webkit-tap-highlight-color:transparent;animation:plksI .18s ease-out}
   @keyframes plksI{from{opacity:0}}
   .plks .res{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column-reverse;padding:calc(10px + env(safe-area-inset-top)) 12px 6px;gap:6px;overscroll-behavior:contain}
   .plks .res>.li,.plks .res>button,.plks .res>div{flex:none}
   .plks .res .empty{text-align:center;color:var(--mut,#9b9ba3);padding:20px}
   .plks .plkb{flex:none;position:static;width:auto;height:auto;margin:0;display:flex;gap:8px;align-items:center;padding:8px 12px max(10px,env(safe-area-inset-bottom));box-sizing:border-box;background:rgba(14,14,16,.98);border-top:1px solid rgba(255,255,255,.08)}
+  .plks.kb .plkb{padding-bottom:10px}
   .plks .plkb label{flex:1;margin:0;min-width:0;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border-radius:14px;padding:0 12px;height:44px;color:var(--mut,#9b9ba3)}
   .plks .plkb input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink,#f4f4f5);font:16px/1.2 inherit;height:100%}
   .plks .plkb button{flex:none;width:auto;min-width:0;height:auto;box-shadow:none;background:none;border:0;color:var(--acc,#ff2d3d);font:600 16px/1 inherit;padding:10px 4px}`;
@@ -22,6 +23,8 @@
     if (!ov) return; const vv = window.visualViewport;
     const h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
     ov.style.top = top + 'px'; ov.style.height = h + 'px';
+    /* keyboard up = no home-bar gap under the search bar (Ali 18:46Z Dec 15) */
+    ov.classList.toggle('kb', innerHeight - h > 120);
   }
   function copy() {
     if (!ov || !list) return; const res = ov.querySelector('.res');
