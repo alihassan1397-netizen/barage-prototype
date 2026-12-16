@@ -553,3 +553,14 @@ html.noride #recBtn{display:none!important}
 #v-home .top .bell i{top:6px;right:6px}
 #v-home .top .bsel{min-width:0;flex:1 1 auto}
 #v-home .top .bsel>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Tab change without overlap (Ali 07:02Z Dec 16): the old page fades out fast, then the new one slides in, so the two never draw over each other */
+@media (prefers-reduced-motion:no-preference){
+.view.vout.out-l{animation:vOutL2 .14s ease-out both!important}
+.view.vout.out-r{animation:vOutR2 .14s ease-out both!important}
+.view.in-r{animation:vInR2 .3s cubic-bezier(.22,1,.36,1) .1s both!important}
+.view.in-l{animation:vInL2 .3s cubic-bezier(.22,1,.36,1) .1s both!important}
+}
+@keyframes vOutL2{to{transform:translateX(-5%);opacity:0}}
+@keyframes vOutR2{to{transform:translateX(5%);opacity:0}}
+@keyframes vInR2{from{transform:translateX(8%);opacity:0}to{transform:none;opacity:1}}
+@keyframes vInL2{from{transform:translateX(-8%);opacity:0}to{transform:none;opacity:1}}
