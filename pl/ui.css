@@ -103,6 +103,8 @@ body::after,body::before{display:none!important}
 /* ---------- photo hero ---------- */
 .uhero{position:relative;border-radius:var(--r);overflow:hidden;height:190px;background:#151518}
 .uhero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05) brightness(.82)}
+.uhero:has(img[src*="bg/cover-"]){background:#000}
+.uhero img[src*="bg/cover-"]{filter:none;object-fit:contain;object-position:right center}
 .uhero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.72))}
 .uhero>div{position:absolute;left:20px;right:20px;bottom:20px;z-index:1}
 .uhero small{display:block;font:700 12.5px/1 var(--sans);letter-spacing:.17em;text-transform:uppercase;color:#d8d8dc}
@@ -295,16 +297,33 @@ body::after,body::before{display:none!important}
 .ntfhd{display:flex;align-items:center;margin:30px 0 16px}
 .ntfhd .cap{flex:1}
 .nclr{background:none;border:0;color:#a6a6ad;font:500 15px/1 var(--sans);padding:6px 0}
-#ntfL{display:flex;flex-direction:column;gap:16px}
-.ntc{position:relative;background:var(--card);border-radius:var(--r);padding:22px 22px 4px}
-.ntc .ntt,.ntc .nt{display:block;font:700 19px/1.25 var(--sans);letter-spacing:-.02em;padding-right:30px}
-.ntc .nt b{font-weight:700}
-.ntc .ntsub,.ntc .ns{color:#a6a6ad;font-size:16px;margin-top:5px}
-.ntc .b2row{margin:20px 0 18px}
-.ntc .nb{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 18px}
-.ntc .nx{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:none;border:0;color:#6e6e76}
-.ntc .nx svg{width:16px;height:16px}
-.ntc.new::before{content:"";position:absolute;left:9px;top:30px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+#ntfL{display:flex;flex-direction:column;gap:8px}
+/* iPhone-sized notification rows (Ali 10:52Z Dec 16): compact by default, tap opens the buttons */
+.ntc{position:relative;display:flex;align-items:flex-start;gap:11px;background:var(--card);border-radius:22px;padding:12px 14px;min-height:64px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,transform .12s}
+.ntc:active{transform:scale(.985)}
+.ntc.open{background:#202025}
+.ntc .nav{flex:none;width:38px;height:38px;border-radius:50%;object-fit:cover;margin-top:1px;background:#2a2a2f}
+.ntc .nmain{flex:1;min-width:0}
+.ntc .ntop{display:flex;align-items:flex-start;gap:8px;min-height:20px}
+.ntc .ntt{flex:1;min-width:0;font:650 15px/1.3 var(--sans);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ntc.nott .ntt{font-weight:400;color:#d2d2d8;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.ntc.nott .ntt b{font-weight:650;color:#fff}
+.ntc .ntm{margin-left:auto;flex:none;color:#8e8e95;font-size:13px;line-height:1.5}
+.ntc .ntsub{color:#d2d2d8;font-size:15px;line-height:1.3;margin-top:1px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ntc.open .ntsub,.ntc.open.nott .ntt{-webkit-line-clamp:unset;display:block}
+.ntc .nmore{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.3,.8,.3,1)}
+.ntc.open .nmore{grid-template-rows:1fr}
+.ntc .nmi{overflow:hidden;min-height:0;opacity:0;transition:opacity .2s}
+.ntc.open .nmi{opacity:1}
+.ntc .ns{color:#8e8e95;font-size:13px;margin-top:6px}
+.ntc .b2row,.ntc .nb{display:flex;gap:8px;margin:12px 0 2px}
+.ntc .b2row>*,.ntc .nb>*{flex:1;min-width:0}
+.ntc .btn{min-height:40px!important;height:40px!important;font-size:14.5px!important;padding:0 10px!important}
+.ntc .nx{display:none;flex:none;margin:-4px -6px -4px auto;width:28px;height:28px;border-radius:50%;place-items:center;background:#2c2c32;border:0;color:#a6a6ad;cursor:pointer}
+.ntc .nx svg{width:13px;height:13px}
+.ntc.open .ntm{display:none}
+.ntc.open .nx{display:grid}
+.ntc.new::before{content:"";position:absolute;left:5px;top:31px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
 
 /* ---------- Settings / Privacy ---------- */
 .upg .secl{margin:30px 0 16px}
