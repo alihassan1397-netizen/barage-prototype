@@ -6,7 +6,7 @@
    the Pitlean map for the community (reports, kind crash) and a "Crash reported" popup shows.
    Riders nearby get a "Crash detected nearby" popup with "Show on map".
    The popup after a report has a "Call 999 · Police" and "Call 998 · Ambulance" buttons (Ali 11:10-11:11Z Dec 16): the rider taps it, nothing dials by itself.
-   Test: Ride setup > "Test crash alert", PLCrash.test() or ?sos=test. A test never posts anything. */
+   Test: PLCrash.test() or ?sos=test (Ali 11:49Z: no button in the ride menu). A test never posts anything. */
 (function () {
   'use strict';
   const G = 9.81;
