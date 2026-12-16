@@ -3243,7 +3243,7 @@ function recIdle(){$('#rec').classList.remove('rtst');if(!RIDEBIKE||!S.bikes.som
     let st=0;bk.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(pickNear,90)},{passive:true});cards.forEach(c=>c.onclick=()=>bk.scrollTo({left:cen(c),behavior:'smooth'}))}}
   $('#rGo').onclick=()=>recGo(false,false,$('#rGo'));$('#rDemo').onclick=()=>recGo(true,false,$('#rGo'));$('#rTest').onclick=()=>recGo(false,true,$('#rGo'));
   try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='denied'?'Location is blocked. iPhone: Settings > Privacy > Location Services':''}).catch(()=>{})}catch(_){}}
-async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;SNS.off=0;SNS.ys=0;
+async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;SNS.off=0;SNS.ys=0;HUD.p0=0;
   if(!demo){if(!navigator.geolocation){R.on=false;const m=$('#rMsg');if(m)m.innerHTML='GPS is not available on this device.';return}
     /* nothing here waits any more (Ali 08:03Z): motion permission is asked inside the tap but not awaited, GPS fixes arrive while the ride screen is already up ("Searching GPS") */
     try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().then(q=>{if(q!=='granted')R.motionDenied=true}).catch(()=>{R.motionDenied=true})}catch(_){R.motionDenied=true}
@@ -4834,7 +4834,7 @@ function hudMotion(e){try{if(!R.on||R.demo)return;const now=performance.now(),dt
   if(!SNS.c&&ha&&Fh&&R.speed>3&&Math.abs(R.accel||0)>.8){HUD.fc+=dot([a.x,a.y,a.z],Fh)*Math.sign(R.accel)*dt*4;HUD.fc=Math.max(-50,Math.min(50,HUD.fc))}
   const c=snsSign();
   /* pitch for the horizon: nose up = positive */
-  const pr=Math.asin(Math.max(-1,Math.min(1,c*dot(G,fr.f))))*R2D;HUD.p+=(Math.max(-45,Math.min(45,pr))-HUD.p)*Math.min(1,dt/.12);
+  const pr0=Math.asin(Math.max(-1,Math.min(1,c*dot(G,fr.f))))*R2D;HUD.praw=pr0;const pr=pr0-(HUD.p0||0);HUD.p+=(Math.max(-45,Math.min(45,pr))-HUD.p)*Math.min(1,dt/.12);
   let lat=0,lon=0;
   if(ha&&Fh&&Sh){const av=[a.x,a.y,a.z];lat=dot(av,Sh)/9.81;lon=c*dot(av,Fh)/9.81}
   else{lat=R.speed>2?Math.tan(Math.min(65,Math.abs(R.lean||0))*D2R)*Math.sign(R.lean||0):0;
@@ -4843,6 +4843,10 @@ function hudMotion(e){try{if(!R.on||R.demo)return;const now=performance.now(),dt
   const q=Math.min(1,dt/.2);HUD.g[0]+=(lat-HUD.g[0])*q;HUD.g[1]+=(lon-HUD.g[1])*q;HUD.ok=now
 }catch(_){}}
 window.addEventListener('devicemotion',hudMotion);
+/* tap the pitch gauge = level it (Ali 09:15Z Dec 16): the current nose angle becomes 0 for this ride */
+document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#lean .hpz'))||!R.on)return;e.stopPropagation();
+  if(R.demo){HUD.p=0}else{if(HUD.praw==null){toast('No motion sensor data yet');return}HUD.p0=HUD.praw;HUD.p=0}
+  try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}toast('Pitch levelled · now 0°')},true);
 /* G max card uses the same horizontal G when the sensor gives it */
 {const _gF=gFeed;gFeed=function(e){if(R.on&&!R.demo&&HUD.ok&&performance.now()-HUD.ok<500){gUpd(Math.min(3,Math.hypot(HUD.g[0],HUD.g[1])),.35);return}return _gF(e)}}
 {const _oF=onFix;onFix=function(p){R.fixAt=Date.now();const a0=R.accel;const r=_oF.apply(this,arguments);try{if(R.on&&!R.demo&&R.accel!==a0&&isFinite(R.accel)){const c=p.coords;if(c&&c.accuracy!=null&&c.accuracy<=25){HUD.ga=(HUD.ga||0)*.4+Math.max(-12.7,Math.min(12.7,R.accel))*.6;HUD.gat=Date.now()}}}catch(_){}return r}}
@@ -4866,7 +4870,7 @@ function hudBuild(el,q){let h=el.querySelector(':scope>.hud');if(!h){h=document.
 <g transform="translate(${f(xl)} ${f(yc)})">${ring(1)}<g class="hgr"></g><text class="hgs" x="0" y="${f(-rg-4)}" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.5)"></text><path d="M${f(-rg)} 0H${f(rg)}M0 ${f(-rg)}V${f(rg)}" stroke="rgba(255,255,255,.1)" stroke-width="1"/><circle class="hgd" r="4.6" fill="var(--acc,#ff2d3d)"/></g>
 <text class="hgt" x="${f(xl)}" y="${f(yc+rg+21)}" text-anchor="middle" font-size="17" fill="#fff">0.00 G</text>
 <text class="hln" x="${f(cx)}" y="${f(yc+fs*.34)}" text-anchor="middle" font-size="${fs}" fill="#fff">0°</text>
-<g transform="translate(${f(xr)} ${f(yc)})"><g clip-path="url(#hudHC)"><rect x="${f(-rg)}" y="${f(-rg)}" width="${f(2*rg)}" height="${f(2*rg)}" fill="#050506"/>
+<g class="hpz" transform="translate(${f(xr)} ${f(yc)})"><circle r="${f(rg+8)}" fill="transparent" style="pointer-events:all;cursor:pointer"/><g clip-path="url(#hudHC)"><rect x="${f(-rg)}" y="${f(-rg)}" width="${f(2*rg)}" height="${f(2*rg)}" fill="#050506"/>
 <g class="hhz"><rect x="${f(-rg*2)}" y="${f(-rg*4)}" width="${f(rg*4)}" height="${f(rg*4)}" fill="#232327"/><rect x="${f(-rg*2)}" y="0" width="${f(rg*4)}" height="${f(rg*4)}" fill="#060607"/><line x1="${f(-rg*2)}" y1="0" x2="${f(rg*2)}" y2="0" stroke="#fff" stroke-width="1.2"/>${lad}</g></g>
 <circle r="${f(rg)}" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="1"/>${tk}<path class="hbk" d="M0 ${f(-rg+8)}l-3.6 6h7.2z" fill="#fff"/>
 <path d="M${f(-rg*.5)} 0H${f(-rg*.16)}l${f(rg*.08)} ${f(rg*.09)}l${f(rg*.08)} ${f(-rg*.09)}l${f(rg*.08)} ${f(rg*.09)}l${f(rg*.08)} ${f(-rg*.09)}H${f(rg*.5)}" fill="none" stroke="var(--acc,#ff2d3d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle r="1.8" fill="var(--acc,#ff2d3d)"/></g>
