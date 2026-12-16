@@ -3996,10 +3996,10 @@ function rChats(){dmSeed();const ids=Object.keys(S.dm).filter(id=>S.dm[id].m.len
   const v=$('#v-chats'),fresh=!v.querySelector('#dmQ');
   const list=L.length?`<div class="dml">${L.map((id,i)=>{const r=who(id),last=S.dm[id].m.at(-1),u=dmUnread(id);return `<button class="dmr${u?' un':''}" type="button" data-dm="${esc(id)}" style="--i:${i}">${avOf(r)}<div class="sp"><div class="dn"><b>${esc(r.name)}</b><small>${dmWhen(last.t)}</small></div><div class="dl"><span>${last.u==='me'?'You: ':''}${esc(last.x)}</span>${u?`<i>${u}</i>`:''}</div></div></button>`}).join('')}</div>`
     :q?`<div class="uempty"><div class="ico">${UI.I.search}</div><b>No chats match</b><span>Try another name.</span></div>`:`<div class="uempty"><div class="ico">${UI.I.compose}</div><b>No chats yet</b><span>Start one, or open any rider's profile and tap Message.</span></div>`;
-  if(fresh){v.innerHTML=`${UI.top('PitLean',[{id:'dmNew2',ico:'compose',label:'New chat'}])}<h1>Chats</h1>
+  if(fresh){v.innerHTML=`${UI.top('PitLean',[])}<div class="chhd"><h1>Chats</h1><button class="dmnew2" id="dmNew" type="button">${UI.I.plus}<span>New chat</span></button></div>
   <div class="usearch">${UI.I.search}<input id="dmQ" type="search" placeholder="Search conversations" autocomplete="off" enterkeyhint="search" value="${esc(rChats.q||'')}"></div>
-  <span class="cap secl">Messages</span><div id="dmLst">${list}</div><button class="btn wh dmnew" id="dmNew" type="button">New chat</button>`;
-    $('#dmNew').onclick=dmPick;$('#dmNew2').onclick=dmPick;$('#dmQ').oninput=e=>{rChats.q=e.target.value;rChats()}}
+  <span class="cap secl">Messages</span><div id="dmLst">${list}</div>`;
+    $('#dmNew').onclick=dmPick;$('#dmQ').oninput=e=>{rChats.q=e.target.value;rChats()}}
   else $('#dmLst').innerHTML=list;
   $$('#v-chats [data-dm]').forEach(x=>x.onclick=()=>dmOpen(x.dataset.dm))}
 function dmPick(){sheet(`<div class="sh"><h3>New chat</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
@@ -5215,7 +5215,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=4">
+<link rel="stylesheet" href="pl/ui.css?v=5">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>

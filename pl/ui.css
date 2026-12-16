@@ -21,7 +21,7 @@ body{font-family:var(--sans)!important;font-feature-settings:"cv11","ss01";-webk
 body::after,body::before{display:none!important}
 
 /* ---------- type ---------- */
-.view>h1,.view h1.t2,h1.t2{font:700 40px/1.05 var(--sans)!important;letter-spacing:-.035em!important;text-transform:none!important;margin:14px 0 22px!important;color:var(--ink)}
+.view>h1,.chhd>h1,.view h1.t2,h1.t2{font:700 40px/1.05 var(--sans)!important;letter-spacing:-.035em!important;text-transform:none!important;margin:14px 0 22px!important;color:var(--ink)}
 .view h2,.sheet h2,h2.t3{font:700 26px/1.15 var(--sans)!important;letter-spacing:-.025em!important;text-transform:none!important;color:var(--ink)}
 .cap{display:block;font:700 12.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#b4b4bb}
 .bignum{display:flex;align-items:baseline;gap:12px;margin:12px 0 6px}
@@ -461,3 +461,12 @@ h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 
 .top5 .t5r i,.top5 button i{width:20px!important;color:#8e8e96}
 .top5 button:first-of-type i{color:var(--acc)!important}
 .top5 button.me{color:var(--acc)}
+/* Chats: compact "New chat" pill top right (Ali 05:04Z) */
+.dmnew2{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 11px;border-radius:999px;background:#f4f4f6;color:#0b0b0d;border:0;font:600 14px/1 var(--sans);letter-spacing:-.01em;cursor:pointer;transition:transform .18s var(--ez),background .18s}
+.dmnew2 svg{width:16px;height:16px;stroke-width:2.4}
+.dmnew2:active{transform:scale(.95);background:#dcdce0}
+.chhd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chhd h1{margin-right:auto}
+.chhd .dmnew2{margin-left:0}
+.chhd{margin:14px 0 22px}
+.chhd>h1{margin:0!important}
