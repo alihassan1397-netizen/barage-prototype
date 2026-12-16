@@ -1,0 +1,9 @@
+{
+  "appId": "app.barage.test",
+  "appName": "Pitlean",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#050506",
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}

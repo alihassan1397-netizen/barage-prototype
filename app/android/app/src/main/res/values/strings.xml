@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pitlean</string>
+    <string name="title_activity_main">Pitlean</string>
+    <string name="package_name">app.barage.test</string>
+    <string name="custom_url_scheme">app.barage.test</string>
+</resources>
