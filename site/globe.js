@@ -10,10 +10,10 @@
   if (!stage || !orb) return;
   const signedIn = () => document.documentElement.classList.contains('in');
   const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-  document.body.classList.add('gate');
   let opened = false;
   /* returning from the live map with the back button: skip the dot */
-  if (sessionStorage.getItem('pl:site:open') === '1') openSite(true);
+  /* Ali 09:37Z: no red-dot entry screen any more; the website opens straight away */
+  openSite(true);
   orb.addEventListener('click', () => { if (opened) { signedIn() ? build() : askJoin(); return; } signedIn() ? build() : openSite(); });
   /* scrolling at the dot goes to the website (Ali 08:25Z) */
   const scrollOpen = e => { if (opened || building) return; if (e.type === 'keydown' && !['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key)) return; if (e.type === 'wheel' && e.deltaY <= 0) return; openSite(); };
