@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import Network
 import CoreLocation
 
 final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
@@ -153,7 +154,23 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     private func failed(_ e: Error) {
         if (e as NSError).code == NSURLErrorCancelled { return }
-        if !loadedOnce { offline.isHidden = false }
+        if !loadedOnce { offline.isHidden = false; watchNet() }
+    }
+
+    /* first launch with no connection: load as soon as the phone is back online */
+    private var net: NWPathMonitor?
+    private func watchNet() {
+        guard net == nil else { return }
+        let m = NWPathMonitor(); net = m
+        m.pathUpdateHandler = { [weak self] p in
+            guard p.status == .satisfied else { return }
+            DispatchQueue.main.async {
+                guard let self, !self.offline.isHidden else { return }
+                self.net?.cancel(); self.net = nil
+                self.offline.isHidden = true; self.web.load(URLRequest(url: WebVC.home))
+            }
+        }
+        m.start(queue: .global(qos: .utility))
     }
 
     // MARK: permissions: motion sensors, camera, mic (iOS still asks the rider once for camera/mic)
@@ -186,7 +203,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         offline.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         offline.backgroundColor = view.backgroundColor
         let l = UILabel()
-        l.text = "No connection.\nPitlean needs the internet to load."
+        l.text = "No connection.\nOpen Pitlean once with internet,\nthen it works offline too."
         l.numberOfLines = 0; l.textAlignment = .center; l.textColor = UIColor(white: 0.85, alpha: 1)
         l.font = .systemFont(ofSize: 17, weight: .medium)
         let b = UIButton(type: .system)
