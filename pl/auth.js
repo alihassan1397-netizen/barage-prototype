@@ -142,6 +142,17 @@
   #plg{position:fixed;inset:0;z-index:400;background:#0b0b0d;color:#f4f4f6;overflow:hidden;opacity:1;transition:opacity .35s;
     font:16px/1.45 "Inter",-apple-system,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.006em}
   #plg.pl-hide{opacity:0;pointer-events:none}
+  #pldbg{position:fixed;inset:0;z-index:399;background:#0b0b0d;transition:opacity .4s}
+  #pldbg.pl-hide{opacity:0;pointer-events:none}
+  #pldbg .pldbg-m{position:absolute;inset:-40px;filter:blur(16px) saturate(.85);opacity:0;transition:opacity 1.4s}
+  #pldbg .pldbg-m.hm-on{opacity:.75}
+  #pldbg .pldbg-back{position:absolute;z-index:402;left:26px;top:22px;display:flex;align-items:center;gap:8px;height:42px;padding:0 18px 0 13px;border-radius:999px;background:rgba(26,26,30,.8);color:#fff;font:600 14.5px "Inter",system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(10px)}
+  #pldbg .pldbg-lock{position:absolute;right:26px;top:22px;z-index:402;display:flex;flex-direction:column;align-items:flex-end;color:#fff;font:600 14.5px "Inter",system-ui,sans-serif}
+  #pldbg .pldbg-lock span{color:#9a9aa2;font-weight:400;font-size:13px}
+  html.pl-desk #plg{background:transparent}
+  html.pl-desk #plg .pl-scr{inset:0;margin:auto;height:max-content;width:min(500px,calc(100% - 40px));max-height:calc(100% - 120px);border-radius:30px;background:rgba(14,14,16,.9);border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 120px rgba(0,0,0,.6);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:28px 36px 30px}
+  html.pl-desk #plg .pl-body{flex:none;padding-top:14px}
+  html.pl-desk #plg .pl-foot{margin-top:26px}
   #plg .pl-scr{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;
     padding:max(14px,env(safe-area-inset-top)) 24px max(20px,env(safe-area-inset-bottom));box-sizing:border-box}
   #plg .pl-scr>*{width:100%;max-width:420px;margin-left:auto;margin-right:auto}
@@ -505,6 +516,7 @@
     ls.set(K_UID, user.id); ls.set('pl:seen', '1');
     try { sessionStorage.setItem('pl:alive', '1'); } catch (_) {}
     if (gate) { gate.classList.add('pl-hide'); setTimeout(() => { gate && gate.remove(); gate = null; }, 380); }
+    deskBgOff();
     resolveReady(me);
   }
 
@@ -655,6 +667,24 @@
     me = { ...me, username: name }; ls.set(K_USER, JSON.stringify(me));
     return name;
   }
+
+  /* ---- computers (website, Ali 07:57Z Dec 16): the live map sits blurred behind sign-in, with a way back to the website ---- */
+  let dbg = null;
+  function deskBg() {
+    if (isPhone || dbg || /PitleanApp/.test(ua)) return;
+    document.documentElement.classList.add('pl-desk');
+    dbg = document.createElement('div'); dbg.id = 'pldbg';
+    dbg.innerHTML = '<div class="pldbg-m"></div><a class="pldbg-back" href="/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Pitlean.com</a><div class="pldbg-lock"><b>Live map locked</b><span>Sign in to watch riders as a spectator</span></div>';
+    document.body.appendChild(dbg);
+    dbg.querySelector('.pldbg-back').onclick = () => { try { sessionStorage.setItem('pl:site:open', '1'); } catch (_) {} };
+    const s = document.createElement('script'); s.src = '/site/heromap.js?v=1';
+    s.onload = () => { try { dbg && (dbg._m = window.PLHero.mount(dbg.querySelector('.pldbg-m'), { tour: true })); } catch (_) {} };
+    document.head.appendChild(s);
+  }
+  function deskBgOff() {
+    if (!dbg) return; const d = dbg; dbg = null; d.classList.add('pl-hide');
+    setTimeout(() => { try { d._m && d._m.stop(); } catch (_) {} d.remove(); document.documentElement.classList.remove('pl-desk'); }, 420);
+  }
   window.PL = { client: LIVE ? sb : null, ready, riders, canRide, noRide, sync, flush, signOut, acctHTML, takeFresh, live: LIVE, unameInfo, changeUsername, usernameFree: n => API.usernameFree(normUser(n)), get user() { return me; } };
 
   /* ---------- start ---------- */
@@ -673,8 +703,10 @@
         return vUser(s);
       }
     } catch (_) {}
-    /* first launch on this device: sign-up first; after that, sign-in first */
-    if (ls.get('pl:seen')) vSignIn(); else vStart();
+    /* first launch on this device: sign-up first; after that, sign-in first. The website's buttons ask for one (?join=1 / ?signin=1) */
+    deskBg();
+    const q = location.search;
+    if (/[?&]join=1\b/.test(q)) vStart(); else if (/[?&]signin=1\b/.test(q) || ls.get('pl:seen')) vSignIn(); else vStart();
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

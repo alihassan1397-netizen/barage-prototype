@@ -1,0 +1,136 @@
+/* Pitlean website entry (Ali 08:04Z Dec 16): a red pulsing dot, "Press the globe to join".
+   Signed out: the dot floats up, the website appears with "Not signed in. Access to the live map denied".
+   Signed in: the dot grows and builds itself into a spinning globe (outline, latitude and longitude lines,
+   then every land dot), which turns into the real 3D globe. Zoom in and you land on the live map as a spectator. */
+(function () {
+  'use strict';
+  const LAND = "BxkCeyCfTCfzCgUCg1ChVCh2CiXCi4CjYCj5CkaCk7ClbCl8CmdCm9CneCn_DLgDL6DMUDMtDNHDNhDN7DPIDPhDP7DQVDQvDRIDRiDR8DSVDSvDTJDTjDT8DUWDUwD4VD4qD4_D5UD5qD5_D6UD6pD7pD8TD8oD89D9TD9oD99D-SD-nD-8D_SD_nD_8EAREAmEA8EBREBmEB7ECQElfElxEmDEmVEmnEm5EnLEndEpbEptEp_EqREqjEq1ErHErZErrEr9EsPEshEszEtFEtXEtpEt7EuNEufEuxEvDFS0FTEFTTFTiFUBFUQFUfFUvFU-FWpFW5FXIFXXFXnFX2FYFFYVFYkFYzFZDFZSFZhFZxFaAFaPFaeFauFa9FbMFbcFbrFb6FcKGA8GCAGCOGDtGD6GEIGEWGEjGExGE-GFMGFaGFnGF1GGCGGQGGdGGrGG5GHGGHUGHhGHvGH9GIKGIYGIlGIzGJAGJOGJcGvCGxUGxgGxtGx5GyFGyRGydGyqGy2GzCGzOGzaGznGzzGz_G0LG0XG0kG0wG08G1IG1UG1hG1tG15G2FG2RHcDHfKHfhHfsHf3HgCHgNHguHg5HhEHhPHhaHhmHhxHh8HiHHiSHidHioHizHi-IM0IORIObIOlIOvIPEIPOIPZIPjMW8MXDND5ND_Nw1Nw8OdzOd5Od_PK2PK8PLBP31P36P4AP_WP_cQk3Qk9QlCQrsQsiRR2RR8RSBRYuRZoR-1R-7R_AR_FR_KSGoSr6Sr-SsESsISsOSsSSyiSyoSysSyyTY6TY_TZETZJTZOTZSTezTfaTffTfkTfpTfuTfzUF5UF-UGCUGHUGMUGRUGWUGaUIuUIzUI4UI8ULyUL2UL7UMAUMYUMdUMhUMmUMrUMwUM0Uy5Uy-UzDUzHUzMUzRUzVUzaUzfU1wU10U15U1-U2CU4vU40U45U49U5CU5HU5LU5QU5VU5aU5eU5jU5oU5sU5xU52Vf6Vf-VgDVgIVgMVgRVgVVgaVgfVgjVitVixVi2Vi6Vi_VjEVlyVl2Vl7VmAVmEVmJVmNVmSVmXVmbVmgVmkVmpVmuVmyVm3WM_WNDWNIWNMWNRWNVWNaWNeWNjWPqWPuWPzWP3WP8WQAWQFWQJWSwWS0WS5WS9WTCWTGWTLWTPWTUWTYWTdWThWTmWTqWTvWTzWT4W5_W6DW6IW6MW6RW6VW6aW6eW6iW6nW8nW8rW8wW80W85W89W9BW9GW9KW9gW9lW_uW_yW_3W_7W__XAEXAIXANXARXAVXAaXAeXAjXAnXAsXAwXA0XA5Xm_XnEXnIXnMXnRXnVXnZXneXniXnmXnrXnvXppXptXpxXp2Xp6Xp-XqDXqHXqLXqhXqlXssXswXs0Xs5Xs9XtBXtGXtKXtOXtTXtXXtbXtgXtkXtoXttXtxXt1YT9YUBYUFYUKYUOYUSYUWYUbYUfYUjYUoYUsYUwYU0YWkYWoYWsYWxYW1YW5YW-YXCYXGYXKYXgYXkYXoYZyYZ2YZ6YZ-YaDYaHYaLYaQYaUYaYYacYahYalYapYauYayZA-ZBDZBHZBLZBPZBUZBYZBcZBgZBkZBpZBtZBxZB1ZDkZDoZDsZDwZD0ZD5ZD9ZEBZEFZEKZEOZEjZEnZG8ZHAZHEZHIZHMZHRZHVZHZZHdZHiZHmZHqZt8ZuAZuEZuIZuNZuRZuVZuZZudZuhZumZuqZuuZuyZu2ZwjZwnZwsZwwZw0Zw4Zw8ZxBZxFZxJZxNZxRZxVZxiZxmZxqZ0BZ0FZ0JZ0OZ0SZ0WZ0aZ0jZ0nZ0raaxaa1aa5aa9abCabGabKabOabSabWabaabeabjabnabrabvabzab3adjadnadradvadzad4ad8aeAaeEaeIaeMaeQaeVaeZaepahCahGahLahPahTahjahobHwbH0bH4bH8bIAbIEbIIbINbIRbIVbIZbIdbIhbIlbIpbItbIybI2bI6bKlbKpbKtbKxbK1bK5bK9bLCbLGbLKbLObLSbLWbLrbOPbOTbOYbOkb0tb0xb02b06b0-b1Cb1Gb1Kb1Ob1Sb1Wb1ab1eb1ib1mb1qb1vb1zb13b17b3kb3pb3tb3xb31b35b39b4Bb4Fb4Jb4Nb4Rb4Vb7lchschwch0ch4ch8ciAciFciJciNciRciVciZcidcihcilcipcitcixci1ci5ci9cjBckickmckqckuckyck3ck7ck_clDclHclLclPclTclXcolcotcoxdOrdOvdOzdO3dO7dO_dPDdPHdPLdPPdPTdPXdPbdPfdPjdPndPrdPwdP0dP4dP8dQAdRkdRodRsdRwdR0dR4dR8dSAdSEdSIdSMdSQdSUdUddUhdUldUpdVedVidVmdVqdVudWCd7nd7rd7vd7zd73d77d7_d8Dd8Hd8Ld8Pd8Td8Xd8bd8fd8jd8nd8rd8wd80d84d88d-gd-kd-od-sd-wd-0d-4d-8d_Ad_Ed_Id_Md_Qd_UeBZeB9eCeeCieCmeCqeoqeoueoyeo2eo6eo-epCepGepKepOepSepWepaepeepiepmepqepuepyep2ereeriermerqerueryer2er6er-esCesGesKesOesSesWeuWeuaeumeuqeuueu2eu6evKevSevaeveevifVqfVufVyfV2fV6fV-fWCfWGfWKfWOfWSfWWfWafWefWifWmfWqfYafYefYifYmfYqfYufYyfY2fY6fY-fZCfZGfZKfZOfZSfZWfZafbSfbWfbmfbqfbufbyfcOfcSgCqgCugCygC2gC6gC-gDCgDGgDKgDOgDSgDWgDagDegDigFegFigFmgFqgFugFygF2gF6gF-gGCgGGgGKgGOgGSgGWgGagGegIOgISgImgIqgIugIygI6gvugvygv2gv6gv-gwCgwGgwKgwOgwSgwWgwagwegwigyegyigymgyqgyugyygy2gy6gy-gzCgzGgzKgzOgzSgzWgzagzegzig1Og1Wg1qg1ug1yhcvhczhc3hc7hc_hdDhdHhdLhdPhdThdXhdbhe4he8hfEhfUhfYhfchfghfkhfohfshfwhf0hf4hf8hgAhgEhgIhgMhgQhgUhgYhgchgghglhgphiJhiRhiVhixhi1iJviJziJ3iJ7iJ_iKDiKHiKLiKPiL0iL4iL8iMAiMEiMIiMMiMQiMUiMYiMciMgiMkiMoiMsiMwiM0iM4iM8iNAiNEiNIiNMiNQiNUiNYiNciNgiNliNpiOpiPRiQBi2oi2si2wi20i24i28i3Ai3Fi3Ji3Ni4ui4yi42i46i4-i5Ci5Gi5Ki5Oi5Si5Wi5ai5ei5ii5mi5qi5ui5yi53i57i5_i6Di6Hi6Li6Pi6Ti6Xi6bi6fi6ji6ni6ri7kjjdjj2jj6jj-jlsjlwjl0jl4jl8jmAjmEjmIjmMjmQjmUjmYjmcjmgjmkjmpjmtjmxjm1jm5jm9jnBjnFjnJjnNjnRjnVjnZjndjnqjnujojjonjpXjpcjpgjp8kQbkQfkSnkSrkSvkSzkS4kS8kTAkTEkTIkTMkTQkTUkTYkTdkThkTlkTpkTtkTxkT1kT5kT9kUCkUGkUKkUOkUSkUWkUakUjkVgkVkkVokWNkWWkWakWekWikW7kW_k9Qk9Uk9Yk9ck9gk_pk_tk_xk_1k_6k_-lAClAGlAKlAOlASlAWlAblAflAjlAnlArlAvlAzlA4lA8lBAlBElBIlBMlBQlBVlBZlBhlBllBplCflCjlCnlDNlDRlDVlDZlDdlDhlD6lqBlqFlqKlqOlqSlqWlsplstlsxls1ls5ls-ltCltGltKltOltSltXltbltfltjltnltsltwlt0lt4lt8luBluFluJluNluRluVlueluilumluqluvluzlvdlvhlvllvplwGlwLlwPlwTlwXlwblw9mVRmW7mW_mXDmXHmXUmXYmX6mZomZsmZxmZ1mZ5mZ9maCmaGmaKmaOmaTmaXmabmafmakmaomasmawma0ma5ma9mbBmbFmbKmbOmbSmbbmbfmbjmbnmbsmbwmb0mb4mcamcemcjmcnmcrmcvmdEmdJmdNmdRmdVmdamdinD4nD8nEBnEFnEWnEsnEwnGonGsnGwnG1nG5nG9nHCnHGnHKnHOnHTnHXnHbnHgnHknHonHsnHxnH1nH5nH-nICnIGnIKnIPnIXnIcnIgnIknIonItnIxnI1nI6nJcnJgnJknJpnJtnJxnJ2nKCnKHnKLnKPnKUnKYnKcnKlnw2nw6nw-nxDnxlnznnzsnzwnz0nz5nz9n0Bn0Gn0Kn0Pn0Tn0Xn0cn0gn0kn0pn0tn0xn02n06n0-n1Dn1Hn1Ln1Yn1dn1hn1ln1qn1un1yn13n17n2Vn2Zn2en2in2mn2rn2vn2zn24n28n3An3Fn3Jn3Nn3Sn3Wn3an3fn3jn3nn3sn3wn35odwod0od4od9oeBogtogyog2og7og_ohEohIohMohRohVohaoheohjohnohrohwoh0oh5oh9oiBoiGoiKoiToiYoicoigoiloipoiuoi2ojRojVojaojeojjojnojrojwoj0oj5oj9okCokGokKokPokTokYokcokgoklokpokuokyok7pKlpKupKypK3pK7pLApLEpLkpNvpN0pN4pN9pOBpOGpOKpOPpOTpOYpOcpOhpOlpOqpOupOzpO3pO8pPApPFpPJpPSpPXpPbpPgpPkpPppP2pP7pP_pQEpQIpQNpQRpQWpQapQfpQjpQopQspQxpQ1pQ6pQ-pRDpRHpRMpRQpRVpRZpRepRipRnpRrpRwpR0p3sp3wp31p36p3-p4Dp4Hp4jp62p66p6_p7Dp7Ip7Np7Rp7Wp7ap7fp7kp7op7tp7xp72p76p7_p8Ep8Ip8Np8Rp8Wp8bp8fp8kp8op8xp82p87p8_p9Ep9Ip9Np9Sp9Wp9bp9fp9kp9pp9tp9yp92p97p9_p-Ep-Jp-Np-Sp-Wp-bp-gp-kp-pp-tp-yp-2p-7qkhqkqqkvqkzqk4qk9qlBqlGqlLqlPqlUqlZqldqliqn4qn8qoBqoGqoKqoPqoUqoYqodqoiqomqo0qo5qo-qpHqpMqpQqpVqpaqpeqpjqpoqptqpxqp2qp7qp_qqEqqJqqNqqSqqXqqbqqgqqlqqpqquqqzqq3qq8qrBqrFqrKqrPqrTqrYqrdqrhqrmqrrqrvqr0qr5rRerRjrRorRtrRxrR2rR7rSArSFrSJrSOrSTrSYrScrShrSmrU6rU-rVDrVIrVNrVSrVWrVbrVgrWQrWUrWZrWerWjrWnrWsrWxrW2rW6rW_rXErXJrXOrXSrXXrXcrXhrXlrXqrXvrX0rX4rX9rYCrYHrYLrYQrYVrYarYfrYjrYorYtrYyrY2rZOr-Yr-dr-ir-nr-sr-wr-1r-6r-_r_Er_Jr_Or_Tr_Yr_dr_hr_mr_rsB-sCDsCIsCNsCSsCXsCcsDRsDWsDbsDgsDlsDqsDvsD0sD5sD-sECsEHsEMsERsEWsEbsEgsElsEqsEvsEzsE4sE9sFCsFHsFMsFRsFWsFbsFgsFksFpsFusFzsGHsGQsGVsGasGfsrWsrasrgsrksrqsrusr0sr4sr-ssCssIssMssSssWsscssgssmssqsu2su8svAsvUsvaswCswGswMswQswWswaswgswkswqsw4sw-sxCsxIsxMsxSsxWsxcsxgsxmsxqsxwsx0sx6sx-syEsyIsyOsySsyYsycsyisymsyssywsy2sy6szKszetYUtYZtYetYjtYotYttYztY4tY9tZCtZHtZMtZRtZXtZctZhtZmtZrtZwtb2tb7tcAtcFtcptc0tc-tdDtdItdNtdTtdYtddtditdntd3td8teBteGteLteQteVtebtegtelteqtevte0te5te_tfEtfJtfOtfTtfYtfdtfjtfotfttfytgHtgguFSuFXuFcuFiuFnuFsuFyuF3uF8uGBuGHuGMuGRuGXuGcuGhuGnuGsuGxuG2uI7uJAuJFuJbuJluJquJwuJ1uJ6uKFuKKuKPuKauKfuKluKquK6uK_uLEuLKuLPuLUuLauLfuLkuLpuLvuL0uL5uL_uMEuMJuMPuMUuMZuMeuMkuMpuMuuM0uM5uM-uNDuNJuyQuyVuybuyguymuyruyxuy2uy7uzBuzGuzMuzRuzXuzcuziuznuztuzyuz3u16u2Au2Fu2Lu2hu2ru2xu22u28u3du3iu3yu34u39u4Du4Iu4Ou4Tu4Zu4eu4ju4pu4uu40u45u4_u5Eu5Ku5Pu5Vu5au5fu5lu5qu5wu51u57u6Au6Gu6Lu6hu6mvfUvfavfgvflvfrvfxvf2vf8vgCvgHvgNvgTvgYvgevgkvgpvgvvg1vg6vhAvhLvjIvjOvjTvjZvjfvjqvjwvj1vj7vkBvkMvkXvkdvkjvk0vk5vk_vlFvlKvlQvlWvlbvlhvlnvlsvlyvl4vl9vmDvmJvmOvmUvmavmfvmlvmrvmwvm2vm8vnBvnHvnNvnSvnYwMSwMYwMewMkwMqwMvwM1wM7wNBwNHwNNwNTwNYwNewNkwNqwNwwN2wOBwOZwQIwQOwQUwQawQfwQlwQrwQxwQ3wQ9wRDwRIwROwRawRgwRmwRswRxwR3wR9wSDwSJwSPwSUwSawSgwSmwSswSywS4wS9wTDwTJwTPwTVwTbwThwTmwTswTywT4wT-wUEwUKwUPwUVwUbw5Xw5dw5jw5pw5vw51w58w6Cw6Iw6Ow6Uw6aw6gw6mw6sw6zw65w6_w7Fw7Xw9Fw9Lw9Rw9Xw9dw9jw9qw9ww92w98w-Cw-Iw-Ow-Uw-aw-gw-nw-tw-zw-5w-_w_Fw_Lw_Rw_Xw_dw_kw_qw_ww_2w_8xACxAIxAOxAUxAbxAhxAnxAtxAzxA5xA_xBFxBLxBRxBYxBexmJxmQxmWxmcxmjxmpxmvxm2xm8xnCxnJxnPxnWxncxnixnpxnvxn1xn8xoCxoJxoPxqCxqIxqOxqVxqbxqhxqoxquxq1xq7xrBxrIxrOxrUxrbxrhxroxruxr0xr7xsBxsHxsOxsUxsbxshxsnxsuxs0xs6xtBxtHxtOxtUxtaxthxtnxttxt0xt6xuAxuHxuNxuUxuaxugxunyTHyTOyTVyTbyTiyTpyTvyT2yT9yUDyUKyURyUXyUeyUryUyyU5yU_yVGyVNyVTyW3yXFyXSyXZyXfyXmyXtyXzyX6yYByYHyYOyYVyYbyYiyYpyYvyY2yY9yZDyZKyZRyZXyZeyZlyZryZyyZ5yZ_yaGyaNyaTyaayahyanyauya1ya7ybCybJybPybWybdybjycFzAFzAMzATzAazAhzAozAvzA2zA9zBEzBLzBSzBZzBgzBuzB1zB8zCDzCKzCRzD6zEBzEyzE5zFAzFHzFOzFVzFczFjzFqzFxzF4zF_zGGzGNzGUzGbzGizGpzGwzG3zG-zHFzHMzHTzHazHhzHozHvzH2zH9zIEzILzISzJDzJKztDztLztSztZzthztoztvzt3zt-zuFzuNzuUzuxzu5zvAzvHzw9zxazxizx4zx_zyGzyOzyVzyczykzyrzyzzy6zzBzzJzzQzzXzzfzzmzztzz1zz8z0Dz0Lz0Sz0Zz0hz0oz0vz03z0-z1Fz1Nz1Uz1cz2I0ZL0ZS0Z50aB0aJ0aQ0aY0ag0an0av0a30a_0bG0bt0b10b90cE0eX0ef0en0e-0fG0fO0fV0fd0fl0ft0f00f80gE0gM0gT0gb0gj0gr0gy0g60hC0hK0hR0hZ0hh0hp0hw0h40iA0iH0iP0iX0if0jN1GF1GO1GW1Ge1Gm1Gv1G31G_1HH1HQ1HY1Hg1Hp1Hx1H51IB1IK1Iz1I71Jt1LZ1Lh1Lp1L61MC1MK1MS1Mb1Mj1Mr1M01M81NE1NM1NV1Nd1Nl1Nu1N21N-1OG1OP1OX1Of1On1Ow1O41PA1PJ1PR1PZ1Ph1Pq1Py1P61QT1Qb1y_1zI1zQ1zZ1zi1zr1zz1z810F10O10X10f10o10x10611C11L12A12j12s14e14n14415B15K15T15b15k15t15215_16H16Q16Z16i16q16z16817F17O17W17f17o17x17518C18L18U18d18l18u18319A19I19R19a19j19s2gB2gL2gU2ge2gn2gx2g62hD2hN2hW2hg2hp2hz2h82iG2iP2iZ2is2i12i_2jl2ju2kd2kn2lg2lp2l82mG2mZ2mi2mr2m12m-2nI2nR2nb2nk2nu2n32oB2oK2oU2od2on2ow2o62pD2pN2pW2pf2pp2py2p82qF2qP2qY2qi2qr3NE3NO3NZ3Nj3Nt3N33OC3OM3OW3Oh3Or3O13O_3PK3PU3Pe3P93QH3Qm3Qx3Q73Ss3S23TB3TL3TV3Tq3T03T-3UJ3UT3Ud3Un3Uy3U83VG3VR3Vb3Vl3Vv3V63WE3WO3WZ3Wj3Wt3W33XC3XM3XW3Xh3Xr36H36S36d36o36z36-37J37U37q38M38i38439k39v3963-G3-R3_03__4AK4BY4Bj4Bu4B54CE4CP4Ca4Cm4Cx4C84DH4DS4Dd4Do4Dz4D-4EJ4EU4Ef4Eq4og4os4pd4pp4p24qm4qz4q_4rL4rX4t24uO4un4uz4u_4vL4vX4vk4vw4v84wI4wU4wh4wt5VT5Vh5WK5WX5Wl5Xb5Xp5X25YE5YS5a15br5b55cG5cU5ch5cv5c96Cy6DB6DQ6Df6Ed6Es6E76FL6Fa6JA6JP6Je6Kc6wL6wd6xB6xT6xl6x36yJ6yb62X7dU7dp7eU7ep7e-7fT7go8Kh8K78LU8Lu8MI8Mh8QJ83184285X";
+  const $ = s => document.querySelector(s);
+  const stage = $('.hero'), orb = $('#orb');
+  if (!stage || !orb) return;
+  const signedIn = () => document.documentElement.classList.contains('in');
+  const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
+  document.body.classList.add('gate');
+  let opened = false;
+  /* returning from the live map with the back button: skip the dot */
+  if (sessionStorage.getItem('pl:site:open') === '1') openSite(true);
+  orb.addEventListener('click', () => { if (opened) { if (signedIn()) build(); return; } signedIn() ? build() : openSite(); });
+
+  /* ---------- signed out: dot floats up, website appears ---------- */
+  function openSite(instant) {
+    opened = true; try { sessionStorage.setItem('pl:site:open', '1'); } catch (_) {}
+    document.body.classList.add('open'); if (instant) document.body.classList.add('instant');
+    document.body.classList.remove('gate');
+    window.PLSite && PLSite.startHero && PLSite.startHero();
+    setTimeout(() => document.body.classList.remove('instant'), 50);
+  }
+
+  /* ---------- signed in: construction animation -> real globe -> live map ---------- */
+  let dots = null;
+  function landDots() {
+    if (dots) return dots;
+    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', q = {}; for (let i = 0; i < 64; i++) q[A[i]] = i;
+    const o = [];
+    for (let i = 0; i < LAND.length; i += 3) { const v = (q[LAND[i]] << 12) | (q[LAND[i + 1]] << 6) | q[LAND[i + 2]]; o.push([((v % 720) / 2 - 180) * Math.PI / 180, (Math.floor(v / 720) / 2 - 90) * Math.PI / 180, Math.random()]); }
+    return dots = o;
+  }
+  let building = false;
+  function build() {
+    if (building) return; building = true;
+    document.body.classList.add('building'); document.body.classList.remove('gate');
+    const cv = document.createElement('canvas'); cv.className = 'gbuild'; document.body.append(cv);
+    const hud = document.createElement('div'); hud.className = 'ghud'; hud.innerHTML = '<b>Building your globe</b><span></span><i><em></em></i>'; document.body.append(hud);
+    const cap = hud.querySelector('b'), co = hud.querySelector('span'), bar = hud.querySelector('em');
+    const g = cv.getContext('2d'), D = landDots();
+    const o = orb.getBoundingClientRect(), ox = o.left + o.width / 2, oy = o.top + o.height / 2;
+    let W, H, dp, R, cx, cy;
+    const size = () => { W = innerWidth; H = innerHeight; dp = Math.min(2, devicePixelRatio || 1); cv.width = W * dp; cv.height = H * dp; R = Math.min(W, H) * 0.34; cx = W / 2; cy = H / 2; };
+    size(); addEventListener('resize', size);
+    const cl = x => x < 0 ? 0 : x > 1 ? 1 : x, k = (t, a, b) => cl((t - a) / (b - a)), eo = x => 1 - Math.pow(1 - x, 3), eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const P0 = 25 * Math.PI / 180, sP0 = Math.sin(P0), cP0 = Math.cos(P0);
+    let L0 = 140 * Math.PI / 180; /* turns from East Asia west to Dubai */
+    const proj = (lo, la, r, x0, y0) => { const cl2 = Math.cos(la), d = lo - L0, z = sP0 * Math.sin(la) + cP0 * cl2 * Math.cos(d);
+      return [x0 + r * cl2 * Math.sin(d), y0 - r * (cP0 * Math.sin(la) - sP0 * cl2 * Math.cos(d)), z]; };
+    const DUR = reduce ? 0.6 : 4.6, t0 = performance.now(); let raf = 0, done = false, hm = null, hmEl = null;
+    /* the real globe loads underneath while the drawing runs */
+    hmEl = document.createElement('div'); hmEl.className = 'gglobe'; document.body.insertBefore(hmEl, cv);
+    const zFor = r => Math.log2(r * 2 * Math.PI / 512);
+    const endLng = 55.27;
+    hm = window.PLHero ? PLHero.mount(hmEl, { globe: { center: [endLng, 25], zoom: zFor(R) + 0.12 }, onLoad: m => { m.on('zoom', () => { if (m.getZoom() > 4.2) enter(); }); } }) : null;
+    const frame = now => {
+      raf = requestAnimationFrame(frame);
+      const t = (now - t0) / 1000 * (4.6 / DUR);
+      g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, W, H);
+      /* 1. the dot leaves its spot and grows into the globe outline */
+      const gr = eio(k(t, 0, 0.9));
+      const x0 = ox + (cx - ox) * gr, y0 = oy + (cy - oy) * gr, r = 9 + (R - 9) * gr;
+      L0 = (140 - (140 - endLng) * eio(k(t, 0, 4.5))) * Math.PI / 180;
+      /* shock rings */
+      for (let i = 0; i < 3; i++) { const f = k(t, 0.1 + i * 0.18, 1.1 + i * 0.18); if (f > 0 && f < 1) { g.beginPath(); g.arc(x0, y0, r + f * R * 0.6, 0, Math.PI * 2); g.strokeStyle = `rgba(232,48,74,${0.5 * (1 - f)})`; g.lineWidth = 2; g.stroke(); } }
+      /* red core fades as it becomes the sphere */
+      const core = 1 - k(t, 0.6, 1.3);
+      if (core > 0) { const gd = g.createRadialGradient(x0, y0, 0, x0, y0, r); gd.addColorStop(0, `rgba(255,70,90,${core})`); gd.addColorStop(1, `rgba(232,48,74,${core * 0.85})`); g.beginPath(); g.arc(x0, y0, r, 0, Math.PI * 2); g.fillStyle = gd; g.fill(); }
+      /* dark sphere body */
+      const body = k(t, 0.8, 1.6);
+      if (body > 0) { const gd = g.createRadialGradient(x0 - r * .35, y0 - r * .4, r * .1, x0, y0, r); gd.addColorStop(0, `rgba(34,34,38,${body})`); gd.addColorStop(1, `rgba(14,14,16,${body})`); g.beginPath(); g.arc(x0, y0, r, 0, Math.PI * 2); g.fillStyle = gd; g.fill(); }
+      /* 2. outline draws round */
+      const ol = eo(k(t, 0.7, 1.5));
+      if (ol > 0) { g.beginPath(); g.arc(x0, y0, r, -Math.PI / 2, -Math.PI / 2 + ol * Math.PI * 2); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.4; g.stroke(); }
+      /* rim ticks every 10 degrees */
+      const tk = k(t, 1.0, 1.8);
+      if (tk > 0) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; for (let a = 0; a < 36 * tk; a++) { const an = a / 36 * Math.PI * 2 - Math.PI / 2, l = a % 3 ? 5 : 11; g.beginPath(); g.moveTo(x0 + Math.cos(an) * (r + 5), y0 + Math.sin(an) * (r + 5)); g.lineTo(x0 + Math.cos(an) * (r + 5 + l), y0 + Math.sin(an) * (r + 5 + l)); g.stroke(); } }
+      /* 3. latitude lines, then longitude lines, each drawn as it is "surveyed" */
+      const line = (pts, f, a) => { const n = Math.floor(pts.length * f); if (n < 2) return; g.beginPath(); let pen = false;
+        for (let i = 0; i < n; i++) { const p = pts[i]; if (p[2] > 0) { pen ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); pen = true; } else pen = false; }
+        g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 0.9; g.stroke(); };
+      const fadeGrid = 1 - 0.65 * k(t, 3.0, 3.8);
+      for (let j = -4; j <= 4; j++) { const f = eo(k(t, 1.2 + (j + 4) * 0.07, 2.0 + (j + 4) * 0.07)); if (!f) continue; const la = j * 20 * Math.PI / 180, pts = [];
+        for (let i = 0; i <= 96; i++) pts.push(proj(i / 96 * Math.PI * 2 - Math.PI, la, r, x0, y0)); line(pts, f, (j ? 0.28 : 0.55) * fadeGrid); }
+      for (let j = 0; j < 12; j++) { const f = eo(k(t, 1.6 + j * 0.06, 2.4 + j * 0.06)); if (!f) continue; const lo = j * 30 * Math.PI / 180, pts = [];
+        for (let i = 0; i <= 64; i++) pts.push(proj(lo, (i / 64 - 0.5) * Math.PI, r, x0, y0)); line(pts, f, 0.28 * fadeGrid); }
+      /* 4. a scanning meridian sweeps round and drops every land dot */
+      const sc = k(t, 2.1, 3.3);
+      if (sc > 0) {
+        const scanLo = L0 - Math.PI / 2 + sc * Math.PI;
+        for (const d of D) {
+          let rel = d[0] - (L0 - Math.PI / 2); rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          if (rel > sc * Math.PI && sc < 1) continue;
+          const p = proj(d[0], d[1], r, x0, y0); if (p[2] <= 0.02) continue;
+          const age = sc < 1 ? cl((sc * Math.PI - rel) / 0.35) : 1, s = (0.6 + 0.9 * p[2]) * (age < 1 ? 1.6 - 0.6 * age : 1);
+          g.fillStyle = age < 1 ? `rgba(255,${Math.round(90 + 165 * age)},${Math.round(100 + 155 * age)},${0.95})` : `rgba(220,220,226,${0.35 + 0.6 * p[2]})`;
+          g.fillRect(p[0] - s / 2, p[1] - s / 2, s, s);
+        }
+        if (sc < 1) { const pts = []; for (let i = 0; i <= 64; i++) pts.push(proj(scanLo, (i / 64 - 0.5) * Math.PI, r, x0, y0)); g.shadowColor = '#e8304a'; g.shadowBlur = 12; line(pts, 1, 0.9); g.strokeStyle = '#e8304a'; g.shadowBlur = 0; }
+      }
+      /* 5. Dubai lights up */
+      const pin = k(t, 3.5, 4.2);
+      if (pin > 0) { const p = proj(55.27 * Math.PI / 180, 25.2 * Math.PI / 180, r, x0, y0); if (p[2] > 0) { g.beginPath(); g.arc(p[0], p[1], 4, 0, Math.PI * 2); g.fillStyle = '#e8304a'; g.fill(); g.beginPath(); g.arc(p[0], p[1], 4 + 18 * ((t * 1.4) % 1), 0, Math.PI * 2); g.strokeStyle = `rgba(232,48,74,${1 - ((t * 1.4) % 1)})`; g.lineWidth = 1.5; g.stroke(); } }
+      /* HUD */
+      const pc = Math.round(100 * k(t, 0.2, 4.0));
+      cap.textContent = pc < 30 ? 'Building your globe' : pc < 60 ? 'Surveying the land' : pc < 95 ? 'Finding riders' : 'Live map ready';
+      co.textContent = `${(L0 * 180 / Math.PI).toFixed(4)}° E  ·  25.0000° N  ·  ${pc}%`; bar.style.width = pc + '%';
+      hud.classList.toggle('on', t > 0.5); 
+      if (t >= 4.6 && !done) { done = true; handoff(); }
+    };
+    raf = requestAnimationFrame(frame);
+    function handoff() {
+      const ready = hm && hm.map && hmEl.classList.contains('hm-on');
+      if (!ready) { if (!hmEl.classList.contains('hm-fail')) { setTimeout(handoff, 200); return; } enter(); return; }
+      try { hm.map.jumpTo({ center: [endLng, 25], zoom: zFor(R) + 0.12 }); } catch (_) {}
+      document.body.classList.add('globe');
+      cv.classList.add('out'); setTimeout(() => { cancelAnimationFrame(raf); cv.remove(); }, 900);
+      hud.innerHTML = '<b>You are a spectator</b><span>Scroll to zoom into the live map</span>'; hud.classList.add('on', 'tip');
+      const go = document.createElement('button'); go.className = 'btn w genter'; go.type = 'button'; go.textContent = 'Open the live map'; go.onclick = enter; document.body.append(go);
+      const back = document.createElement('button'); back.className = 'btn g gback'; back.type = 'button'; back.textContent = 'Website'; back.onclick = () => { try { sessionStorage.setItem('pl:site:open', '1'); } catch (_) {} location.reload(); }; document.body.append(back);
+    }
+    let entering = false;
+    function enter() {
+      if (entering) return; entering = true;
+      try { hm && hm.map && hm.map.easeTo({ zoom: hm.map.getZoom() + 1.2, duration: 600 }); } catch (_) {}
+      document.body.classList.add('leaving');
+      setTimeout(() => { location.href = '/map/#live'; }, 520);
+    }
+  }
+  /* prefetch the app for signed-in visitors so the hand-over is quick */
+  if (signedIn()) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = '/map/'; document.head.append(l); }
+})();

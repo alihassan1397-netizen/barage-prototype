@@ -9,6 +9,7 @@ const TYPES = {
   woff2: "font/woff2", wasm: "application/wasm", webmanifest: "application/manifest+json",
   apk: "application/vnd.android.package-archive",
 };
+const APP_UA = /iPhone|iPod|iPad|Android|Mobile|PitleanApp/i;
 const BLOCKED = /(^|\/)\.|\.(md|sql)$/i;
 const enc = new TextEncoder();
 
@@ -104,7 +105,14 @@ export default {
     }
     if (url.pathname.startsWith("/__deploy/")) return deploy(request, env, url.pathname.slice(10));
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
-    let path = decodeURIComponent(url.pathname);
+    let path = decodeURIComponent(url.pathname), alt = null, vary = false;
+    /* website vs app (Ali 07:57Z Dec 16): computers get the website at "/", phones and the iPhone app (UA "PitleanApp")
+       get the app there as before. On computers the app lives at /map/ (same files, the prefix is dropped). */
+    if (path === "/" || path === "/index.html") {
+      vary = true;
+      if (path === "/" && !APP_UA.test(request.headers.get("user-agent") || "") && !url.searchParams.has("app")) { path = "/site/index.html"; alt = "index.html"; }
+    } else if (path === "/about/") path = "/site/about.html";
+    else if (path.startsWith("/map/")) path = path.slice(4);
     if (path.endsWith("/")) path += "index.html";
     path = path.replace(/^\/+/, "");
     if (path.includes("..") || BLOCKED.test(path)) return new Response("Not found", { status: 404 });
@@ -122,6 +130,7 @@ export default {
     if (!res) {
       const man = await env.SITE.get("m:" + cur, { type: "json", cacheTtl: 86400 });
       let ent = man && man[path];
+      if (!ent && alt && man && man[alt]) { path = alt; ent = man[alt]; }
       if (!ent) { const x = await env.SITE.get("x", { type: "json", cacheTtl: 60 }); ent = x && x[path]; }
       if (!ent) return new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } });
       const body = await bodyOf(env, ent);
@@ -137,6 +146,7 @@ export default {
       res = new Response(body, { status: 200, headers: h });
       if (ext !== "apk") ctx.waitUntil(cache.put(key, res.clone()));
     }
+    if (vary) { res = new Response(res.body, res); res.headers.set("vary", "user-agent"); }
     if (request.headers.get("if-none-match") === res.headers.get("etag")) return new Response(null, { status: 304, headers: res.headers });
     return request.method === "HEAD" ? new Response(null, { headers: res.headers }) : res;
   },
