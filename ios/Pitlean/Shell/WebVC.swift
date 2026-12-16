@@ -58,6 +58,15 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         Push.shared.web = self
     }
 
+    private var permsStarted = false
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !permsStarted else { return }
+        permsStarted = true
+        // all permissions once, at the first launch (location -> Always -> notifications -> camera)
+        Permissions.shared.runFirstLaunch {}
+    }
+
     /// Runs JS in the page once it has loaded (pushes that arrive before that wait).
     private var pageReady = false
     private var queued: [String] = []
@@ -98,7 +107,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         case "geo1": geo.oneShot()
         case "flush": flushGPS()
         case "live": live.configure(b)
-        case "pushAsk": Push.shared.ask()
+        case "pushAsk": if Permissions.shared.alreadyAsked { Push.shared.ask() } // first launch: asked in the launch sequence
         case "pushClear": Push.shared.clearBadge()
         case "wake":
             let on = (b["n"] as? Int ?? 0) > 0

@@ -8,11 +8,12 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
     weak var web: WebVC?
     private(set) var token: String?
 
-    func ask() {
+    /// Asks once (iOS never shows the prompt again); later calls just refresh the device token.
+    func ask(_ then: (() -> Void)? = nil) {
         let c = UNUserNotificationCenter.current()
         c.delegate = self
         c.requestAuthorization(options: [.alert, .badge, .sound]) { ok, _ in
-            DispatchQueue.main.async { if ok { UIApplication.shared.registerForRemoteNotifications() } }
+            DispatchQueue.main.async { if ok { UIApplication.shared.registerForRemoteNotifications() }; then?() }
         }
     }
 
