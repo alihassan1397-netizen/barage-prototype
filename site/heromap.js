@@ -128,6 +128,22 @@
     };
   }
   /* o.globe: { center:[lng,lat], zoom } = start as an interactive spinning globe (drag to turn, scroll to zoom) */
+  /* Ali 10:22Z: the hero tour gets a darker "stealth" look with more depth: near-black ground, buildings that get
+     lighter the taller they are, lit from one side. The globe hand-over keeps the app's own colours. */
+  function heroDark(st) {
+    const R = { minor: '#2c2c2f', r3: '#3a3a3d', r2: '#46464a', r1: '#55555a', r1i: '#3a3a3d', r0: '#8a8a90' };
+    const H = ['coalesce', ['get', 'render_height'], ['get', 'h'], 6];
+    (st.layers || []).forEach(L => {
+      const p = L.paint = L.paint || {};
+      if (L.type === 'background') p['background-color'] = '#0b0b0c';
+      else if (L.type === 'fill') { p['fill-color'] = /water/.test(L.id) ? '#000000' : L.id === 'park' ? '#0e110f' : /sand|ice/.test(L.id) ? '#0f0f10' : L.id === 'world' || L.id === 'land' ? '#0c0c0d' : p['fill-color']; }
+      else if (L.type === 'line') { if (L.id in R) p['line-color'] = R[L.id]; else if (L.id === 'wway') p['line-color'] = '#000000'; }
+      else if (L.type === 'fill-extrusion' && L.id !== 'burj') { p['fill-extrusion-color'] = ['interpolate', ['linear'], H, 0, '#1c1c1f', 25, '#232327', 80, '#2d2d32', 200, '#3a3a40', 400, '#4a4a51']; p['fill-extrusion-vertical-gradient'] = true; }
+      else if (L.type === 'symbol') { p['text-color'] = '#9a9aa2'; p['text-halo-color'] = 'rgba(0,0,0,.95)'; }
+    });
+    st.light = { anchor: 'map', color: '#ffffff', intensity: 0.55, position: [1.4, 215, 35] };
+    return st;
+  }
   function mount(el, o) {
     o = o || {};
     let dead = false, map = null, raf = 0, i = 0, tt = 0, user = false;
@@ -137,7 +153,7 @@
     lib().then(ml => {
       if (dead) return;
       const st = STOPS[0], G = o.globe;
-      map = api.map = new ml.Map({ container: el, style: m3Style({ bld: m3FC([]) }),
+      map = api.map = new ml.Map({ container: el, style: G ? m3Style({ bld: m3FC([]) }) : heroDark(m3Style({ bld: m3FC([]) })),
         center: G ? G.center : st.c, zoom: G ? G.zoom : st.z, pitch: G ? 0 : st.p, bearing: G ? 0 : -20,
         interactive: !!G, attributionControl: false, fadeDuration: 450, maxPitch: 75, renderWorldCopies: false });
       if (G) { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disable();
