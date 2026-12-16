@@ -26,6 +26,8 @@
     del: k => { try { localStorage.removeItem(k); } catch (_) {} }
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* a slow or dead connection must never hold the app at launch */
+  const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
   const USER_RE = /^[a-z0-9_.]{3,20}$/;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const normUser = u => String(u || '').trim().replace(/^@/, '').toLowerCase();
@@ -55,7 +57,17 @@
   /* ---------- account API (one shape for live and preview) ---------- */
   const API = {
     async session() {
-      if (LIVE) { const { data } = await sb.auth.getSession(); const u = data && data.session && data.session.user; return u ? { id: u.id, email: u.email, provider: (u.app_metadata && u.app_metadata.provider) || 'email' } : null; }
+      if (LIVE) {
+        let u = null; try { const { data } = await within(sb.auth.getSession(), 6000); u = data && data.session && data.session.user; } catch (_) {}
+        /* offline with an expired token: Supabase can't renew it, but keeps it saved. Trust it when it's
+           the same account that last used this phone (it renews itself once the connection is back). */
+        if (!u) try {
+          const raw = JSON.parse(ls.get(sb.auth.storageKey) || 'null'), su = raw && (raw.user || (raw.currentSession && raw.currentSession.user));
+          const last = JSON.parse(ls.get(K_USER) || 'null');
+          if (su && last && su.id === last.id && raw.refresh_token) u = su;
+        } catch (_) {}
+        return u ? { id: u.id, email: u.email, provider: (u.app_metadata && u.app_metadata.provider) || 'email' } : null;
+      }
       try { return JSON.parse(ls.get('pl:pv:sess') || 'null'); } catch (_) { return null; }
     },
     async profile(uid) {
@@ -507,7 +519,7 @@
     me = { id: user.id, email: user.email, username };
     ls.set(K_USER, JSON.stringify(me));
     const localOwner = ls.get(K_UID), localTs = +(ls.get(K_TS) || 0), hasLocal = !!ls.get(KEY);
-    let cloud = null; try { cloud = await API.pull(user.id); } catch (_) {}
+    let cloud = null; try { cloud = await within(API.pull(user.id), navigator.onLine === false ? 1 : 6000); } catch (_) {}
     if (cloud && cloud.data && (localOwner !== user.id || !hasLocal || cloud.ts > localTs)) {
       ls.set(KEY, JSON.stringify(cloud.data)); ls.set(K_TS, String(cloud.ts));
     } else if (!cloud && (localOwner !== user.id || !hasLocal)) {
@@ -517,17 +529,41 @@
     try { sessionStorage.setItem('pl:alive', '1'); } catch (_) {}
     if (gate) { gate.classList.add('pl-hide'); setTimeout(() => { gate && gate.remove(); gate = null; }, 380); }
     deskBgOff();
+    /* the cloud copy is newer or equal: nothing on this phone is waiting */
+    if (cloud && cloud.ts >= +(ls.get(K_TS) || 0)) ls.set(K_SYNCED, String(cloud.ts));
     resolveReady(me);
+    setTimeout(resumeUnsynced, 1500);
   }
 
-  /* ---------- sync: the app calls PL.sync(S) after every save ---------- */
-  let syncT = 0, pending = null;
+  /* ---------- sync: the app calls PL.sync(S) after every save ----------
+     Offline (Ali 16:03Z Dec 16): every change is saved on the phone first; 'pl:synced' = the newest change
+     the server has. Anything newer waits and is sent as soon as the connection is back. PL.syncInfo() and the
+     'pl:sync' event drive the online/offline + synced/unsynced indicator (pl/netsync.js). */
+  const K_SYNCED = 'pl:synced';
+  let syncT = 0, pending = null, syncing = false, netFail = false;
+  const online = () => navigator.onLine !== false && !netFail;
+  function syncInfo() {
+    const local = +(ls.get(K_TS) || 0), done = +(ls.get(K_SYNCED) || 0);
+    return { online: online(), unsynced: !!me && LIVE && (!!pending || local > done), syncing, last: done, live: LIVE, signedIn: !!me };
+  }
+  function syncEmit() { try { window.dispatchEvent(new CustomEvent('pl:sync', { detail: syncInfo() })); } catch (_) {} }
   function sync(S) {
     if (!me) return;
     const ts = Date.now(); ls.set(K_TS, String(ts));
     pending = { S, ts }; clearTimeout(syncT);
     syncT = setTimeout(flush, 2500);
+    syncEmit();
   }
+  /* changes made offline in an earlier launch: send the phone's copy */
+  function resumeUnsynced() {
+    if (!me || !LIVE || pending) return;
+    const local = +(ls.get(K_TS) || 0), done = +(ls.get(K_SYNCED) || 0);
+    if (local <= done || ls.get(K_UID) !== me.id) return;
+    try { const S = JSON.parse(ls.get(KEY) || 'null'); if (S) { pending = { S, ts: local }; clearTimeout(syncT); syncT = setTimeout(flush, 1200); } } catch (_) {}
+    syncEmit();
+  }
+  window.addEventListener('online', () => { netFail = false; syncEmit(); resumeUnsynced(); if (pending) { clearTimeout(syncT); syncT = setTimeout(flush, 600); } });
+  window.addEventListener('offline', syncEmit);
   const COLORS = ['#e23b2e', '#3fbf5f', '#3a7bd5', '#d9822b', '#9b59b6', '#16a6b6', '#e84393', '#c8a400'];
   function pubOf(S) {
     const rides = (S.rides || []).filter(r => !r.sample), now = Date.now(), day = new Date().toDateString();
@@ -555,9 +591,15 @@
     });
   }
   async function flush() {
-    clearTimeout(syncT); if (!pending || !me) return; const p = pending; pending = null;
-    try { await API.push(me.id, p.S, p.ts); } catch (_) { pending = pending || p; syncT = setTimeout(flush, 15000); }
-    try { const pub = pubOf(p.S), k = JSON.stringify(pub); if (k !== lastPub) { await API.pushPub(me.id, pub); lastPub = k; } } catch (_) {}
+    clearTimeout(syncT); if (!pending || !me || syncing) return;
+    if (navigator.onLine === false) { syncEmit(); return; }       /* waits for the 'online' event */
+    const p = pending; pending = null; syncing = true; syncEmit();
+    let ok = false;
+    try { await API.push(me.id, p.S, p.ts); ok = true; netFail = false; if (p.ts > +(ls.get(K_SYNCED) || 0)) ls.set(K_SYNCED, String(p.ts)); }
+    catch (e) { pending = pending || p; netFail = /fetch|network|load failed|timed? ?out/i.test(String(e && (e.message || e))); syncT = setTimeout(flush, 15000); }
+    syncing = false; syncEmit();
+    if (ok) try { const pub = pubOf(p.S), k = JSON.stringify(pub); if (k !== lastPub) { await API.pushPub(me.id, pub); lastPub = k; } } catch (_) {}
+    if (pending && ok) { clearTimeout(syncT); syncT = setTimeout(flush, 800); }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   window.addEventListener('pagehide', flush);
@@ -565,7 +607,7 @@
   async function signOut() {
     await flush();
     await API.signOut();
-    [KEY, K_UID, K_TS, K_FRESH, K_USER].forEach(ls.del);
+    [KEY, K_UID, K_TS, K_FRESH, K_USER, 'pl:synced'].forEach(ls.del);
     location.reload();
   }
 
@@ -583,7 +625,7 @@
   /* ---------- account block for Profile and Settings ---------- */
   function acctHTML() {
     if (!me) return '';
-    return `<div class="placct"><p class="pl-who">Signed in as <b>@${esc(me.username)}</b>${me.email ? ' · ' + esc(me.email) : ''}</p>
+    return `<div class="placct"><p class="pl-sync" data-pl-sync></p><p class="pl-who">Signed in as <b>@${esc(me.username)}</b>${me.email ? ' · ' + esc(me.email) : ''}</p>
       <button class="pl-out" type="button" data-pl-out>Sign out</button>
       <button class="pl-del" type="button" data-pl-del>Delete account</button></div>`;
   }
@@ -626,7 +668,7 @@
         await API.verifyCode(me.email, c.value);
         await API.deleteAccount(me.id);
         clearTimeout(syncT); pending = null;
-        [KEY, K_UID, K_TS, K_FRESH, K_USER].forEach(ls.del);
+        [KEY, K_UID, K_TS, K_FRESH, K_USER, 'pl:synced'].forEach(ls.del);
         delModal(`<div class="pl-ic">✓</div><h3>Account deleted</h3><p>Your account and all its data are gone.</p><button type="button" data-x>OK</button>`);
         me = null; setTimeout(() => location.reload(), 1600);
       } catch (x) { er.textContent = niceErr(x); d.disabled = false; d.textContent = 'Delete my account'; }
@@ -685,7 +727,7 @@
     if (!dbg) return; const d = dbg; dbg = null; d.classList.add('pl-hide');
     setTimeout(() => { try { d._m && d._m.stop(); } catch (_) {} d.remove(); document.documentElement.classList.remove('pl-desk'); }, 420);
   }
-  window.PL = { client: LIVE ? sb : null, ready, riders, canRide, noRide, sync, flush, signOut, acctHTML, takeFresh, live: LIVE, unameInfo, changeUsername, usernameFree: n => API.usernameFree(normUser(n)), get user() { return me; } };
+  window.PL = { client: LIVE ? sb : null, ready, riders, canRide, noRide, sync, flush, syncInfo, signOut, acctHTML, takeFresh, live: LIVE, unameInfo, changeUsername, usernameFree: n => API.usernameFree(normUser(n)), get user() { return me; } };
 
   /* ---------- start ---------- */
   async function start() {
@@ -693,9 +735,9 @@
       let s = await API.session();
       /* "Keep me signed in" was off: a new app launch / browser session starts signed out */
       let alive = false; try { alive = !!sessionStorage.getItem('pl:alive'); } catch (_) {}
-      if (s && ls.get('pl:keep') === '0' && !alive) { await API.signOut(); [KEY, K_UID, K_TS, K_FRESH, K_USER].forEach(ls.del); s = null; }
+      if (s && ls.get('pl:keep') === '0' && !alive) { await API.signOut(); [KEY, K_UID, K_TS, K_FRESH, K_USER, 'pl:synced'].forEach(ls.del); s = null; }
       if (s) {
-        let prof = null; try { prof = await API.profile(s.id); } catch (_) {
+        let prof = null; try { prof = await within(API.profile(s.id), navigator.onLine === false ? 1 : 6000); } catch (_) {
           /* offline: trust the last signed-in user on this device */
           try { const u = JSON.parse(ls.get(K_USER) || 'null'); if (u && u.id === s.id) prof = { username: u.username }; } catch (_) {}
         }
