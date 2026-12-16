@@ -17,7 +17,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <link rel="manifest" href="manifest.json?v=2">
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
-<script src="pl/auth.js?v=11"></script>
+<script src="pl/auth.js?v=12"></script>
 <script src="pl/reports.js?v=13"></script>
 <script src="pl/chat.js?v=3"></script>
 <script src="pl/social.js?v=6"></script>
@@ -3114,12 +3114,25 @@ const DEFAV='avatar/default.webp';function avR(r){return avatar(r.me?S.me:(RIDER
 function avatar(p){const src=safeImg(p.avatar)||DEFAV;return src?`<img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc((p.name||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}
 function meRow(){const a=agg(S.rides);return{id:'me',name:S.me.name,handle:S.me.handle,city:S.me.city,ig:S.me.instagram,bikes:S.bikes.map(b=>b.name),top:a.top,lean:a.lean,km:Math.round(a.km),rides:a.rides,place:a.fav?placeName(a.fav.id):'',wk:Math.round(a.weekKm),me:1}}
 function igLink(h,sample){h=String(h||'').replace(/^@/,'').trim();if(!h)return '';if(sample||!/^[A-Za-z0-9._]{1,30}$/.test(h))return `<span class="ig" style="color:var(--mut)">${ICO.ig}@${esc(h)}${sample?' <span class="tag">Sample</span>':''}</span>`;return `<a class="ig" href="https://www.instagram.com/${encodeURIComponent(h)}/" target="_blank" rel="noopener">${ICO.ig}@${esc(h)}</a>`}
+/* Change username page (Ali 06:35Z): once every 30 days, the server enforces it */
+function unamePage(done){const P=window.PL;if(!P||!P.changeUsername)return;
+  UI.page(`${UI.backBar('Profile')}<h1 class="t2">Change username</h1><p class="hsub">You can change it once every 30 days. Riders find you by it.</p>
+  <div class="usearch unin"><b>@</b><input id="uN" value="${esc(S.me.handle)}" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>
+  <p class="unh" id="uH">3 to 20 characters: letters, numbers, dot or underscore.</p>
+  <button class="btn wh" id="uS" type="button" style="width:100%;margin-top:18px" disabled>Save username</button>`,{cls:'unpg',bar:false,wire:(m,rec)=>{
+    const i=$('#uN',m),h=$('#uH',m),b=$('#uS',m);let t=0,lock=0;
+    P.unameInfo().then(x=>{if(x.next&&x.next>Date.now()){lock=1;i.disabled=true;h.className='unh no';h.textContent='You changed it recently. Next change on '+new Date(x.next).toLocaleDateString(undefined,{day:'numeric',month:'long'})+'.';b.disabled=true}});
+    i.oninput=()=>{i.value=i.value.toLowerCase().replace(/[^a-z0-9_.]/g,'');const v=i.value;b.disabled=true;clearTimeout(t);if(lock)return;
+      if(v===S.me.handle){h.className='unh';h.textContent='This is your username now.';return}
+      if(!/^[a-z0-9_.]{3,20}$/.test(v)){h.className='unh';h.textContent='3 to 20 characters: letters, numbers, dot or underscore.';return}
+      t=setTimeout(async()=>{try{const ok=await P.usernameFree(v);if(i.value!==v)return;h.className='unh '+(ok?'ok':'no');h.textContent=ok?'@'+v+' is free':'@'+v+' is taken';b.disabled=!ok}catch(_){}},350)};
+    b.onclick=async()=>{b.disabled=true;b.textContent='Saving…';try{const u=await P.changeUsername(i.value);S.me.handle=u;save();toast('Username changed to @'+u);done&&done(u);UI.close(rec);render()}catch(e){h.className='unh no';h.textContent=e.message||'Could not change it. Try again.';b.textContent='Save username';b.disabled=false}}}})}
 function profileEdit(){let av=S.me.avatar;sheet(`<div class="sh"><h3>Your profile</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <div class="row" style="margin-bottom:12px"><span class="av lg" id="aPv">${avatar(S.me)}</span><button class="btn" id="aPh" type="button">${ICO.cam} Photo</button></div>
   <label class="fld"><span>Name</span><input id="eN" value="${esc(S.me.name)}"></label>
-  <div class="g2"><label class="fld"><span>Username</span><input id="eH" value="${esc(S.me.handle)}"${window.PL&&PL.user?' readonly style="opacity:.6"':''}></label><label class="fld"><span>City</span><input id="eC" value="${esc(S.me.city)}"></label></div>
+  ${window.PL&&PL.user?`<input id="eH" type="hidden" value="${esc(S.me.handle)}"><button class="urow pfun" id="eUn" type="button">${UI.I.users}<b>Change username</b><span>@${esc(S.me.handle)}</span><i>${UI.I.chev}</i></button>`:`<label class="fld"><span>Username</span><input id="eH" value="${esc(S.me.handle)}"></label>`}<label class="fld"><span>City</span><input id="eC" value="${esc(S.me.city)}"></label>
   <label class="fld"><span>Instagram username</span><input id="eI" value="${esc(S.me.instagram)}" placeholder="yourname" autocapitalize="off"></label>
-  <button class="btn pri wide" id="eS" type="button">Save profile</button>${window.PL?PL.acctHTML():''}`,m=>{$('#sx',m).onclick=closeSheet;
+  <button class="btn pri wide" id="eS" type="button">Save profile</button>${window.PL?PL.acctHTML():''}`,m=>{$('#sx',m).onclick=closeSheet;$('#eUn',m)&&($('#eUn',m).onclick=()=>unamePage(u=>{const b=$('#eUn span',m);b&&(b.textContent='@'+u);const w=$('.pl-who b',m);w&&(w.textContent='@'+u);const h=$('#eH',m);h&&(h.value=u)}));
    $('#aPh',m).onclick=async()=>{const[f]=await pick('#fAv');if(!f)return;try{const c=await cropImg(f,{aspect:1,max:400,round:1,title:'Profile picture'});if(!c)return;av=c;$('#aPv',m).innerHTML=`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover">`}catch(_){toast('Could not read that photo')}};
    $('#eS',m).onclick=()=>{S.me.name=$('#eN',m).value.trim()||'Rider';S.me.handle=$('#eH',m).value.trim().replace(/^@/,'')||'rider';S.me.city=$('#eC',m).value.trim();S.me.instagram=$('#eI',m).value.trim().replace(/^@/,'');S.me.avatar=av;save();closeSheet();toast('Profile saved')}},()=>render())}
 
@@ -4240,7 +4253,7 @@ function routeDraw(mv,r){if(!mv||!r.track||r.track.length<3||matchMedia('(prefer
   const hdAt=i=>{const j=Math.min(N-1,i+6),a=full[Math.max(0,j-8)],c=full[j];return Math.atan2((c[1]-a[1])*Math.cos(c[0]*Math.PI/180),c[0]-a[0])*180/Math.PI};
   mv.k=K;mv.cx=cx;mv.cy=cy;mv.view(-hdAt(0),1);
   const f=now=>{if(rideMap!==mv||mv.dead)return;const dt=Math.min(.1,(now-last)/1000);last=now;const k=Math.max(0,Math.min(1,(now-T0)/D)),q=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,n=Math.max(2,Math.round(N*q)),tip=full[n-1];
-    if(k>=1&&!done){done=1;mv.set({hi:[r],marks:1});mv.anim({b:0,t:0,k:home.k},1100);const c0={x:mv.cx,y:mv.cy},t1=performance.now();const g=t=>{const u=Math.min(1,(t-t1)/1100),e=1-Math.pow(1-u,3);mv.cx=c0.x+(home.cx-c0.x)*e;mv.cy=c0.y+(home.cy-c0.y)*e;mv.req();if(u<1&&rideMap===mv)requestAnimationFrame(g)};requestAnimationFrame(g);return}
+    if(k>=1&&!done){done=1;/* fit to the map's size NOW, so a window resized during the replay still ends on the whole route (Ali 06:36Z) */{const b=boundsOf([r]);if(b&&mv.hw&&mv.hh){const w=Math.max(b[2]-b[0],2e-4),h=Math.max(b[3]-b[1],2e-4);home.k=Math.min((mv.hw-80)/w,(mv.hh-80)/h);home.cx=(b[0]+b[2])/2;home.cy=(b[1]+b[3])/2}}{const onR=()=>{if(mv.dead||rideMap!==mv){removeEventListener('resize',onR);return}clearTimeout(onR.t);onR.t=setTimeout(()=>{mv.resize&&mv.resize();mv.o.fit&&mv.o.fit()},120)};addEventListener('resize',onR)}mv.set({hi:[r],marks:1});mv.anim({b:0,t:0,k:home.k},1100);const c0={x:mv.cx,y:mv.cy},t1=performance.now();const g=t=>{const u=Math.min(1,(t-t1)/1100),e=1-Math.pow(1-u,3);mv.cx=c0.x+(home.cx-c0.x)*e;mv.cy=c0.y+(home.cy-c0.y)*e;mv.req();if(u<1&&rideMap===mv)requestAnimationFrame(g)};requestAnimationFrame(g);return}
     const tx=MX(tip[1]),ty=MY(tip[0]),sm=Math.min(1,dt*4);cx+=(tx-cx)*sm;cy+=(ty-cy)*sm;
     const want=-hdAt(n-1);if(bC==null)bC=want;const d=((want-bC)%360+540)%360-180;bC+=d*Math.min(1,dt*.9);
     const tilt=Math.min(48,(now-T0+500)/1200*48);mv.cx=cx;mv.cy=cy;mv.view(bC,Math.max(0,tilt));
@@ -5233,7 +5246,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=12">
+<link rel="stylesheet" href="pl/ui.css?v=13">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>

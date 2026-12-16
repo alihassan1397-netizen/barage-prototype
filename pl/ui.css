@@ -530,3 +530,16 @@ body:has(.dock .drow .dlv:not(.solo)) .fab.ksw.live{bottom:calc(var(--dockh,80px
 @keyframes tjDraw{to{stroke-dashoffset:0}}
 @keyframes tjFade{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.dtraj .tl{animation:none;stroke-dashoffset:0}.dtraj .tb,.dtraj .te{animation:none;opacity:1}}
+/* Profile sheet in the new style (Ali 06:35Z Dec 16): sentence-case title and labels, Change username row */
+.sheet .sh h3{font:800 28px/1.1 var(--sans)!important;text-transform:none!important;letter-spacing:-.02em}
+.fld>span{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;font-weight:600!important;margin-bottom:6px!important}
+.urow.pfun{background:#1f1f23;border-radius:16px;padding:0 16px;min-height:58px;margin:0 0 12px;border:0}
+.urow.pfun>svg{width:22px;height:22px}
+.urow.pfun>b{font-size:16.5px}
+.urow.pfun>span{font-size:15.5px}
+.unpg .unsub{color:#a6a6ad;font-size:16px;line-height:1.4;margin:6px 0 22px}
+.unin b{font:600 18px/1 var(--sans);color:#a6a6ad}
+.unh{min-height:22px;margin:10px 4px 22px;color:#a6a6ad;font-size:15px;line-height:1.4}
+.unh.ok{color:#3ecf7a}.unh.no{color:#ff6b7f}
+.unin.lock{opacity:.55}
+.unpg .btn:disabled{opacity:.38}
