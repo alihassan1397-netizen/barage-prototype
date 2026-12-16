@@ -201,8 +201,43 @@
     }
     return { type: 'FeatureCollection', features: f };
   }
+  // fade factor k (0..1) scales every camera opacity. Ali 11:38Z Dec 16: on launch the dots fade in with the
+  // Live intro zoom instead of popping in; kept at 0 while the intro hides the map (#lvMap.lvintro).
+  const Zx = ['zoom'];
+  function setK(m, k) {
+    m._plk = k;
+    try {
+      if (m.getLayer('plosmcamg')) m.setPaintProperty('plosmcamg', 'circle-opacity', ['interpolate', ['linear'], Zx, 15.35, .55 * k, 15.65, 0]);
+      const d = ['interpolate', ['linear'], Zx, 15.35, k, 15.65, 0];
+      if (m.getLayer('plosmcamd')) { m.setPaintProperty('plosmcamd', 'circle-opacity', d); m.setPaintProperty('plosmcamd', 'circle-stroke-opacity', d); }
+      if (m.getLayer('plosmcam')) m.setPaintProperty('plosmcam', 'icon-opacity', ['interpolate', ['linear'], Zx, 15.35, 0, 15.65, k]);
+    } catch (_) {}
+  }
+  function fadeIn(m, ms) {
+    if (m._plfade || (m._plk || 0) >= 1) return;
+    const k0 = m._plk || 0, t0 = performance.now();
+    m._plfade = 1;
+    const step = now => {
+      if (m._plhold) { m._plfade = 0; return; }
+      const x = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - x, 3);
+      setK(m, k0 + (1 - k0) * e);
+      if (x < 1) requestAnimationFrame(step); else m._plfade = 0;
+    };
+    requestAnimationFrame(step);
+  }
+  const hasCams = () => { for (const r of regs.values()) if (r.cams.length) return true; return false; };
+  function watchIntro(m) {
+    const host = m.getContainer().closest('#lvMap');
+    const intro = () => !!host && host.classList.contains('lvintro');
+    m._plhold = intro(); m._plk = 0;
+    if (host) new MutationObserver(() => {
+      const was = m._plhold; m._plhold = intro();
+      if (m._plhold && !was) setK(m, 0);
+      else if (!m._plhold && was && hasCams()) fadeIn(m, 1600);   // the intro just handed over: fade in with the fly-in
+    }).observe(host, { attributes: true, attributeFilter: ['class'] });
+  }
   async function addTo(m) {
-    if (!m || maps.has(m)) return; maps.add(m);
+    if (!m || maps.has(m)) return; maps.add(m); watchIntro(m);
     const go = async () => {
       try {
         for (const [id, src] of [['plcam', 'pl/ic/cam.webp'], ['plred', 'pl/ic/red.webp']]) {
@@ -222,6 +257,8 @@
         if (!m.getLayer('plosmcam')) m.addLayer({ id: 'plosmcam', type: 'symbol', source: 'plosmcam', minzoom: 15.3,
           layout: { 'icon-image': ['get', 'k'], 'icon-size': ['interpolate', ['linear'], Z, 15.5, 0.08, 16.5, 0.094, 18.5, 0.115], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' },
           paint: { 'icon-opacity': icOp } });
+        setK(m, m._plk || 0);
+        if (!m._plhold && hasCams()) fadeIn(m, 900);
       } catch (_) {}
     };
     m.on('click', e => {
@@ -255,7 +292,7 @@
   }
   function drawCams() {
     const g = camsGeo();
-    for (const m of maps) { try { const s = m.getSource('plosmcam'); s && s.setData(g); } catch (_) { maps.delete(m); } }
+    for (const m of maps) { try { const s = m.getSource('plosmcam'); s && s.setData(g); if (s && !m._plhold && g.features.length) fadeIn(m, 900); } catch (_) { maps.delete(m); } }
   }
   function hook(name) {
     const prev = window[name];
