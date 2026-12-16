@@ -77,18 +77,19 @@
     el.addEventListener('touchstart', e => { e.stopPropagation(); st = null; const t = e.touches[0]; if (e.touches.length > 1 || e.target.closest('input,select,textarea,canvas,.mapc,.rmini,.hmap,.admap,.chips,.phrow,[data-noswipe]')) return; st = { x: t.clientX, y: t.clientY, t: performance.now(), on: false, lx: 0, lt: performance.now(), v: 0 }; }, { passive: true });
     el.addEventListener('touchmove', e => {
       if (!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
-      if (!st.on) { if (dx > 10 && dx > Math.abs(dy) * 1.2) { st.on = true; el.classList.add('drag'); } else if (Math.abs(dy) > 10) { st = null; return; } else return; }
-      e.preventDefault(); const x = Math.max(0, dx), now = performance.now(); if (now > st.lt) { st.v = (x - st.lx) / (now - st.lt); st.lx = x; st.lt = now; } el.style.transform = `translateX(${x}px)`; rec.dim.style.opacity = String(.5 * (1 - x / innerWidth));
+      if (!st.on) { if (dx > 10 && dx > Math.abs(dy) * 1.2) { st.on = true; el.classList.add('drag'); } else if (rec.o.down && dy > 10 && dy > Math.abs(dx) * 1.2 && el.scrollTop <= 0) { st.on = 'y'; el.classList.add('drag'); } else if (Math.abs(dy) > 10) { st = null; return; } else return; }
+      e.preventDefault(); const vert = st.on === 'y', x = Math.max(0, vert ? dy : dx), now = performance.now(); if (now > st.lt) { st.v = (x - st.lx) / (now - st.lt); st.lx = x; st.lt = now; } el.style.transform = vert ? `translateY(${x}px)` : `translateX(${x}px)`; rec.dim.style.opacity = String(.5 * (1 - x / (vert ? innerHeight : innerWidth)));
     }, { passive: false });
     const end = e => {
-      if (!st) return; const s = st; st = null; if (!s.on) return; const dx = Math.max(0, e.changedTouches[0].clientX - s.x), v = performance.now() - s.lt < 80 ? s.v : 0;
+      if (!st) return; const s = st; st = null; if (!s.on) return; const vert = s.on === 'y', D = vert ? innerHeight : innerWidth, dx = Math.max(0, vert ? e.changedTouches[0].clientY - s.y : e.changedTouches[0].clientX - s.x), v = performance.now() - s.lt < 80 ? s.v : 0;
       el.classList.remove('drag'); rec.dim.style.opacity = '';
       /* iOS-style finish: past ~40% or a rightward flick closes, a leftward flick or short drag springs back; speed follows the throw */
-      const shut = v > .35 || (dx > innerWidth * .4 && v > -.2);
-      const rest = shut ? innerWidth - dx : dx, ms = Math.round(Math.max(160, Math.min(340, rest / Math.max(1.4, Math.abs(v)))));
+      const shut = v > .35 || (dx > D * (vert ? .25 : .4) && v > -.2);
+      const rest = shut ? D - dx : dx, ms = Math.round(Math.max(160, Math.min(340, rest / Math.max(1.4, Math.abs(v)))));
       el.style.transition = rec.dim.style.transition = `transform ${ms}ms cubic-bezier(.2,.8,.25,1),opacity ${ms}ms linear`;
       setTimeout(() => { el.style.transition = rec.dim.style.transition = ''; }, ms + 30);
-      if (shut) close(rec); else el.style.transform = '';
+      if (shut && vert) { el.style.transform = `translateY(${D}px)`; rec.dim.style.opacity = '0'; setTimeout(() => { el.style.visibility = 'hidden'; close(rec); }, ms); }
+      else if (shut) close(rec); else el.style.transform = '';
     };
     el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   }
