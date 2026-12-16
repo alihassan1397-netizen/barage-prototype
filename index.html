@@ -18,7 +18,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
 <script src="pl/auth.js?v=10"></script>
-<script src="pl/reports.js?v=11"></script>
+<script src="pl/reports.js?v=12"></script>
 <script src="pl/chat.js?v=3"></script>
 <script src="pl/social.js?v=5"></script>
 <script src="pl/kbsearch.js?v=3"></script>
@@ -1775,7 +1775,7 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea
   document.addEventListener('touchend',e=>{if(eat||y0!=null){e.stopPropagation();eat=false;y0=null;return}},{capture:true,passive:true});
   document.addEventListener('click',e=>{if(typing()&&!e.target.closest('input,textarea,select,label,[contenteditable],button'))document.activeElement.blur()},true)})();
 function plClean(){const sm=id=>/^r\d+$/.test(id||'');S.events=(S.events||[]).filter(e=>!e.sample&&!sm(e.host));if(S.dm)for(const k in S.dm)if(sm(k))delete S.dm[k];S.clubs=(S.clubs||[]).filter(c=>!c.sample);S.notifs=(S.notifs||[]).filter(n=>!n.demo&&!sm(n.rid));S.lmReq=(S.lmReq||[]).filter(x=>x.id!=='rq-jais');S.me.follow=(S.me.follow||[]).filter(x=>!sm(x));if(S.me.friends)for(const k in S.me.friends)if(sm(k))delete S.me.friends[k];save()}
-function boot(){setTimeout(()=>{try{if(S&&S.rides&&S.rides.some(r=>r.demo)){S.rides=S.rides.filter(r=>!r.demo);save();render()}}catch(_){}},0);{const fr=window.PL&&PL.takeFresh();if(fr){S=blank();Object.assign(S.me,{name:fr,handle:fr,city:''});S.notifs=[];seedEvents();save();return}}S=load();if(S){if(!S.notifs&&window.PL)S.notifs=[];if(!S.notifs){const r=RIDERS.find(x=>LIVE_ROUTES[x.id])||RIDERS[0];S.notifs=[{id:'seed',t:Date.now()-26*6e4,read:false,k:'pass',rid:r.id,at:'Al Qudra',demo:1}];save()}if(!S.events){S.events=[];seedEvents();save()}return}let old=null;try{old=JSON.parse(localStorage.getItem('barage:v1')||'null')}catch(_){}
+function boot(){setTimeout(()=>{try{if(S&&S.rides&&S.rides.some(r=>r.demo===1)){/* never deletes: old demo rides only move out of the ride list into S.demoRides */S.demoRides=(S.demoRides||[]).concat(S.rides.filter(r=>r.demo===1));S.rides=S.rides.filter(r=>r.demo!==1);save();render()}}catch(_){}},0);{const fr=window.PL&&PL.takeFresh();if(fr){S=blank();Object.assign(S.me,{name:fr,handle:fr,city:''});S.notifs=[];seedEvents();save();return}}S=load();if(S){if(!S.notifs&&window.PL)S.notifs=[];if(!S.notifs){const r=RIDERS.find(x=>LIVE_ROUTES[x.id])||RIDERS[0];S.notifs=[{id:'seed',t:Date.now()-26*6e4,read:false,k:'pass',rid:r.id,at:'Al Qudra',demo:1}];save()}if(!S.events){S.events=[];seedEvents();save()}return}let old=null;try{old=JSON.parse(localStorage.getItem('barage:v1')||'null')}catch(_){}
   if(old&&old.v===1&&old.bikes&&old.bikes.length){S=Object.assign(blank(),old,{v:2});S.me=Object.assign(blank().me,old.me);S.rides=S.rides.filter(r=>!r.sample);seedRides();seedEvents();save()}else seed()}
 
 /* ---------- other riders (sample) ---------- */
@@ -3845,8 +3845,15 @@ class Map3D{
     const ov=(a,b,e)=>Math.abs(a.p.x-b.p.x)<(a.w+b.w)/2+e&&Math.abs(a.p.y-b.p.y)<(a.h+b.h)/2+e,S=new Set();
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(ov(a,b,a.mk._stk&&b.mk._stk?16:4)){S.add(a);S.add(b)}}
     const st=[...S].filter(o=>o.p.x>-20&&o.p.x<W+20&&o.p.y>-20&&o.p.y<H+20).sort((a,b)=>a.p.y-b.p.y);let ln='';
-    if(st.length>1){const gap=6,tot=st.reduce((t,o)=>t+o.h+gap,-gap),cy=st.reduce((t,o)=>t+o.p.y,0)/st.length,top=Math.min(90,H*.15),bot=Math.min(150,H*.22);let y=Math.max(top,Math.min(H-bot-tot,cy-16-tot/2));
-      for(const o of st){const x=12+o.w/2;o.mk._lb.setOffset([x-o.p.x,y+o.h-o.p.y]);if(!o.mk._stk){o.mk._stk=1;o.el.classList.add('stk')}const ly=y+o.h/2,ex=12+o.w;ln+=`<path d="M${ex.toFixed(1)} ${ly.toFixed(1)}L${o.p.x.toFixed(1)} ${o.p.y.toFixed(1)}"/><circle cx="${o.p.x.toFixed(1)}" cy="${o.p.y.toFixed(1)}" r="2.4"/>`;y+=o.h+gap}}
+    if(st.length>1){const gap=6,tot=st.reduce((t,o)=>t+o.h+gap,-gap),cy=st.reduce((t,o)=>t+o.p.y,0)/st.length,top=Math.min(90,H*.15);let bot=Math.min(150,H*.22);let y=Math.max(top,Math.min(H-bot-tot,cy-16-tot/2));
+      /* Ali 03:49Z Dec 16: small map = the stack sits on the screen's left edge; full-screen map = the stack sits right next to
+         the group (left of it, or right of it when there's no room), so the lines stay short */
+      const full=H>innerHeight*.6,mw=Math.max(...st.map(o=>o.w)),mnx=Math.min(...st.map(o=>o.p.x)),mxx=Math.max(...st.map(o=>o.p.x));let lx=12,rs=0;
+      if(full){lx=mnx-26-mw;if(lx<12){lx=mxx+26;rs=1;if(lx+mw>W-12){lx=12;rs=0}}}
+      /* Ali 03:49Z Dec 16: never over the yellow REPORT (or CENTER) button: the stack stays above it */
+      {const hr=host.getBoundingClientRect();for(const b of document.querySelectorAll('.plwarn.ride,.plrc')){if(b.style.display==='none'||!b.offsetWidth)continue;const r=b.getBoundingClientRect(),bx=r.left-hr.left,by=r.top-hr.top;
+        if(bx<lx+mw+8&&bx+r.width>lx-8&&by<H&&by+r.height>0){const nb=H-by+8;if(nb>bot){bot=nb;y=Math.max(Math.min(top,8),Math.min(H-bot-tot,cy-16-tot/2))}}}}
+      for(const o of st){const x=lx+o.w/2;o.mk._lb.setOffset([x-o.p.x,y+o.h-o.p.y]);if(!o.mk._stk){o.mk._stk=1;o.el.classList.add('stk')}const ly=y+o.h/2,ex=rs?lx:lx+o.w;ln+=`<path d="M${ex.toFixed(1)} ${ly.toFixed(1)}L${o.p.x.toFixed(1)} ${o.p.y.toFixed(1)}"/><circle cx="${o.p.x.toFixed(1)}" cy="${o.p.y.toFixed(1)}" r="2.4"/>`;y+=o.h+gap}}
     for(const o of L)if(o.mk._stk&&!(st.length>1&&st.includes(o))){o.mk._stk=0;o.mk._lb.setOffset([0,-16]);o.el.classList.remove('stk')}
     if(sv._l!==ln){sv.innerHTML=ln;sv._l=ln}}
   fly(lat,lng,z){this.map&&this.map.easeTo({center:[lng,lat],zoom:z||14.5,duration:900})}
@@ -4951,7 +4958,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .lvinc{position:absolute;left:0;right:0;top:var(--cy,70%);text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 .lvinc b{font:700 13px/1 'Barlow Condensed',Barlow,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#e9e9ee}
 .lvinc span{font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:#8d8c91;font-variant-numeric:tabular-nums}
-.lvintro .lvtop,.lvintro .top5,.lvintro .lrail,.lvintro .lgvb,.lvintro .gvs,.lvintro .lvloc,.lvintro .mapctl,.lvintro .maplibregl-marker,.lvintro .m3lab{opacity:0!important;pointer-events:none!important}
+.lvintro .lvtop,.lvintro .top5,.lvintro .lrail,.lvintro .lgvb,.lvintro .gvs,.lvintro .lvloc,.lvintro .mapctl,.lvintro .maplibregl-marker,.lvintro .m3lab,.lvintro .plwarn,.lvintro .pladm{opacity:0!important;pointer-events:none!important}
 .lvintro-out .lvtop,.lvintro-out .top5,.lvintro-out .lrail,.lvintro-out .lgvb,.lvintro-out .gvs,.lvintro-out .lvloc,.lvintro-out .mapctl{animation:lviIn .4s cubic-bezier(.22,1,.36,1) both}
 .lvintro-out .lrail,.lvintro-out .lvloc{animation-delay:.05s}.lvintro-out .lgvb,.lvintro-out .mapctl{animation-delay:.1s}
 .lvintro-out .maplibregl-marker{animation:lviFade .4s ease both}
