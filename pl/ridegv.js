@@ -100,17 +100,42 @@
     if (!drag) paint();
   }
 
+
+  /* one tap on the mini map: a faint hint, a hand double-tapping + "Double-tap for full screen" (Ali 12:08Z Dec 16) */
+  const HAND = '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 26V11.5a3 3 0 0 1 6 0V23"/><path d="M25 22.5v-2a3 3 0 0 1 6 0v3"/><path d="M31 23v-1a3 3 0 0 1 6 0v8c0 7-4.5 12-11 12h-2c-4 0-6.5-1.6-8.7-4.3L9.6 33a2.9 2.9 0 0 1 4.3-3.9L19 33"/></svg>';
+  st.textContent += `.plhint{position:fixed;z-index:59;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:22px;
+    background:rgba(0,0,0,.32);opacity:0;transition:opacity .25s ease}
+  .plhint.on{opacity:1}
+  .plhint .hd{position:relative;width:56px;height:56px}
+  .plhint .hd svg{position:absolute;left:8px;top:12px;width:44px;height:44px;opacity:.85;transform-origin:22px 6px;animation:plhTap 1.3s ease-in-out infinite}
+  .plhint .hd i{position:absolute;left:17px;top:9px;width:34px;height:34px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid rgba(255,255,255,.7);opacity:0;animation:plhRing 1.3s ease-out infinite}
+  .plhint .hd i+i{animation-delay:.32s}
+  .plhint em{font:600 13px/1.2 var(--sans,-apple-system,system-ui,sans-serif);font-style:normal;color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  @keyframes plhTap{0%,100%{transform:translateY(0) scale(1)}12%{transform:translateY(4px) scale(.94)}24%{transform:translateY(0) scale(1)}36%{transform:translateY(4px) scale(.94)}48%{transform:translateY(0) scale(1)}}
+  @keyframes plhRing{0%,8%{opacity:0;transform:scale(.4)}12%{opacity:.8;transform:scale(.5)}40%{opacity:0;transform:scale(1.25)}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.plhint .hd svg,.plhint .hd i{animation:none}}`;
+  let hint = null, hintT = 0, hintOff = 0;
+  function hintShow(rl) {
+    if (!rl || !rl.offsetWidth) return;
+    if (!hint) { hint = document.createElement('div'); hint.className = 'plhint'; hint.innerHTML = '<span class="hd"><i></i><i></i>' + HAND + '</span><em>Double-tap for full screen</em>'; document.body.appendChild(hint); }
+    const r = rl.getBoundingClientRect();
+    Object.assign(hint.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    { const rec = document.getElementById('rec'), rz = rec ? parseInt(getComputedStyle(rec).zIndex, 10) : 0; hint.style.zIndex = String((isNaN(rz) ? 0 : rz) + 2); }
+    hint.style.display = 'flex'; requestAnimationFrame(() => hint.classList.add('on'));
+    clearTimeout(hintOff); hintOff = setTimeout(hintHide, 2400);
+  }
+  function hintHide() { if (!hint) return; hint.classList.remove('on'); clearTimeout(hintOff); setTimeout(() => { if (hint && !hint.classList.contains('on')) hint.style.display = 'none'; }, 260); }
   /* Ali 12:00Z Dec 16: no full-screen button on the mini map. Double-tap the mini map = full screen; the top-left button exits. */
-  st.textContent += '#rec:not(.mapv) #rmFull{display:none!important}';
+  st.textContent += '#rec:not(.mapv) #rmFull{display:none!important}#rec:not(.mapv) .rlive .rmb{right:72px!important;left:auto!important}';
   let lastTap = null;
   const dbl = (x, y, e) => {
     const rec = document.getElementById('rec'), rl = document.getElementById('rLive');
     if (!rec || !rl || rec.classList.contains('mapv') || !rl.contains(e.target) || (el && el.contains(e.target)) || e.target.closest('button')) { lastTap = null; return; }
     const now = Date.now();
-    if (lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30) {
-      lastTap = null; e.stopPropagation(); if (e.cancelable) e.preventDefault();
+    if (lastTap && now - lastTap.t < 400 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30) {
+      lastTap = null; clearTimeout(hintT); hintHide(); e.stopPropagation(); if (e.cancelable) e.preventDefault();
       try { if (typeof setMapV === 'function') setMapV(true); } catch (_) {}
-    } else lastTap = { t: now, x, y };
+    } else { lastTap = { t: now, x, y }; clearTimeout(hintT); hintT = setTimeout(() => { if (lastTap && lastTap.t === now) hintShow(rl); }, 420); }
   };
   document.addEventListener('touchstart', e => { if (e.touches.length === 1) dbl(e.touches[0].clientX, e.touches[0].clientY, e); else lastTap = null; }, { capture: true, passive: false });
   document.addEventListener('mousedown', e => { if (!('ontouchstart' in window)) dbl(e.clientX, e.clientY, e); }, true);
