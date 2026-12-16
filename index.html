@@ -2225,7 +2225,7 @@ const SWO=['home','rides','live','chats','riders'];
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.lock)return;const t=e.changedTouches[0],dx=t.clientX-s0.x,vel=dx/Math.max(1,performance.now()-s0.t);const v=cur(),L=lens();
     const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),j=(dx<-60||vel<-.45)?i+1:(dx>60||vel>.45)?i-1:i;if(VIEW==='garage'&&j!==i){const v=cur();if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity=''}if(L)L.style.transition='';if(j<i)go('home','swipe');else window.dockLens&&dockLens();return}
     if(L)L.style.transition='';if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.style.transition=''},200)}
-    if(j!==i&&j>=0&&j<SWO.length){if(v){const m=/translateX\(([-\d.]+)px/.exec(v.style.transform);v.style.setProperty('--sx',(m?m[1]:0)+'px');v.style.setProperty('--so',v.style.opacity||1);v.style.transition='none';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.style.removeProperty('--sx');v.style.removeProperty('--so')},460)}go(SWO[j],'swipe')}else window.dockLens&&dockLens()};
+    if(j!==i&&j>=0&&j<SWO.length){if(v){const m=/translateX\(([-\d.]+)px/.exec(v.style.transform);v.style.setProperty('--sx',(m?m[1]:0)+'px');v.style.setProperty('--so',v.style.opacity||1);v.classList.add('vsw');v.style.transition='none';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.classList.remove('vsw');v.style.removeProperty('--sx');v.style.removeProperty('--so')},460)}go(SWO[j],'swipe')}else window.dockLens&&dockLens()};
   addEventListener('touchend',end);addEventListener('touchcancel',end)})();
 /* ---------- bottom bar: drag the handle up for shortcuts ---------- */
 const DMORE=[['odo','cam','Odometer'],['svc','wrench','Service'],['log','book','Log'],['ev','plus','Group ride'],['bike','road','Add bike'],['me','trophy','Profile'],['set','gear','Settings']];
@@ -5308,7 +5308,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=15">
+<link rel="stylesheet" href="pl/ui.css?v=16">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
