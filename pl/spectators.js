@@ -1,7 +1,8 @@
 /* Pitlean spectators (Ali 07:57Z + 08:00Z Dec 16).
    People signed in on a computer can't ride, can't hide and are never placed on the map. They are "spectators":
-   The Live map shows a Spectators button with how many are watching right now; tapping it lists them
-   (green dot = online) with Message and View profile.
+   Ali 08:33-08:51Z: the Live map shows two pills stacked on the left under the search bar: green "N watching" on top,
+   red "N riding" below. When someone joins, that pill widens to "@name started watching/riding", then settles back.
+   Tapping a pill lists the people (green dot = online) with Message and View profile.
    Presence only (Supabase Realtime channel "spectators", keyed by user id): no table, nothing stored. Blocks hide both ways. */
 (function () {
   'use strict';
@@ -16,9 +17,21 @@
   const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg>';
   const css = `
   html.pl-spec .lgvb,html.pl-spec .lvgv,html.pl-spec #lrPb,html.pl-spec #lrSp,html.pl-spec .plwarn,html.pl-spec .gvb{display:none!important}
-  .rb.plsp{position:relative}
-  .rb.plsp .plsn{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e8304a;color:#fff;font:700 11.5px/20px "Inter",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #0b0b0d}
-  .rb.plsp.none .plsn{background:#3a3a40}
+  .plpills{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:calc(100% - 100px);pointer-events:none}
+  .plpill{pointer-events:auto;height:36px;max-width:100%;border-radius:18px;background:rgba(14,14,17,.88);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 6px 18px rgba(0,0,0,.3);display:flex;align-items:center;gap:8px;padding:0 14px;color:#fff;font:600 13px "Inter",system-ui,sans-serif;white-space:nowrap;cursor:pointer;overflow:hidden;transition:background .2s,opacity .4s ease,height .45s cubic-bezier(.22,1,.36,1),margin .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1)}
+  .plpill:active{transform:scale(.97)}
+  .plpill .ld{width:8px;height:8px;border-radius:50%;flex:none;animation:plLd 1.8s infinite}
+  .plpill.pw .ld{background:#3ad46a;--c:58,212,106}.plpill.pr .ld{background:#e8304a;--c:232,48,74}
+  @keyframes plLd{0%{box-shadow:0 0 0 0 rgba(var(--c),.6)}70%,100%{box-shadow:0 0 0 7px rgba(var(--c),0)}}
+  .plpill .msg{display:inline-block;overflow:hidden;text-overflow:ellipsis;transition:opacity .28s,transform .28s}
+  .plpill .msg.out{opacity:0;transform:translateY(-6px)}
+  .plpill.zero{opacity:0;height:0;margin-top:-8px;transform:translateX(-14px) scale(.9);pointer-events:none}
+  .plpill.zero:first-child{margin-top:0}
+  #lvMap .top5:not(.mini){transition:top .45s cubic-bezier(.22,1,.36,1),width .22s,padding .22s,transform .34s cubic-bezier(.22,1,.36,1),opacity .28s!important}
+  #lvMap.pills1 .top5:not(.mini){top:calc(env(safe-area-inset-top) + 116px)!important}
+  #lvMap.pills2 .top5:not(.mini){top:calc(env(safe-area-inset-top) + 162px)!important}
+  .lvintro .plpills{opacity:0!important;pointer-events:none!important}
+  .lvintro-out .plpills{animation:lviIn .4s cubic-bezier(.22,1,.36,1) both}
   .plspl{display:flex;flex-direction:column;gap:2px;margin-top:6px}
   .plspr{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
   .plspr .av{position:relative;width:46px;height:46px;flex:none}
@@ -56,21 +69,64 @@
     if (!tracked) { tracked = true; ch.track({ at: Date.now() }).catch(() => { tracked = false; }); }
   }
 
-  /* the Spectators button in the Live map's right rail (the view re-renders, so it is put back when missing) */
+  /* real riders on the Live map right now (no demo traffic, no you) */
+  function riding() {
+    try { return (typeof liveRiders === 'function' ? liveRiders() : []).filter(r => !r.me && !r.demo && !blocked(r.id)); } catch (_) { return []; }
+  }
+  const handleOf = id => { const r = rider(id); return r && r.handle ? r.handle : ''; };
+  /* the two pills (the Live view re-renders, so they are put back when missing) */
+  const seen = { w: null, r: null }, T = {};
   function paint() {
-    const rail = document.querySelector('#v-live .lrail'); if (!rail) return;
-    let b = rail.querySelector('#lrSpec');
-    if (!b) {
-      b = document.createElement('button'); b.type = 'button'; b.className = 'rb plsp'; b.id = 'lrSpec';
-      b.innerHTML = EYE + '<small>Spectators</small><span class="plsn">0</span>';
-      b.onclick = e => { e.stopPropagation(); openList(); };
-      b.setAttribute('data-keep-pop', '');
-      rail.appendChild(b);
+    const map = document.querySelector('#v-live #lvMap'); if (!map) return;
+    let box = map.querySelector('.plpills');
+    if (!box) {
+      box = document.createElement('div'); box.className = 'plpills'; box.setAttribute('data-keep-pop', '');
+      box.innerHTML = '<button type="button" class="plpill pw" data-k="w"><i class="ld"></i><span class="msg"></span></button><button type="button" class="plpill pr" data-k="r"><i class="ld"></i><span class="msg"></span></button>';
+      box.querySelector('.pw').onclick = e => { e.stopPropagation(); openList(); };
+      box.querySelector('.pr').onclick = e => { e.stopPropagation(); openRiders(); };
+      map.appendChild(box);
+      box.querySelectorAll('.plpill').forEach(p => { p._lbl = ''; });
     }
-    const L = list(), n = L.length;
-    b.querySelector('.plsn').textContent = n > 99 ? '99+' : String(n);
-    b.classList.toggle('none', !n);
-    b.setAttribute('aria-label', n === 1 ? '1 spectator watching' : n + ' spectators watching');
+    const W = list(), R = riding(), me = uid();
+    pill(box.querySelector('.pw'), 'w', W, W.filter(id => id !== me).map(id => [id, handleOf(id)]));
+    pill(box.querySelector('.pr'), 'r', R.map(r => r.id), R.map(r => [r.id, r.h || handleOf(r.id)]));
+    /* Ali 08:51Z: a pill with nobody in it fades away; the Top 5 card moves up into the space */
+    const shown = (W.length ? 1 : 0) + (R.length ? 1 : 0);
+    map.classList.toggle('pills1', shown === 1); map.classList.toggle('pills2', shown === 2);
+  }
+  function pill(p, k, idsNow, named) {
+    const n = idsNow.length, word = k === 'w' ? 'watching' : 'riding', lbl = n + ' ' + word, msg = p.querySelector('.msg');
+    p.classList.toggle('zero', !n);
+    p.setAttribute('aria-label', k === 'w' ? (n === 1 ? '1 spectator watching' : n + ' spectators watching') : (n === 1 ? '1 rider riding now' : n + ' riders riding now'));
+    const prev = seen[k]; seen[k] = new Set(idsNow);
+    /* no announcements while the map is still filling in (first 5 s after the pills appear) */
+    const fresh = prev && Date.now() - (p._t0 || (p._t0 = Date.now())) > 5000 ? named.filter(([id, h]) => h && !prev.has(id)) : [];
+    const swap = t => { msg.classList.add('out'); setTimeout(() => { msg.textContent = t; msg.classList.remove('out'); }, 280); };
+    if (fresh.length) {
+      clearTimeout(T[k]); p._busy = true;
+      swap('@' + fresh[fresh.length - 1][1] + (k === 'w' ? ' started watching' : ' started riding'));
+      T[k] = setTimeout(() => { p._busy = false; p._lbl = lbl; swap(p._lbl); }, 2600);
+      p._lbl = lbl; return;
+    }
+    if (p._busy) { p._lbl = lbl; return; }
+    if (p._lbl !== lbl || !msg.textContent) { p._lbl = lbl; msg.textContent = lbl; }
+  }
+
+  function openRiders() {
+    if (typeof sheet !== 'function') return;
+    const R = riding(), S = X(), img = r => (r && S.safeImg && S.safeImg(r.avatar)) || S.DEFAV || '';
+    const rows = R.map(l => {
+      const r = rider(l.id) || { handle: l.h }, name = r.name || '@' + (r.handle || l.h || 'rider');
+      return `<div class="plspr"><span class="av"><img src="${esc(img(r))}" alt=""><i title="Riding" style="background:#e8304a"></i></span><span class="nm"><b>${esc(name)}</b><span>${r.handle ? '@' + esc(r.handle) + ' · ' : ''}riding now</span></span><span class="bt"><button class="btn sm" type="button" data-spmap="${esc(l.id)}">Map</button><button class="btn sm" type="button" data-spm="${esc(l.id)}">Message</button><button class="btn sm" type="button" data-spp="${esc(l.id)}">Profile</button></span></div>`;
+    }).join('');
+    const html = `<div class="plsph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h4l3-6h4l1 6M10 11h3M15 7h3l2 4"/></svg><h3 style="margin:0">Riding now</h3></div><div class="mut small">${R.length === 1 ? '1 rider is' : R.length + ' riders are'} on the live map right now.</div>
+      ${R.length ? `<div class="plspl">${rows}</div>` : '<div class="plspe">Nobody is riding right now.</div>'}`;
+    sheet(html, el => wire(el));
+  }
+  function wire(el) {
+    el.querySelectorAll('[data-spm]').forEach(x => x.onclick = () => { const id = x.dataset.spm; closeSheet(); setTimeout(() => { try { dmOpen(id); } catch (_) {} }, 80); });
+    el.querySelectorAll('[data-spp]').forEach(x => x.onclick = () => { const id = x.dataset.spp; closeSheet(); setTimeout(() => { try { riderSheet(id); } catch (_) {} }, 80); });
+    el.querySelectorAll('[data-spmap]').forEach(x => x.onclick = () => { const id = x.dataset.spmap; closeSheet(); setTimeout(() => { try { riderPop(id); } catch (_) {} }, 120); });
   }
 
   function openList() {
@@ -82,13 +138,10 @@
       const name = r ? (r.name || '@' + r.handle) : 'Pitlean rider', h = r && r.handle ? '@' + r.handle + ' · ' : '';
       return `<div class="plspr"><span class="av"><img src="${esc(img(r))}" alt=""><i title="Online"></i></span><span class="nm"><b>${esc(name)}${mine ? ' (you)' : ''}</b><span>${esc(h)}watching now</span></span>${mine ? '' : `<span class="bt"><button class="btn sm" type="button" data-spm="${esc(id)}">Message</button><button class="btn sm" type="button" data-spp="${esc(id)}">View profile</button></span>`}</div>`;
     }).join('');
-    const html = `<div class="plsph">${EYE}<h3 style="margin:0">Spectators</h3></div><div class="mut small">${L.length === 1 ? '1 person is' : L.length + ' people are'} watching the live map from a computer.</div>
+    const html = `<div class="plsph">${EYE}<h3 style="margin:0">Watching</h3></div><div class="mut small">${L.length === 1 ? '1 person is' : L.length + ' people are'} watching the live map from a computer.</div>
       ${L.length ? `<div class="plspl">${rows}</div>` : '<div class="plspe">Nobody is watching right now.</div>'}
       ${desk() ? '<div class="plspme">You\'re watching from a computer, so riders see you here as a spectator. Riding and Ghost mode are on the phone app.</div>' : ''}`;
-    sheet(html, el => {
-      el.querySelectorAll('[data-spm]').forEach(x => x.onclick = () => { const id = x.dataset.spm; closeSheet(); setTimeout(() => { try { dmOpen(id); } catch (_) {} }, 80); });
-      el.querySelectorAll('[data-spp]').forEach(x => x.onclick = () => { const id = x.dataset.spp; closeSheet(); setTimeout(() => { try { riderSheet(id); } catch (_) {} }, 80); });
-    });
+    sheet(html, el => wire(el));
   }
 
   function start() {

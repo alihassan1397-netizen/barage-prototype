@@ -24,7 +24,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/places.js?v=1"></script>
 <script src="pl/chat.js?v=3"></script>
 <script src="pl/social.js?v=7"></script>
-<script src="pl/spectators.js?v=3"></script>
+<script src="pl/spectators.js?v=4"></script>
 <script src="pl/kbsearch.js?v=4"></script>
 <script src="pl/friends.js?v=2"></script>
 <script src="pl/board.js?v=3"></script>
@@ -2582,7 +2582,7 @@ function lvPrewarm(){try{if(LV.keep||LV.no3d||S.me.map3d===false||!m3OK()||VIEW=
 setTimeout(()=>{(window.requestIdleCallback||((f)=>setTimeout(f,1)))(lvPrewarm,{timeout:3000})},2200);
 function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.onclick=()=>lmSuggest())},0);const L0=S.me.live||{},vis=!!L0.on;const el=$('#v-live');
   const pbOn=S.me.passAlert!==false,npOn=(S.me.npSrc||'off')!=='off';
-  el.innerHTML=`<div class="mapc lvmap lvfs" id="lvMap"><div class="lvtop lvtop3" data-keep-pop><button type="button" class="lvsb" id="lvSr" aria-label="Search people"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span><b>People</b><small id="lvB"></small></span></button></div><div class="top5" id="top5" data-keep-pop></div>${LV.pinMode?'<div class="pinbar glass" data-keep-pop>Tap the map to drop a meetup pin <button class="btn sm" id="pinX" type="button">Cancel</button></div>':''}
+  el.innerHTML=`<div class="mapc lvmap lvfs" id="lvMap"><div class="lvtop lvtop3" data-keep-pop><button type="button" class="lvsb" id="lvSr" aria-label="Search people"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span><b>People</b><small>Search riders</small></span></button></div><div class="top5" id="top5" data-keep-pop></div>${LV.pinMode?'<div class="pinbar glass" data-keep-pop>Tap the map to drop a meetup pin <button class="btn sm" id="pinX" type="button">Cancel</button></div>':''}
    <div class="lrail" data-keep-pop>
     ${bellBtn().replace('class="ibtn glass bell"','class="rb bell"').replace('</button>','<small>Alerts</small></button>')}
     <button type="button" class="rb${pbOn?' on':''}" id="lrPb" aria-label="Pass-by alerts ${pbOn?'on':'off'}"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M3 19a4 4 0 0 1 8 0M13 19a4 4 0 0 1 8 0"/>${pbOn?'<path d="M10.5 4.5 12 3l1.5 1.5"/>':'<path d="M3 3l18 18"/>'}</svg><small>Pass-by</small></button>
@@ -2605,7 +2605,7 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
    mc.addEventListener('pointermove',e=>{if(p0&&Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>12){p0=null;tuck()}});
    mc.addEventListener('pointerup',()=>p0=null);}
   var upd=()=>{if(!liveMap||document.hidden)return;const L=liveRiders();const pins=LV.pin?[{...LV.pin,k:'M',c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),n:'Meetup'}]:null;liveMap.set({riders:(liveMap.follow&&!L.some(r=>r.me))?[...L,{id:'me',me:1,lat:(myLive||{lat:P.home[0]}).lat,lng:(myLive||{lng:P.home[1]}).lng,spd:0}]:L,pins,hi:[],faint:[]});
-    {const n=L.filter(r=>!r.me).length;$('#lvB').innerHTML=`<i></i><b>${n}</b>&nbsp;riding now`}top5Draw();
+    top5Draw();
     const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};const ll=$('#lvList');if(ll)ll.innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" >${avR(r)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${spdHid(r.id)?'Speed hidden':Math.round(r.spd)+' km/h now'} · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
     $$('#lvList [data-lr]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.lr);closeSheet();liveMap.k=2**12.5;liveMap.cx=r.x;liveMap.cy=r.y;liveMap.req();setTimeout(()=>riderPop(r.id),300)})};
   liveMap.o.fit=()=>{const L=liveRiders().filter(r=>!r.me||!r.demo);let b=[1e9,1e9,-1e9,-1e9];for(const r of L.length?L:liveRiders()){b[0]=Math.min(b[0],r.x);b[1]=Math.min(b[1],r.y);b[2]=Math.max(b[2],r.x);b[3]=Math.max(b[3],r.y)}if(!(b[2]>=b[0])){const t=lviTgt();if(liveMap.camSet)liveMap.camSet({m3:1,c:t,z:15.4,b:0,p:58});return}liveMap.fit(b,70)};
