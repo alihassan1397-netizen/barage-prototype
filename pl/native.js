@@ -30,5 +30,22 @@
     setInterval(send, 5000);
     document.addEventListener('visibilitychange', () => send());
   };
+
+  /* TEMP check (Dec 16): Ali's locked-phone rides lose their GPS points. After coming back during a ride, record what the
+     app did in the background (public.app_diag, own rows only) and say it in a toast, so the cause shows up. */
+  let hidAt = 0, ptsAtHide = 0;
+  document.addEventListener('visibilitychange', () => {
+    let R = null; try { R = X().R; } catch (_) {}
+    if (document.visibilityState !== 'visible') { hidAt = Date.now(); ptsAtHide = R && R.pts ? R.pts.length : 0; return; }
+    if (!hidAt || !R || !R.on || R.demo) return;
+    const away = Math.round((Date.now() - hidAt) / 1000), p0 = ptsAtHide; hidAt = 0;
+    if (away < 20) return;
+    setTimeout(() => {
+      const g = window.__PLN.diag || null, pts = R.pts ? R.pts.length : 0;
+      const d = { away, pts0: p0, pts1: pts, app: g, ver: (navigator.userAgent.match(/PitleanApp\/([\w.]+)/) || [])[1] || '?' };
+      try { PL.client && PL.client.from('app_diag').insert({ d }).then(() => {}, () => {}); } catch (_) {}
+      try { const t = X().toast || window.toast; t && t(g ? `Locked ${Math.round(away / 60)} min: app kept ${g.bg} GPS points, ride mode ${g.riding ? 'on' : 'OFF'}, location ${g.auth}` : 'Locked: this app version has no GPS check'); } catch (_) {}
+    }, 2500);
+  });
   if (window.PL && PL.ready && PL.ready.then) PL.ready.then(start, start); else setTimeout(start, 1500);
 })();
