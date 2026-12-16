@@ -32,7 +32,8 @@
       cls=(...c)=>['all',LN,['match',['get','class'],c,true,false]],nm=['coalesce',['get','name:en'],['get','name:latin'],['get','name']],
       rd={'line-cap':'round','line-join':'round'},T=(id,f,mz,xz,sz,font,col)=>({id,type:'symbol',source:'ofm','source-layer':'place',filter:f,minzoom:mz,maxzoom:xz,
         layout:{'text-field':nm,'text-font':[font||'Noto Sans Regular'],'text-size':sz,'text-max-width':8,'text-letter-spacing':.02,'text-padding':6},paint:{'text-color':col||'#d8d8de','text-halo-color':'rgba(5,5,6,.9)','text-halo-width':1.2}});
-    const bc=['interpolate',['linear'],['get','render_height'],0,'#232326',60,'#28282b',200,'#2e2e31',500,'#353539'];
+    /* Ali 10:11Z: buildings with no height in the tiles made the colour expression fail = black boxes */
+    const bc=['interpolate',['linear'],['coalesce',['get','render_height'],6],0,'#232326',60,'#28282b',200,'#2e2e31',500,'#353539'];
     return{version:8,glyphs:M3W.glyphs,projection:{type:'globe'},sky:m3Sky(),
       sources:{ofm:{type:'vector',url:M3W.url,maxzoom:14},bld:{type:'geojson',data:D.bld,tolerance:.3},bldlo:{type:'geojson',data:m3FC([]),tolerance:.4},burj:{type:'geojson',data:m3Burj(),tolerance:.05},minor:{type:'geojson',data:m3FC([])},trk:{type:'geojson',data:m3FC([])}},
       layers:[{id:'bg',type:'background',paint:{'background-color':'#414143'}},
