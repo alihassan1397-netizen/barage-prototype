@@ -16,6 +16,8 @@
   const isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const isPhone = /iPhone|iPod|Android|Mobile/i.test(ua) || isIPad;
   const canRide = () => isPhone || /[?&]ride=1\b/.test(location.search);
+  /* Ali 06:46Z Dec 16: no RIDE button at all on computers */
+  if (!canRide()) document.documentElement.classList.add('noride');
 
   /* ---------- tiny helpers ---------- */
   const ls = {
@@ -626,7 +628,34 @@
   /* fresh account: the app asks for this once at boot */
   function takeFresh() { const f = ls.get(K_FRESH); if (f) ls.del(K_FRESH); return f; }
 
-  window.PL = { client: LIVE ? sb : null, ready, riders, canRide, noRide, sync, flush, signOut, acctHTML, takeFresh, live: LIVE, get user() { return me; } };
+  /* ---- change username, at most once every 30 days (Ali 06:35Z). The server enforces it (trigger limit_username_change on profiles) ---- */
+  const DAY = 864e5, GAP = 30 * DAY;
+  async function unameInfo() {
+    if (!me) return { next: 0 };
+    if (LIVE) { try { const { data } = await sb.from('profiles').select('username_changed_at').eq('id', me.id).maybeSingle(); const t = data && data.username_changed_at ? Date.parse(data.username_changed_at) : 0; return { last: t, next: t ? t + GAP : 0 }; } catch (_) { return { next: 0 }; } }
+    const a = PV.acc().find(x => x.id === me.id); const t = (a && a.unameAt) || 0; return { last: t, next: t ? t + GAP : 0 };
+  }
+  async function changeUsername(raw) {
+    const name = normUser(raw);
+    if (!me) throw new Error('Sign in first.');
+    if (name === me.username) throw new Error('That is already your username.');
+    if (!USER_RE.test(name)) throw new Error('Usernames are 3 to 20 characters: letters, numbers, dot or underscore.');
+    const inf = await unameInfo(); if (inf.next && inf.next > Date.now()) throw new Error('You can change your username again on ' + new Date(inf.next).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) + '.');
+    if (!(await API.usernameFree(name))) throw new Error('@' + name + ' is taken. Pick another.');
+    if (LIVE) {
+      const { error } = await sb.from('profiles').update({ username: name }).eq('id', me.id);
+      if (error) {
+        const m = String(error.message || ''); const t = m.match(/username_change_too_soon:(\S+)/);
+        if (t) throw new Error('You can change your username again on ' + new Date(t[1]).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) + '.');
+        if (/duplicate|unique/i.test(m)) throw new Error('@' + name + ' was just taken. Pick another.');
+        if (/reserved/i.test(m)) throw new Error('That username is reserved.');
+        throw error;
+      }
+    } else { const a = PV.acc(); const u = a.find(x => x.id === me.id); if (u) { u.username = name; u.unameAt = Date.now(); PV.save(a); } }
+    me = { ...me, username: name }; ls.set(K_USER, JSON.stringify(me));
+    return name;
+  }
+  window.PL = { client: LIVE ? sb : null, ready, riders, canRide, noRide, sync, flush, signOut, acctHTML, takeFresh, live: LIVE, unameInfo, changeUsername, usernameFree: n => API.usernameFree(normUser(n)), get user() { return me; } };
 
   /* ---------- start ---------- */
   async function start() {
