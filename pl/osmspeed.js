@@ -251,7 +251,7 @@
     const paint = lim => { el.innerHTML = `<img src="pl/ic/${red ? 'red' : 'cam'}.webp" alt=""><div><b>${name}</b><span>${lim ? 'Speed limit ' + lim + ' km/h' : 'Speed limit not mapped'}</span></div>${lim ? `<i class="${lim >= 100 ? 'n3' : ''}">${lim}</i>` : ''}`; };
     paint(+f.properties.l); if (!+f.properties.l) { el.querySelector('span').textContent = 'Checking speed limit…'; limitAt(lat, lng, l => paint(l)); }
     try { pop && pop.remove(); } catch (_) {}
-    pop = new lib.Popup({ closeButton: false, offset: 16, className: 'plcpw', maxWidth: '260px' }).setLngLat([lng, lat]).setDOMContent(el).addTo(m);
+    pop = new lib.Popup({ closeButton: false, closeOnClick: true, closeOnMove: true, offset: 16, className: 'plcpw', maxWidth: '260px' }).setLngLat([lng, lat]).setDOMContent(el).addTo(m);
   }
   function drawCams() {
     const g = camsGeo();
@@ -276,5 +276,5 @@
     };
   }
   hook('plLive'); hook('plRide');
-  window.PLOSM = { regionAt, camsOK };
+  window.PLOSM = { regionAt, camsOK, limitAt: (lat, lng, cb) => { const rg = regionAt(lat, lng); if (!rg) return cb(0); region(rg.id); limitAt(lat, lng, cb); } };
 })();

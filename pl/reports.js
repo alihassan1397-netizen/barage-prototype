@@ -1,4 +1,4 @@
-/* Pitlean map reports: press and hold the Live map, slide onto Speed-cam, Red light cam, Head-tap or Crash, let go.
+/* Pitlean map reports: press and hold the Live map, slide onto Speed-cam, Head-tap or Crash, let go (Red light cam: yellow button only).
    Speed cameras wait for admin approval. Head-taps and crashes go live at once and expire;
    riders passing by can answer "Still there" or "Not there". */
 (function () {
@@ -10,6 +10,7 @@
     crash: { label: 'Crash', icon: 'pl/ic/crash.webp' }
   };
   const ORDER = ['cam', 'red', 'tap', 'crash'];
+  const HOLD = ['cam', 'tap', 'crash'];   // Ali 09:41Z Dec 16: press-and-hold menu has no Red light cam (yellow button keeps it)
   // cameras (speed + red light) wait for admin approval, never expire, no votes, only the admin deletes them
   const CAM = k => k === 'cam' || k === 'red';
   const HOLD_MS = 450, MOVE_TOL = 10, PASS_M = 180, ASK_SECS = 15;
@@ -67,6 +68,15 @@
   @keyframes plrT{to{transform:scaleX(0)}}
   .pladm{position:absolute;z-index:6;left:12px;top:auto;bottom:220px;border:0;border-radius:14px;padding:8px 11px;background:#f2b705;color:#111;
     font:800 13px/1 Barlow,-apple-system,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
+  .plrpw{z-index:5}.plrpw .maplibregl-popup-content{background:rgba(14,14,16,.96);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:9px 10px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+  .plrpw .maplibregl-popup-tip{display:none}
+  .plrp{color:#f4f4f5;font:600 13px/1.25 Inter,-apple-system,system-ui,sans-serif;animation:plrpI .18s ease-out}
+  @keyframes plrpI{from{opacity:0;transform:scale(.92)}}
+  .plrp .hd{display:flex;gap:10px;align-items:center}.plrp .hd img{width:36px;height:36px;border-radius:50%;flex:none}
+  .plrp b{display:block;font-size:14px;font-weight:700}.plrp span{display:block;color:#a1a1aa;margin-top:2px;max-width:210px}
+  .plrp .bt{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+  .plrp button{outline:0;border:0;border-radius:999px;padding:7px 12px;font:inherit;font-weight:700;font-size:12px;cursor:pointer;color:#fff;background:#2c2c32}
+  .plrp button.ok{background:#2c8a45}.plrp button.bad{background:#a3242f}
   .plrs{position:fixed;inset:0;z-index:390;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:15px/1.4 Barlow,-apple-system,system-ui,sans-serif;color:#f4f4f5}
   .plrs .pn{width:100%;max-width:520px;max-height:80vh;overflow:auto;background:#111114;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));animation:plrU .3s}
   .plrs h3{margin:0 0 10px;font-size:20px}
@@ -142,7 +152,7 @@
       if (!m) {
         const el = document.createElement('div'); el.className = 'plrk k-' + r.kind + (r.status === 'pending' ? ' pend' : '');
         el.innerHTML = `<img src="${KINDS[r.kind].icon}" alt="${KINDS[r.kind].label}">`;
-        el.addEventListener('click', e => { e.stopPropagation(); info(r.id); });
+        el.addEventListener('click', e => { e.stopPropagation(); info(r.id, map); });
         m = new ml.Marker({ element: el, anchor: 'center' }).setLngLat([r.lng, r.lat]).addTo(map);
         marks.set(r.id, m);
       } else m.getElement().classList.toggle('pend', r.status === 'pending');
@@ -170,20 +180,31 @@
     w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-x]')) w.remove(); });
     document.body.appendChild(w); wire && wire(w); return w;
   }
-  function info(id) {
-    const r = reports.find(x => x.id === id); if (!r) return;
+  /* tap a report = small floating card beside it (Ali 09:42Z Dec 16): no full sheet; a map drag or a tap outside closes it */
+  let rpop = null;
+  function info(id, onMap) {
+    const r = reports.find(x => x.id === id); if (!r || !ml || !ml.Popup) return;
+    const m = onMap || map; if (!m) return;
     const mine = PL.user && r.by_user === PL.user.id, a = adminRows.find(x => x.id === id);
-    const sub = r.status === 'pending' ? 'Waiting for approval' : r.kind === 'cam' ? 'Speed camera' : r.kind === 'red' ? 'Red light camera' : `Reported ${ago(r.created_at)} · ${r.yes} still there · ${r.no} not there`;
-    sheet(`<button class="x" data-x>Close</button><h3>${KINDS[r.kind].label}</h3>
-      <div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${esc(sub)}</b>${admin && a ? `<span>by @${esc(a.username || '?')}</span>` : ''}</div></div>
-      <div class="rw" style="justify-content:flex-end">
-        ${admin && r.status === 'pending' ? '<button class="ok" data-ap>Approve</button><button class="bad" data-rj>Reject</button>' : ''}
-        ${admin || (mine && !CAM(r.kind)) ? '<button class="bad" data-rm>Delete</button>' : ''}</div>`, w => {
-      const act = async (fn, args, msg) => { const { error } = await sb().rpc(fn, args); toast(error ? 'Could not do that' : msg); w.remove(); load(); };
-      w.querySelector('[data-ap]') && (w.querySelector('[data-ap]').onclick = () => act('review_report', { rid: id, approve: true }, KINDS[r.kind].label + ' approved'));
-      w.querySelector('[data-rj]') && (w.querySelector('[data-rj]').onclick = () => act('review_report', { rid: id, approve: false }, KINDS[r.kind].label + ' rejected'));
-      w.querySelector('[data-rm]') && (w.querySelector('[data-rm]').onclick = () => act('remove_report', { rid: id }, 'Deleted'));
-    });
+    const sub = r.status === 'pending' ? 'Waiting for approval' : CAM(r.kind) ? 'Reported by a rider' : `${ago(r.created_at)} · ${r.yes} still there · ${r.no} not there`;
+    const btns = (admin && r.status === 'pending' ? '<button class="ok" data-ap>Approve</button><button class="bad" data-rj>Reject</button>' : '') +
+      (admin || (mine && !CAM(r.kind)) ? '<button class="bad" data-rm>Delete</button>' : '');
+    const el = document.createElement('div'); el.className = 'plrp';
+    el.innerHTML = `<div class="hd"><img src="${KINDS[r.kind].icon}" alt=""><div><b>${KINDS[r.kind].label}</b><span>${esc(sub)}</span>` +
+      `${CAM(r.kind) ? '<span class="lim"></span>' : ''}${admin && a ? `<span>by @${esc(a.username || '?')}</span>` : ''}</div></div>` +
+      (btns ? `<div class="bt">${btns}</div>` : '');
+    if (CAM(r.kind) && window.PLOSM && PLOSM.limitAt) {
+      const L = el.querySelector('.lim'); L.textContent = 'Checking speed limit…';
+      PLOSM.limitAt(r.lat, r.lng, l => { L.textContent = l ? 'Speed limit ' + l + ' km/h' : 'Speed limit not mapped'; });
+    }
+    try { rpop && rpop.remove(); } catch (_) {}
+    const pp = rpop = new ml.Popup({ closeButton: false, closeOnClick: true, closeOnMove: true, offset: 22, className: 'plrpw', maxWidth: '280px' })
+      .setLngLat([r.lng, r.lat]).setDOMContent(el).addTo(m);
+    const act = async (fn, args, msg) => { const { error } = await sb().rpc(fn, args); toast(error ? 'Could not do that' : msg); pp.remove(); load(); };
+    const on = (q, f) => { const b = el.querySelector(q); if (b) b.onclick = e => { e.stopPropagation(); f(); }; };
+    on('[data-ap]', () => act('review_report', { rid: id, approve: true }, KINDS[r.kind].label + ' approved'));
+    on('[data-rj]', () => act('review_report', { rid: id, approve: false }, KINDS[r.kind].label + ' rejected'));
+    on('[data-rm]', () => act('remove_report', { rid: id }, 'Deleted'));
   }
 
   /* ---------- admin ---------- */
@@ -255,10 +276,10 @@
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
     const el = document.createElement('div'); el.className = 'plrm';
     const R = 92, W = innerWidth;
-    // fan of 4 above the finger; flip below if too close to the top; keep inside the screen
+    // fan of 3 above the finger; flip below if too close to the top; keep inside the screen
     const up = h.y > 170, cx = Math.min(Math.max(h.x, R + 36), W - R - 36);
-    const angs = up ? [-160, -113, -67, -20] : [160, 113, 67, 20];
-    h.pos = ORDER.map((k, i) => { const a = angs[i] * Math.PI / 180; return { k, x: cx + R * Math.cos(a), y: h.y + R * Math.sin(a) }; });
+    const angs = up ? [-150, -90, -30] : [150, 90, 30];
+    h.pos = HOLD.map((k, i) => { const a = angs[i] * Math.PI / 180; return { k, x: cx + R * Math.cos(a), y: h.y + R * Math.sin(a) }; });
     // the Suggest a place button sits on the other side of the finger from the icons
     h.sug = window.PLA ? { x: Math.min(Math.max(h.x, 110), W - 110), y: h.y + (up ? 84 : -84), w: 200, h: 56 } : null;
     el.innerHTML = `<div class="dot" style="left:${h.x}px;top:${h.y}px"></div>` +
