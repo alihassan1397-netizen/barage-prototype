@@ -343,3 +343,72 @@ body::after,body::before{display:none!important}
 .hdt{position:relative}
 .hdt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
 .mapc.hmap{height:250px!important;margin-top:18px}
+
+/* ---------- Leaderboard (Home) ---------- */
+h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 var(--sans)!important;letter-spacing:-.035em!important;margin:40px 0 20px!important;text-transform:none!important}
+.plb .utabs{gap:24px!important}
+.plb .utabs button{font-size:16.5px!important}
+.plb .b2row{margin:20px 0 18px}
+.lbcard{padding:22px 22px 8px}
+.lbcard .cap{margin-bottom:6px}
+.lbr{display:flex;align-items:center;gap:16px;width:100%;min-height:86px;padding:0;background:var(--card);border:0;border-bottom:1px solid rgba(255,255,255,.08);color:#fff;text-align:left;font:inherit}
+.lbr:last-child{border-bottom:0}
+.lrk{flex:none;width:38px;font:700 italic 30px/1 var(--num);color:#b8b8be;letter-spacing:-.01em}
+.lbr .av{width:56px!important;height:56px!important;border:0!important;box-shadow:none!important;margin:0!important}
+.lnm{flex:1;min-width:0;font:600 18px/1.2 var(--sans);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lvl2{flex:none;font:700 18px/1 var(--sans);letter-spacing:-.02em}
+.plb .lbme{background:var(--card)!important;box-shadow:none!important;position:relative!important;top:auto!important;bottom:auto!important}
+.lbme .lnm{color:#fff}
+.lbft{color:#a6a6ad;font-size:15.5px;margin:18px 2px 0}
+.lbld{padding:26px 0;color:var(--mut);text-align:center}
+
+/* ---------- Ride setup (start screen, Ali's mockup) ---------- */
+#rec:has(.rsu2){background:var(--bg)!important;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+.rtop.rsu{display:flex;align-items:center;min-height:48px}
+.rsuback{display:flex;align-items:center;gap:14px;background:none;border:0;padding:6px 0;color:var(--ink);font:700 19px/1 var(--sans);letter-spacing:-.02em}
+.rsuback svg{width:22px;height:22px}
+.rstart.rsu2{align-items:stretch!important;justify-content:flex-start!important;text-align:left!important;gap:0!important;padding:0!important;overflow-y:auto;max-width:640px;width:100%;margin:0 auto}
+.rsu2 h1.t2{margin:14px 0 22px!important}
+.rsu2 .rmode{margin:0!important}
+.rsu2 .rmh{height:auto!important;white-space:normal!important;font-size:17px!important;color:#a6a6ad!important;margin:24px 0 0!important;max-width:none!important;line-height:1.4}
+.rsu2 .gow{flex:1;display:grid;place-items:center;min-height:270px;padding:16px 0}
+.rsu2 .go.gox{width:min(62vw,30svh,250px)!important;height:min(62vw,30svh,250px)!important;border-radius:50%!important;background:var(--acc)!important;border:0!important;backdrop-filter:none!important;padding:0!important;box-shadow:0 0 0 9px #6a1a28!important;transition:transform .25s var(--ez)!important}
+.rsu2 .go.gox:active{transform:scale(.95)}
+.rsu2 .go.gox i{background:none!important;font:800 italic clamp(40px,12vw,58px)/1 var(--num)!important;letter-spacing:-.01em;text-transform:none!important;color:#fff}
+.rsu2 .rbk{padding-left:calc(50% - 130px)!important;margin-bottom:6px}
+.rsu2 .rbd{margin-bottom:14px}
+.rsu2 .rsrows{margin-top:6px}
+.rsu2 .b2row{margin:18px 0 6px}
+.rsu2 .note{text-align:center}
+.rsu2 .note:empty{display:none}
+.rsu2 p.rmh{display:block!important;opacity:1!important;visibility:visible!important;min-height:0!important;overflow:visible!important}
+.rsu2 .rbc{background:var(--card)!important;border:1.5px solid transparent!important;border-radius:20px!important;box-shadow:none!important;transition:border-color .25s,opacity .25s,transform .3s var(--ez)!important}
+.rsu2 .rbc.on{border-color:rgba(255,255,255,.22)!important}
+.rsu2 .rbc:not(.on){opacity:.55}
+.rsu2 .rbc b{font:650 15.5px/1.2 var(--sans)!important;text-transform:none!important;letter-spacing:-.01em!important}
+.rsu2 .rbc small{font-family:var(--sans)!important}
+.rsu2 .rbd i.on{background:var(--acc)!important}
+
+/* ---------- Ride saved + Ride log pages ---------- */
+.dck2{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#5a1a26;color:var(--acc);margin:18px 0 4px;animation:dckIn .6s var(--ez) both}
+.dck2 svg{width:30px;height:30px}
+@keyframes dckIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.mapc.rlmap{height:280px!important;margin:4px 0 16px}
+.rlst{padding:24px 22px 24px}
+.rlst .bignum{margin:16px 0 22px}
+.rlst .hr{margin:22px 0}
+.rlpg .rbpk,.dnpg .rbpk{margin:-10px 0 18px}
+.umenu{position:absolute;right:max(20px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 72px);z-index:5;min-width:220px;background:#232327;border-radius:20px;padding:6px 0;box-shadow:0 22px 50px rgba(0,0,0,.55);transform-origin:calc(100% - 24px) -6px;opacity:0;visibility:hidden;transform:translateY(-8px) scale(.9);transition:transform .32s var(--ez),opacity .2s,visibility 0s linear .32s}
+.umenu.on{opacity:1;visibility:visible;transform:none;transition:transform .36s var(--ez),opacity .18s,visibility 0s}
+.umenu button{display:block;width:100%;padding:15px 18px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.07);color:#f2f2f4;font:500 16px/1 var(--sans);text-align:left}
+.umenu button:last-child{border-bottom:0}
+.umenu button.red{color:#ff5a6e}
+.upg>.in{position:relative}
+.phs{border:0!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:18px 0 0!important;margin:18px 0 0!important;border-top:1px solid rgba(255,255,255,.09)!important;border-radius:0!important}
+.phh b{font:650 18px/1 var(--sans)!important;text-transform:none!important;letter-spacing:-.015em!important}
+.phh .chip{background:none!important;color:#d8d8dc!important;font-size:16px!important;padding:0!important;height:auto!important}
+.gch.ucard{padding:16px}
+.lapl>div{background:var(--card)!important;border:0!important;border-radius:16px!important}
+.st3>div b{font-size:clamp(21px,6.4vw,31px)}
+.rbpk button{background:#1d1d20!important;border:0!important;border-radius:14px!important;font:600 14px/1 var(--sans)!important;color:#d8d8dc!important;text-transform:none!important}
+.rbpk button.on{background:#f1f1f3!important;color:#0b0b0d!important}

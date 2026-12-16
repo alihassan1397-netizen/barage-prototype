@@ -23,7 +23,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/social.js?v=6"></script>
 <script src="pl/kbsearch.js?v=3"></script>
 <script src="pl/friends.js?v=2"></script>
-<script src="pl/board.js?v=1"></script>
+<script src="pl/board.js?v=2"></script>
 <script src="pl/profile.js?v=3"></script>
 <script src="pl/invites.js?v=1"></script>
 <script src="pl/music.js?v=1"></script>
@@ -2273,7 +2273,7 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   </div>
   <h2>This week <small>${esc(b.name)}</small></h2>
   <div class="stats"><div><b>${fmt(wk.km)}</b><span>km ridden</span></div><div><b>${wk.rides}</b><span>ride${wk.rides===1?'':'s'}</span></div><div><b>${wk.top?fmt(wk.top):'–'}</b><span>top km/h</span></div></div>
-  <h2 class="lbh">Leaderboard</h2><div id="hBoard">${boardHTML()}</div>`;
+  <h2 class="lbh t2x">Leaderboard</h2><div id="hBoard">${boardHTML()}</div>`;
   {const hb=$('#hBoard'),hbR=()=>{hb.innerHTML=boardHTML();boardWire(hb,hbR)};boardWire(hb,hbR)}
     $('#hBike').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
     tapMenu([r.left,r.bottom],`<div class="tmh"><span>Main bike</span></div>${S.bikes.map(x=>`<button type="button" class="tmb${x.id===b.id?' on':''}" data-bk="${x.id}"><span class="tbp">${bikePic(x)}</span><span class="tbn">${esc(x.name)}</span>${x.id===b.id?'<i>✓</i>':''}</button>`).join('')}<button type="button" class="tmd" data-bk="+">＋ Add a bike</button><button type="button" class="tmd" data-bk="g">Open garage</button>`,
@@ -2655,19 +2655,26 @@ function phView(L,i,redo){let v=$('#phv');if(!v){v=document.createElement('div')
 function rbPickHTML(r){if(!S.bikes||S.bikes.length<2)return '';return `<div class="rbpk" role="group" aria-label="Bike for this ride">${S.bikes.map(b=>`<button type="button" data-rbk="${esc(b.id)}" class="${b.id===r.bike?'on':''}" style="--c:${esc(b.color||'#ff2d3d')}"><i></i>${esc(bikeDisp(b))}</button>`).join('')}</div>`}
 function rbPickWire(m,r,after){$$('[data-rbk]',m).forEach(x=>x.onclick=e=>{e.stopPropagation();if(r.bike===x.dataset.rbk)return;r.bike=x.dataset.rbk;save();$$('[data-rbk]',m).forEach(y=>y.classList.toggle('on',y===x));try{window.sfx&&sfx('tick')}catch(_){}toast('Ride moved to '+bikeDisp(bike(r.bike)));after&&after()})}
 function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&rideSheet.tmp.id===id?rideSheet.tmp:null);if(!r)return;const d=new Date(r.t0),pl=S.places.find(p=>p.id===r.place);
-  sheet(`<div class="sh"><h3>${esc(placeName(r.place)||'Ride')}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
-  <div class="mut" style="margin:-8px 0 12px">${r.mode==='track'?'<span class="tag trk">Track</span> ':''}${nice(d)} · ${hm(d)} ${S.bikes.length>1?'':' · '+esc(bikeName(r.bike))}${r.demo?' · <span class="tag">Demo</span>':r.sample?' · <span class="tag">Sample</span>':''}</div>${r.demo?'':rbPickHTML(r)}
-  <div class="stats" style="margin-top:4px"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${dur(r.secs)}</b><span>riding time</span></div><div><b>${fmt(r.avg)}</b><span>avg km/h</span></div><div><b>${fmt(r.top)}</b><span>top km/h (GPS)</span></div><div><b>${r.leanL}°</b><span>max lean left</span></div><div><b>${r.leanR}°</b><span>max lean right</span></div>${r.g?`<div><b>${r.g.toFixed(2)}</b><span>top G</span></div>`:''}</div>${r.track&&r.track.some(p=>p[5]>5)?`<h2>G-force <small>top ${(Math.max(...r.track.map(p=>p[5]||0))/100).toFixed(2)} G</small></h2><div class="gch"><canvas></canvas></div>`:''}
-  ${r.laps&&r.laps.length?(()=>{const bst=Math.min(...r.laps);return `<h2>Laps <small>${r.laps.length} · best ${lapF(bst)}</small></h2><div class="lapl">${r.laps.map((x,i)=>`<div class="${x===bst?'best':''}"><span>Lap ${i+1}</span><b>${lapF(x)}</b><em>${x===bst?'Best':'+'+(x-bst).toFixed(1)+' s'}</em></div>`).join('')}</div>`})():''}
-  <div class="mapc" id="rMap" style="margin-top:14px"></div>
-  <div class="note"><span style="color:var(--ok)">●</span> start &nbsp; <span style="color:#fff">●</span> end &nbsp; <span style="color:var(--acc)">●</span> top speed and max lean</div>
+  /* Ali's mockup 16 Dec: "Ride log" page. Place as the title, map with the route, one stats card, photos, then G-force and laps */
+  const g=r.g?r.g.toFixed(2)+' G':(r.track&&r.track.some(p=>p[5]>5)?(Math.max(...r.track.map(p=>p[5]||0))/100).toFixed(2)+' G':'–');
+  UI.page(`${UI.backBar('Ride log',[{id:'rlM',ico:'dots',label:'Ride options'}])}<div class="umenu" id="rlMenu">${pl?'<button type="button" data-rl="name">Rename place</button>':''}<button type="button" data-rl="photo">Add photo</button>${r.demo?'':'<button type="button" data-rl="del" class="red">Delete ride</button>'}</div>
+  <h1 class="t2 rlh">${esc(placeName(r.place)||'Unnamed place')}</h1><p class="hsub">${r.mode==='track'?'Track · ':''}${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · Demo':''}</p>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
+  <div class="mapc rlmap" id="rMap"><span class="mlbl">Route · Start to finish</span></div>
+  <div class="ucard rlst"><span class="cap">Ride distance</span><div class="bignum"><b class="cu">${fmt(r.km,1)}</b><em>km</em></div>
+   <div class="st3"><div><b>${dur(r.secs)}</b><span>Ride time</span></div><div><b>${fmt(r.avg)} km/h</b><span>Average</span></div><div><b>${fmt(r.top)} km/h</b><span>Top speed</span></div></div><div class="hr"></div>
+   <div class="st3"><div><b>${r.leanL||0}°</b><span>Left lean</span></div><div><b>${r.leanR||0}°</b><span>Right lean</span></div><div><b>${g}</b><span>Peak force</span></div></div></div>
   ${phGrid(r)}
-  ${pl?`<label class="fld" style="margin-top:14px"><span>Destination name</span><input id="rP" value="${esc(pl.name)}" placeholder="Name this place"></label>`:''}
-  ${r.demo?'':'<button class="btn danger wide" id="rDel" type="button" style="margin-top:14px">Delete ride</button>'}`,m=>{
-   if(up&&!matchMedia('(prefers-reduced-motion: reduce)').matches){[...m.children].slice(0,10).forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(26px)'},{opacity:1,transform:'none'}],{duration:420,delay:i*45,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))}rbPickWire(m,r);
-   rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);rideMap.o.fit();mapControls($('#rMap',m),rideMap);countUp(m,'.stats b',900,120);routeDraw(rideMap,r);try{gChart(m,r)}catch(_){}
-   const phR=()=>{const g=$('.phs',m);g.outerHTML=phGrid(r);phWire(m,[r],phR)};phWire(m,[r],phR);$('#sx',m).onclick=closeSheet;$('#rP',m)&&($('#rP',m).onchange=e=>{pl.name=e.target.value.trim();save();toast('Place renamed')});
-   $('#rDel',m)&&($('#rDel',m).onclick=()=>ask('Delete this ride?','Delete',()=>{S.rides=S.rides.filter(x=>x.id!==id);save();closeSheet()}))},()=>{rideMap&&rideMap.destroy();rideMap=null;render()})}
+  ${r.track&&r.track.some(p=>p[5]>5)?`<h2>G-force</h2><div class="gch ucard"><canvas></canvas></div>`:''}
+  ${r.laps&&r.laps.length?(()=>{const bst=Math.min(...r.laps);return `<h2>Laps <small>${r.laps.length} · best ${lapF(bst)}</small></h2><div class="lapl">${r.laps.map((x,i)=>`<div class="${x===bst?'best':''}"><span>Lap ${i+1}</span><b>${lapF(x)}</b><em>${x===bst?'Best':'+'+(x-bst).toFixed(1)+' s'}</em></div>`).join('')}</div>`})():''}`,
+  {cls:'rlpg',bar:false,wire:m=>{rbPickWire(m,r);
+   rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);mapControls($('#rMap',m),rideMap);[40,520].forEach(t=>setTimeout(()=>{rideMap&&(rideMap.resize&&rideMap.resize(),rideMap.o.fit())},t));countUp(m,'.rlst .cu',900,180);routeDraw(rideMap,r);try{gChart(m,r)}catch(_){}
+   const phR=()=>{const gg=$('.phs',m);gg.outerHTML=phGrid(r);phWire(m,[r],phR)};phWire(m,[r],phR);
+   const mn=$('#rlMenu',m),mb=$('#rlM',m);mb.onclick=e=>{e.stopPropagation();mn.classList.toggle('on')};m.addEventListener('click',e=>{if(!e.target.closest('#rlMenu,#rlM'))mn.classList.remove('on')});
+   $$('[data-rl]',mn).forEach(b=>b.onclick=()=>{mn.classList.remove('on');const k=b.dataset.rl;
+     if(k==='name'){const v=prompt('Name this place',pl.name||'');if(v!=null&&v.trim()){pl.name=v.trim();save();$('.rlh',m).textContent=pl.name;toast('Place renamed')}}
+     else if(k==='photo'){const a=$('.phs [data-phadd]',m)||$('.phs button',m);a&&a.click()}
+     else if(k==='del')ask('Delete this ride? It is removed from your account.','Delete',()=>{S.rides=S.rides.filter(x=>x.id!==id);save();UI.close()})})},
+   onClose:()=>{rideMap&&rideMap.destroy();rideMap=null;render()}})}
 
 /* ---------- wheel medals: a tyre with a metal hub, drag to spin like a coin ---------- */
 let MUID=0;
@@ -2962,7 +2969,7 @@ function hostRide(o){o=o&&o.club?o:{};const e={id:'ev-'+rid(),title:'',host:'me'
    hm_=new MapView($('#hrMap',m),{onTap:(lat,lng,n3)=>{e[pick]={name:n3||(pick==='meet'?'Meetup point':'Destination'),lat,lng};draw();if(pick==='meet'&&!e.dest){pick='dest';lbl()}}});mapControls($('#hrMap',m),hm_);
    const lbl=()=>{$('#hrL',m).textContent=pick==='meet'?'Choose meetup point':'Choose destination';$$('[data-hp]',m).forEach(b=>b.classList.toggle('pk',b.dataset.hp===pick))};
    const draw=()=>{hm_.set({pins:[e.meet&&{...e.meet,k:'M',c:'#e8304a',n:e.meet.name},e.dest&&{...e.dest,k:'D',c:'#f1f1f3',n:e.dest.name}].filter(Boolean)});$('#hrM',m).textContent=e.meet?e.meet.name:'Choose on map';$('#hrD',m).textContent=e.dest?e.dest.name:'Choose on map';$('#hrM',m).classList.toggle('set',!!e.meet);$('#hrD',m).classList.toggle('set',!!e.dest)};
-   {const me=window.PLX&&PLX.LV&&PLX.LV.me;const c=me&&me.lat?[me.lat,me.lng]:[25.08,55.2];hm_.o.fit=()=>{const P=[e.meet,e.dest].filter(Boolean);if(P.length>1)hm_.fit([MX(Math.min(P[0].lng,P[1].lng)),MY(Math.max(P[0].lat,P[1].lat)),MX(Math.max(P[0].lng,P[1].lng)),MY(Math.min(P[0].lat,P[1].lat))],60);else{const q=P[0]||{lat:c[0],lng:c[1]};hm_.cx=MX(q.lng);hm_.cy=MY(q.lat);hm_.k=2**13;hm_.req()}};setTimeout(()=>{hm_.resize&&hm_.resize();hm_.o.fit()},60)}
+   {const me=window.PLX&&PLX.LV&&PLX.LV.me;const c=me&&me.lat?[me.lat,me.lng]:[25.08,55.2];hm_.o.fit=()=>{const P=[e.meet,e.dest].filter(Boolean);if(P.length>1)hm_.fit([MX(Math.min(P[0].lng,P[1].lng)),MY(Math.max(P[0].lat,P[1].lat)),MX(Math.max(P[0].lng,P[1].lng)),MY(Math.min(P[0].lat,P[1].lat))],60);else{const q=P[0]||{lat:c[0],lng:c[1]};hm_.cx=MX(q.lng);hm_.cy=MY(q.lat);hm_.k=2**13;hm_.req()}};[60,520].forEach(t=>setTimeout(()=>{hm_.resize&&hm_.resize();hm_.o.fit()},t))}
    lbl();draw();
    $$('[data-hp]',m).forEach(b=>b.onclick=()=>{pick=b.dataset.hp;lbl();$('#hrMap',m).scrollIntoView({behavior:'smooth',block:'center'})});
    const ti=$('#hrTi',m);ti.value=dtv(d0);ti.onchange=()=>{const v=ti.value;if(!v)return;const d=new Date(v);if(!isNaN(d)){e.t=d.getTime();$('#hrT',m).textContent=when();$('#hrT',m).classList.add('set')}};
@@ -2973,7 +2980,7 @@ function hostPreview(e,o){let pm=null;UI.page(`${UI.backBar('Host a ride')}<span
   <div class="urows" style="margin-top:16px"><div class="urow"><b>Meetup</b><span>${esc(e.meet.name)}</span></div><div class="urow"><b>Destination</b><span>${esc(e.dest.name)}</span></div><div class="urow"><b>Departure</b><span>${niceS(new Date(e.t))} · ${hm(new Date(e.t))}</span></div></div>
   <div class="b2row"><button class="btn" data-uback type="button">Edit</button><button class="btn wh" id="hpPost" type="button">Post ride</button></div>`,
   {bar:false,wire:(m,rec)=>{pm=new MapView($('#hpMap',m),{});mapControls($('#hpMap',m),pm);pm.set({pins:[{...e.meet,k:'M',c:'#e8304a',n:e.meet.name},{...e.dest,k:'D',c:'#f1f1f3',n:e.dest.name}]});
-   pm.o.fit=()=>pm.fit([MX(Math.min(e.meet.lng,e.dest.lng)),MY(Math.max(e.meet.lat,e.dest.lat)),MX(Math.max(e.meet.lng,e.dest.lng)),MY(Math.min(e.meet.lat,e.dest.lat))],60);setTimeout(()=>{pm.resize&&pm.resize();pm.o.fit()},60);
+   pm.o.fit=()=>pm.fit([MX(Math.min(e.meet.lng,e.dest.lng)),MY(Math.max(e.meet.lat,e.dest.lat)),MX(Math.max(e.meet.lng,e.dest.lng)),MY(Math.min(e.meet.lat,e.dest.lat))],60);[60,520].forEach(t=>setTimeout(()=>{pm.resize&&pm.resize();pm.o.fit()},t));
    $('#hpPost',m).onclick=()=>{S.events.push(e);save();UI.closeAll();if(e.club){toast('Posted to '+(clubById(e.club)?.name||'the club'));return setTimeout(()=>clubSheet(e.club,'rides'),300)}rideTab='group';evF='up';go('rides');toast('Group ride posted');setTimeout(()=>shareEv(e),600)}},
    onClose:()=>{pm&&pm.destroy&&pm.destroy()}})}
 function evCreate(o){o=o&&o.club?o:{};const t=new Date(Date.now()+2*864e5);const e={id:'ev-'+rid(),title:'',host:'me',t:0,meet:null,dest:null,pace:'Steady',notes:'',going:['me']};if(o.club)e.club=o.club;let pick='meet';
@@ -3153,13 +3160,15 @@ $('#recBtn').onclick=()=>{const btn=$('#recBtn');if(R.on){recRestore();return}if
   /* fast: open the recorder at once, only a quick press flash (Ali: the long burst felt slow) */recOpen();setTimeout(()=>{btn.classList.remove('ksw-go');delete btn.dataset.busy},260)};
 let RIDEBIKE=null;
 function recIdle(){if(!RIDEBIKE||!S.bikes.some(x=>x.id===RIDEBIKE))RIDEBIKE=S.me.cur;const b=bike(RIDEBIKE),mode=S.me.rideMode==='track'?'track':'street';
-  $('#rec').innerHTML=`<div class="rtop"><button class="ibtn" id="rX" type="button" aria-label="Close recorder" style="background:rgba(255,255,255,.08)">${ICO.x}</button><span class="sp"></span><span id="rBkN">${esc(b?bikeDisp(b):'')}</span></div>
-  <div class="rstart"><div class="seg tabs rmode"><button type="button" data-rm="street" class="${mode==='street'?'on':''}">Street</button><button type="button" data-rm="track" class="${mode==='track'?'on':''}">Track</button></div>
-  <p class="rmh">${mode==='track'?'Laps count each time you pass your start':'Route, distance, lean and G-force'}</p>
-  <button class="go" id="rGo" type="button"><i>${mode==='track'?'TRACK':'RIDE'}<small>START</small></i></button>
+  /* Ali's mockup 16 Dec: "Ride setup" page. Back + bike name, title, Street/Track tabs, one big red Start ride button, calibration rows, Demo ride / Calibrate mount */
+  $('#rec').innerHTML=`<div class="rtop rsu"><button class="rsuback" id="rX" type="button" aria-label="Close ride setup">${UI.I.back}<span id="rBkN">${esc(b?bikeDisp(b):'')}</span></button></div>
+  <div class="rstart rsu2"><h1 class="t2">Ride setup</h1><div class="utabs rmode"><button type="button" data-rm="street" class="${mode==='street'?'on':''}">Street</button><button type="button" data-rm="track" class="${mode==='track'?'on':''}">Track</button></div>
+  <p class="rmh">${mode==='track'?'Record a track session with lean and G-force telemetry.':'Record your route, distance, lean and G-force.'}</p>
+  <div class="gow"><button class="go gox" id="rGo" type="button"><i>Start ride</i></button></div>
   ${S.bikes.length>1?`<div class="rbk" id="rBk">${S.bikes.map(x=>`<button type="button" class="rbc${x.id===RIDEBIKE?' on':''}" data-rb="${x.id}" style="--c:${esc(x.color)}"><span class="rbp">${bikePic(x)}</span><span class="rbt"><b>${esc(bikeDisp(x))}</b><small>${fmt(odoNow(x.id).km)} km</small></span></button>`).join('')}</div><div class="rbd">${S.bikes.map(x=>`<i class="${x.id===RIDEBIKE?'on':''}"></i>`).join('')}</div>`:''}
-  <div class="rcalw"><button class="btn mcbtn" id="rCal" type="button">Calibrate mount</button><p class="note mcst" id="rCalS"></p></div><div class="rsec"><button class="btn sm" id="rTest" type="button">Test sensors</button><button class="btn sm ghost" id="rDemo" type="button">Demo ride</button></div><p class="note" id="rPerm"></p>
-  <p class="note" id="rMsg"></p></div>`;mcStat();$('#rCal').onclick=()=>mountCal(RIDEBIKE);
+  <div class="urows rsrows"><button class="urow" id="rCal2" type="button">${UI.I.target}<b>Mount calibration</b><span id="rCalS"></span><i>${UI.I.chev}</i></button><button class="urow" id="rTest" type="button">${UI.I.sliders}<b>Test sensors</b><span></span><i>${UI.I.chev}</i></button></div>
+  <div class="b2row"><button class="btn" id="rDemo" type="button">Demo ride</button><button class="btn wh mcbtn" id="rCal" type="button">Calibrate mount</button></div><p class="note" id="rPerm"></p>
+  <p class="note" id="rMsg"></p></div>`;mcStat();$('#rCal').onclick=$('#rCal2').onclick=()=>mountCal(RIDEBIKE);
   $('#rX').onclick=recClose;$$('#rec [data-rm]').forEach(x=>x.onclick=()=>{S.me.rideMode=x.dataset.rm;save();recIdle()});
   {const bk=$('#rBk');if(bk){const cards=[...bk.querySelectorAll('[data-rb]')],cen=c=>c.offsetLeft+c.offsetWidth/2-bk.clientWidth/2;const cur=cards.find(c=>c.dataset.rb===RIDEBIKE);if(cur)bk.scrollLeft=cen(cur);
     const pickNear=()=>{let best=null,bd=1e9;cards.forEach(c=>{const d=Math.abs(cen(c)-bk.scrollLeft);if(d<bd){bd=d;best=c}});if(!best)return;if(best.dataset.rb!==RIDEBIKE){RIDEBIKE=best.dataset.rb;const n=$('#rBkN');n&&(n.textContent=bikeDisp(bike(RIDEBIKE)));mcStat()}
@@ -3342,7 +3351,7 @@ window.BRG_DBG=()=>({R,MC,leanSm,SNS,HUD});
 /* slide-to-stop dims after 3 s without a touch (Ali Dec 14); any touch on the ride screen brings it back */
 function stopIdle(){const st=$('#stop');if(!st)return;st.classList.remove('sdim');clearTimeout(stopIdle.t);stopIdle.t=setTimeout(()=>{if(R.on)$('#stop')?.classList.add('sdim')},3000)}
 ['pointerdown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(R.on)stopIdle()},{capture:true,passive:true}));
-function mcStat(){const el=$('#rCalS');if(!el)return;const b=bike(RIDEBIKE),m=b&&b.mount;el.innerHTML=m&&m.s?`<b>✓ Mount calibrated</b> · ${new Date(m.t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`:'Not calibrated yet · takes 20 seconds';
+function mcStat(){const el=$('#rCalS');if(!el)return;const b=bike(RIDEBIKE),m=b&&b.mount;el.innerHTML=m&&m.s?`Done · ${new Date(m.t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`:'Required';
   const c=$('#rCal');if(c)c.textContent=m&&m.s?'Recalibrate mount':'Calibrate mount';const t=$('#rHow');if(t)t.textContent=m&&m.s?'Mount the phone the same way as when you calibrated, then ride. Slide to stop when you finish.':'Calibrate the mount once for this bike (below), or keep the bike upright for a second at the start while Pitlean learns it. Slide to stop when you finish.'}
 /* G-force: the phone's own motion sensors give acceleration with gravity taken out (iPhone + Android). Smoothed over ~0.3 s so
    road buzz and bumps don't count; the max only counts while moving >15 km/h with a good GPS fix, like max lean. No accelerometer
@@ -3577,12 +3586,15 @@ function motoSVG(cx,cy,u,L){const s=L>=0?1:-1,a=Math.min(1,Math.abs(L)/50),k=a*a
   </g></g>`}
 function recStop(){R.on=false;R.min=false;clearTimeout(R.tmo);setTimeout(rideBtnUpd,0);R.map&&R.map.destroy();R.map=null;cancelAnimationFrame(R.raf);clearInterval(R.timer);if(R.watch!=null)navigator.geolocation.clearWatch(R.watch);window.removeEventListener('devicemotion',onMotion);try{R.wake?.release()}catch(_){}R.wake=null}
 function rideDone(r){try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r&&x.id!==r.id)),true).filter(b=>b.got).map(b=>b.id));const now=badgeList(agg(S.rides),true).filter(b=>b.got&&!was.has(b.id));
-    now.slice(0,3).forEach((b,i)=>setTimeout(()=>banner({kind:'Achievement unlocked',title:b.n,body:b.d,ico:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>',tap:()=>go('riders')}),900+i*3400))}catch(_){}sheet(`<div class="done"><button class="dpill up" id="dMore" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>Slide up for ride details</span></button><div class="dck"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>${r.demo?'Demo ride done':'Ride saved'}</h3><div class="mut">${r.demo?'Demo · not saved to your rides':esc(placeName(r.place)||'Your ride')}</div>${r.demo?'':rbPickHTML(r)}
-  ${routeSVG(r.track)}<div class="dnum"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${dur(r.secs)}</b><span>time</span></div></div>
-  <button class="dpill dn" id="dClose" type="button"><span>Slide down to close</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="dsaved">${r.demo?'Demo rides are not saved':'Already saved to your log'}</div></div>`,m=>{countUp(m,'.dnum b',1100,250);rbPickWire(m,r);const open=()=>{if(open.d)return;open.d=1;const sh0=$('#sheet');sh0._dUp&&sh0._dUp();const f=sheetClose;sheetClose=null;sheet.noAnim=1;try{rideSheet(r.id,1)}finally{sheet.noAnim=0}try{f&&f()}catch(_){}};$('#dMore',m).onclick=open;$('#dClose',m).onclick=()=>closeSheet();
-    let y0=null;const sh=$('#sheet');const ts=e=>{y0=e.touches[0].clientY},tm=e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy<-50){y0=null;sh.removeEventListener('touchstart',ts);sh.removeEventListener('touchmove',tm);open()}};sh.addEventListener('touchstart',ts,{passive:true});sh.addEventListener('touchmove',tm,{passive:true});
-    sh._dUp=()=>{sh.removeEventListener('touchstart',ts);sh.removeEventListener('touchmove',tm)};
-    let wy=0;m.addEventListener('wheel',e=>{wy+=e.deltaY;if(wy>60){wy=0;open()}},{passive:true})},()=>{const sh=$('#sheet');sh._dUp&&sh._dUp();if(r.demo)return;toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}})}
+    now.slice(0,3).forEach((b,i)=>setTimeout(()=>banner({kind:'Achievement unlocked',title:b.n,body:b.d,ico:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>',tap:()=>go('riders')}),900+i*3400))}catch(_){}/* Ali's mockup 16 Dec: "Ride saved" page. Check badge, title, date · time · bike, recorded route map, distance card, Close / Ride details */
+  const d=new Date(r.t0);let dm=null;
+  UI.page(`${UI.backBar('Ride summary')}<div class="dck2">${UI.I.check}</div><h1 class="t2">${r.demo?'Demo ride done':'Ride saved'}</h1><p class="hsub">${d.getDate()} ${MONL[d.getMonth()]} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · not saved':''}</p>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
+  <div class="mapc rlmap" id="dMap"><span class="mlbl">Recorded route</span></div>
+  <div class="ucard rlst"><span class="cap">Distance</span><div class="bignum"><b class="cu">${fmt(r.km,1)}</b><em>km</em></div><div class="st2"><div><b>${dur(r.secs)}</b><span>Ride time</span></div><div><b>${fmt(r.avg)} km/h</b><span>Average speed</span></div></div></div>
+  <div class="b2row"><button class="btn" id="dClose" type="button">Close</button><button class="btn wh" id="dMore" type="button">Ride details</button></div>`,
+  {cls:'dnpg',bar:false,wire:(m,rec)=>{rbPickWire(m,r);countUp(m,'.rlst .cu',1100,250);dm=new MapView($('#dMap',m));dm.set({hi:[r],marks:1});dm.o.fit=()=>dm.fit(boundsOf([r]),40);mapControls($('#dMap',m),dm);[40,520].forEach(t=>setTimeout(()=>{if(!dm)return;dm.resize&&dm.resize();dm.o.fit()},t));try{routeDraw(dm,r)}catch(_){}
+   $('#dClose',m).onclick=()=>UI.close(rec);$('#dMore',m).onclick=()=>rideSheet(r.id,1)},
+   onClose:()=>{dm&&dm.destroy&&dm.destroy();if(r.demo)return;toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}}})}
 function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Sensor test ended. Nothing saved');return}const b=bike(RIDEBIKE);
   if(R.pts.length<3||R.dist<50){$('#rec').innerHTML=`<div class="rstart"><p style="font-size:18px;color:var(--ink)">That ride was too short to save.</p><button class="btn pri" id="rBack" type="button">Back</button></div>`;$('#rBack').onclick=recIdle;return}
   const r={id:rid(),bike:b.id,t0:R.t0,track:R.pts,demo:R.demo?1:0,sample:R.demo?1:0};rideStats(r);r.top=Math.max(r.top,Math.round(R.top));r.leanL=Math.max(r.leanL,Math.round(R.maxL));r.leanR=Math.max(r.leanR,Math.round(R.maxR));if(R.gMax>.05)r.g=+R.gMax.toFixed(2);{let gm=0;for(const p of R.pts)if(p[5]>gm)gm=p[5];if(gm>5)r.g=+(gm/100).toFixed(2)}if(R.mode==='track'){r.mode='track';r.laps=R.laps.slice()}
