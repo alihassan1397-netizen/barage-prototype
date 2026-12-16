@@ -223,7 +223,7 @@
     save(); redraw(a.other, true);
     if (!here && !(window.PLP && PLP.muted(a.other))) {
       const r = rider(a.other), name = r ? r.name : 'A rider';
-      try { banner({ kind: 'Chats', title: name, body: row.body.length > 80 ? row.body.slice(0, 80) + '…' : row.body, img: (r && X().safeImg(r.avatar)) || X().DEFAV, tap: () => dmOpen(a.other) }); }
+      try { banner({ kind: 'Chats', title: name, body: row.body.length > 80 ? row.body.slice(0, 80) + '…' : row.body, img: window.avFor(r), tap: () => dmOpen(a.other) }); }
       catch (_) { toast(name + ' sent you a message'); }
     }
   }

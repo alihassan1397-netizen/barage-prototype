@@ -37,7 +37,7 @@
   }
   function ping(id, what, body) {
     const r = X().RIDERS.find(x => x.id === id);
-    try { banner({ kind: 'Friends', title: '@' + (r ? r.handle : 'A rider') + ' ' + what, body, img: (r && X().safeImg(r.avatar)) || X().DEFAV, tap: () => openNotifs() }); } catch (_) {}
+    try { banner({ kind: 'Friends', title: '@' + (r ? r.handle : 'A rider') + ' ' + what, body, img: window.avFor(r), tap: () => openNotifs() }); } catch (_) {}
   }
   function refreshOpen() {
     const h = document.querySelector('#sbd #afr, #sbd .sh .lg'); /* a rider profile is open: redraw it */

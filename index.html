@@ -23,14 +23,14 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/crash.js?v=3"></script>
 <script src="pl/osmspeed.js?v=4"></script>
 <script src="pl/places.js?v=2"></script>
-<script src="pl/chat.js?v=3"></script>
+<script src="pl/chat.js?v=4"></script>
 <script src="pl/social.js?v=7"></script>
-<script src="pl/spectators.js?v=6"></script>
+<script src="pl/spectators.js?v=7"></script>
 <script src="pl/kbsearch.js?v=4"></script>
-<script src="pl/friends.js?v=2"></script>
+<script src="pl/friends.js?v=3"></script>
 <script src="pl/board.js?v=3"></script>
-<script src="pl/profile.js?v=3"></script>
-<script src="pl/invites.js?v=1"></script>
+<script src="pl/profile.js?v=4"></script>
+<script src="pl/invites.js?v=2"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=3"></script>
 <script src="pl/sfx.js?v=4"></script>
@@ -2061,7 +2061,7 @@ function drawRidersOv(v){v.host._mv=v;let ov=v.ov;const on=v._ovR;
    white rim (green for you), a short pointer down to the exact spot, soft shadow. Tap anywhere on the tile. */
 const ACCC={t:0,v:''};const TIMG={};function timg(src,v){if(!src)return null;let im=TIMG[src];if(!im){im=TIMG[src]=new Image();im.onload=()=>MAPVIEWS.forEach(m=>m.req());im.src=src}return im.complete&&im.naturalWidth?im:null}
 function riderTile(ctx,v,r,x,y,s,acc){const tl=(v.tilt||0),W=40*s,lift=(10+tl*.25)*s,top=y-lift-W,rad=W*.3;
-  const src=(r.me?safeImg(S.me.avatar):safeImg((RIDERS.find(q=>q.id===r.id)||{}).avatar))||DEFAV;const im=timg(src,v);
+  const src=avFor(r.me?S.me:(RIDERS.find(q=>q.id===r.id)||r));const im=timg(src,v);
   ctx.save();
   // pointer
   ctx.beginPath();ctx.moveTo(x-7*s,top+W-2);ctx.lineTo(x,y-2*s);ctx.lineTo(x+7*s,top+W-2);ctx.closePath();ctx.fillStyle=r.me?'#5bd46f':'#fff';ctx.fill();
@@ -2364,7 +2364,7 @@ function bnNext(){const o=BNQ.shift();if(!o){BNON=0;return}BNON=1;try{const k=o.
   el.classList.remove('on');void el.offsetWidth;el.classList.add('on');let y0=null,done=false;const hide=()=>{if(done)return;done=true;clearTimeout(t);el.classList.remove('on');el.style.transform='';setTimeout(bnNext,380)};const t=setTimeout(hide,3000);
   el.onclick=()=>{hide();o.tap&&o.tap()};el.ontouchstart=e=>{y0=e.touches[0].clientY};el.ontouchmove=e=>{if(y0==null)return;const d=Math.min(0,e.touches[0].clientY-y0);el.style.transform=`translateY(${d}px)`};el.ontouchend=e=>{const d=(e.changedTouches[0].clientY-(y0??0));y0=null;if(d<-25)hide();else el.style.transform=''}}
 function pushN(n){S.notifs=S.notifs||[];S.notifs.unshift({id:Math.random().toString(36).slice(2,9),t:Date.now(),read:false,...n});S.notifs=S.notifs.slice(0,60);save();bellUpd();
-  const r=RIDERS.find(x=>x.id===n.rid);if(r)banner(n.k==='pass'?{kind:'Pass-by alert',title:`You passed @${r.handle}`,body:(n.at?'Near '+n.at+' · ':'')+'Tap to add them as a friend',img:safeImg(r.avatar)||DEFAV,tap:()=>riderSheet(r.id)}:{kind:'Friends',title:`@${r.handle} accepted your friend request`,body:"You're now friends",img:safeImg(r.avatar)||DEFAV,tap:()=>riderSheet(r.id)})}
+  const r=RIDERS.find(x=>x.id===n.rid);if(r)banner(n.k==='pass'?{kind:'Pass-by alert',title:`You passed @${r.handle}`,body:(n.at?'Near '+n.at+' · ':'')+'Tap to add them as a friend',img:avFor(r),tap:()=>riderSheet(r.id)}:{kind:'Friends',title:`@${r.handle} accepted your friend request`,body:"You're now friends",img:avFor(r),tap:()=>riderSheet(r.id)})}
 function agoTxt(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
 function passCheck(force){if(!MAPD||!S.me.live||!S.me.live.on||S.me.passAlert===false)return;const L=liveRiders();const me=L.find(r=>r.me);if(!me)return;S.passLast=S.passLast||{};
   let cand=L.filter(r=>!r.me).map(r=>({r,d:hav([me.lat,me.lng],[r.lat,r.lng])}));
@@ -2375,7 +2375,7 @@ function passDemo(){if(window.PL)return;clearTimeout(passDemoT);if(myLive)return
 function ntfRow(n){const r=RIDERS.find(x=>x.id===n.rid);if(!r||isBlk(r.id))return '';const nm=esc(r.handle||r.name);
   if(NTF_TAB==='pass'&&n.k!=='pass')return '';if(NTF_TAB==='friend'&&n.k==='pass')return '';
   /* Ali 10:52Z Dec 16: iPhone-sized compact rows; tap opens to show the buttons, tap again closes */
-  const card=(title,sub,more)=>{const op=NTF_OPEN===n.id;return `<div class="ntc ${n.read?'':'new'} ${op?'open':''} ${title?'':'nott'}" data-nid="${n.id}" role="button" tabindex="0" aria-expanded="${op}"><img class="nav" src="${esc(safeImg(r.avatar)||DEFAV)}" alt=""><div class="nmain"><div class="ntop"><b class="ntt">${title||sub}</b><span class="ntm">${agoShort(n.t)}</span><button class="nx" data-nx="${n.id}" type="button" aria-label="Dismiss">${UI.I.x}</button></div>${title?`<div class="ntsub">${sub}</div>`:''}<div class="nmore"><div class="nmi">${more}</div></div></div></div>`};
+  const card=(title,sub,more)=>{const op=NTF_OPEN===n.id;return `<div class="ntc ${n.read?'':'new'} ${op?'open':''} ${title?'':'nott'}" data-nid="${n.id}" role="button" tabindex="0" aria-expanded="${op}"><img class="nav" src="${esc(avFor(r))}" alt=""><div class="nmain"><div class="ntop"><b class="ntt">${title||sub}</b><span class="ntm">${agoShort(n.t)}</span><button class="nx" data-nx="${n.id}" type="button" aria-label="Dismiss">${UI.I.x}</button></div>${title?`<div class="ntsub">${sub}</div>`:''}<div class="nmore"><div class="nmi">${more}</div></div></div></div>`};
   const pf=window.PLF&&PLF.row(n,r);if(pf)return card('',pf.txt,`<div class="ns">${passWhen(n.t)}</div>${pf.btns||''}`);const f=frSt(r.id);
   const vp=`<button class="btn" data-vp="${r.id}" type="button">View profile</button>`;
   const btns=n.k==='pass'?(f==='friend'?`<div class="b2row">${vp.replace('class="btn"','class="btn wh"')}<button class="btn" type="button" disabled>Friends</button></div>`:f==='sent'?`<div class="b2row">${vp.replace('class="btn"','class="btn wh"')}<button class="btn" type="button" disabled>Request sent</button></div>`:`<div class="b2row"><button class="btn wh" data-af="${r.id}" type="button">Add friend</button>${vp}</div>`):`<div class="b2row">${vp.replace('class="btn"','class="btn wh"')}</div>`;
@@ -2389,7 +2389,7 @@ function passWhen(t){const d=new Date(t),hm=d.toLocaleTimeString([],{hour:'numer
 /* pass-by spot on the Live map: one pin with the rider's photo, taken off on tap or when another spot opens */
 function passPinOff(){try{passSpot.mk&&passSpot.mk.remove()}catch(_){}passSpot.mk=null}
 function passSpot(id){const n=(S.notifs||[]).find(x=>x.id===id);if(!n||n.lat==null)return;const r=RIDERS.find(x=>x.id===n.rid);try{UI.closeAll&&UI.closeAll()}catch(_){}closeSheet();if(R.on&&!R.min)recMin();go('live');let k=0;const f=()=>{const v=liveMap,m=v&&v.map;if(!m||!(window.maplibregl||M3.lib)){if(k++<25)return setTimeout(f,150);return toast('Map not ready yet')}
-  passPinOff();const el=document.createElement('button');el.type='button';el.className='pspot';el.setAttribute('aria-label','Where you passed');el.innerHTML=`<img src="${r?(safeImg(r.avatar)||DEFAV):DEFAV}" alt=""><span>${r?'@'+esc(r.handle):'Rider'} · ${new Date(n.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>`;el.onclick=e=>{e.stopPropagation();passPinOff()};
+  passPinOff();const el=document.createElement('button');el.type='button';el.className='pspot';el.setAttribute('aria-label','Where you passed');el.innerHTML=`<img src="${avFor(r)}" alt=""><span>${r?'@'+esc(r.handle):'Rider'} · ${new Date(n.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>`;el.onclick=e=>{e.stopPropagation();passPinOff()};
   passSpot.mk=new (window.maplibregl||M3.lib).Marker({element:el,anchor:'bottom'}).setLngLat([n.lng,n.lat]).addTo(m);try{lvFolStop()}catch(_){}m.flyTo({center:[n.lng,n.lat],padding:{top:0,bottom:0,left:0,right:0},zoom:Math.max(m.getZoom(),16),duration:1100,essential:true})};setTimeout(f,250)}
 function ntfDraw(){const L=$('#ntfL');if(!L)return;const N=S.notifs||[];const H=N.map(ntfRow).join('');L.innerHTML=H||`<div class="uempty"><div class="ico">${UI.I.bell}</div><b>Nothing yet</b><span>When you ride Visible and pass another Visible rider, it shows up here.</span></div>`;
   $$('[data-af]',L).forEach(b=>b.onclick=()=>{addFriend(b.dataset.af);ntfDraw()});$$('[data-nx]',L).forEach(b=>b.onclick=()=>{S.notifs=(S.notifs||[]).filter(n=>n.id!==b.dataset.nx);save();bellUpd();ntfDraw()});$$('[data-vp]',L).forEach(b=>b.onclick=()=>riderSheet(b.dataset.vp));$$('[data-psm]',L).forEach(b=>b.onclick=()=>passSpot(b.dataset.psm));window.PLF&&PLF.wire(L);
@@ -3150,8 +3150,12 @@ function findRidersSheet(){sheet(`<div class="sh"><h3>Find riders</h3><button cl
 function showOnMap(id){closeSheet();closePop();if(R.on&&!R.min)recMin();go('live');let n=0;const f=()=>{const q=liveRiders().find(x=>x.id===id);if(liveMap&&q&&liveMap.hw){liveMap.cx=q.x;liveMap.cy=q.y;liveMap.k=Math.max(liveMap.k,2**13.2);liveMap._key='';liveMap.req();setTimeout(()=>riderPop(id),250)}else if(n++<20)setTimeout(f,120)};setTimeout(f,300)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-smap]');if(t){e.stopPropagation();e.preventDefault();showOnMap(t.dataset.smap)}},true);
 
-const DEFAV='avatar/default.webp';function avR(r){return avatar(r.me?S.me:(RIDERS.find(q=>q.id===r.id)||r))}
-function avatar(p){const src=safeImg(p.avatar)||DEFAV;return src?`<img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc((p.name||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}
+const DEFAV='avatar/default.webp';
+/* Ali 11:18Z Dec 16: riders without a photo get their first-name initial instead of the default helmet */
+const AVC={};function initAv(p){const nm=String((p&&(p.name||p.handle||p.username))||'').replace(/^[^A-Za-z0-9À-￿]+/,'');const ch=(Array.from(nm)[0]||'?').toUpperCase();if(AVC[ch])return AVC[ch];
+  const L=ch.replace(/[<>&"']/g,'');AVC[ch]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a52"/><stop offset="1" stop-color="#2a2a30"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><text x="60" y="61" text-anchor="middle" dominant-baseline="central" font-family="Inter,-apple-system,system-ui,sans-serif" font-size="54" font-weight="600" fill="#fff">${L}</text></svg>`);return AVC[ch]}
+function avFor(p){const u=safeImg(p&&p.avatar);return u&&u!==DEFAV?u:initAv(p)}window.avFor=avFor;window.initAv=initAv;function avR(r){return avatar(r.me?S.me:(RIDERS.find(q=>q.id===r.id)||r))}
+function avatar(p){const src=avFor(p);return src?`<img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc((p.name||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}
 function meRow(){const a=agg(S.rides);return{id:'me',name:S.me.name,handle:S.me.handle,city:S.me.city,ig:S.me.instagram,bikes:S.bikes.map(b=>b.name),top:a.top,lean:a.lean,km:Math.round(a.km),rides:a.rides,place:a.fav?placeName(a.fav.id):'',wk:Math.round(a.weekKm),me:1}}
 function igLink(h,sample){h=String(h||'').replace(/^@/,'').trim();if(!h)return '';if(sample||!/^[A-Za-z0-9._]{1,30}$/.test(h))return `<span class="ig" style="color:var(--mut)">${ICO.ig}@${esc(h)}${sample?' <span class="tag">Sample</span>':''}</span>`;return `<a class="ig" href="https://www.instagram.com/${encodeURIComponent(h)}/" target="_blank" rel="noopener">${ICO.ig}@${esc(h)}</a>`}
 /* Change username page (Ali 06:35Z): once every 30 days, the server enforces it */
