@@ -19,7 +19,7 @@
   }
   function ping(id, title, body) {
     const r = rider(id);
-    try { banner({ kind: 'Ride invite', title, body, img: (r && X().safeImg(r.avatar)) || X().DEFAV, tap: () => openNotifs() }); } catch (_) { toast(title); }
+    try { banner({ kind: 'Ride invite', title, body, img: window.avFor(r), tap: () => openNotifs() }); } catch (_) { toast(title); }
   }
   function live(r) {
     const age = Date.now() - Date.parse(r.status === 'pending' ? r.created_at : r.updated_at);
