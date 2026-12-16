@@ -2994,7 +2994,8 @@ function profileEdit(){let av=S.me.avatar;sheet(`<div class="sh"><h3>Your profil
 function settings(){/* Ali 03:56Z Dec 16: Settings = Blocked riders only (+ the account box: sign out, delete account) */
   sheet(`<div class="sh"><h3>Settings</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <h2 style="margin-top:4px">Blocked riders</h2><div class="list" id="blkL">${(S.me.blocked||[]).length?(S.me.blocked||[]).map(id=>{const r=RIDERS.find(x=>x.id===id);return r?`<div class="li">${avOf(r)}<div class="sp"><div class="t">${esc(r.name)}</div><div class="s">@${esc(r.handle)}</div></div><button class="btn sm" data-ub="${r.id}" type="button">Unblock</button></div>`:''}).join(''):'<div class="empty">Nobody blocked. Block someone from their profile.</div>'}</div>
-  ${window.PL?PL.acctHTML():''}`,m=>{$('#sx',m).onclick=closeSheet;$$('[data-ub]',m).forEach(b=>b.onclick=()=>{unblock(b.dataset.ub);const li=b.closest('.li');li&&li.remove()})},()=>render())}
+  ${window.PL?PL.acctHTML():''}
+  <p style="margin:26px 0 4px;font-size:11px;line-height:1.4;color:var(--mut);opacity:.5;text-align:center">Maps: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL), Overture Maps, Natural Earth</p>`,m=>{$('#sx',m).onclick=closeSheet;$$('[data-ub]',m).forEach(b=>b.onclick=()=>{unblock(b.dataset.ub);const li=b.closest('.li');li&&li.remove()})},()=>render())}
 
 /* ---------- RECORD ---------- */
 const R={};const aud=$('#aud');let playlist=[],pi=0;
