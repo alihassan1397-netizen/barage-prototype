@@ -14,6 +14,7 @@
     if (sh && (sh.classList.contains('chatfull') || sh.classList.contains('full') || sh.getBoundingClientRect().top < 60)) {
       return { el: sh, close: () => { try { closeSheet(); } catch (_) {} } };
     }
+    if (window.UI && UI.open) return null; /* UI pages (pl/ui.js) handle their own swipe */
     if (document.querySelector('#modal.on,.rpg,.plfl,.mcal,.phv.on,.plks,.crop')) return null;
     const rec = document.querySelector('#rec.on');
     if (rec) {
