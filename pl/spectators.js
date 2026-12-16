@@ -26,10 +26,12 @@
   .plpill .msg{display:inline-block;overflow:hidden;text-overflow:ellipsis;transition:opacity .28s,transform .28s}
   .plpill .msg.out{opacity:0;transform:translateY(-6px)}
   .plpill.zero{opacity:0;height:0;margin-top:-8px;transform:translateX(-14px) scale(.9);pointer-events:none}
-  .plpill.zero:first-child{margin-top:0}
+  .plpill.zero:first-child{margin-top:0;margin-bottom:-8px}
   #lvMap .top5:not(.mini){transition:top .45s cubic-bezier(.22,1,.36,1),width .22s,padding .22s,transform .34s cubic-bezier(.22,1,.36,1),opacity .28s!important}
   #lvMap.pills1 .top5:not(.mini){top:calc(env(safe-area-inset-top) + 116px)!important}
   #lvMap.pills2 .top5:not(.mini){top:calc(env(safe-area-inset-top) + 162px)!important}
+  .plpill.pt svg{width:15px;height:15px;color:#e8304a;flex:none}.plpill.pt s{text-decoration:none;color:#8e8e96;font-size:15px;margin-left:-2px}
+  #lvMap .t5pull{display:none!important}
   .lvintro .plpills{opacity:0!important;pointer-events:none!important}
   .lvintro-out .plpills{animation:lviIn .4s cubic-bezier(.22,1,.36,1) both}
   .plspl{display:flex;flex-direction:column;gap:2px;margin-top:6px}
@@ -81,14 +83,17 @@
     let box = map.querySelector('.plpills');
     if (!box) {
       box = document.createElement('div'); box.className = 'plpills'; box.setAttribute('data-keep-pop', '');
-      box.innerHTML = '<button type="button" class="plpill pw" data-k="w"><i class="ld"></i><span class="msg"></span></button><button type="button" class="plpill pr" data-k="r"><i class="ld"></i><span class="msg"></span></button>';
+      box.innerHTML = '<button type="button" class="plpill pt zero" data-k="t" aria-label="Show today\'s top 5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/></svg><span class="msg">Top 5</span><s>›</s></button><button type="button" class="plpill pw" data-k="w"><i class="ld"></i><span class="msg"></span></button><button type="button" class="plpill pr" data-k="r"><i class="ld"></i><span class="msg"></span></button>';
       box.querySelector('.pw').onclick = e => { e.stopPropagation(); openList(); };
       box.querySelector('.pr').onclick = e => { e.stopPropagation(); openRiders(); };
+      /* Ali 09:33Z: the tucked-away Top 5 is a pill at the top of this stack (it uses the old pull tab's handler) */
+      box.querySelector('.pt').onclick = e => { e.stopPropagation(); const t = map.querySelector('#t5pull'); t && t.click(); requestAnimationFrame(paint); };
       map.appendChild(box);
       requestAnimationFrame(() => paint());
       box.querySelectorAll('.plpill').forEach(p => { p._lbl = ''; });
     }
-    const W = list(), R = riding(), me = uid();
+    const W = list(), R = riding(), me = uid(), t5 = map.querySelector('#top5');
+    box.querySelector('.pt').classList.toggle('zero', !(t5 && t5.classList.contains('away')));
     pill(box.querySelector('.pw'), 'w', W, W.filter(id => id !== me).map(id => [id, handleOf(id)]));
     pill(box.querySelector('.pr'), 'r', R.map(r => r.id), R.map(r => [r.id, r.h || handleOf(r.id)]));
     /* Ali 08:51Z: a pill with nobody in it fades away; the Top 5 card moves up into the space */
@@ -102,7 +107,7 @@
     const mr = map.getBoundingClientRect(), bar = map.querySelector('.lvtop');
     if (bar) { const br = bar.getBoundingClientRect(); if (br.height) box.style.setProperty('top', Math.round(br.bottom - mr.top + 10) + 'px', 'important'); }
     const t5 = map.querySelector('#top5'); if (!t5) return;
-    if (!t5._plObs && window.MutationObserver) { t5._plObs = new MutationObserver(() => place(map, box, +map.classList.contains('pills1') || 2 * map.classList.contains('pills2'))); t5._plObs.observe(t5, { attributes: true, attributeFilter: ['class'] }); }
+    if (!t5._plObs && window.MutationObserver) { t5._plObs = new MutationObserver(() => paint()); t5._plObs.observe(t5, { attributes: true, attributeFilter: ['class'] }); }
     if (t5.classList.contains('mini') || !shown) { t5.style.removeProperty('top'); return; }
     const top = box.getBoundingClientRect().top - mr.top + shown * 36 + (shown - 1) * 8 + 10;
     t5.style.setProperty('top', Math.round(top) + 'px', 'important');
