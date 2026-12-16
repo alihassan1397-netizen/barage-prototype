@@ -132,7 +132,7 @@
     o = o || {};
     let dead = false, map = null, raf = 0, i = 0, tt = 0, user = false;
     const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    const api = { map: null, live: null, hold: false, stop() { dead = true; try { api.live && api.live.stop(); } catch (_) {} cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
+    const api = { map: null, live: null, hold: false, cine: null, stop() { dead = true; try { api.cine && api.cine.stop(); } catch (_) {} try { api.live && api.live.stop(); } catch (_) {} cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
     if (!webgl()) { el.classList.add('hm-fail'); o.onFail && o.onFail(); return api; }
     lib().then(ml => {
       if (dead) return;
@@ -150,17 +150,24 @@
         let last = performance.now();
         const spin = t => { if (dead) return; const dt = Math.min(64, t - last); last = t;
           if (G) { if (!user && !api.hold && !map.isMoving() && map.getZoom() < 3) { const c = map.getCenter(); map.setCenter([c.lng - dt * 0.004, c.lat]); } }
-          else if (!map.isMoving()) map.setBearing(map.getBearing() + dt * 0.006);
+          else if (!api.cine && !map.isMoving()) map.setBearing(map.getBearing() + dt * 0.006);
           spin.n = (spin.n || 0) + 1; if (live && spin.n % 2 === 0) live.tick(t);
           raf = requestAnimationFrame(spin); };
         raf = requestAnimationFrame(spin);
         if (!G && o.tour !== false) {
+          let hops = 0;
           const next = () => { if (dead) return;
+            /* Ali 10:13Z: every few stops, the staged drone run down Sheikh Zayed Road (site/cinema.js) */
+            if (window.PLCinema && (hops++ % 3 === 2 || (hops === 1 && /[?&]cine=1\b/.test(location.search)))) {
+              api.cine = PLCinema.run(map, ml); api.cine.done.then(() => { api.cine = null; if (dead) return;
+                const s = STOPS[0]; map.flyTo({ center: s.c, zoom: s.z, pitch: s.p, bearing: map.getBearing() + 30, duration: 3800, curve: 1.3, essential: true });
+                map.once('moveend', () => { if (dead) return; tt = setTimeout(next, 12000); }); });
+              return; }
             const hot = live ? live.areas().slice().sort((a, b) => (b.n || 1) - (a.n || 1)).slice(0, 3).map(a => ({ c: [a.lng, a.lat], z: 13.4, p: 60 })) : [];
             const L = hot.concat(STOPS); i = (i + 1) % L.length; const s = L[i];
             map.flyTo({ center: s.c, zoom: s.z, pitch: s.p, bearing: map.getBearing() + 40, duration: 6500, curve: 1.3, essential: true });
             map.once('moveend', () => { if (dead) return; tt = setTimeout(next, 16000); }); };
-          tt = setTimeout(next, 16000);
+          tt = setTimeout(next, /[?&]cine=1\b/.test(location.search) ? 1500 : 16000);
         }
       });
     }).catch(() => { el.classList.add('hm-fail'); o.onFail && o.onFail(); });
