@@ -2478,19 +2478,29 @@ function odoSheet(b){const draw=()=>{const L=S.odo.filter(o=>o.bike===b.id).sort
 function spark(L){if(L.length<2)return '';const W=600,H=90,k0=L[0].km,k1=L[L.length-1].km,t0=parseYmd(L[0].date),t1=parseYmd(L[L.length-1].date);const X=d=>8+(parseYmd(d)-t0)/Math.max(1,t1-t0)*(W-16),Y=k=>H-10-(k-k0)/Math.max(1,k1-k0)*(H-24);const d=L.map((o,i)=>(i?'L':'M')+X(o.date).toFixed(1)+' '+Y(o.km).toFixed(1)).join('');return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Odometer over time"><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="3" vector-effect="non-scaling-stroke"/>${L.map(o=>`<circle cx="${X(o.date)}" cy="${Y(o.km)}" r="4" fill="var(--acc)"/>`).join('')}</svg>`}
 
 /* ---------- service sheet ---------- */
-function svcSheet(b){const draw=()=>{const L=S.svc.filter(s=>s.bike===b.id).sort((a,c)=>a.date<c.date?1:-1);const st=svcState(b);const tot=L.reduce((s,x)=>s+(+x.cost||0),0);
-  sheet(`<div class="sh"><h3>Service log</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
-  <div class="stats"><div><b>${fmt(st.due)}</b><span>next due at km</span></div><div><b style="color:${st.left<0?'var(--bad)':'inherit'}">${fmt(Math.abs(st.left))}</b><span>km ${st.left<0?'overdue':'to go'}</span></div><div><b>${fmt(tot)}</b><span>${esc(S.me.currency)} spent</span></div></div>
-  <label class="fld" style="margin-top:10px"><span>Service interval (km)</span><input id="sI" type="number" inputmode="numeric" value="${b.svcInt||5000}"></label>
-  <h2>Log a service</h2>
-  <div class="g2"><label class="fld"><span>Date</span><input id="sD" type="date" value="${ymd(new Date())}"></label><label class="fld"><span>Odometer (km)</span><input id="sK" type="number" inputmode="numeric" value="${Math.round(odoNow(b.id).km)}"></label></div>
-  <div class="g2"><label class="fld"><span>Type</span><select id="sT">${SVC_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label><label class="fld"><span>Cost (${esc(S.me.currency)})</span><input id="sC" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label></div>
-  <label class="fld"><span>Work done</span><textarea id="sW" placeholder="Oil, filter, chain adjusted"></textarea></label>
-  <button class="btn pri wide" id="sS" type="button">Save service</button>
-  <h2>History</h2><div class="list">${L.length?L.map(x=>`<div class="li"><div class="sp"><div class="t">${esc(x.type)}</div><div class="s">${nice(parseYmd(x.date))} · ${fmt(x.km)} km${x.sample?' · sample':''}</div>${x.work?`<div class="s" style="color:var(--ink);margin-top:4px">${esc(x.work)}</div>`:''}</div><div class="r">${x.cost?esc(S.me.currency)+' '+fmt(x.cost):''}<div><button class="btn sm danger" data-del="${x.id}" type="button" style="margin-top:6px">Delete</button></div></div></div>`).join(''):'<div class="empty">No services logged yet.</div>'}</div>`,m=>{
-   $('#sx',m).onclick=closeSheet;$('#sI',m).onchange=e=>{b.svcInt=Math.max(500,+e.target.value||5000);save();draw()};
-   $('#sS',m).onclick=()=>{const k=+$('#sK',m).value;if(!k)return $('#sK',m).focus();S.svc.push({id:rid(),bike:b.id,date:$('#sD',m).value||ymd(new Date()),km:k,type:$('#sT',m).value,work:$('#sW',m).value.trim(),cost:+$('#sC',m).value||0});save();toast('Service saved');draw()};
-   $$('[data-del]',m).forEach(x=>x.onclick=()=>ask('Delete this service?','Delete',()=>{S.svc=S.svc.filter(y=>y.id!==x.dataset.del);save();draw()}))},()=>{if(VIEW==='home')rHome()})};draw()}
+function svcSheet(b){const back=VIEW==='home'?'Home':'Garage';let fo=false;
+  const body=()=>{const L=S.svc.filter(s=>s.bike===b.id).sort((a,c)=>a.date<c.date?1:-1);const st=svcState(b);const tot=L.reduce((s,x)=>s+(+x.cost||0),0);
+    return `<div class="ucard svsum"><span class="cap">${esc(b.name||'Your bike')}</span><div class="st3" style="margin-top:18px"><div><b>${fmt(st.due)}</b><span>Next due, km</span></div><div><b style="${st.left<0?'color:var(--acc)':''}">${fmt(Math.abs(st.left))}</b><span>${st.left<0?'Km overdue':'Km to go'}</span></div><div><b>${fmt(tot)}</b><span>${esc(S.me.currency)} spent</span></div></div></div>
+    <div class="urows svint"><div class="urow" id="svIr">${UI.I.wrench}<b>Service interval</b><span><input id="sI" type="number" inputmode="numeric" value="${b.svcInt||5000}" aria-label="Service interval in km"> km</span></div></div>
+    <button class="btn wh svgo${fo?' gone':''}" id="svGo" type="button">${UI.I.plus} Log a service</button>
+    <div class="svf${fo?' on':''}" id="svF"><div class="svfi"><div class="ucard">
+      <div class="g2"><label class="fld"><span>Date</span><input id="sD" type="date" value="${ymd(new Date())}"></label><label class="fld"><span>Odometer (km)</span><input id="sK" type="number" inputmode="numeric" value="${Math.round(odoNow(b.id).km)}"></label></div>
+      <div class="g2"><label class="fld"><span>Type</span><select id="sT">${SVC_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label><label class="fld"><span>Cost (${esc(S.me.currency)})</span><input id="sC" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label></div>
+      <label class="fld"><span>Work done</span><textarea id="sW" placeholder="Oil, filter, chain adjusted"></textarea></label>
+      <div class="b2row" style="margin:16px 0 0"><button class="btn" id="svX" type="button">Cancel</button><button class="btn wh" id="sS" type="button">Save</button></div></div></div></div>
+    <span class="cap secl">History</span>
+    ${L.length?`<div class="urows svh">${L.map(x=>`<div class="urow svr"><div class="sp"><b>${esc(x.type)}</b><small>${nice(parseYmd(x.date))} · ${fmt(x.km)} km</small>${x.work?`<p>${esc(x.work)}</p>`:''}</div><div class="svc2">${x.cost?`<b>${esc(S.me.currency)} ${fmt(x.cost)}</b>`:''}<button type="button" data-del="${x.id}">Delete</button></div></div>`).join('')}</div>`
+      :`<div class="uempty"><div class="ico">${UI.I.wrench}</div><b>No services yet</b><span>Tap Log a service after your next visit to the shop.</span></div>`}`};
+  const wire=m=>{const box=m.querySelector('#svB');
+    const draw=()=>{box.innerHTML=body();wire2()};
+    const wire2=()=>{
+      $('#sI',box).onchange=e=>{b.svcInt=Math.max(500,+e.target.value||5000);save();draw()};
+      $('#svGo',box).onclick=()=>{fo=true;$('#svF',box).classList.add('on');$('#svGo',box).classList.add('gone');setTimeout(()=>$('#svF',box).scrollIntoView({behavior:'smooth',block:'nearest'}),120)};
+      $('#svX',box).onclick=()=>{fo=false;$('#svF',box).classList.remove('on');$('#svGo',box).classList.remove('gone')};
+      $('#sS',box).onclick=()=>{const k=+$('#sK',box).value;if(!k)return $('#sK',box).focus();S.svc.push({id:rid(),bike:b.id,date:$('#sD',box).value||ymd(new Date()),km:k,type:$('#sT',box).value,work:$('#sW',box).value.trim(),cost:+$('#sC',box).value||0});save();toast('Service saved');fo=false;draw()};
+      $$('[data-del]',box).forEach(x=>x.onclick=()=>ask('Delete this service?','Delete',()=>{S.svc=S.svc.filter(y=>y.id!==x.dataset.del);save();draw()}))};
+    wire2()};
+  UI.page(`${UI.backBar(back)}<h1 class="t2">Service log</h1><div id="svB">${body()}</div>`,{cls:'svpg',wire,onClose:()=>{if(VIEW==='home')rHome();else if(VIEW==='garage'&&window.rGarage)rGarage()}})}
 
 /* ---------- log sheet ---------- */
 function logSheet(b){let f='all';const draw=()=>{
@@ -5215,7 +5225,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=5">
+<link rel="stylesheet" href="pl/ui.css?v=6">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
