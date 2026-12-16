@@ -53,7 +53,7 @@
   /* ---------- account API (one shape for live and preview) ---------- */
   const API = {
     async session() {
-      if (LIVE) { const { data } = await sb.auth.getSession(); const u = data && data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; }
+      if (LIVE) { const { data } = await sb.auth.getSession(); const u = data && data.session && data.session.user; return u ? { id: u.id, email: u.email, provider: (u.app_metadata && u.app_metadata.provider) || 'email' } : null; }
       try { return JSON.parse(ls.get('pl:pv:sess') || 'null'); } catch (_) { return null; }
     },
     async profile(uid) {
@@ -78,12 +78,13 @@
     },
     async finish(user, name, pass) {
       if (LIVE) {
-        const { error: e1 } = await sb.auth.updateUser({ password: pass }); if (e1) throw e1;
+        const upd = { data: { terms_version: TERMS_V, terms_accepted_at: new Date().toISOString() } }; if (pass) upd.password = pass;
+        const { error: e1 } = await sb.auth.updateUser(upd); if (e1) throw e1;
         const { error: e2 } = await sb.from('profiles').insert({ id: user.id, username: name });
         if (e2) { if (/duplicate|unique/i.test(e2.message)) throw new Error('That username was just taken. Pick another.'); throw e2; }
         return;
       }
-      const a = PV.acc(); const u = a.find(x => x.id === user.id); u.username = name; u.pw = await sha(pass); PV.save(a);
+      const a = PV.acc(); const u = a.find(x => x.id === user.id); u.username = name; if (pass) u.pw = await sha(pass); u.terms = TERMS_V; PV.save(a);
     },
     async setPassword(pass) {
       if (LIVE) { const { error } = await sb.auth.updateUser({ password: pass }); if (error) throw error; return; }
@@ -134,42 +135,87 @@
     }
   };
 
-  /* ---------- styles ---------- */
+  /* ---------- styles: full-screen, one question per screen (Ali 05:38Z Dec 16) ---------- */
   const css = `
-  #plg{position:fixed;inset:0;z-index:400;background:radial-gradient(120% 70% at 50% 0%,#1a0b0d 0%,#050506 60%);color:#f4f4f5;
-    font:16px/1.45 Barlow,-apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;
-    padding:max(24px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));overflow:auto;opacity:1;transition:opacity .35s}
+  #plg{position:fixed;inset:0;z-index:400;background:#0b0b0d;color:#f4f4f6;overflow:hidden;opacity:1;transition:opacity .35s;
+    font:16px/1.45 "Inter",-apple-system,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.006em}
   #plg.pl-hide{opacity:0;pointer-events:none}
-  #plg .pl-pw{width:100%;max-width:380px;animation:plUp .45s cubic-bezier(.2,.9,.25,1)}
-  @keyframes plUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  #plg .pl-lg{font-family:"Barlow Condensed","Arial Narrow",Impact,sans-serif;font-weight:800;font-size:56px;letter-spacing:.08em;line-height:1;text-align:center}
-  #plg .pl-lg i{font-style:normal;color:#ff2d3d}
-  #plg .pl-tg{text-align:center;color:#9b9ba3;margin:6px 0 26px;font-size:15px}
-  #plg .pl-cd{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:20px 18px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-  #plg h2{margin:0 0 4px;font-size:22px;font-weight:600}
-  #plg p.pl-s{margin:0 0 16px;color:#9b9ba3;font-size:14.5px}
-  #plg label{display:block;margin:0 0 12px}
-  #plg label span{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#9b9ba3;margin:0 0 6px}
-  #plg input{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:14px;
-    padding:13px 14px;font:inherit;font-size:17px;outline:none;transition:border-color .2s}
-  #plg input:focus{border-color:#ff2d3d}
-  #plg input.pl-code{letter-spacing:.5em;text-align:center;font-size:26px;font-weight:600;padding:12px 8px}
-  #plg .pl-b{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:600;font-size:17px;cursor:pointer;
-    background:#ff2d3d;color:#fff;margin-top:6px;transition:opacity .2s,transform .1s}
-  #plg .pl-b:active{transform:scale(.98)}
-  #plg .pl-b[disabled]{opacity:.5;pointer-events:none}
-  #plg .pl-b.pl-g{background:rgba(255,255,255,.07);color:#f4f4f5}
-  #plg .pl-ln{background:none;border:0;color:#9b9ba3;font:inherit;font-size:14.5px;cursor:pointer;padding:10px 0 0;display:block;margin:0 auto}
-  #plg .pl-ln b{color:#f4f4f5;font-weight:600}
-  #plg .pl-er{color:#ff6b6b;font-size:14px;min-height:20px;margin:2px 0 4px}
-  #plg .pl-hint{font-size:13px;color:#6f6f78;margin:-6px 0 12px}
+  #plg .pl-scr{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:max(14px,env(safe-area-inset-top)) 24px max(20px,env(safe-area-inset-bottom));box-sizing:border-box}
+  #plg .pl-scr>*{width:100%;max-width:420px;margin-left:auto;margin-right:auto}
+  #plg .pl-in-r{animation:plInR .42s cubic-bezier(.22,1,.36,1)}
+  #plg .pl-in-l{animation:plInL .42s cubic-bezier(.22,1,.36,1)}
+  #plg .pl-in-u{animation:plInU .55s cubic-bezier(.22,1,.36,1)}
+  @keyframes plInR{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:none}}
+  @keyframes plInL{from{opacity:0;transform:translateX(-42px)}to{opacity:1;transform:none}}
+  @keyframes plInU{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  #plg .pl-top{display:flex;align-items:center;justify-content:space-between;min-height:44px;flex:none}
+  #plg .pl-bk{width:42px;height:42px;border-radius:50%;border:0;background:#1a1a1e;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+  #plg .pl-bk svg{width:20px;height:20px}
+  #plg .pl-dots{display:flex;gap:6px}
+  #plg .pl-dots i{width:7px;height:7px;border-radius:4px;background:#2c2c31;transition:width .3s,background .3s}
+  #plg .pl-dots i.on{width:22px;background:#e8304a}
+  #plg .pl-body{flex:1 0 auto;padding-top:min(5vh,40px)}
+  @media (max-height:760px){#plg .pl-body{padding-top:8px}#plg .pl-logo{width:54px;height:54px;margin-bottom:18px}#plg p.pl-s{margin-bottom:18px}}
+  #plg .pl-logo{width:64px;height:64px;border-radius:18px;display:block;margin:0 0 26px;background:#000}
+  #plg h1{margin:0 0 8px!important;font:700 32px/1.08 "Inter",system-ui,sans-serif!important;letter-spacing:-.035em!important;text-transform:none!important;color:#fff}
+  #plg p.pl-s{margin:0 0 26px;color:#9a9aa2;font-size:16.5px}
+  #plg p.pl-s b{color:#f4f4f6;font-weight:600}
+  #plg .pl-f{margin:0 0 12px}
+  #plg .pl-f>span{display:block;font-size:14px;color:#9a9aa2;margin:0 0 7px}
+  #plg input.pl-i{width:100%;box-sizing:border-box;background:#1a1a1e;border:1.5px solid transparent;color:#fff;border-radius:16px;
+    padding:16px 16px;font:inherit;font-size:17px;outline:none;transition:border-color .2s,background .2s;-webkit-appearance:none}
+  #plg input.pl-i:focus{border-color:#e8304a;background:#1e1e22}
+  #plg input.pl-i::placeholder{color:#5e5e66}
+  #plg .pl-rev{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1),opacity .3s}
+  #plg .pl-rev>div{overflow:hidden}
+  #plg .pl-rev.on{grid-template-rows:1fr;opacity:1}
+  #plg .pl-codes{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:0 0 6px}
+  #plg .pl-codes b{height:62px;border-radius:16px;background:#1a1a1e;border:1.5px solid transparent;display:grid;place-items:center;
+    font:700 28px/1 "Inter",system-ui,sans-serif;transition:border-color .15s,transform .15s}
+  #plg .pl-codes b.cur{border-color:#e8304a}
+  #plg .pl-codes b.full{transform:scale(1.02)}
+  #plg .pl-codes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;font-size:16px;color:transparent;background:transparent;caret-color:transparent}
+  #plg .pl-shake{animation:plSh .38s}
+  @keyframes plSh{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+  #plg .pl-hint{font-size:13.5px;color:#6f6f78;margin:-4px 0 12px}
+  #plg .pl-hint.ok{color:#5bd46f}
+  #plg .pl-hint.no{color:#ff6b6b}
+  #plg .pl-er{color:#ff6b6b;font-size:14.5px;min-height:21px;margin:4px 0 2px}
   #plg .pl-ok{color:#5bd46f}
-  #plg .pl-pv{margin-top:14px;text-align:center;font-size:12.5px;color:#6f6f78}
+  #plg .pl-chk{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;cursor:pointer;font-size:14.5px;color:#c4c4ca;line-height:1.45}
+  #plg .pl-chk input{position:absolute;opacity:0;pointer-events:none}
+  #plg .pl-chk i{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid #4a4a52;display:grid;place-items:center;margin-top:1px;transition:background .2s,border-color .2s}
+  #plg .pl-chk i svg{width:14px;height:14px;opacity:0;transition:opacity .15s}
+  #plg .pl-chk input:checked+i{background:#e8304a;border-color:#e8304a}
+  #plg .pl-chk input:checked+i svg{opacity:1}
+  #plg .pl-chk a,#plg .pl-legal a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+  #plg .pl-sw{display:flex;align-items:center;justify-content:space-between;margin:10px 0 0;padding:4px 2px;cursor:pointer;font-size:16px}
+  #plg .pl-sw input{position:absolute;opacity:0;pointer-events:none}
+  #plg .pl-sw i{width:51px;height:31px;border-radius:16px;background:#39393f;position:relative;transition:background .25s;flex:none}
+  #plg .pl-sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.22,1,.36,1)}
+  #plg .pl-sw input:checked+i{background:#e8304a}
+  #plg .pl-sw input:checked+i::after{transform:translateX(20px)}
+  #plg .pl-foot{flex:none;padding-top:18px}
+  #plg .pl-b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:999px;padding:17px;font:inherit;font-weight:600;font-size:17px;
+    cursor:pointer;background:#fff;color:#0b0b0d;margin:0 0 10px;transition:opacity .2s,transform .12s}
+  #plg .pl-b:active{transform:scale(.98)}
+  #plg .pl-b[disabled]{opacity:.45;pointer-events:none}
+  #plg .pl-b.pl-g{background:#28282d;color:#f4f4f6}
+  #plg .pl-b svg{width:20px;height:20px;flex:none}
+  #plg .pl-or{display:flex;align-items:center;gap:12px;color:#5e5e66;font-size:13.5px;margin:6px 0 14px}
+  #plg .pl-or::before,#plg .pl-or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.09)}
+  #plg .pl-ln{background:none;border:0;color:#9a9aa2;font:inherit;font-size:15px;cursor:pointer;padding:10px 4px;display:block;margin:0 auto}
+  #plg .pl-ln b{color:#fff;font-weight:600}
+  #plg .pl-ln.sm{font-size:14px;padding:4px 0;margin:0}
+  #plg .pl-legal{text-align:center;color:#5e5e66;font-size:12.5px;margin:8px 0 0;line-height:1.5}
+  #plg .pl-legal a{color:#9a9aa2;font-weight:500}
+  #plg .pl-pv{margin-top:10px;text-align:center;font-size:12.5px;color:#6f6f78}
   #plg .pl-pv b{color:#f2b705}
-  #plg .pl-ft{text-align:center;color:#5d5d66;font-size:12.5px;margin-top:18px}
   #plm{position:fixed;inset:0;z-index:420;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;
     font:16px/1.45 Barlow,-apple-system,system-ui,sans-serif;color:#f4f4f5;animation:plFade .2s}
   @keyframes plFade{from{opacity:0}}
+  @keyframes plUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   #plm .pl-cd{max-width:360px;width:100%;background:#111114;border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:22px 20px;text-align:center;animation:plUp .3s cubic-bezier(.2,.9,.25,1)}
   #plm h3{margin:8px 0 6px;font-size:21px}
   #plm p{margin:0 0 16px;color:#a3a3ab;font-size:15px}
@@ -188,115 +234,213 @@
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
+  /* ---------- "Continue with Google / Apple" ----------
+     A button shows only when that provider is switched on in Supabase (Auth > Providers), so nothing
+     half-working appears before setup. ?oauth=1 shows them anyway (design preview).
+     Inside the iPhone app, Google refuses sign-in from embedded web views, so the buttons stay hidden
+     there until the app offers a native hand-off (window.__PLN.oauth). */
+  const inApp = /PitleanApp\//.test(ua) || !!window.__PLN;
+  const forceOAuth = /[?&]oauth=1\b/.test(location.search);
+  let provs = null;
+  const provsReady = (async () => {
+    const on = { google: false, apple: false };
+    if (LIVE) {
+      try {
+        const r = await fetch(CFG.supabaseUrl + '/auth/v1/settings', { headers: { apikey: CFG.supabaseAnonKey } });
+        const j = await r.json(); on.google = !!(j.external && j.external.google); on.apple = !!(j.external && j.external.apple);
+      } catch (_) {}
+    }
+    if (forceOAuth) { on.google = on.apple = true; }
+    if (inApp && !(window.__PLN && window.__PLN.oauth)) { on.google = on.apple = false; }
+    provs = on; return on;
+  })();
+  async function oauth(provider) {
+    if (!LIVE) throw new Error('Preview mode: ' + (provider === 'google' ? 'Google' : 'Apple') + ' sign-in needs the server.');
+    if (window.__PLN && window.__PLN.oauth) return window.__PLN.oauth(provider);
+    ls.set('pl:keep', '1');
+    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
+    if (error) {
+      if (/not enabled|unsupported provider/i.test(error.message)) throw new Error((provider === 'google' ? 'Google' : 'Apple') + ' sign-in is not switched on yet.');
+      throw error;
+    }
+  }
+
   /* ---------- gate UI ---------- */
   let gate = null, resolveReady = null, me = null;
   const ready = new Promise(r => { resolveReady = r; });
+  const TERMS_V = '2026-12-16';
+  const IC = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    google: '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
+    apple: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.38-3.69zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>'
+  };
+  let lastDepth = 0;
 
-  function shell(inner) {
+  /* one full-screen panel: o = { step: [n, of] | null, back: fn | null, logo, body, foot } */
+  function shell(o) {
     if (!gate) { gate = document.createElement('div'); gate.id = 'plg'; document.body.appendChild(gate); }
-    gate.innerHTML = `<div class="pl-pw"><div class="pl-lg">PIT<i>LEAN</i></div><div class="pl-tg">Your garage, your rides, your crew.</div>
-      <div class="pl-cd">${inner}</div>
-      ${LIVE ? '' : '<div class="pl-pv"><b>Preview mode.</b> Accounts stay in this browser until the server is connected.</div>'}
-      <div class="pl-ft">${canRide() ? '' : 'Riding and sensor tests work on your phone. Everything else works here.'}</div></div>`;
-    const f = gate.querySelector('input'); if (f && !isPhone) setTimeout(() => f.focus(), 60);
+    const depth = o.depth || 0, dir = !gate.firstChild ? 'u' : depth >= lastDepth ? 'r' : 'l'; lastDepth = depth;
+    const dots = o.step ? `<span class="pl-dots">${Array.from({ length: o.step[1] }, (_, i) => `<i class="${i === o.step[0] - 1 ? 'on' : ''}"></i>`).join('')}</span>` : '<span></span>';
+    gate.innerHTML = `<div class="pl-scr pl-in-${dir}">
+      <div class="pl-top">${o.back ? `<button class="pl-bk" id="pBack" type="button" aria-label="Back">${IC.back}</button>` : '<span></span>'}${dots}</div>
+      <div class="pl-body">${o.logo ? '<img class="pl-logo" src="icons/icon-192.png" alt="Pitlean">' : ''}${o.body}</div>
+      <div class="pl-foot">${o.foot}${LIVE ? '' : '<div class="pl-pv"><b>Preview mode.</b> Accounts stay in this browser until the server is connected.</div>'}</div></div>`;
+    if (o.back) $('#pBack').onclick = o.back;
+    const f = gate.querySelector('input:not([type=checkbox])'); if (f && o.focus !== false) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (_) {} }, isPhone ? 380 : 60);
     return gate;
   }
   const $ = s => gate.querySelector(s);
   const err = t => { const e = $('.pl-er'); if (e) e.textContent = t || ''; };
   async function busy(btn, fn) {
-    const t = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; err('');
-    try { await fn(); } catch (e) { err(niceErr(e)); } finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = t; } }
+    const t = btn.innerHTML; btn.disabled = true; btn.textContent = 'Please wait…'; err('');
+    try { await fn(); } catch (e) { err(niceErr(e)); } finally { if (btn.isConnected) { btn.disabled = false; btn.innerHTML = t; } }
   }
   const onEnter = (sel, btnSel) => gate.querySelectorAll(sel).forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $(btnSel).click(); } }));
+  const legalLinks = `<a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>`;
 
-  function vStart() {
-    shell(`<h2>Welcome</h2><p class="pl-s">Create an account with your email, or sign in.</p>
-      <button class="pl-b" id="pA" type="button">Create account</button>
-      <button class="pl-b pl-g" id="pB" type="button">Sign in</button>`);
-    $('#pA').onclick = () => vEmail('signup');
-    $('#pB').onclick = vSignIn;
+  function oauthBlock() {
+    const p = provs || {};
+    if (!p.google && !p.apple) return '';
+    return `<div class="pl-or">or</div>
+      ${p.apple ? `<button class="pl-b pl-g" id="pApple" type="button">${IC.apple}Continue with Apple</button>` : ''}
+      ${p.google ? `<button class="pl-b pl-g" id="pGoogle" type="button">${IC.google}Continue with Google</button>` : ''}`;
+  }
+  function wireOAuth() {
+    const g = $('#pGoogle'), a = $('#pApple');
+    if (g) g.onclick = e => busy(g, () => oauth('google'));
+    if (a) a.onclick = e => busy(a, () => oauth('apple'));
   }
 
-  function vEmail(mode, pre) {
-    const reset = mode === 'reset';
-    shell(`<h2>${reset ? 'Reset password' : 'Create account'}</h2>
-      <p class="pl-s">${reset ? 'We will email you a code to set a new password.' : 'Enter your email. We will send you a sign-up code.'}</p>
-      <label><span>Email</span><input id="pE" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="${esc(pre || '')}"></label>
-      <div class="pl-er"></div>
-      <button class="pl-b" id="pS" type="button">Send code</button>
-      <button class="pl-ln" id="pBk" type="button">${reset ? 'Back to <b>sign in</b>' : 'Have an account? <b>Sign in</b>'}</button>`);
-    $('#pBk').onclick = vSignIn;
+  /* ---- sign up 1/3: "Let's get started" — email ---- */
+  function vStart(pre) {
+    shell({ step: [1, 3], logo: 1, depth: 0, focus: false,
+      body: `<h1>Let's get started</h1><p class="pl-s">What's your email?</p>
+        <div class="pl-f"><input class="pl-i" id="pE" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="${esc(pre || '')}"></div>
+        <div class="pl-er"></div>`,
+      foot: `<button class="pl-b" id="pS" type="button">Continue</button>
+        <div id="pOA">${oauthBlock()}</div>
+        <button class="pl-ln" id="pHave" type="button">Already have an account? <b>Sign in</b></button>
+        <p class="pl-legal">By continuing you agree to our ${legalLinks}.</p>` });
+    wireOAuth();
+    if (!provs) provsReady.then(() => { const box = gate && gate.querySelector('#pOA'); if (box && !box.innerHTML.trim()) { box.innerHTML = oauthBlock(); wireOAuth(); } });
+    $('#pHave').onclick = () => vSignIn();
     onEnter('#pE', '#pS');
-    $('#pS').onclick = e => busy(e.target, async () => {
+    $('#pS').onclick = e => busy(e.currentTarget, async () => {
       const email = $('#pE').value.trim().toLowerCase();
       if (!EMAIL_RE.test(email)) throw new Error('Enter a valid email address.');
-      const shown = await API.sendCode(email, !reset);
-      vCode(mode, email, shown);
+      const shown = await API.sendCode(email, true);
+      vCode('signup', email, shown);
     });
   }
 
+  /* ---- reset password 1/3: email ---- */
+  function vReset(pre) {
+    shell({ step: [1, 3], back: () => vSignIn(pre), depth: 1,
+      body: `<h1>Reset password</h1><p class="pl-s">What's the email on your account? We'll send you a code.</p>
+        <div class="pl-f"><input class="pl-i" id="pE" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="${esc(pre || '')}"></div>
+        <div class="pl-er"></div>`,
+      foot: `<button class="pl-b" id="pS" type="button">Send code</button>` });
+    onEnter('#pE', '#pS');
+    $('#pS').onclick = e => busy(e.currentTarget, async () => {
+      const email = $('#pE').value.trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) throw new Error('Enter a valid email address.');
+      const shown = await API.sendCode(email, false);
+      vCode('reset', email, shown);
+    });
+  }
+
+  /* ---- 2/3: enter the 6-digit code ---- */
   function vCode(mode, email, shown) {
-    shell(`<h2>Check your email</h2><p class="pl-s">We sent a 6-digit code to <b>${esc(email)}</b>. If the email has a link instead, tap it on this device.</p>
-      ${shown ? `<p class="pl-hint">Preview mode: your code is <b class="pl-ok">${shown}</b></p>` : ''}
-      <label><span>Code</span><input id="pC" class="pl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></label>
-      <div class="pl-er"></div>
-      <button class="pl-b" id="pV" type="button">Verify</button>
-      <button class="pl-ln" id="pR" type="button">Didn't get it? <b>Send again</b></button>
-      <button class="pl-ln" id="pBk" type="button">Use a different email</button>`);
-    const c = $('#pC');
-    c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); if (c.value.length === 6) $('#pV').click(); });
-    $('#pBk').onclick = () => vEmail(mode, email);
-    $('#pR').onclick = e => busy(e.target, async () => { const s = await API.sendCode(email, mode !== 'reset'); err(''); if (s) vCode(mode, email, s); else { const h = $('.pl-er'); h.innerHTML = '<span class="pl-ok">New code sent.</span>'; } });
-    $('#pV').onclick = e => busy(e.target, async () => {
-      if (c.value.length !== 6) throw new Error('Enter the 6 digits from the email.');
+    const reset = mode === 'reset';
+    shell({ step: [2, 3], back: () => reset ? vReset(email) : vStart(email), depth: 2,
+      body: `<h1>Enter the code</h1><p class="pl-s">We sent a 6-digit code to <b>${esc(email)}</b>.</p>
+        ${shown ? `<p class="pl-hint">Preview mode: your code is <b class="pl-ok">${shown}</b></p>` : ''}
+        <div class="pl-codes" id="pCs">${'<b></b>'.repeat(6)}<input id="pC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="6-digit code"></div>
+        <div class="pl-er"></div>
+        <button class="pl-ln sm" id="pR" type="button"></button>`,
+      foot: `<button class="pl-b" id="pV" type="button">Continue</button>
+        <button class="pl-ln" id="pBk" type="button">Use a different email</button>` });
+    const c = $('#pC'), boxes = [...gate.querySelectorAll('#pCs b')];
+    const paint = () => { const v = c.value; boxes.forEach((b, i) => { b.textContent = v[i] || ''; b.classList.toggle('full', !!v[i]); b.classList.toggle('cur', document.activeElement === c && i === Math.min(v.length, 5)); }); };
+    c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); paint(); err(''); if (c.value.length === 6) $('#pV').click(); });
+    c.addEventListener('focus', paint); c.addEventListener('blur', paint); paint();
+    $('#pBk').onclick = () => reset ? vReset(email) : vStart(email);
+    /* resend with a 30 s wait */
+    const r = $('#pR'); let left = 30, tm = 0;
+    const tick = () => { if (!r.isConnected) return clearInterval(tm); if (left > 0) { r.innerHTML = `Send a new code in ${left--}s`; r.disabled = true; } else { clearInterval(tm); r.disabled = false; r.innerHTML = "Didn't get it? <b>Send again</b>"; } };
+    tick(); tm = setInterval(tick, 1000);
+    r.onclick = () => busy(r, async () => {
+      const s = await API.sendCode(email, !reset);
+      if (s) return vCode(mode, email, s);
+      const h = $('.pl-er'); h.innerHTML = '<span class="pl-ok">New code sent.</span>'; left = 30; tm = setInterval(tick, 1000);
+    });
+    $('#pV').onclick = e => busy(e.currentTarget, async () => {
+      if (c.value.length !== 6) { $('#pCs').classList.remove('pl-shake'); void c.offsetWidth; $('#pCs').classList.add('pl-shake'); throw new Error('Enter the 6 digits from the email.'); }
       if (vCode.busy) return; vCode.busy = true;
       let user;
       try { user = await API.verifyCode(email, c.value); }
-      catch (x) { const s = await API.session().catch(() => null); if (s && s.email === email) user = s; else throw x; }
+      catch (x) { const s = await API.session().catch(() => null); if (s && s.email === email) user = s; else { c.value = ''; paint(); throw x; } }
       finally { vCode.busy = false; }
-      if (mode === 'reset') return vNewPass(user);
+      if (reset) return vNewPass(user);
       const prof = await API.profile(user.id);
       if (prof && prof.username) return enter(user, prof.username);
       vUser(user);
     });
   }
 
+  /* ---- sign up 3/3: username, password, confirm, terms ---- */
   function vUser(user) {
-    shell(`<h2>Pick a username</h2><p class="pl-s">This is how other riders see you. You sign in with it too.</p>
-      <label><span>Username</span><input id="pU" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="e.g. desert.rider"></label>
-      <p class="pl-hint" id="pUh">3 to 20 characters: letters, numbers, dot or underscore.</p>
-      <label><span>Password</span><input id="pP" type="password" autocomplete="new-password" minlength="8"></label>
-      <label><span>Confirm password</span><input id="pP2" type="password" autocomplete="new-password"></label>
-      <div class="pl-er"></div>
-      <button class="pl-b" id="pF" type="button">Finish</button>
-      <button class="pl-ln" id="pO" type="button">Sign out</button>`);
-    const u = $('#pU'), h = $('#pUh'); let t = 0;
+    const social = !!(user && user.provider && user.provider !== 'email');
+    shell({ step: social ? null : [3, 3], depth: 3,
+      back: async () => { await API.signOut(); vStart(); },
+      body: `<h1>${social ? 'Pick a username' : 'Create your account'}</h1>
+        <p class="pl-s">${social ? 'This is how other riders see you.' : 'Your username is how other riders see you. You can sign in with it too.'}</p>
+        <div class="pl-f"><span>Username</span><input class="pl-i" id="pU" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="e.g. desert.rider"></div>
+        <p class="pl-hint" id="pUh">3 to 20 characters: letters, numbers, dot or underscore.</p>
+        ${social ? '' : `<div class="pl-f"><span>Password</span><input class="pl-i" id="pP" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+        <div class="pl-f"><span>Confirm password</span><input class="pl-i" id="pP2" type="password" autocomplete="new-password" placeholder="Type it again"></div>`}
+        <label class="pl-chk"><input type="checkbox" id="pT"><i>${IC.tick}</i><span>I agree to the ${legalLinks}, and I'm 16 or older.</span></label>
+        <label class="pl-chk"><input type="checkbox" id="pT2"><i>${IC.tick}</i><span>I'll follow traffic laws when riding and won't post abusive or objectionable content.</span></label>
+        <div class="pl-er"></div>`,
+      foot: `<button class="pl-b" id="pF" type="button">Create account</button>` });
+    const u = $('#pU'), h = $('#pUh'), btn = $('#pF'); let t = 0;
+    const can = () => { btn.disabled = !($('#pT').checked && $('#pT2').checked); };
+    $('#pT').onchange = can; $('#pT2').onchange = can; can();
     u.addEventListener('input', () => {
       u.value = u.value.toLowerCase().replace(/[^a-z0-9_.]/g, '');
       clearTimeout(t); const v = u.value;
       if (!USER_RE.test(v)) { h.className = 'pl-hint'; h.textContent = '3 to 20 characters: letters, numbers, dot or underscore.'; return; }
-      t = setTimeout(async () => { try { const ok = await API.usernameFree(v); if (u.value !== v) return; h.className = 'pl-hint ' + (ok ? 'pl-ok' : ''); h.style.color = ok ? '' : '#ff6b6b'; h.textContent = ok ? '@' + v + ' is free' : '@' + v + ' is taken'; } catch (_) {} }, 350);
+      t = setTimeout(async () => { try { const ok = await API.usernameFree(v); if (u.value !== v) return; h.className = 'pl-hint ' + (ok ? 'ok' : 'no'); h.textContent = ok ? '@' + v + ' is free' : '@' + v + ' is taken'; } catch (_) {} }, 350);
     });
-    $('#pO').onclick = async () => { await API.signOut(); vStart(); };
-    onEnter('#pP2', '#pF');
-    $('#pF').onclick = e => busy(e.target, async () => {
-      const name = normUser(u.value), p = $('#pP').value, p2 = $('#pP2').value;
+    onEnter(social ? '#pU' : '#pP2', '#pF');
+    btn.onclick = e => busy(e.currentTarget, async () => {
+      const name = normUser(u.value);
       if (!USER_RE.test(name)) throw new Error('Usernames are 3 to 20 characters: letters, numbers, dot or underscore.');
-      if (p.length < 8) throw new Error('Use at least 8 characters for the password.');
-      if (p !== p2) throw new Error('The passwords do not match.');
+      let p = null;
+      if (!social) {
+        p = $('#pP').value;
+        if (p.length < 8) throw new Error('Use at least 8 characters for the password.');
+        if (p !== $('#pP2').value) throw new Error('The passwords do not match.');
+      }
+      if (!$('#pT').checked || !$('#pT2').checked) throw new Error('Tick both boxes to create your account.');
       if (!(await API.usernameFree(name))) throw new Error('@' + name + ' is taken. Pick another.');
       await API.finish(user, name, p);
+      ls.set('pl:keep', '1');
       enter(user, name, true);
     });
   }
 
+  /* ---- reset 3/3: new password ---- */
   function vNewPass(user) {
-    shell(`<h2>New password</h2><p class="pl-s">Choose a new password for <b>${esc(user.email)}</b>.</p>
-      <label><span>New password</span><input id="pP" type="password" autocomplete="new-password"></label>
-      <label><span>Confirm password</span><input id="pP2" type="password" autocomplete="new-password"></label>
-      <div class="pl-er"></div><button class="pl-b" id="pF" type="button">Save and sign in</button>`);
+    shell({ step: [3, 3], depth: 3, back: async () => { await API.signOut(); vSignIn(); },
+      body: `<h1>New password</h1><p class="pl-s">Choose a new password for <b>${esc(user.email)}</b>.</p>
+        <div class="pl-f"><span>New password</span><input class="pl-i" id="pP" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+        <div class="pl-f"><span>Confirm password</span><input class="pl-i" id="pP2" type="password" autocomplete="new-password" placeholder="Type it again"></div>
+        <div class="pl-er"></div>`,
+      foot: `<button class="pl-b" id="pF" type="button">Save and sign in</button>` });
     onEnter('#pP2', '#pF');
-    $('#pF').onclick = e => busy(e.target, async () => {
+    $('#pF').onclick = e => busy(e.currentTarget, async () => {
       const p = $('#pP').value; if (p.length < 8) throw new Error('Use at least 8 characters for the password.');
       if (p !== $('#pP2').value) throw new Error('The passwords do not match.');
       await API.setPassword(p);
@@ -306,20 +450,38 @@
     });
   }
 
-  function vSignIn() {
-    shell(`<h2>Sign in</h2><p class="pl-s">Use your email or username and your password.</p>
-      <label><span>Email or username</span><input id="pW" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
-      <label><span>Password</span><input id="pP" type="password" autocomplete="current-password"></label>
-      <div class="pl-er"></div>
-      <button class="pl-b" id="pI" type="button">Sign in</button>
-      <button class="pl-ln" id="pFg" type="button">Forgot password?</button>
-      <button class="pl-ln" id="pNw" type="button">New here? <b>Create account</b></button>`);
-    $('#pFg').onclick = () => { const w = $('#pW').value.trim(); vEmail('reset', w.includes('@') ? w : ''); };
-    $('#pNw').onclick = () => vEmail('signup');
-    onEnter('#pW,#pP', '#pI');
-    $('#pI').onclick = e => busy(e.target, async () => {
-      const w = $('#pW').value.trim(), p = $('#pP').value;
-      if (!w || !p) throw new Error('Enter your email or username and your password.');
+  /* ---- sign in: username or email, then the password field slides in below ---- */
+  function vSignIn(pre) {
+    shell({ back: () => vStart(), depth: 1, focus: !pre,
+      body: `<h1>Welcome back</h1><p class="pl-s">Sign in with your username or email.</p>
+        <div class="pl-f"><span>Username or email</span><input class="pl-i" id="pW" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="desert.rider or you@example.com" value="${esc(pre || '')}"></div>
+        <div class="pl-rev" id="pPw"><div>
+          <div class="pl-f" style="margin-top:4px"><span>Password</span><input class="pl-i" id="pP" type="password" autocomplete="current-password" placeholder="Your password" tabindex="-1"></div>
+          <button class="pl-ln sm" id="pFg" type="button" style="margin-left:auto">Forgot password?</button>
+          <label class="pl-sw"><span>Keep me signed in</span><input type="checkbox" id="pK" checked><i></i></label>
+        </div></div>
+        <div class="pl-er"></div>`,
+      foot: `<button class="pl-b" id="pI" type="button">Continue</button>
+        <div id="pOA">${oauthBlock()}</div>
+        <button class="pl-ln" id="pNw" type="button">New here? <b>Create account</b></button>` });
+    wireOAuth();
+    if (!provs) provsReady.then(() => { const box = gate && gate.querySelector('#pOA'); if (box && !box.innerHTML.trim()) { box.innerHTML = oauthBlock(); wireOAuth(); } });
+    const W = $('#pW'), P = $('#pP'), rev = $('#pPw');
+    const open = () => { if (rev.classList.contains('on')) return; rev.classList.add('on'); P.tabIndex = 0; setTimeout(() => { try { P.focus({ preventScroll: true }); } catch (_) {} }, 60); };
+    if (pre) open();
+    $('#pFg').onclick = () => { const w = W.value.trim(); vReset(w.includes('@') ? w : ''); };
+    $('#pNw').onclick = () => vStart();
+    W.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#pI').click(); } });
+    P.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#pI').click(); } });
+    /* password managers fill both at once: show the field as soon as it has a value */
+    P.addEventListener('input', open);
+    $('#pI').onclick = e => busy(e.currentTarget, async () => {
+      const w = W.value.trim();
+      if (!w) throw new Error('Enter your username or email.');
+      if (!rev.classList.contains('on')) return open();
+      const p = P.value;
+      if (!p) { P.focus(); throw new Error('Enter your password.'); }
+      ls.set('pl:keep', $('#pK').checked ? '1' : '0');
       const user = await API.signIn(w, p);
       const prof = await API.profile(user.id);
       if (prof && prof.username) return enter(user, prof.username);
@@ -338,7 +500,8 @@
     } else if (!cloud && (localOwner !== user.id || !hasLocal)) {
       ls.del(KEY); ls.set(K_FRESH, username);
     }
-    ls.set(K_UID, user.id);
+    ls.set(K_UID, user.id); ls.set('pl:seen', '1');
+    try { sessionStorage.setItem('pl:alive', '1'); } catch (_) {}
     if (gate) { gate.classList.add('pl-hide'); setTimeout(() => { gate && gate.remove(); gate = null; }, 380); }
     resolveReady(me);
   }
@@ -468,7 +631,10 @@
   /* ---------- start ---------- */
   async function start() {
     try {
-      const s = await API.session();
+      let s = await API.session();
+      /* "Keep me signed in" was off: a new app launch / browser session starts signed out */
+      let alive = false; try { alive = !!sessionStorage.getItem('pl:alive'); } catch (_) {}
+      if (s && ls.get('pl:keep') === '0' && !alive) { await API.signOut(); [KEY, K_UID, K_TS, K_FRESH, K_USER].forEach(ls.del); s = null; }
       if (s) {
         let prof = null; try { prof = await API.profile(s.id); } catch (_) {
           /* offline: trust the last signed-in user on this device */
@@ -478,7 +644,8 @@
         return vUser(s);
       }
     } catch (_) {}
-    vStart();
+    /* first launch on this device: sign-up first; after that, sign-in first */
+    if (ls.get('pl:seen')) vSignIn(); else vStart();
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
