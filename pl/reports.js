@@ -1,14 +1,17 @@
-/* Pitlean map reports: press and hold the Live map, slide onto Speed-cam, Head-tap or Crash, let go.
+/* Pitlean map reports: press and hold the Live map, slide onto Speed-cam, Red light cam, Head-tap or Crash, let go.
    Speed cameras wait for admin approval. Head-taps and crashes go live at once and expire;
    riders passing by can answer "Still there" or "Not there". */
 (function () {
   'use strict';
   const KINDS = {
     cam: { label: 'Speed-cam', icon: 'pl/ic/cam.webp' },
+    red: { label: 'Red light cam', icon: 'pl/ic/red.webp' },
     tap: { label: 'Head-tap', icon: 'pl/ic/tap.webp' },
     crash: { label: 'Crash', icon: 'pl/ic/crash.webp' }
   };
-  const ORDER = ['cam', 'tap', 'crash'];
+  const ORDER = ['cam', 'red', 'tap', 'crash'];
+  // cameras (speed + red light) wait for admin approval, never expire, no votes, only the admin deletes them
+  const CAM = k => k === 'cam' || k === 'red';
   const HOLD_MS = 450, MOVE_TOL = 10, PASS_M = 180, ASK_SECS = 15;
   const sb = () => window.PL && PL.client;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,7 +39,7 @@
   .plrm .sug.hov{transform:translate(-50%,-50%) scale(1.12);background:#fff}
   .plrm .sug svg{width:18px;height:18px}
   .plrk{width:36px;height:36px;cursor:pointer;position:relative;--rc:#f2b705}
-  .plrk.k-tap{--rc:#2f8cff}.plrk.k-crash{--rc:#ff2d3d}
+  .plrk.k-tap{--rc:#2f8cff}.plrk.k-red{--rc:#ff6a00}.plrk.k-crash{--rc:#ff2d3d}
   .plrk img{width:100%;height:100%;border-radius:50%;display:block;pointer-events:none;background:#0c0c0e;box-shadow:0 3px 10px rgba(0,0,0,.6);transform:scale(var(--cz,1));transform-origin:50% 50%}
   .plrk.pend{opacity:.55}.plrk.pend img{outline:2px dashed #f2b705;outline-offset:2px}
   /* near you: a ring pulses out of the icon (same pulse as rider dots) */
@@ -118,7 +121,7 @@
     if (!c) { toast('Reports need a Pitlean account'); return; }
     const { error } = await c.from('reports').insert({ kind, lat, lng });
     if (error) { toast(/too many/i.test(error.message) ? 'Too many reports. Try again later.' : 'Could not save the report'); return; }
-    toast(kind === 'cam' && !admin ? 'Speed-cam sent for approval' : KINDS[kind].label + ' added');
+    toast(CAM(kind) && !admin ? KINDS[kind].label + ' sent for approval' : KINDS[kind].label + ' added');
     load();
   }
 
@@ -170,15 +173,15 @@
   function info(id) {
     const r = reports.find(x => x.id === id); if (!r) return;
     const mine = PL.user && r.by_user === PL.user.id, a = adminRows.find(x => x.id === id);
-    const sub = r.status === 'pending' ? 'Waiting for approval' : r.kind === 'cam' ? 'Speed camera' : `Reported ${ago(r.created_at)} · ${r.yes} still there · ${r.no} not there`;
+    const sub = r.status === 'pending' ? 'Waiting for approval' : r.kind === 'cam' ? 'Speed camera' : r.kind === 'red' ? 'Red light camera' : `Reported ${ago(r.created_at)} · ${r.yes} still there · ${r.no} not there`;
     sheet(`<button class="x" data-x>Close</button><h3>${KINDS[r.kind].label}</h3>
       <div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${esc(sub)}</b>${admin && a ? `<span>by @${esc(a.username || '?')}</span>` : ''}</div></div>
       <div class="rw" style="justify-content:flex-end">
         ${admin && r.status === 'pending' ? '<button class="ok" data-ap>Approve</button><button class="bad" data-rj>Reject</button>' : ''}
-        ${admin || (mine && r.kind !== 'cam') ? '<button class="bad" data-rm>Delete</button>' : ''}</div>`, w => {
+        ${admin || (mine && !CAM(r.kind)) ? '<button class="bad" data-rm>Delete</button>' : ''}</div>`, w => {
       const act = async (fn, args, msg) => { const { error } = await sb().rpc(fn, args); toast(error ? 'Could not do that' : msg); w.remove(); load(); };
-      w.querySelector('[data-ap]') && (w.querySelector('[data-ap]').onclick = () => act('review_report', { rid: id, approve: true }, 'Speed-cam approved'));
-      w.querySelector('[data-rj]') && (w.querySelector('[data-rj]').onclick = () => act('review_report', { rid: id, approve: false }, 'Speed-cam rejected'));
+      w.querySelector('[data-ap]') && (w.querySelector('[data-ap]').onclick = () => act('review_report', { rid: id, approve: true }, KINDS[r.kind].label + ' approved'));
+      w.querySelector('[data-rj]') && (w.querySelector('[data-rj]').onclick = () => act('review_report', { rid: id, approve: false }, KINDS[r.kind].label + ' rejected'));
       w.querySelector('[data-rm]') && (w.querySelector('[data-rm]').onclick = () => act('remove_report', { rid: id }, 'Deleted'));
     });
   }
@@ -224,7 +227,7 @@
           el.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { admTab = b.dataset.at; admSel = null; redraw(); });
           el.querySelectorAll('[data-pick]').forEach(b => b.onclick = e => { if (e.target.closest('button')) return; admSel = b.dataset.pick; redraw(); });
           el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = adminRows.find(x => x.id === b.dataset.go); UI.closeAll(); if (map && r) setTimeout(() => map.easeTo({ center: [r.lng, r.lat], zoom: 16, duration: 800 }), 300); });
-          el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.ap, approve: true }, 'Speed-cam approved'));
+          el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.ap, approve: true }, 'Camera approved'));
           el.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.rj, approve: false }, 'Report dismissed'));
         };
         bind();
@@ -252,9 +255,9 @@
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
     const el = document.createElement('div'); el.className = 'plrm';
     const R = 92, W = innerWidth;
-    // fan of 3 above the finger; flip below if too close to the top; keep inside the screen
+    // fan of 4 above the finger; flip below if too close to the top; keep inside the screen
     const up = h.y > 170, cx = Math.min(Math.max(h.x, R + 36), W - R - 36);
-    const angs = up ? [-150, -90, -30] : [150, 90, 30];
+    const angs = up ? [-160, -113, -67, -20] : [160, 113, 67, 20];
     h.pos = ORDER.map((k, i) => { const a = angs[i] * Math.PI / 180; return { k, x: cx + R * Math.cos(a), y: h.y + R * Math.sin(a) }; });
     // the Suggest a place button sits on the other side of the finger from the icons
     h.sug = window.PLA ? { x: Math.min(Math.max(h.x, 110), W - 110), y: h.y + (up ? 84 : -84), w: 200, h: 56 } : null;
@@ -313,7 +316,7 @@
     if (passCard || !PL.user) return;
     const { latitude: la, longitude: lo } = p.coords;
     for (const r of reports) {
-      if (r.kind === 'cam' || r.status !== 'live' || r.by_user === PL.user.id || asked.has(r.id)) continue;
+      if (CAM(r.kind) || r.status !== 'live' || r.by_user === PL.user.id || asked.has(r.id)) continue;
       if (hav(la, lo, r.lat, r.lng) > PASS_M) continue;
       asked.add(r.id); sessionStorage.setItem('pl:asked', JSON.stringify([...asked]));
       askPass(r); break;
@@ -379,8 +382,8 @@
     if (qm) { quickClose(); return; }
     startWatch(true);
     const b = btn.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, GAP = 76;
-    // a column of the three options above the button (below if there is no room), names beside them
-    const up = cy - GAP * 3 - 40 > 0, side = cx < innerWidth / 2 ? 1 : -1;
+    // a column of the four options above the button (below if there is no room), names beside them
+    const up = cy - GAP * 4 - 40 > 0, side = cx < innerWidth / 2 ? 1 : -1;
     const pos = ORDER.map((k, i) => ({ k, x: cx, y: cy + (up ? -1 : 1) * GAP * (i + 1) }));
     const el = document.createElement('div'); el.className = 'plrm q';
     el.innerHTML = `<div class="src" style="left:${cx}px;top:${cy}px">${WARN}</div>` +
@@ -405,7 +408,7 @@
   }, { capture: true });
   function warnBtn(cls) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'plwarn' + (cls ? ' ' + cls : '');
-    b.setAttribute('aria-label', 'Report Speed-cam, Head-tap or Crash here'); b.setAttribute('data-keep-pop', '');
+    b.setAttribute('aria-label', 'Report Speed-cam, Red light cam, Head-tap or Crash here'); b.setAttribute('data-keep-pop', '');
     b.innerHTML = WARN;
     b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); quickOpen(b, e); });
     b.addEventListener('click', e => e.stopPropagation());

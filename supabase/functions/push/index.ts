@@ -81,6 +81,7 @@ Deno.serve(async (req) => {
   else if (k === "fra") { title = "Friend request accepted"; body = `${who} accepted your friend request`; }
   else if (k === "inv") { title = "Ride invite"; body = `${who} invited you to ride`; }
   else if (k === "inva") { title = "Ride invite accepted"; body = `${who} is joining your ride`; }
+  else if (k === "cam" && ev.what === "red") { title = "Red light cam report to review"; body = `${who} reported a red light camera`; sound = "default"; }
   else if (k === "cam") { title = "Speed-cam report to review"; body = `${who} reported a speed camera`; sound = "default"; }
   else return Response.json({ skipped: "unknown kind" });
 
