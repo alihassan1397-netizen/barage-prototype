@@ -79,9 +79,7 @@
     /* the real globe loads underneath while the drawing runs */
     hmEl = document.createElement('div'); hmEl.className = 'gglobe'; document.body.insertBefore(hmEl, cv);
     const zFor = r => Math.log2(r * 2 * Math.PI / 512);
-    hm = window.PLHero ? PLHero.mount(hmEl, { globe: { center: [endLng, endLat], zoom: zFor(R) + 0.12 }, onLoad: m => { if (!auto) m.on('zoom', () => { if (!entering && m.getZoom() > zFor(R) + 0.6) enter(); }); }, onFail: () => { if (auto) setTimeout(enter, 4600); } }) : null;
-    /* the live map loads hidden underneath while the globe builds, so the hand-over has no loading screen */
-    const app = preload(endLng, endLat);
+    hm = window.PLHero ? PLHero.mount(hmEl, { globe: { center: [endLng, endLat], zoom: zFor(R) + 0.12 }, onLoad: m => { if (!auto) m.on('zoom', () => { if (m.getZoom() > 4.2) enter(); }); }, onFail: () => { if (auto) setTimeout(enter, 4600); } }) : null;
     const frame = now => {
       raf = requestAnimationFrame(frame);
       const t = (now - t0) / 1000 * (4.6 / DUR);
@@ -149,7 +147,10 @@
         /* slowly zoom into the visitor's spot, then open the live map */
         hm.hold = true;
         hud.innerHTML = `<b>${opt.here ? 'Zooming in on you' : 'Zooming in on Dubai'}</b><span>Opening the live map as a spectator</span>`; hud.classList.add('on', 'tip');
-        setTimeout(enter, 700);
+        setTimeout(() => {
+          try { hm.map.flyTo({ center: [endLng, endLat], zoom: 12, pitch: 0, duration: reduce ? 0 : 6500, curve: 1.25, essential: true }); hm.map.once('moveend', enter); }
+          catch (_) { enter(); }
+        }, 700);
         return;
       }
       hud.innerHTML = '<b>You are a spectator</b><span>Scroll to zoom into the live map</span>'; hud.classList.add('on', 'tip');
@@ -157,42 +158,12 @@
       const back = document.createElement('button'); back.className = 'btn g gback'; back.type = 'button'; back.textContent = 'Website'; back.onclick = () => { try { sessionStorage.setItem('pl:site:open', '1'); } catch (_) {} location.reload(); }; document.body.append(back);
     }
     let entering = false;
-    /* zoom the globe down onto the spot, then fade the already-loaded live map in on the very same view */
     function enter() {
       if (entering) return; entering = true;
-      document.body.classList.add('zooming');
-      const m = hm && hm.map;
-      let landed = false;
-      const land = () => { if (landed) return; landed = true; app.show(); };
-      if (!m) { app.show(true); return; }
-      try { hm.hold = true; m.stop(); m.flyTo({ center: [endLng, endLat], zoom: 12, pitch: 0, bearing: 0, duration: reduce ? 0 : 5200, curve: 1.3, essential: true }); m.once('moveend', land); } catch (_) { land(); }
-      setTimeout(land, 7000);
+      try { hm && hm.map && hm.map.easeTo({ zoom: hm.map.getZoom() + 1.2, duration: 600 }); } catch (_) {}
+      document.body.classList.add('leaving');
+      setTimeout(() => { location.href = '/map/#live'; }, 520);
     }
-  }
-  /* the app in a hidden frame (Ali 09:38Z: no cut to a loading screen) */
-  function preload(lng, lat) {
-    const base = /^\/site\//.test(location.pathname) ? '/index.html' : '/map/';
-    const f = document.createElement('iframe'); f.className = 'gapp'; f.title = 'Pitlean live map'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
-    f.src = base + '?hand=' + lng.toFixed(5) + ',' + lat.toFixed(5) + '#live';
-    document.body.append(f);
-    let ready = false, want = false, shown = false;
-    const go = () => {
-      if (shown) return; shown = true;
-      f.classList.add('on'); f.removeAttribute('aria-hidden'); f.tabIndex = 0;
-      setTimeout(() => {
-        try { f.contentWindow.postMessage({ pl: 'reveal' }, location.origin); } catch (_) {}
-        try { history.replaceState(null, '', '/map/#live'); document.title = 'Pitlean'; } catch (_) {}
-        document.body.classList.add('inapp'); try { f.focus(); } catch (_) {}
-      }, 650);
-    };
-    addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.pl !== 'ready') return; ready = true; if (want) go(); });
-    return {
-      show(now) {
-        want = true; if (ready) { go(); return; }
-        /* the frame is slow or broken: open the live map the ordinary way */
-        setTimeout(() => { if (!shown) location.href = '/map/#live'; }, now ? 0 : 9000);
-      }
-    };
   }
   /* "Open the live map" when signed in (Ali 08:32Z): ask for the location first, then the white pill flies to the
      middle, turns into a circle, the circle builds into the globe and the globe zooms in on you */
@@ -246,7 +217,7 @@
   if (/[?&]go=live\b/.test(location.search) && signedIn()) {
     history.replaceState(null, '', '/');
     if (!opened) openSite(true);
-    setTimeout(() => { const b = document.querySelector('.acct .olmb'); b && live(b); }, 400);
+    setTimeout(() => { const b = document.querySelector('.stage .olmb'); b && live(b); }, 400);
   }
   /* prefetch the app for signed-in visitors so the hand-over is quick */
   if (signedIn()) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = '/map/'; document.head.append(l); }
