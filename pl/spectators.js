@@ -1,6 +1,6 @@
 /* Pitlean spectators (Ali 07:57Z + 08:00Z Dec 16).
    People signed in on a computer can't ride, can't hide and are never placed on the map. They are "spectators":
-   floating eyes. The Live map shows a Spectators button with how many are watching right now; tapping it lists them
+   The Live map shows a Spectators button with how many are watching right now; tapping it lists them
    (green dot = online) with Message and View profile.
    Presence only (Supabase Realtime channel "spectators", keyed by user id): no table, nothing stored. Blocks hide both ways. */
 (function () {
@@ -19,12 +19,6 @@
   .rb.plsp{position:relative}
   .rb.plsp .plsn{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e8304a;color:#fff;font:700 11.5px/20px "Inter",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #0b0b0d}
   .rb.plsp.none .plsn{background:#3a3a40}
-  .rb.plsp svg{animation:plspF 3.2s ease-in-out infinite}
-  @keyframes plspF{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
-  .plspf{position:absolute;right:76px;top:0;pointer-events:none;width:0;height:0}
-  .plspf i{position:absolute;right:0;width:22px;height:22px;border-radius:50%;background:rgba(26,26,30,.85);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;color:#fff;opacity:0;animation:plspU 4.2s ease-in-out infinite}
-  .plspf i svg{width:13px;height:13px}
-  @keyframes plspU{0%{opacity:0;transform:translate(0,30px) scale(.6)}15%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translate(-14px,-40px) scale(1)}}
   .plspl{display:flex;flex-direction:column;gap:2px;margin-top:6px}
   .plspr{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
   .plspr .av{position:relative;width:46px;height:46px;flex:none}
@@ -68,7 +62,7 @@
     let b = rail.querySelector('#lrSpec');
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.className = 'rb plsp'; b.id = 'lrSpec';
-      b.innerHTML = EYE + '<small>Spectators</small><span class="plsn">0</span><span class="plspf"></span>';
+      b.innerHTML = EYE + '<small>Spectators</small><span class="plsn">0</span>';
       b.onclick = e => { e.stopPropagation(); openList(); };
       b.setAttribute('data-keep-pop', '');
       rail.appendChild(b);
@@ -77,9 +71,6 @@
     b.querySelector('.plsn').textContent = n > 99 ? '99+' : String(n);
     b.classList.toggle('none', !n);
     b.setAttribute('aria-label', n === 1 ? '1 spectator watching' : n + ' spectators watching');
-    /* floating eyes: one per spectator (up to 4) drifting up beside the button */
-    const f = b.querySelector('.plspf'), want = Math.min(4, n);
-    if (f.childElementCount !== want) f.innerHTML = Array.from({ length: want }, (_, i) => `<i style="animation-delay:${(i * 1.05).toFixed(2)}s;top:${-4 + i * 3}px">${EYE}</i>`).join('');
   }
 
   function openList() {
