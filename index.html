@@ -31,6 +31,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/smooth.js?v=3"></script>
 <script src="pl/sfx.js?v=1"></script>
 <script src="pl/ui.js?v=4"></script>
+<script src="pl/admin.js?v=1"></script>
 <script src="pl/push.js?v=1"></script>
 <script src="pl/native.js?v=2"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
@@ -3031,7 +3032,7 @@ function evCreate(o){o=o&&o.club?o:{};const t=new Date(Date.now()+2*864e5);const
      Object.assign(e,{title:ti,t:d.getTime(),pace:$('#eP',m).value,notes:$('#eN',m).value.trim()});S.events.push(e);save();if(e.club){toast('Posted to '+(clubById(e.club)?.name||'the club'));return clubSheet(e.club,'rides')}closeSheet();rideTab='group';evF='up';go('rides');setTimeout(()=>shareEv(e),500)}},()=>{evMap&&evMap.destroy();evMap=null})}
 function evBody(){const now=Date.now()-3*3600e3;const city=esc(S.me.city||'Dubai');let L=S.events.filter(e=>!e.club||evF==='mine').filter(e=>evF==='mine'?(e.host==='me'||e.going.includes('me')):e.t>=now).sort((x,y)=>evF==='mine'?y.t-x.t:x.t-y.t);
     /* Ali's mockup 16 Dec: photo hero, Host a ride / My rides, then the list or a calm empty card */
-    return `<div class="uhero"><img src="bg/hero-group.webp" alt=""><div><small>Group rides in ${city}</small><b>Ride together</b></div></div>
+    return `<div class="uhero"><img src="${window.PLAdmin?PLAdmin.src('group-hero','bg/hero-group.webp'):'bg/hero-group.webp'}" data-adm="group-hero" data-adm-def="bg/hero-group.webp" alt=""><div><small>Group rides in ${city}</small><b>Ride together</b></div></div>
     <div class="b2row"><button class="btn wh" id="evN" type="button">Host a ride</button><button class="btn" data-ef="${evF==='mine'?'up':'mine'}" type="button">${evF==='mine'?'Upcoming':'My rides'}</button></div>
     <h2>${evF==='mine'?'Your group rides':'Upcoming near '+city}</h2>
     <div class="evs">${L.map(evCard).join('')||`<div class="uempty"><div class="ico">${UI.I.flag}</div><b>${evF==='mine'?'No group rides yet':'No upcoming rides'}</b><span>Start a group ride and choose where to meet.</span></div>`}</div>`}
@@ -4196,7 +4197,7 @@ function clubAct(c){if(cMem(c))return cAdm(c)?`<span class="tag ${c.reqs.length?
   return cReq(c)?'<button class="btn sm" type="button" data-cj disabled>Requested</button>':`<button class="btn sm pri" type="button" data-cj>${c.open?'Join':'Request'}</button>`}
 function clubCard(c){return `<div class="club" data-club="${c.id}" role="button" tabindex="0">${clubAv(c)}<div class="sp"><b>${esc(c.name)}</b><span class="mut small">${clubMeta(c)}</span></div>${clubAct(c)}</div>`}
 function clubsBody(){const L=clubsInit(),mine=L.filter(cMem);const city=esc(S.me.city||'Dubai');
-  return `<div class="uhero"><img src="bg/hero-clubs.webp" alt=""><div><small>${city} community</small><b>Riding clubs</b></div></div>
+  return `<div class="uhero"><img src="${window.PLAdmin?PLAdmin.src('clubs-hero','bg/hero-clubs.webp'):'bg/hero-clubs.webp'}" data-adm="clubs-hero" data-adm-def="bg/hero-clubs.webp" alt=""><div><small>${city} community</small><b>Riding clubs</b></div></div>
   <div class="b2row"><button class="btn wh" id="clN" type="button">Create a club</button><button class="btn" id="clF" type="button">Find clubs</button></div>
   <h2>Your clubs</h2><div class="clubs">${mine.map(clubCard).join('')||`<div class="uempty"><div class="ico">${UI.I.users}</div><b>Find your riding group</b><span>Clubs you join will appear here.</span></div>`}</div>
   <button class="ulink" id="clD" type="button" style="margin-top:22px">${UI.I.search}<b>Discover clubs</b><span>Browse</span><i>${UI.I.chev}</i></button>`}
