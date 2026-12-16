@@ -27,8 +27,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/profile.js?v=3"></script>
 <script src="pl/invites.js?v=1"></script>
 <script src="pl/music.js?v=1"></script>
-<script src="pl/smooth.js?v=2"></script>
-<script src="pl/ui.js?v=2"></script>
+<script src="pl/smooth.js?v=3"></script>
+<script src="pl/ui.js?v=3"></script>
 <script src="pl/push.js?v=1"></script>
 <script src="pl/native.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
@@ -2201,13 +2201,13 @@ function render(){theme();if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;ap
 const SWO=['home','rides','live','chats','riders'];
 (()=>{let st=null;const blocked=t=>t.closest('input,select,textarea,canvas,.mapc,.chips,.phrow,.seg,.vol,.seek,.dock,.fab,#rec,#sheet,.modal,.pop,.lean,[data-noswipe],.stage.adding,.stage.jrn');
   const cur=()=>$('#v-'+VIEW);const lens=()=>$('.drow .lens');
-  addEventListener('touchstart',e=>{if(e.touches.length!==1||blocked(e.target)||(window.UI&&UI.open)||document.querySelector('#sheet.on,#modal.on,#rec.on'))return;const t=e.touches[0];st={x:t.clientX,y:t.clientY,t:performance.now(),lock:0}},{passive:true});
+  addEventListener('touchstart',e=>{if(e.touches.length!==1||blocked(e.target)||!e.target.closest('.view.on')||document.querySelector('.rpg,.plfl,.plbv:not(.out),.upg,.crop,.phv.on,.mcal,.plks')||(window.UI&&UI.open)||document.querySelector('#sheet.on,#modal.on,#rec.on'))return;const t=e.touches[0];st={x:t.clientX,y:t.clientY,t:performance.now(),lock:0}},{passive:true});
   addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
     if(!st.lock){if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4)st.lock=1;else if(Math.abs(dy)>12){st=null;return}else return}
     e.preventDefault();const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),edge=(dx>0&&i===0)||(dx<0&&i===SWO.length-1);const k=edge?.25:.55;const v=cur();if(v){v.style.transition='none';v.style.transform=`translateX(${dx*k}px)`;v.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))}
     const L=lens(),tabs=$$('.drow [data-v]');if(L&&tabs[i]){const n=tabs[Math.max(0,Math.min(tabs.length-1,i+(dx<0?1:-1)))],a=tabs[i],f=Math.min(1,Math.abs(dx)/(innerWidth*.6));const x=a.offsetLeft+(n.offsetLeft-a.offsetLeft)*f;L.style.transition='none';L.style.left=x+'px'}},{passive:false});
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.lock)return;const t=e.changedTouches[0],dx=t.clientX-s0.x,vel=dx/Math.max(1,performance.now()-s0.t);const v=cur(),L=lens();
-    const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),j=(dx<-60||vel<-.45)?i+1:(dx>60||vel>.45)?i-1:i;
+    const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),j=(dx<-60||vel<-.45)?i+1:(dx>60||vel>.45)?i-1:i;if(VIEW==='garage'&&j!==i){const v=cur();if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity=''}if(L)L.style.transition='';if(j<i)go('home','swipe');else window.dockLens&&dockLens();return}
     if(L)L.style.transition='';if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.style.transition=''},200)}
     if(j!==i&&j>=0&&j<SWO.length){if(v){v.style.transition='none';v.style.transform='';v.style.opacity=''}go(SWO[j],'swipe')}else window.dockLens&&dockLens()};
   addEventListener('touchend',end);addEventListener('touchcancel',end)})();
@@ -5225,7 +5225,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=6">
+<link rel="stylesheet" href="pl/ui.css?v=7">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>

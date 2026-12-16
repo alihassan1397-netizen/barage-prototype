@@ -14,6 +14,9 @@
     if (sh && (sh.classList.contains('chatfull') || sh.classList.contains('full') || sh.getBoundingClientRect().top < 60)) {
       return { el: sh, close: () => { try { closeSheet(); } catch (_) {} } };
     }
+    /* rider profile page and friends list: topmost one wins */
+    const pg = [...document.querySelectorAll('.rpg:not(.out),.plfl.on')].pop();
+    if (pg) return { el: pg, close: () => { const b = pg.querySelector('#rpgX,.tp button'); b ? b.click() : pg.remove(); } };
     if (window.UI && UI.open) return null; /* UI pages (pl/ui.js) handle their own swipe */
     if (document.querySelector('#modal.on,.rpg,.plfl,.mcal,.phv.on,.plks,.crop')) return null;
     const rec = document.querySelector('#rec.on');
@@ -29,32 +32,41 @@
     }
     return null;
   }
+  const NOSW = (t, root) => {
+    if (t.closest('input,select,textarea,canvas,video,.mapc,.maplibregl-map,.chips,.phrow,.seek,.vol,[data-noswipe],.grab')) return true;
+    for (let n = t; n && n !== root; n = n.parentElement) { if (n.scrollWidth > n.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; }
+    return false;
+  };
   let st = null;
   addEventListener('touchstart', e => {
     st = null; if (e.touches.length !== 1) return; const t = e.touches[0];
-    if (t.clientX > EDGE) return;
     const tg = target(); if (!tg) return;
+    const edge = t.clientX <= EDGE;
+    /* full-screen pages (not the Garage tab view): start anywhere, like iOS; skip fields, maps, sliders and side-scrolling rows */
+    if (!edge && (tg.view || NOSW(e.target, tg.el))) return;
     st = { ...tg, x: t.clientX, y: t.clientY, t: performance.now(), dx: 0, lock: 0 };
-    e.stopPropagation(); /* the page's own tab swipe and older edge handlers stay out of it */
+    if (edge) e.stopPropagation(); /* the page's own tab swipe and older edge handlers stay out of it */
   }, { capture: true, passive: true });
   addEventListener('touchmove', e => {
     if (!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
-    if (!st.lock) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { st = null; return; } if (dx < 10) return; st.lock = 1; }
+    if (!st.lock) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { st = null; return; } if (dx < 8 || dx < Math.abs(dy) * 1.2) return; st.lock = 1; }
     e.preventDefault(); e.stopPropagation();
-    st.dx = Math.max(0, dx); const el = st.el;
+    { const x = Math.max(0, dx), now = performance.now(); if (now > (st.lt || 0)) { st.v = (x - (st.lx || 0)) / (now - (st.lt || st.t)); st.lx = x; st.lt = now; } st.dx = x; } const el = st.el;
     el.style.transition = 'none'; el.style.transform = `translateX(${st.dx}px)`;
     if (!st.view) el.style.boxShadow = '-18px 0 40px rgba(0,0,0,.5)';
   }, { capture: true, passive: false });
   const end = e => {
     if (!st) return; const s = st; st = null; if (!s.lock) return;
     e.stopPropagation();
-    const v = s.dx / Math.max(1, performance.now() - s.t), el = s.el, W = innerWidth;
-    const go = s.dx > W * 0.33 || (s.dx > 50 && v > 0.5);
-    el.style.transition = 'transform .24s cubic-bezier(.22,1,.36,1)';
+    const v = performance.now() - (s.lt || 0) < 80 ? (s.v || 0) : 0, el = s.el, W = innerWidth;
+    /* iOS-style: a rightward flick or past ~40% closes; the finish speed follows the throw */
+    const go = v > 0.35 || (s.dx > W * 0.4 && v > -0.2);
+    const ms = Math.round(Math.max(150, Math.min(320, (go ? W - s.dx : s.dx) / Math.max(1.4, Math.abs(v)))));
+    el.style.transition = `transform ${ms}ms cubic-bezier(.2,.8,.25,1)`;
     if (go) {
       el.style.transform = `translateX(${W}px)`;
       /* once it is off screen, hide it and let the page close itself the normal way, then clean up */
-      setTimeout(() => { el.style.visibility = 'hidden'; s.close(); setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.boxShadow = ''; el.style.visibility = ''; requestAnimationFrame(() => { el.style.transition = ''; }); }, 480); }, 200);
+      setTimeout(() => { el.style.visibility = 'hidden'; s.close(); setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.boxShadow = ''; el.style.visibility = ''; requestAnimationFrame(() => { el.style.transition = ''; }); }, 480); }, ms);
     } else {
       el.style.transform = '';
       setTimeout(() => { el.style.transition = ''; el.style.boxShadow = ''; }, 260);

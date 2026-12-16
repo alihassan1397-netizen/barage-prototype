@@ -74,16 +74,21 @@
   /* swipe right anywhere on the page (Ali 05:05Z; never switches tabs): the page follows the finger, past a third (or a flick) it closes */
   function edge(rec) {
     const el = rec.el; let st = null;
-    el.addEventListener('touchstart', e => { e.stopPropagation(); st = null; const t = e.touches[0]; if (e.touches.length > 1 || e.target.closest('input,select,textarea,canvas,.mapc,.rmini,.hmap,.admap,.chips,.phrow,[data-noswipe]')) return; st = { x: t.clientX, y: t.clientY, t: performance.now(), on: false }; }, { passive: true });
+    el.addEventListener('touchstart', e => { e.stopPropagation(); st = null; const t = e.touches[0]; if (e.touches.length > 1 || e.target.closest('input,select,textarea,canvas,.mapc,.rmini,.hmap,.admap,.chips,.phrow,[data-noswipe]')) return; st = { x: t.clientX, y: t.clientY, t: performance.now(), on: false, lx: 0, lt: performance.now(), v: 0 }; }, { passive: true });
     el.addEventListener('touchmove', e => {
       if (!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
       if (!st.on) { if (dx > 10 && dx > Math.abs(dy) * 1.2) { st.on = true; el.classList.add('drag'); } else if (Math.abs(dy) > 10) { st = null; return; } else return; }
-      e.preventDefault(); const x = Math.max(0, dx); el.style.transform = `translateX(${x}px)`; rec.dim.style.opacity = String(.5 * (1 - x / innerWidth));
+      e.preventDefault(); const x = Math.max(0, dx), now = performance.now(); if (now > st.lt) { st.v = (x - st.lx) / (now - st.lt); st.lx = x; st.lt = now; } el.style.transform = `translateX(${x}px)`; rec.dim.style.opacity = String(.5 * (1 - x / innerWidth));
     }, { passive: false });
     const end = e => {
-      if (!st) return; const s = st; st = null; if (!s.on) return; const dx = e.changedTouches[0].clientX - s.x, v = dx / Math.max(1, performance.now() - s.t);
+      if (!st) return; const s = st; st = null; if (!s.on) return; const dx = Math.max(0, e.changedTouches[0].clientX - s.x), v = performance.now() - s.lt < 80 ? s.v : 0;
       el.classList.remove('drag'); rec.dim.style.opacity = '';
-      if (dx > innerWidth * .33 || v > .5) close(rec); else el.style.transform = '';
+      /* iOS-style finish: past ~40% or a rightward flick closes, a leftward flick or short drag springs back; speed follows the throw */
+      const shut = v > .35 || (dx > innerWidth * .4 && v > -.2);
+      const rest = shut ? innerWidth - dx : dx, ms = Math.round(Math.max(160, Math.min(340, rest / Math.max(1.4, Math.abs(v)))));
+      el.style.transition = rec.dim.style.transition = `transform ${ms}ms cubic-bezier(.2,.8,.25,1),opacity ${ms}ms linear`;
+      setTimeout(() => { el.style.transition = rec.dim.style.transition = ''; }, ms + 30);
+      if (shut) close(rec); else el.style.transform = '';
     };
     el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   }

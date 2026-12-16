@@ -497,3 +497,5 @@ h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 
 .svc2 b{display:block;font:700 16px/1 var(--sans)}
 .svc2 button{margin-top:10px;background:none;border:0;padding:0;color:#8e8e96;font:500 14px/1 var(--sans);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.svf{transition:none}}
+/* Instagram handle on rider profiles: no underline (Ali 05:08Z) */
+a.ig,.ig,a.ig:visited,a.ig:hover{text-decoration:none!important}
