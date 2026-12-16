@@ -2679,7 +2679,7 @@ function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&ri
   ${r.track&&r.track.some(p=>p[5]>5)?`<h2>G-force</h2><div class="gch ucard"><canvas></canvas></div>`:''}
   ${r.laps&&r.laps.length?(()=>{const bst=Math.min(...r.laps);return `<h2>Laps <small>${r.laps.length} · best ${lapF(bst)}</small></h2><div class="lapl">${r.laps.map((x,i)=>`<div class="${x===bst?'best':''}"><span>Lap ${i+1}</span><b>${lapF(x)}</b><em>${x===bst?'Best':'+'+(x-bst).toFixed(1)+' s'}</em></div>`).join('')}</div>`})():''}`,
   {cls:'rlpg',bar:false,wire:m=>{rbPickWire(m,r);
-   rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);mapControls($('#rMap',m),rideMap);[40,520].forEach(t=>setTimeout(()=>{rideMap&&(rideMap.resize&&rideMap.resize(),rideMap.o.fit())},t));countUp(m,'.rlst .cu',900,180);routeDraw(rideMap,r);try{gChart(m,r)}catch(_){}
+   rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);{const mv=rideMap;setTimeout(()=>{if(rideMap!==mv||mv.dead)return;mv.resize&&mv.resize();mv.o.fit();try{routeDraw(mv,r)}catch(_){}},80)}countUp(m,'.rlst .cu',900,180);try{gChart(m,r)}catch(_){}
    const phR=()=>{const gg=$('.phs',m);gg.outerHTML=phGrid(r);phWire(m,[r],phR)};phWire(m,[r],phR);
    const mn=$('#rlMenu',m),mb=$('#rlM',m);mb.onclick=e=>{e.stopPropagation();mn.classList.toggle('on')};m.addEventListener('click',e=>{if(!e.target.closest('#rlMenu,#rlM'))mn.classList.remove('on')});
    $$('[data-rl]',mn).forEach(b=>b.onclick=()=>{mn.classList.remove('on');const k=b.dataset.rl;
@@ -3602,11 +3602,11 @@ function rideDone(r){try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r
   const d=new Date(r.t0);let dm=null;
   UI.page(`${UI.backBar('Ride summary')}<div class="dck2">${UI.I.check}</div><h1 class="t2">${r.demo?'Demo ride done':'Ride saved'}</h1><p class="hsub">${d.getDate()} ${MONL[d.getMonth()]} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · not saved':''}</p>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
   <div class="mapc rlmap" id="dMap"><span class="mlbl">Recorded route</span></div>
-  <div class="ucard rlst"><span class="cap">Distance</span><div class="bignum"><b class="cu">${fmt(r.km,1)}</b><em>km</em></div><div class="st2"><div><b>${dur(r.secs)}</b><span>Ride time</span></div><div><b>${fmt(r.avg)} km/h</b><span>Average speed</span></div></div></div>
-  <div class="b2row"><button class="btn" id="dClose" type="button">Close</button><button class="btn wh" id="dMore" type="button">Ride details</button></div>`,
-  {cls:'dnpg',bar:false,wire:(m,rec)=>{rbPickWire(m,r);countUp(m,'.rlst .cu',1100,250);dm=new MapView($('#dMap',m));dm.set({hi:[r],marks:1});dm.o.fit=()=>dm.fit(boundsOf([r]),40);mapControls($('#dMap',m),dm);[40,520].forEach(t=>setTimeout(()=>{if(!dm)return;dm.resize&&dm.resize();dm.o.fit()},t));try{routeDraw(dm,r)}catch(_){}
-   $('#dClose',m).onclick=()=>UI.close(rec);$('#dMore',m).onclick=()=>rideSheet(r.id,1)},
-   onClose:()=>{dm&&dm.destroy&&dm.destroy();if(r.demo)return;toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}}})}
+  <div class="ucard rlst"><span class="cap">Distance</span><div class="bignum"><b class="cu">${fmt(r.km,1)}</b><em>km</em></div><div class="st2"><div><b>${dur(r.secs)}</b><span>Ride time</span></div><div><b>${fmt(r.avg)} km/h</b><span>Average speed</span></div><div><b>${r.leanL||0}° · ${r.leanR||0}°</b><span>Max lean L · R</span></div><div><b>${r.g?r.g.toFixed(2)+' G':'–'}</b><span>Top G-force</span></div></div></div>
+  <div class="b2row"><button class="btn" id="dClose" type="button">Close</button><button class="btn wh" id="dDet" type="button">Ride details</button></div>`,
+  {cls:'dnpg',bar:false,wire:(m,rec)=>{rbPickWire(m,r);countUp(m,'.rlst .cu',1100,250);rideMap&&rideMap.destroy&&rideMap.destroy();dm=rideMap=new MapView($('#dMap',m));dm.set({hi:[r],marks:1});dm.o.fit=()=>dm.fit(boundsOf([r]),40);setTimeout(()=>{if(!dm||dm.dead)return;dm.resize&&dm.resize();dm.o.fit();try{routeDraw(dm,r)}catch(_){}},80);
+   $('#dClose',m).onclick=()=>UI.close(rec);$('#dDet',m).onclick=()=>rideSheet(r.id,1)},
+   onClose:()=>{if(rideMap===dm)rideMap=null;dm&&dm.destroy&&dm.destroy();if(r.demo)return;toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}}})}
 function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Sensor test ended. Nothing saved');return}const b=bike(RIDEBIKE);
   if(R.pts.length<3||R.dist<50){$('#rec').innerHTML=`<div class="rstart"><p style="font-size:18px;color:var(--ink)">That ride was too short to save.</p><button class="btn pri" id="rBack" type="button">Back</button></div>`;$('#rBack').onclick=recIdle;return}
   const r={id:rid(),bike:b.id,t0:R.t0,track:R.pts,demo:R.demo?1:0,sample:R.demo?1:0};rideStats(r);r.top=Math.max(r.top,Math.round(R.top));r.leanL=Math.max(r.leanL,Math.round(R.maxL));r.leanR=Math.max(r.leanR,Math.round(R.maxR));if(R.gMax>.05)r.g=+R.gMax.toFixed(2);{let gm=0;for(const p of R.pts)if(p[5]>gm)gm=p[5];if(gm>5)r.g=+(gm/100).toFixed(2)}if(R.mode==='track'){r.mode='track';r.laps=R.laps.slice()}
@@ -3980,7 +3980,7 @@ class Map3D{
   /* place names drawn on a light 2D overlay (no glyph server needed), always upright, simple collision */
   lab(){if(this._lr)return;this._lr=requestAnimationFrame(()=>{this._lr=0;const m=this.map,c=this.cv;if(!m||!this.D)return;const W=this.host.clientWidth,H=this.host.clientHeight,dp=Math.min(2,devicePixelRatio||1);
     if(c.width!==Math.round(W*dp)||c.height!==Math.round(H*dp)){c.width=Math.round(W*dp);c.height=Math.round(H*dp);c.style.width=W+'px';c.style.height=H+'px'}
-    const g=c.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,W,H);const z=m.getZoom();if(z<14.5||m.getSource('ofm'))return;
+    const g=c.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,W,H);const z=m.getZoom();if(!m.style||z<14.5||m.getSource('ofm'))return;
     const b=m.getBounds(),tk=[],min=[z>=16.5?2:z>=15.5?1:0];g.font='600 12px Barlow,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';let n=0;
     for(const p of this.D.places){if(p[3]>min[0])continue;if(!b.contains([p[0],p[1]]))continue;const q=m.project([p[0],p[1]]);if(q.y<70)continue;const w=g.measureText(p[2]).width+8,r=[q.x-w/2,q.y-9,q.x+w/2,q.y+9];
       if(tk.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1]))continue;tk.push(r);g.lineWidth=3;g.strokeStyle='rgba(5,5,6,.85)';g.strokeText(p[2],q.x,q.y);g.fillStyle=p[3]?'#9a9aa4':'#d8d8de';g.fillText(p[2],q.x,q.y);if(++n>60)break}})}
@@ -4227,7 +4227,7 @@ function routeSVG(tr){if(!tr||tr.length<2)return'';const st=Math.max(1,Math.floo
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),W=320,H=150,pad=16,k=Math.min((W-2*pad)/((x1-x0)||1e-12),(H-2*pad)/((y1-y0)||1e-12)),ox=(W-(x1-x0)*k)/2,oy=(H-(y1-y0)*k)/2;
   const q=xs.map((x,i)=>[((x-x0)*k+ox).toFixed(1),((ys[i]-y0)*k+oy).toFixed(1)]),d='M'+q.map(p=>p.join(' ')).join('L'),a=q[0],b=q[q.length-1];
   return `<svg class="droute" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="drb" d="${d}"/><path class="drl" d="${d}" pathLength="1"/><circle class="drs" cx="${a[0]}" cy="${a[1]}" r="5.5"/><circle class="dre" cx="${b[0]}" cy="${b[1]}" r="5.5"/></svg>`}
-function routeDraw(mv,r){if(!mv||!r.track||r.track.length<3||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const full=r.track,N=full.length,T0=performance.now()+500,D=Math.min(9000,4200+N*4);
+function routeDraw(mv,r){if(!mv||!r.track||r.track.length<3||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const full=r.track,N=full.length,T0=performance.now()+600,D=Math.min(13000,7000+N*5);
   const home={k:mv.k,cx:mv.cx,cy:mv.cy},K=Math.max(mv.k*2.2,Math.min(2**15,mv.k*5));let bC=null,cx=MX(full[0][1]),cy=MY(full[0][0]),last=performance.now(),done=0;
   const hdAt=i=>{const j=Math.min(N-1,i+6),a=full[Math.max(0,j-8)],c=full[j];return Math.atan2((c[1]-a[1])*Math.cos(c[0]*Math.PI/180),c[0]-a[0])*180/Math.PI};
   mv.k=K;mv.cx=cx;mv.cy=cy;mv.view(-hdAt(0),1);
@@ -5225,7 +5225,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=9">
+<link rel="stylesheet" href="pl/ui.css?v=10">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>

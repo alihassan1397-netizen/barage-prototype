@@ -506,3 +506,7 @@ body:has(.cal-ov.on) .plwarn:not(.lv),body:has(.cal-ov.on) .pladm{opacity:0!impo
 .fab.ksw.live{transition:bottom .55s cubic-bezier(.22,1,.36,1),transform .2s!important}
 body:has(.dock .drow .dlv:not(.solo)) .fab.ksw.live{bottom:calc(var(--dockh,80px) + 44px)!important}
 .fab.ksw.live .ksb,.fab.ksw.live .kst{display:none!important}
+/* recorded-route maps: animation only, no controls, no touch (Ali 05:35Z) */
+.mapc.rlmap .mctl,.mapc.rlmap .msb,.mapc.rlmap .mzb,.mapc.rlmap .mfs,.mapc.rlmap .m3d,.mapc.rlmap .mcmp,.mapc.rlmap .mre{display:none!important}
+.mapc.rlmap canvas,.mapc.rlmap .maplibregl-map{pointer-events:none}
+.st2{row-gap:18px}
