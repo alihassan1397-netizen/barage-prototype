@@ -1,0 +1,234 @@
+/* Pitlean speed limits + cameras from OpenStreetMap (Ali Dec 16: "OpenStreetMap plus rider reports").
+   Data: pitlean.com/osm/<region>/ built weekly by .github/workflows/osm-data.yml (c) OpenStreetMap contributors, ODbL.
+   - Ride screen: the speed limit of the road you are on (sign next to the speed), red when you go over it.
+     Unknown limit = no sign (never a guess).
+   - Camera ahead card (speed camera / red light camera) while riding, as a reminder to keep to the limit.
+   - Camera icons on the Live map and the ride map.
+   Safety rules (Ali): no radar tolerance, no reward for riding near the limit, the over-limit warning shows whether or
+   not a camera is near. Camera alerts and icons are off where camera warnings are not allowed. */
+(function () {
+  'use strict';
+  const REGIONS = [{ id: 'gcc', bbox: [34.0, 12.0, 60.5, 32.5] }];
+  // camera warnings banned or restricted (rough boxes, erring on the side of "off"): Kuwait, Switzerland, Liechtenstein,
+  // Germany, France, Cyprus, North Macedonia
+  const NO_CAM = [[46.55, 28.52, 48.43, 30.11], [5.9, 45.8, 10.5, 47.85], [9.47, 47.04, 9.64, 47.28], [5.85, 47.27, 15.05, 55.06],
+    [-5.15, 41.33, 9.56, 51.09], [32.25, 34.55, 34.6, 35.72], [20.45, 40.85, 23.04, 42.37]];
+  const SNAP_M = 30, AHEAD_M = 500, CONE = 35, OVER_S = 3;
+  const D2R = Math.PI / 180;
+  const inBox = (b, lat, lng) => lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3];
+  const camsOK = (lat, lng) => !NO_CAM.some(b => inBox(b, lat, lng));
+  const hav = (a, b, c, d) => { const R = 6371e3, x = (c - a) * D2R, y = (d - b) * D2R, h = Math.sin(x / 2) ** 2 + Math.cos(a * D2R) * Math.cos(c * D2R) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const brg = (a, b, c, d) => { const y = Math.sin((d - b) * D2R) * Math.cos(c * D2R), x = Math.cos(a * D2R) * Math.sin(c * D2R) - Math.sin(a * D2R) * Math.cos(c * D2R) * Math.cos((d - b) * D2R); return (Math.atan2(y, x) / D2R + 360) % 360; };
+  const adiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+
+  const css = `
+  #rec .spd{position:relative}
+  .plsl{position:absolute;right:-6px;top:-8px;width:64px;height:64px;border-radius:50%;background:#fff;border:7px solid #e3141c;box-sizing:border-box;
+    display:flex;align-items:center;justify-content:center;color:#111;font:800 26px/1 var(--cond,Barlow),-apple-system,system-ui,sans-serif;letter-spacing:-.02em;
+    box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .2s,background .2s,color .2s;pointer-events:none}
+  .plsl[hidden]{display:none}
+  .plsl.n3{font-size:21px}
+  .plsl.over{background:#e3141c;color:#fff;border-color:#fff;animation:plslP 1s ease-in-out infinite}
+  @keyframes plslP{50%{transform:scale(1.1)}}
+  @media (prefers-reduced-motion:reduce){.plsl.over{animation:none}}
+  .plca{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translate(-50%,-14px);opacity:0;z-index:70;display:flex;align-items:center;gap:10px;
+    padding:8px 14px 8px 8px;border-radius:30px;background:rgba(14,14,16,.94);border:1px solid rgba(255,255,255,.14);color:#f4f4f5;
+    font:700 15px/1.15 Barlow,-apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.55);transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
+  .plca.on{opacity:1;transform:translate(-50%,0)}
+  .plca img{width:40px;height:40px;border-radius:50%}
+  .plca span{display:block;color:#a1a1aa;font-size:13px;font-weight:600}
+  .plca i{font-style:normal;margin-left:4px;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid #e3141c;box-sizing:border-box;color:#111;
+    display:flex;align-items:center;justify-content:center;font:800 14px/1 var(--cond,Barlow),sans-serif}
+  .plca i:empty{display:none}
+  `;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  /* ---------- data ---------- */
+  const regs = new Map();   // id -> {idx, cams, tiles: Map(name -> ways|Promise)}
+  const get = u => fetch(u, { cache: 'default' }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  function regionAt(lat, lng) { return REGIONS.find(r => inBox(r.bbox, lat, lng)); }
+  function region(id) {
+    let r = regs.get(id);
+    if (!r) {
+      r = { id, idx: null, cams: [], tiles: new Map(), names: null };
+      regs.set(id, r);
+      get(`osm/${id}/index.json`).then(i => { r.idx = i; r.names = new Set(i.tiles); }).catch(() => {});
+      get(`osm/${id}/cams.json`).then(c => { r.cams = c.c || []; drawCams(); }).catch(() => {});
+    }
+    return r;
+  }
+  function tileXY(lat, lng, z) {
+    const n = 2 ** z, la = Math.max(-85.05, Math.min(85.05, lat)) * D2R;
+    return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n)];
+  }
+  // a tile = list of ways {s: limit, ow, pts: Float64Array [lng,lat,...], bb: [w,s,e,n]}
+  function decode(j) {
+    return (j.w || []).map(a => {
+      const n = (a.length - 2) / 2, p = new Float64Array(n * 2);
+      let x = a[2], y = a[3]; p[0] = x / 1e5; p[1] = y / 1e5;
+      for (let i = 1; i < n; i++) { x += a[2 + i * 2]; y += a[3 + i * 2]; p[i * 2] = x / 1e5; p[i * 2 + 1] = y / 1e5; }
+      let w = 180, s = 90, e = -180, nn = -90;
+      for (let i = 0; i < p.length; i += 2) { w = Math.min(w, p[i]); e = Math.max(e, p[i]); s = Math.min(s, p[i + 1]); nn = Math.max(nn, p[i + 1]); }
+      return { s: a[0], ow: !!(a[1] & 1), pts: p, bb: [w, s, e, nn] };
+    });
+  }
+  function tile(r, lat, lng) {
+    if (!r.idx) return null;
+    const [x, y] = tileXY(lat, lng, r.idx.z), name = `${r.idx.z}_${x}_${y}`;
+    if (!r.names.has(name)) return [];
+    let t = r.tiles.get(name);
+    if (t === undefined) {
+      r.tiles.set(name, null);
+      get(`osm/${r.id}/lim/${name}.json`).then(j => {
+        r.tiles.set(name, decode(j));
+        if (r.tiles.size > 9) { const k = r.tiles.keys().next().value; if (k !== name) r.tiles.delete(k); }
+      }).catch(() => r.tiles.delete(name));
+      return null;
+    }
+    return t;
+  }
+
+  /* ---------- snapping: which road am I on ---------- */
+  let cur = null, cand = null, candN = 0;
+  function snap(ways, lat, lng, hd, mps) {
+    const kx = 111320 * Math.cos(lat * D2R), ky = 110540, pad = SNAP_M / ky;
+    let best = null;
+    for (const w of ways) {
+      const b = w.bb;
+      if (lng < b[0] - pad * 1.2 || lng > b[2] + pad * 1.2 || lat < b[1] - pad || lat > b[3] + pad) continue;
+      const p = w.pts;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const ax = (p[i] - lng) * kx, ay = (p[i + 1] - lat) * ky, bx = (p[i + 2] - lng) * kx, by = (p[i + 3] - lat) * ky;
+        const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
+        const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2));
+        const d = Math.hypot(ax + t * dx, ay + t * dy);
+        if (d > SNAP_M) continue;
+        let pen = 0;
+        if (hd != null && mps > 3) {
+          const sb = (Math.atan2(dx, dy) / D2R + 360) % 360, df = adiff(sb, hd);
+          const ok = w.ow ? df : Math.min(df, 180 - df);
+          if (ok > 45) continue;
+          pen = ok / 3;
+        }
+        const sc = d + pen;
+        if (!best || sc < best.sc) best = { w, sc, d };
+      }
+    }
+    return best;
+  }
+  function onRoad(ways, lat, lng, hd, mps) {
+    const b = snap(ways, lat, lng, hd, mps);
+    if (!b) { cand = null; candN = 0; if (cur && ++cur.miss > 2) cur = null; return cur && cur.w; }
+    if (cur && cur.w === b.w) { cur.miss = 0; return cur.w; }
+    // change road only when two fixes in a row agree (no flicker at junctions)
+    if (cand === b.w) candN++; else { cand = b.w; candN = 1; }
+    if (!cur || candN >= 2) { cur = { w: b.w, miss: 0 }; cand = null; candN = 0; }
+    return cur.w;
+  }
+
+  /* ---------- ride screen ---------- */
+  let sign = null, card = null, overT = 0, alerted = new Set(), shown = null, lastFix = 0;
+  function signEl() {
+    if (sign && sign.isConnected) return sign;
+    const spd = document.querySelector('#rec .spd');
+    if (!spd || document.getElementById('laps')) return null;   // track mode: no road limits
+    sign = document.createElement('div'); sign.className = 'plsl'; sign.hidden = true; sign.setAttribute('role', 'img');
+    spd.appendChild(sign); return sign;
+  }
+  function showLimit(lim, kmh) {
+    const el = signEl(); if (!el) return;
+    if (!lim) { el.hidden = true; el.classList.remove('over'); overT = 0; return; }
+    if (el.textContent !== String(lim)) { el.textContent = lim; el.classList.toggle('n3', lim >= 100); el.setAttribute('aria-label', 'Speed limit ' + lim + ' km/h'); }
+    el.hidden = false;
+    if (kmh > lim + 1) { if (!overT) overT = Date.now(); } else overT = 0;
+    const over = overT && Date.now() - overT >= OVER_S * 1000;
+    if (over && !el.classList.contains('over') && navigator.vibrate) try { navigator.vibrate([80, 60, 80]); } catch (_) {}
+    el.classList.toggle('over', !!over);
+  }
+  function camCard(c, d) {
+    if (!card || !card.isConnected) { card = document.createElement('div'); card.className = 'plca'; card.setAttribute('role', 'status'); document.body.appendChild(card); }
+    if (!c) { card.classList.remove('on'); shown = null; return; }
+    const red = c[2] === 1;
+    card.innerHTML = `<img src="pl/ic/${red ? 'red' : 'cam'}.webp" alt=""><div>${red ? 'Red light camera ahead' : c[2] === 2 ? 'Average speed check ahead' : 'Speed camera ahead'}<span>${Math.max(50, Math.round(d / 50) * 50)} m</span></div><i>${c[3] || ''}</i>`;
+    card.classList.add('on'); shown = c;
+  }
+  function camsAhead(r, lat, lng, hd, mps) {
+    if (!camsOK(lat, lng) || hd == null || mps < 3) { if (shown) camCard(null); return; }
+    let best = null;
+    for (const c of r.cams) {
+      if (Math.abs(c[0] - lat) > 0.006 || Math.abs(c[1] - lng) > 0.007) continue;
+      const d = hav(lat, lng, c[0], c[1]);
+      if (d > AHEAD_M) continue;
+      if (adiff(brg(lat, lng, c[0], c[1]), hd) > CONE && d > 25) continue;
+      if (!best || d < best.d) best = { c, d };
+    }
+    if (best) { const k = best.c[0] + ',' + best.c[1]; if (!alerted.has(k)) { alerted.add(k); if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {} } camCard(best.c, best.d); }
+    else if (shown) camCard(null);
+  }
+  // called from onFix() in index.html on every accepted ride GPS fix
+  window.plFix = function (lat, lng, mps, hd, acc, demo) {
+    lastFix = Date.now();
+    const rg = regionAt(lat, lng); if (!rg) { showLimit(0, 0); camCard(null); return; }
+    const r = region(rg.id);
+    const h = hd != null && isFinite(hd) && hd >= 0 ? hd : null;
+    const ways = tile(r, lat, lng);
+    const w = ways ? onRoad(ways, lat, lng, h, mps || 0) : null;
+    showLimit(w ? w.s : 0, (mps || 0) * 3.6);
+    camsAhead(r, lat, lng, h, mps || 0);
+  };
+  // ride ended (no fixes for a while, or the ride screen is gone): clear everything
+  setInterval(() => {
+    if (!lastFix) return;
+    if (Date.now() - lastFix > 15000 || !document.querySelector('#rec .spd')) { lastFix = 0; cur = null; alerted.clear(); camCard(null); if (sign) sign.hidden = true; }
+  }, 5000);
+
+  /* ---------- camera icons on the maps ---------- */
+  const maps = new Set();
+  function camsGeo() {
+    const f = [];
+    for (const r of regs.values()) for (const c of r.cams) {
+      if (!camsOK(c[0], c[1])) continue;
+      f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { k: c[2] === 1 ? 'plred' : 'plcam' } });
+    }
+    return { type: 'FeatureCollection', features: f };
+  }
+  async function addTo(m) {
+    if (!m || maps.has(m)) return; maps.add(m);
+    const go = async () => {
+      try {
+        for (const [id, src] of [['plcam', 'pl/ic/cam.webp'], ['plred', 'pl/ic/red.webp']]) {
+          if (!m.hasImage(id)) { const im = await m.loadImage(src); if (!m.hasImage(id)) m.addImage(id, im.data); }
+        }
+        if (!m.getSource('plosmcam')) m.addSource('plosmcam', { type: 'geojson', data: camsGeo(), attribution: '© OpenStreetMap contributors' });
+        if (!m.getLayer('plosmcam')) m.addLayer({ id: 'plosmcam', type: 'symbol', source: 'plosmcam', minzoom: 12,
+          layout: { 'icon-image': ['get', 'k'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.1, 16, 0.17], 'icon-allow-overlap': true, 'icon-pitch-alignment': 'viewport' } });
+      } catch (_) {}
+    };
+    // the style can be swapped (2D/3D, day/night): put the layer back each time
+    m.on('styledata', () => { if (!m.getSource('plosmcam')) go(); });
+    if (m.isStyleLoaded()) go(); else m.once('load', go);
+  }
+  function drawCams() {
+    const g = camsGeo();
+    for (const m of maps) { try { const s = m.getSource('plosmcam'); s && s.setData(g); } catch (_) { maps.delete(m); } }
+  }
+  function hook(name) {
+    const prev = window[name];
+    window[name] = function (m3, el, lib) {
+      try { prev && prev.apply(this, arguments); } catch (_) {}
+      if (!m3) return;
+      const ready = () => {
+        try {
+          const m = m3.map; if (!m || !m.addLayer) return;
+          // load the region around the map's centre (and wherever it is moved) so cameras show before any ride fix
+          const look = () => { try { const c = m.getCenter(), rg = regionAt(c.lat, c.lng); if (rg && m.getZoom() >= 9) region(rg.id); } catch (_) {} };
+          if (!m._plosm) { m._plosm = 1; m.on('moveend', look); }
+          look(); addTo(m);
+        } catch (_) {}
+      };
+      if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
+    };
+  }
+  hook('plLive'); hook('plRide');
+  window.PLOSM = { regionAt, camsOK };
+})();

@@ -19,7 +19,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/supabase.js"></script>
 <script src="pl/helmet.js?v=1"></script>
 <script src="pl/auth.js?v=15"></script>
-<script src="pl/reports.js?v=14"></script>
+<script src="pl/reports.js?v=15"></script>
+<script src="pl/osmspeed.js?v=1"></script>
 <script src="pl/places.js?v=1"></script>
 <script src="pl/chat.js?v=3"></script>
 <script src="pl/social.js?v=7"></script>
@@ -3467,7 +3468,7 @@ function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];con
     else{if(spd==null)spd=imp;if(Math.abs(spd-R.speed)>12*dt+6&&Math.abs(spd-imp)>Math.max(5,imp*.3))spd=R.speed;R.accel=(spd-R.speed)/dt;
       if(!R.gyro&&c.heading!=null&&R.lastHead!=null&&spd>3){const w=angd(R.lastHead,c.heading)*D2R/dt;R.lean=.6*R.lean+.4*(Math.atan(spd*w/9.81)*R2D);leanMax()}
       if(d>3&&d<3000&&imp<90){R.dist+=d}}}
-  R.here=pt;R.lastHead=c.heading;R.speed=Math.max(0,spd||0);
+  R.here=pt;R.lastHead=c.heading;R.speed=Math.max(0,spd||0);try{window.plFix&&window.plFix(pt[0],pt[1],R.speed,c.heading,c.accuracy,R.demo)}catch(_){}
   if(gap)R.speeds=[];else{R.speeds.push(R.speed);if(R.speeds.length>3)R.speeds.shift()}
   if(R.speeds.length>=3&&c.accuracy<=20){const q=[...R.speeds].sort((a,b)=>a-b),med=q[1];if(q[2]-q[0]<Math.max(4,med*.15)&&med*3.6<330)R.top=Math.max(R.top,med*3.6)}
   if(c.accuracy<=30)lapPt(pt[0],pt[1],(t-R.t0)/1000);

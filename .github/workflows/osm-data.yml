@@ -33,8 +33,12 @@ jobs:
       - name: Install pyosmium
         run: pip install osmium
       - name: Download the OSM extract
+        # Geofabrik first (all Gulf states); if it is down, openstreetmap.fr's UAE extract so the UAE still updates
         run: |
-          curl -fsSL --retry 4 -o /tmp/region.osm.pbf "$PBF_URL"
+          for u in "$PBF_URL" https://download.openstreetmap.fr/extracts/asia/united_arab_emirates-latest.osm.pbf; do
+            if curl -fsSL --retry 4 --retry-all-errors --retry-delay 20 -o /tmp/region.osm.pbf "$u"; then echo "from $u"; break; fi
+            rm -f /tmp/region.osm.pbf
+          done
           ls -l /tmp/region.osm.pbf
       - name: Build speed limit tiles and cameras
         run: python3 cloudflare/osm/build_osm.py /tmp/region.osm.pbf /tmp/out "$REGION" "$ZOOM" | tee /tmp/out-summary.txt
