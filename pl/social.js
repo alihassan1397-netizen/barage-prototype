@@ -154,6 +154,7 @@
   }
   function riding() { try { return !!(X().R && X().R.on && !X().R.test); } catch (_) { return false; } }
   async function share() {
+    if (window.PLSpec && PLSpec.desk()) return; /* computers are spectators, never on the map */
     const c = sb(), me = uid(); if (!c || !me || typeof X().S === 'undefined' || !X().S || !X().S.me) return;
     const vis = !!(X().S.me.live && X().S.me.live.on);
     const r = riding();
