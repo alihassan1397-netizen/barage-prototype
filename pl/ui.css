@@ -412,3 +412,18 @@ h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 
 .st3>div b{font-size:clamp(21px,6.4vw,31px)}
 .rbpk button{background:#1d1d20!important;border:0!important;border-radius:14px!important;font:600 14px/1 var(--sans)!important;color:#d8d8dc!important;text-transform:none!important}
 .rbpk button.on{background:#f1f1f3!important;color:#0b0b0d!important}
+
+/* ---------- Admin map reports ---------- */
+.mapc.admap{height:290px!important;margin:4px 0 16px}
+.adcard{padding:22px 22px 10px}
+.adcard .utabs{margin-bottom:6px}
+.adi{padding:18px 0 8px;border-bottom:1px solid rgba(255,255,255,.08)}
+.adi:last-child{border-bottom:0}
+.adh{display:flex;align-items:baseline;gap:10px}
+.adh b{flex:1;font:700 21px/1.2 var(--sans);letter-spacing:-.025em}
+.adh span{color:#a6a6ad;font-size:16px}
+.adi p{color:#a6a6ad;font-size:16px;margin:6px 0 4px}
+.adi .urow{border-top:1px solid rgba(255,255,255,.08);border-bottom:0;min-height:64px;margin-top:10px}
+.adi .b2row{margin:14px 0 10px}
+.adem{color:#a6a6ad;margin:16px 0 14px}
+.pladm{font:650 14px/1 var(--sans)!important;letter-spacing:-.005em!important;text-transform:none!important;border-radius:16px!important;background:rgba(14,14,16,.9)!important;border:1px solid rgba(255,255,255,.14)!important;color:#fff!important;padding:12px 14px!important}
