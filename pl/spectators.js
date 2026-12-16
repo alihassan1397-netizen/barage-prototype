@@ -104,7 +104,7 @@
     if (started || !sb() || !uid()) return; started = true;
     connect();
     setInterval(() => { paint(); track(); }, 1000);
-    if (desk() && !document.querySelector('.plweb')) { const a = document.createElement('a'); a.className = 'plweb'; a.href = '/'; a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Pitlean.com'; a.onclick = () => { try { sessionStorage.setItem('pl:site:open', '1'); } catch (_) {} }; document.body.appendChild(a); }
+    /* Ali 08:28Z: no Pitlean.com pill at the bottom left */
     /* computers never share a map position: clear any row left from before this rule */
     if (desk()) { try { sb().from('live_pos').delete().eq('user_id', uid()).then(() => {}, () => {}); } catch (_) {} }
   }
