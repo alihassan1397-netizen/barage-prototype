@@ -5085,6 +5085,13 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .pfpl{display:flex;flex-direction:column}
 .pfpr{display:flex;align-items:center;gap:12px;padding:10px 2px;border:0;border-bottom:1px solid rgba(255,255,255,.06);background:none;color:inherit;text-align:left}
 .pfpr .av{width:46px;height:46px}.pfpr b{display:block;font-size:16px}.pfpr small{color:var(--mut);font-size:13px}.pfpr svg{color:var(--mut)}
+/* Ali 03:42Z Dec 16: nobody live nearby = the LIVE MAP box shrinks into the bar (same height as the bar, not raised);
+   once someone near you goes live it grows back up into the raised box with their photos. Animated both ways. */
+.dock .drow .dlv{transition:height .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),border-radius .55s cubic-bezier(.22,1,.36,1),box-shadow .4s,border-color .25s!important}
+.dock .drow .dlv.solo{height:50px;margin-top:0;margin-bottom:0;border-radius:17px!important;box-shadow:none}
+.dlv.solo .dlvp{top:6px;left:6px;right:6px;height:calc(100% - 12px);border-radius:12px}
+.dlv.solo .dlvp b{font-size:15px}
+@media (prefers-reduced-motion: reduce){.dock .drow .dlv{transition:none!important}}
 /* smooth.py (Ali 18:46Z Dec 15): Top 5 slides out / back in */
 .top5{transition:transform .34s cubic-bezier(.22,1,.36,1),opacity .28s ease!important;cursor:pointer}
 .top5.away{transform:translateX(calc(-100% - 16px))!important;opacity:0;pointer-events:none}
