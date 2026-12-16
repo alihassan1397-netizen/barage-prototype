@@ -21,7 +21,7 @@ body{font-family:var(--sans)!important;font-feature-settings:"cv11","ss01";-webk
 body::after,body::before{display:none!important}
 
 /* ---------- type ---------- */
-.view>h1,.view h1.t2,h1.t2{font:700 40px/1.05 var(--sans)!important;letter-spacing:-.035em!important;text-transform:none!important;margin:14px 0 22px!important;color:var(--ink)}
+.view>h1,.chhd>h1,.view h1.t2,h1.t2{font:700 40px/1.05 var(--sans)!important;letter-spacing:-.035em!important;text-transform:none!important;margin:14px 0 22px!important;color:var(--ink)}
 .view h2,.sheet h2,h2.t3{font:700 26px/1.15 var(--sans)!important;letter-spacing:-.025em!important;text-transform:none!important;color:var(--ink)}
 .cap{display:block;font:700 12.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#b4b4bb}
 .bignum{display:flex;align-items:baseline;gap:12px;margin:12px 0 6px}
@@ -452,3 +452,50 @@ h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 
 #v-home .stats>div{background:var(--card);border:0;border-radius:22px;box-shadow:none}
 #v-home .stats span{font-family:var(--sans);text-transform:none;letter-spacing:0}
 #v-home .hph{border-radius:24px}
+
+/* ---------- Top 5 on Live (Ali 05:02Z): lower, clear of the search bar, card style ---------- */
+.lvfs .top5:not(.mini),.lvmap .top5:not(.mini){top:calc(env(safe-area-inset-top) + 88px)!important;width:min(212px,calc(100% - 96px))!important;padding:12px 14px 8px!important;border-radius:20px!important;background:rgba(22,22,26,.88)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 10px 28px rgba(0,0,0,.38)!important}
+.top5 h4{margin:0 0 8px!important;align-items:baseline}
+.top5 button{padding:6px 0!important;font-size:13px!important;border-top:1px solid rgba(255,255,255,.06)}
+.top5 h4+button{border-top:0}
+.top5 .t5r i,.top5 button i{width:20px!important;color:#8e8e96}
+.top5 button:first-of-type i{color:var(--acc)!important}
+.top5 button.me{color:var(--acc)}
+/* Chats: compact "New chat" pill top right (Ali 05:04Z) */
+.dmnew2{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 11px;border-radius:999px;background:#f4f4f6;color:#0b0b0d;border:0;font:600 14px/1 var(--sans);letter-spacing:-.01em;cursor:pointer;transition:transform .18s var(--ez),background .18s}
+.dmnew2 svg{width:16px;height:16px;stroke-width:2.4}
+.dmnew2:active{transform:scale(.95);background:#dcdce0}
+.chhd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chhd h1{margin-right:auto}
+.chhd .dmnew2{margin-left:0}
+.chhd{margin:14px 0 22px}
+.chhd>h1{margin:0!important}
+
+/* ---------- Service log page (Ali 05:05Z): summary, history, form only after "Log a service" ---------- */
+.svpg .svsum{margin-bottom:16px}
+.svint{margin-bottom:18px}
+.svint .urow{min-height:64px;cursor:default}
+.svint .urow>span{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.svint input{width:84px;background:#26262b;border:0;border-radius:12px;color:#fff;font:600 16px/1 var(--sans);text-align:right;padding:9px 10px}
+.svgo{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .25s,transform .25s var(--ez)}
+.svgo svg{width:18px;height:18px}
+.svgo.gone{display:none}
+.svf{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .38s var(--ez),opacity .3s}
+.svf.on{grid-template-rows:1fr;opacity:1}
+.svfi{overflow:hidden;min-height:0}
+.svf .ucard{padding:18px 18px 18px}
+.svf .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.svf .fld{margin-bottom:10px}
+.svf textarea{min-height:84px!important}
+.svpg .secl{margin:26px 0 12px}
+.svh .svr{align-items:flex-start;padding:16px 0;min-height:0;cursor:default}
+.svr .sp{flex:1;min-width:0}
+.svr .sp b{display:block;font:650 17px/1.2 var(--sans)}
+.svr .sp small{display:block;color:#a6a6ad;font-size:14.5px;margin-top:4px}
+.svr .sp p{margin:8px 0 0;color:#d6d6da;font-size:15px;line-height:1.35}
+.svc2{text-align:right;flex:none}
+.svc2 b{display:block;font:700 16px/1 var(--sans)}
+.svc2 button{margin-top:10px;background:none;border:0;padding:0;color:#8e8e96;font:500 14px/1 var(--sans);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.svf{transition:none}}
+/* Instagram handle on rider profiles: no underline (Ali 05:08Z) */
+a.ig,.ig,a.ig:visited,a.ig:hover{text-decoration:none!important}

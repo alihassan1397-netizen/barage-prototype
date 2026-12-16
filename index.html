@@ -27,8 +27,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/profile.js?v=3"></script>
 <script src="pl/invites.js?v=1"></script>
 <script src="pl/music.js?v=1"></script>
-<script src="pl/smooth.js?v=1"></script>
-<script src="pl/ui.js?v=1"></script>
+<script src="pl/smooth.js?v=3"></script>
+<script src="pl/ui.js?v=3"></script>
 <script src="pl/push.js?v=1"></script>
 <script src="pl/native.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
@@ -2201,13 +2201,13 @@ function render(){theme();if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;ap
 const SWO=['home','rides','live','chats','riders'];
 (()=>{let st=null;const blocked=t=>t.closest('input,select,textarea,canvas,.mapc,.chips,.phrow,.seg,.vol,.seek,.dock,.fab,#rec,#sheet,.modal,.pop,.lean,[data-noswipe],.stage.adding,.stage.jrn');
   const cur=()=>$('#v-'+VIEW);const lens=()=>$('.drow .lens');
-  addEventListener('touchstart',e=>{if(e.touches.length!==1||blocked(e.target)||document.querySelector('#sheet.on,#modal.on,#rec.on'))return;const t=e.touches[0];st={x:t.clientX,y:t.clientY,t:performance.now(),lock:0}},{passive:true});
+  addEventListener('touchstart',e=>{if(e.touches.length!==1||blocked(e.target)||!e.target.closest('.view.on')||document.querySelector('.rpg,.plfl,.plbv:not(.out),.upg,.crop,.phv.on,.mcal,.plks')||(window.UI&&UI.open)||document.querySelector('#sheet.on,#modal.on,#rec.on'))return;const t=e.touches[0];st={x:t.clientX,y:t.clientY,t:performance.now(),lock:0}},{passive:true});
   addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
     if(!st.lock){if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4)st.lock=1;else if(Math.abs(dy)>12){st=null;return}else return}
     e.preventDefault();const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),edge=(dx>0&&i===0)||(dx<0&&i===SWO.length-1);const k=edge?.25:.55;const v=cur();if(v){v.style.transition='none';v.style.transform=`translateX(${dx*k}px)`;v.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))}
     const L=lens(),tabs=$$('.drow [data-v]');if(L&&tabs[i]){const n=tabs[Math.max(0,Math.min(tabs.length-1,i+(dx<0?1:-1)))],a=tabs[i],f=Math.min(1,Math.abs(dx)/(innerWidth*.6));const x=a.offsetLeft+(n.offsetLeft-a.offsetLeft)*f;L.style.transition='none';L.style.left=x+'px'}},{passive:false});
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.lock)return;const t=e.changedTouches[0],dx=t.clientX-s0.x,vel=dx/Math.max(1,performance.now()-s0.t);const v=cur(),L=lens();
-    const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),j=(dx<-60||vel<-.45)?i+1:(dx>60||vel>.45)?i-1:i;
+    const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),j=(dx<-60||vel<-.45)?i+1:(dx>60||vel>.45)?i-1:i;if(VIEW==='garage'&&j!==i){const v=cur();if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity=''}if(L)L.style.transition='';if(j<i)go('home','swipe');else window.dockLens&&dockLens();return}
     if(L)L.style.transition='';if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.style.transition=''},200)}
     if(j!==i&&j>=0&&j<SWO.length){if(v){v.style.transition='none';v.style.transform='';v.style.opacity=''}go(SWO[j],'swipe')}else window.dockLens&&dockLens()};
   addEventListener('touchend',end);addEventListener('touchcancel',end)})();
@@ -2478,19 +2478,29 @@ function odoSheet(b){const draw=()=>{const L=S.odo.filter(o=>o.bike===b.id).sort
 function spark(L){if(L.length<2)return '';const W=600,H=90,k0=L[0].km,k1=L[L.length-1].km,t0=parseYmd(L[0].date),t1=parseYmd(L[L.length-1].date);const X=d=>8+(parseYmd(d)-t0)/Math.max(1,t1-t0)*(W-16),Y=k=>H-10-(k-k0)/Math.max(1,k1-k0)*(H-24);const d=L.map((o,i)=>(i?'L':'M')+X(o.date).toFixed(1)+' '+Y(o.km).toFixed(1)).join('');return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Odometer over time"><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="3" vector-effect="non-scaling-stroke"/>${L.map(o=>`<circle cx="${X(o.date)}" cy="${Y(o.km)}" r="4" fill="var(--acc)"/>`).join('')}</svg>`}
 
 /* ---------- service sheet ---------- */
-function svcSheet(b){const draw=()=>{const L=S.svc.filter(s=>s.bike===b.id).sort((a,c)=>a.date<c.date?1:-1);const st=svcState(b);const tot=L.reduce((s,x)=>s+(+x.cost||0),0);
-  sheet(`<div class="sh"><h3>Service log</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
-  <div class="stats"><div><b>${fmt(st.due)}</b><span>next due at km</span></div><div><b style="color:${st.left<0?'var(--bad)':'inherit'}">${fmt(Math.abs(st.left))}</b><span>km ${st.left<0?'overdue':'to go'}</span></div><div><b>${fmt(tot)}</b><span>${esc(S.me.currency)} spent</span></div></div>
-  <label class="fld" style="margin-top:10px"><span>Service interval (km)</span><input id="sI" type="number" inputmode="numeric" value="${b.svcInt||5000}"></label>
-  <h2>Log a service</h2>
-  <div class="g2"><label class="fld"><span>Date</span><input id="sD" type="date" value="${ymd(new Date())}"></label><label class="fld"><span>Odometer (km)</span><input id="sK" type="number" inputmode="numeric" value="${Math.round(odoNow(b.id).km)}"></label></div>
-  <div class="g2"><label class="fld"><span>Type</span><select id="sT">${SVC_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label><label class="fld"><span>Cost (${esc(S.me.currency)})</span><input id="sC" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label></div>
-  <label class="fld"><span>Work done</span><textarea id="sW" placeholder="Oil, filter, chain adjusted"></textarea></label>
-  <button class="btn pri wide" id="sS" type="button">Save service</button>
-  <h2>History</h2><div class="list">${L.length?L.map(x=>`<div class="li"><div class="sp"><div class="t">${esc(x.type)}</div><div class="s">${nice(parseYmd(x.date))} · ${fmt(x.km)} km${x.sample?' · sample':''}</div>${x.work?`<div class="s" style="color:var(--ink);margin-top:4px">${esc(x.work)}</div>`:''}</div><div class="r">${x.cost?esc(S.me.currency)+' '+fmt(x.cost):''}<div><button class="btn sm danger" data-del="${x.id}" type="button" style="margin-top:6px">Delete</button></div></div></div>`).join(''):'<div class="empty">No services logged yet.</div>'}</div>`,m=>{
-   $('#sx',m).onclick=closeSheet;$('#sI',m).onchange=e=>{b.svcInt=Math.max(500,+e.target.value||5000);save();draw()};
-   $('#sS',m).onclick=()=>{const k=+$('#sK',m).value;if(!k)return $('#sK',m).focus();S.svc.push({id:rid(),bike:b.id,date:$('#sD',m).value||ymd(new Date()),km:k,type:$('#sT',m).value,work:$('#sW',m).value.trim(),cost:+$('#sC',m).value||0});save();toast('Service saved');draw()};
-   $$('[data-del]',m).forEach(x=>x.onclick=()=>ask('Delete this service?','Delete',()=>{S.svc=S.svc.filter(y=>y.id!==x.dataset.del);save();draw()}))},()=>{if(VIEW==='home')rHome()})};draw()}
+function svcSheet(b){const back=VIEW==='home'?'Home':'Garage';let fo=false;
+  const body=()=>{const L=S.svc.filter(s=>s.bike===b.id).sort((a,c)=>a.date<c.date?1:-1);const st=svcState(b);const tot=L.reduce((s,x)=>s+(+x.cost||0),0);
+    return `<div class="ucard svsum"><span class="cap">${esc(b.name||'Your bike')}</span><div class="st3" style="margin-top:18px"><div><b>${fmt(st.due)}</b><span>Next due, km</span></div><div><b style="${st.left<0?'color:var(--acc)':''}">${fmt(Math.abs(st.left))}</b><span>${st.left<0?'Km overdue':'Km to go'}</span></div><div><b>${fmt(tot)}</b><span>${esc(S.me.currency)} spent</span></div></div></div>
+    <div class="urows svint"><div class="urow" id="svIr">${UI.I.wrench}<b>Service interval</b><span><input id="sI" type="number" inputmode="numeric" value="${b.svcInt||5000}" aria-label="Service interval in km"> km</span></div></div>
+    <button class="btn wh svgo${fo?' gone':''}" id="svGo" type="button">${UI.I.plus} Log a service</button>
+    <div class="svf${fo?' on':''}" id="svF"><div class="svfi"><div class="ucard">
+      <div class="g2"><label class="fld"><span>Date</span><input id="sD" type="date" value="${ymd(new Date())}"></label><label class="fld"><span>Odometer (km)</span><input id="sK" type="number" inputmode="numeric" value="${Math.round(odoNow(b.id).km)}"></label></div>
+      <div class="g2"><label class="fld"><span>Type</span><select id="sT">${SVC_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label><label class="fld"><span>Cost (${esc(S.me.currency)})</span><input id="sC" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label></div>
+      <label class="fld"><span>Work done</span><textarea id="sW" placeholder="Oil, filter, chain adjusted"></textarea></label>
+      <div class="b2row" style="margin:16px 0 0"><button class="btn" id="svX" type="button">Cancel</button><button class="btn wh" id="sS" type="button">Save</button></div></div></div></div>
+    <span class="cap secl">History</span>
+    ${L.length?`<div class="urows svh">${L.map(x=>`<div class="urow svr"><div class="sp"><b>${esc(x.type)}</b><small>${nice(parseYmd(x.date))} · ${fmt(x.km)} km</small>${x.work?`<p>${esc(x.work)}</p>`:''}</div><div class="svc2">${x.cost?`<b>${esc(S.me.currency)} ${fmt(x.cost)}</b>`:''}<button type="button" data-del="${x.id}">Delete</button></div></div>`).join('')}</div>`
+      :`<div class="uempty"><div class="ico">${UI.I.wrench}</div><b>No services yet</b><span>Tap Log a service after your next visit to the shop.</span></div>`}`};
+  const wire=m=>{const box=m.querySelector('#svB');
+    const draw=()=>{box.innerHTML=body();wire2()};
+    const wire2=()=>{
+      $('#sI',box).onchange=e=>{b.svcInt=Math.max(500,+e.target.value||5000);save();draw()};
+      $('#svGo',box).onclick=()=>{fo=true;$('#svF',box).classList.add('on');$('#svGo',box).classList.add('gone');setTimeout(()=>$('#svF',box).scrollIntoView({behavior:'smooth',block:'nearest'}),120)};
+      $('#svX',box).onclick=()=>{fo=false;$('#svF',box).classList.remove('on');$('#svGo',box).classList.remove('gone')};
+      $('#sS',box).onclick=()=>{const k=+$('#sK',box).value;if(!k)return $('#sK',box).focus();S.svc.push({id:rid(),bike:b.id,date:$('#sD',box).value||ymd(new Date()),km:k,type:$('#sT',box).value,work:$('#sW',box).value.trim(),cost:+$('#sC',box).value||0});save();toast('Service saved');fo=false;draw()};
+      $$('[data-del]',box).forEach(x=>x.onclick=()=>ask('Delete this service?','Delete',()=>{S.svc=S.svc.filter(y=>y.id!==x.dataset.del);save();draw()}))};
+    wire2()};
+  UI.page(`${UI.backBar(back)}<h1 class="t2">Service log</h1><div id="svB">${body()}</div>`,{cls:'svpg',wire,onClose:()=>{if(VIEW==='home')rHome();else if(VIEW==='garage'&&window.rGarage)rGarage()}})}
 
 /* ---------- log sheet ---------- */
 function logSheet(b){let f='all';const draw=()=>{
@@ -3996,10 +4006,10 @@ function rChats(){dmSeed();const ids=Object.keys(S.dm).filter(id=>S.dm[id].m.len
   const v=$('#v-chats'),fresh=!v.querySelector('#dmQ');
   const list=L.length?`<div class="dml">${L.map((id,i)=>{const r=who(id),last=S.dm[id].m.at(-1),u=dmUnread(id);return `<button class="dmr${u?' un':''}" type="button" data-dm="${esc(id)}" style="--i:${i}">${avOf(r)}<div class="sp"><div class="dn"><b>${esc(r.name)}</b><small>${dmWhen(last.t)}</small></div><div class="dl"><span>${last.u==='me'?'You: ':''}${esc(last.x)}</span>${u?`<i>${u}</i>`:''}</div></div></button>`}).join('')}</div>`
     :q?`<div class="uempty"><div class="ico">${UI.I.search}</div><b>No chats match</b><span>Try another name.</span></div>`:`<div class="uempty"><div class="ico">${UI.I.compose}</div><b>No chats yet</b><span>Start one, or open any rider's profile and tap Message.</span></div>`;
-  if(fresh){v.innerHTML=`${UI.top('PitLean',[{id:'dmNew2',ico:'compose',label:'New chat'}])}<h1>Chats</h1>
+  if(fresh){v.innerHTML=`${UI.top('PitLean',[])}<div class="chhd"><h1>Chats</h1><button class="dmnew2" id="dmNew" type="button">${UI.I.plus}<span>New chat</span></button></div>
   <div class="usearch">${UI.I.search}<input id="dmQ" type="search" placeholder="Search conversations" autocomplete="off" enterkeyhint="search" value="${esc(rChats.q||'')}"></div>
-  <span class="cap secl">Messages</span><div id="dmLst">${list}</div><button class="btn wh dmnew" id="dmNew" type="button">New chat</button>`;
-    $('#dmNew').onclick=dmPick;$('#dmNew2').onclick=dmPick;$('#dmQ').oninput=e=>{rChats.q=e.target.value;rChats()}}
+  <span class="cap secl">Messages</span><div id="dmLst">${list}</div>`;
+    $('#dmNew').onclick=dmPick;$('#dmQ').oninput=e=>{rChats.q=e.target.value;rChats()}}
   else $('#dmLst').innerHTML=list;
   $$('#v-chats [data-dm]').forEach(x=>x.onclick=()=>dmOpen(x.dataset.dm))}
 function dmPick(){sheet(`<div class="sh"><h3>New chat</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
@@ -5215,7 +5225,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=3">
+<link rel="stylesheet" href="pl/ui.css?v=7">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
