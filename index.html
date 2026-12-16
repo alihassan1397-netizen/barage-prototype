@@ -34,6 +34,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/smooth.js?v=3"></script>
 <script src="pl/sfx.js?v=4"></script>
 <script src="pl/ui.js?v=4"></script>
+<script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/pro.js?v=1"></script>
 <script src="pl/story.js?v=1"></script>
@@ -2150,13 +2151,13 @@ class MapView{
 }
 function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth · build 14 Dec c1</span>`);
   host.querySelector('[data-a="3d"]').onclick=()=>{/* Ali 18:46Z Dec 15: tapping 3D again and again froze the app. One change at a time, ignore taps while it moves */const n=performance.now();if(v._tl){/* globe: no tilt (Ali 06:50Z Dec 16), just a little no-shake */const b=host.querySelector('.m3d');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return}if(n-(v._t3||0)<800)return;v._t3=n;v.anim({t:(v.tilt||0)>8?0:45})};host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3){d3.classList.toggle('act',!!v.tilt);d3.classList.toggle('dis',!!v._tl)}};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
-  const setFull=on=>{host.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';let sc=document.querySelector('.mscrim');if(on){if(!sc){sc=document.createElement('div');sc.className='mscrim';document.body.append(sc)}sc.onclick=()=>setFull(false);requestAnimationFrame(()=>sc.classList.add('on'))}else if(sc){sc.classList.remove('on');setTimeout(()=>sc.remove(),250)}
+  const setFull=on=>{host.classList.toggle('full',on);{/* Ali 10:27Z Dec 16: inside a slide-in page (Host a ride) the page's transform trapped the 'full screen' map in the page. Free it while full */const pg=host.closest('.upg');pg&&pg.classList.toggle('mfs',on)}onFull&&onFull(on);document.body.style.overflow=on?'hidden':'';let sc=document.querySelector('.mscrim');if(on){if(!sc){sc=document.createElement('div');sc.className='mscrim';document.body.append(sc)}sc.onclick=()=>setFull(false);requestAnimationFrame(()=>sc.classList.add('on'))}else if(sc){sc.classList.remove('on');setTimeout(()=>sc.remove(),250)}
     const sb=host.querySelector('.msrch');if(sb)sb.hidden=!on;if(!on){v.srch=[];v.req();closePop()}setTimeout(()=>{v.resize();if(!on)v.o.fit&&v.o.fit()},30)};
-  host.querySelector('[data-a=full]').onclick=()=>setFull(!host.classList.contains('full'));
+  host.querySelector('[data-a=full]').onclick=()=>setFull(!host.classList.contains('full'));host._full=setFull;
   host.insertAdjacentHTML('beforeend',`<div class="msrch" hidden><div class="msb"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" placeholder="Search places, roads, areas" enterkeyhint="search" aria-label="Search the map"><button type="button" class="msx" aria-label="Clear" hidden>×</button></div><div class="mres" hidden></div></div>`);
   {const box=host.querySelector('.msrch'),inp=box.querySelector('input'),res=box.querySelector('.mres'),cx=box.querySelector('.msx');
    const show=(L,all)=>{v.srch=L.map((r,i)=>({lat:r.lat,lng:r.lng,k:String(i+1),c:'#3b82f6',n:r.n}));v.req();if(all&&L.length){let b=[1e9,1e9,-1e9,-1e9];for(const r of L){const x=MX(r.lng),y=MY(r.lat);b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]}v.fit(b,90);if(L.length===1)v.k=Math.min(v.k,2**13.5)}};
-   const pick=r=>{res.hidden=true;inp.blur();show([r]);v.anim({k:Math.max(v.k,2**13.5)},300);v.cx=MX(r.lng);v.cy=MY(r.lat);v.req();placePop(r,v)};
+   const pick=r=>{res.hidden=true;inp.blur();if(v.o.onSearchPick){v.srch=[];v.anim({k:Math.max(v.k,2**14)},300);v.cx=MX(r.lng);v.cy=MY(r.lat);v.req();return v.o.onSearchPick(r)}show([r]);v.anim({k:Math.max(v.k,2**13.5)},300);v.cx=MX(r.lng);v.cy=MY(r.lat);v.req();placePop(r,v)};
    const run=(q,all)=>{const L=mapSearch(q);res.hidden=!q;res.innerHTML=L.length?L.map((r,i)=>`<button type="button" data-i="${i}"><b>${esc(r.n)}</b><span>${esc(r.kind)}</span></button>`).join('')+(L.length>1?`<button type="button" class="mall" data-all>Show all ${L.length} on the map</button>`:''):`<div class="mnone">No match in the offline map. The real app searches 2GIS / Google Places.</div>`;
      $$('[data-i]',res).forEach(b=>b.onclick=()=>pick(L[+b.dataset.i]));const a=res.querySelector('[data-all]');if(a)a.onclick=()=>{res.hidden=true;inp.blur();show(L,1)};if(all){res.hidden=true;show(L,1)}};
    inp.oninput=()=>{cx.hidden=!inp.value;run(inp.value.trim())};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inp.blur();run(inp.value.trim(),1)}};inp.onfocus=()=>{if(inp.value.trim())run(inp.value.trim())};
@@ -3011,17 +3012,26 @@ function hostRide(o){if(window.PRO&&!PRO.gate('host'))return;/* hosting rides is
    <button class="urow" type="button" data-hp="dest"><b>Destination</b><span id="hrD">Choose on map</span><i>${UI.I.chev}</i></button>
    <div class="urow hdt"><b>Departure</b><span id="hrT">Set date & time</span><i>${UI.I.chev}</i><input id="hrTi" type="datetime-local" aria-label="Departure date and time"></div>
   </div>
-  <div class="mapc hmap" id="hrMap"><span class="mlbl" id="hrL">Choose meetup point</span></div>
+  <div class="mapc hmap" id="hrMap"><span class="mlbl" id="hrL">Choose meetup point</span>
+   <div class="hfp" id="hrP"><div class="hseg"><button type="button" data-hq="meet"><small><i class="hdm"></i>Meetup</small><b id="hqM">Not set</b></button><button type="button" data-hq="dest"><small><i class="hdd"></i>Destination</small><b id="hqD">Not set</b></button></div><p id="hrH"></p><button class="btn wh" id="hrDone" type="button">Done</button></div></div>
   <button class="btn wh" id="hrGo" type="button" style="width:100%;margin-top:18px">Preview ride</button>`,
   {bar:false,wire:m=>{
-   hm_=new MapView($('#hrMap',m),{onTap:(lat,lng,n3)=>{e[pick]={name:n3||(pick==='meet'?'Meetup point':'Destination'),lat,lng};draw();if(pick==='meet'&&!e.dest){pick='dest';lbl()}}});mapControls($('#hrMap',m),hm_);
-   const lbl=()=>{$('#hrL',m).textContent=pick==='meet'?'Choose meetup point':'Choose destination';$$('[data-hp]',m).forEach(b=>b.classList.toggle('pk',b.dataset.hp===pick))};
-   const draw=()=>{hm_.set({pins:[e.meet&&{...e.meet,k:'M',c:'#e8304a',n:e.meet.name},e.dest&&{...e.dest,k:'D',c:'#f1f1f3',n:e.dest.name}].filter(Boolean)});$('#hrM',m).textContent=e.meet?e.meet.name:'Choose on map';$('#hrD',m).textContent=e.dest?e.dest.name:'Choose on map';$('#hrM',m).classList.toggle('set',!!e.meet);$('#hrD',m).classList.toggle('set',!!e.dest)};
+   /* Ali 10:27Z Dec 16: full screen must really fill the screen and hosting should be easy: tap a row or the map's full screen button,
+      pick Meetup / Destination at the bottom, tap the map or search a place, Done */
+   const setPt=(lat,lng,n)=>{e[pick]={name:n||(pick==='meet'?'Meetup point':'Destination'),lat,lng};draw();if(pick==='meet'&&!e.dest){pick='dest';lbl()}};
+   hm_=new MapView($('#hrMap',m),{onTap:(lat,lng,n3)=>setPt(lat,lng,n3),onSearchPick:r=>setPt(r.lat,r.lng,r.n)});
+   const big=on=>{const H=$('#hrMap',m);H._full&&H.classList.contains('full')!==on&&H._full(on)};
+   mapControls($('#hrMap',m),hm_,on=>{if(on)lbl()});
+   const lbl=()=>{$('#hrL',m).textContent=pick==='meet'?'Choose meetup point':'Choose destination';$$('[data-hp]',m).forEach(b=>b.classList.toggle('pk',b.dataset.hp===pick));$$('[data-hq]',m).forEach(b=>b.classList.toggle('pk',b.dataset.hq===pick));
+     $('#hrH',m).textContent=e.meet&&e.dest?'Both points are set. Tap one above to move it, or tap Done.':pick==='meet'?'Tap the map, or search above, where riders meet.':'Now tap the map, or search, where the ride ends.'};
+   $$('[data-hq]',m).forEach(b=>b.onclick=()=>{pick=b.dataset.hq;lbl();const P=e[pick];if(P){hm_.cx=MX(P.lng);hm_.cy=MY(P.lat);hm_.req()}});
+   $('#hrDone',m).onclick=()=>big(false);
+   const draw=()=>{hm_.set({pins:[e.meet&&{...e.meet,k:'M',c:'#e8304a',n:e.meet.name},e.dest&&{...e.dest,k:'D',c:'#f1f1f3',n:e.dest.name}].filter(Boolean)});$('#hrM',m).textContent=e.meet?e.meet.name:'Choose on map';$('#hrD',m).textContent=e.dest?e.dest.name:'Choose on map';$('#hrM',m).classList.toggle('set',!!e.meet);$('#hrD',m).classList.toggle('set',!!e.dest);$('#hqM',m).textContent=e.meet?e.meet.name:'Not set';$('#hqD',m).textContent=e.dest?e.dest.name:'Not set';$('#hqM',m).classList.toggle('set',!!e.meet);$('#hqD',m).classList.toggle('set',!!e.dest);lbl()};
    {const me=window.PLX&&PLX.LV&&PLX.LV.me;const c=me&&me.lat?[me.lat,me.lng]:[25.08,55.2];hm_.o.fit=()=>{const P=[e.meet,e.dest].filter(Boolean);if(P.length>1)hm_.fit([MX(Math.min(P[0].lng,P[1].lng)),MY(Math.max(P[0].lat,P[1].lat)),MX(Math.max(P[0].lng,P[1].lng)),MY(Math.min(P[0].lat,P[1].lat))],60);else{const q=P[0]||{lat:c[0],lng:c[1]};hm_.cx=MX(q.lng);hm_.cy=MY(q.lat);hm_.k=2**13;hm_.req()}};[60,520].forEach(t=>setTimeout(()=>{hm_.resize&&hm_.resize();hm_.o.fit()},t))}
    lbl();draw();
-   $$('[data-hp]',m).forEach(b=>b.onclick=()=>{pick=b.dataset.hp;lbl();$('#hrMap',m).scrollIntoView({behavior:'smooth',block:'center'})});
+   $$('[data-hp]',m).forEach(b=>b.onclick=()=>{pick=b.dataset.hp;lbl();big(true)});
    const ti=$('#hrTi',m);ti.value=dtv(d0);ti.onchange=()=>{const v=ti.value;if(!v)return;const d=new Date(v);if(!isNaN(d)){e.t=d.getTime();$('#hrT',m).textContent=when();$('#hrT',m).classList.add('set')}};
-   $('#hrGo',m).onclick=()=>{const N=$('#hrN',m);e.title=N.value.trim();if(!e.title){N.focus();return toast('Add a ride name')}if(!e.meet){pick='meet';lbl();return toast('Tap the map where riders meet')}if(!e.dest){pick='dest';lbl();return toast('Tap the map where you ride to')}if(!e.t){e.t=d0.getTime()}
+   $('#hrGo',m).onclick=()=>{const N=$('#hrN',m);e.title=N.value.trim();if(!e.title){N.focus();return toast('Add a ride name')}if(!e.meet){pick='meet';lbl();big(true);return toast('Tap the map where riders meet')}if(!e.dest){pick='dest';lbl();big(true);return toast('Tap the map where you ride to')}if(!e.t){e.t=d0.getTime()}
      hostPreview(e,o)}},onClose:()=>{hm_&&hm_.destroy&&hm_.destroy()}})}
 function hostPreview(e,o){let pm=null;UI.page(`${UI.backBar('Host a ride')}<span class="cap" style="margin-top:14px">Preview</span><h1 class="t2" style="margin-top:10px!important">${esc(e.title)}</h1><p class="hsub">${niceS(new Date(e.t))} · ${hm(new Date(e.t))} · about ${fmt(evDistKm(e))} km</p>
   <div class="mapc hmap" id="hpMap"><span class="mlbl">Meetup to destination</span></div>
@@ -4975,12 +4985,12 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 }
 
 /* 12 (Ali): with a sheet, dialog, cropper or photo viewer up, the page behind must not move when you scroll */
-(()=>{let y=0,on=false;const want=()=>!!document.querySelector('#sheet.on,#modal.on,.crop,.phv.on,.mscrim.on');
+(()=>{let y=0,on=false;const want=()=>!!document.querySelector('#sheet.on,#modal.on,.crop,.phv.on,.mscrim.on,.upg');
   const set=()=>{const w=want();if(w===on)return;on=w;const b=document.body,st=b.style;
     if(w){y=window.scrollY;Object.assign(st,{position:'fixed',top:-y+'px',left:'0',right:'0'});b.classList.add('locked')}
     else{Object.assign(st,{position:'',top:'',left:'',right:''});b.classList.remove('locked');window.scrollTo(0,y)}};
   const mo=new MutationObserver(set);['#sheet','#modal'].forEach(q=>{const e=document.querySelector(q);e&&mo.observe(e,{attributes:true,attributeFilter:['class']})});mo.observe(document.body,{childList:true,subtree:false});
-  document.addEventListener('touchmove',e=>{if(!on||e.touches.length>1)return;if(e.target.closest('#sbd,#mc,.crop,.phv,canvas,.mapc,input,textarea,.tmenu,[data-scroll]'))return;e.preventDefault()},{passive:false})})();
+  document.addEventListener('touchmove',e=>{if(!on||e.touches.length>1)return;if(e.target.closest('#sbd,#mc,.crop,.phv,canvas,.mapc,input,textarea,.tmenu,[data-scroll]'))return;{/* a UI page scrolls itself; only stop the drag when the page has nothing to scroll, so the screen behind never moves */const pg=e.target.closest('.upg');if(pg&&pg===document.querySelector('.upg:last-of-type')&&!document.querySelector('#sheet.on,#modal.on')&&pg.scrollHeight>pg.clientHeight+1)return}e.preventDefault()},{passive:false})})();
 /* 17: segmented switches slide their highlight to the new choice, and the content under them slides in from that side */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.seg button');if(!b)return;const sg=b.closest('.seg'),o=sg.querySelector('button.on');if(!o||o===b)return;
   const r0=o.getBoundingClientRect(),key=[...b.attributes].find(a=>a.name.startsWith('data-'));const sel=key?`.seg button[${key.name}="${CSS.escape(key.value)}"]`:null;
@@ -5330,7 +5340,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=17">
+<link rel="stylesheet" href="pl/ui.css?v=18">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
