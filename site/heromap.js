@@ -32,7 +32,8 @@
       cls=(...c)=>['all',LN,['match',['get','class'],c,true,false]],nm=['coalesce',['get','name:en'],['get','name:latin'],['get','name']],
       rd={'line-cap':'round','line-join':'round'},T=(id,f,mz,xz,sz,font,col)=>({id,type:'symbol',source:'ofm','source-layer':'place',filter:f,minzoom:mz,maxzoom:xz,
         layout:{'text-field':nm,'text-font':[font||'Noto Sans Regular'],'text-size':sz,'text-max-width':8,'text-letter-spacing':.02,'text-padding':6},paint:{'text-color':col||'#d8d8de','text-halo-color':'rgba(5,5,6,.9)','text-halo-width':1.2}});
-    const bc=['interpolate',['linear'],['get','render_height'],0,'#232326',60,'#28282b',200,'#2e2e31',500,'#353539'];
+    /* Ali 10:11Z: buildings with no height in the tiles made the colour expression fail = black boxes */
+    const bc=['interpolate',['linear'],['coalesce',['get','render_height'],6],0,'#232326',60,'#28282b',200,'#2e2e31',500,'#353539'];
     return{version:8,glyphs:M3W.glyphs,projection:{type:'globe'},sky:m3Sky(),
       sources:{ofm:{type:'vector',url:M3W.url,maxzoom:14},bld:{type:'geojson',data:D.bld,tolerance:.3},bldlo:{type:'geojson',data:m3FC([]),tolerance:.4},burj:{type:'geojson',data:m3Burj(),tolerance:.05},minor:{type:'geojson',data:m3FC([])},trk:{type:'geojson',data:m3FC([])}},
       layers:[{id:'bg',type:'background',paint:{'background-color':'#414143'}},
@@ -127,16 +128,32 @@
     };
   }
   /* o.globe: { center:[lng,lat], zoom } = start as an interactive spinning globe (drag to turn, scroll to zoom) */
+  /* Ali 10:22Z: the hero tour gets a darker "stealth" look with more depth: near-black ground, buildings that get
+     lighter the taller they are, lit from one side. The globe hand-over keeps the app's own colours. */
+  function heroDark(st) {
+    const R = { minor: '#2c2c2f', r3: '#3a3a3d', r2: '#46464a', r1: '#55555a', r1i: '#3a3a3d', r0: '#8a8a90' };
+    const H = ['coalesce', ['get', 'render_height'], ['get', 'h'], 6];
+    (st.layers || []).forEach(L => {
+      const p = L.paint = L.paint || {};
+      if (L.type === 'background') p['background-color'] = '#0b0b0c';
+      else if (L.type === 'fill') { p['fill-color'] = /water/.test(L.id) ? '#000000' : L.id === 'park' ? '#0e110f' : /sand|ice/.test(L.id) ? '#0f0f10' : L.id === 'world' || L.id === 'land' ? '#0c0c0d' : p['fill-color']; }
+      else if (L.type === 'line') { if (L.id in R) p['line-color'] = R[L.id]; else if (L.id === 'wway') p['line-color'] = '#000000'; }
+      else if (L.type === 'fill-extrusion' && L.id !== 'burj') { p['fill-extrusion-color'] = ['interpolate', ['linear'], H, 0, '#1c1c1f', 25, '#232327', 80, '#2d2d32', 200, '#3a3a40', 400, '#4a4a51']; p['fill-extrusion-vertical-gradient'] = true; }
+      else if (L.type === 'symbol') { p['text-color'] = '#9a9aa2'; p['text-halo-color'] = 'rgba(0,0,0,.95)'; }
+    });
+    st.light = { anchor: 'map', color: '#ffffff', intensity: 0.55, position: [1.4, 215, 35] };
+    return st;
+  }
   function mount(el, o) {
     o = o || {};
     let dead = false, map = null, raf = 0, i = 0, tt = 0, user = false;
     const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    const api = { map: null, live: null, hold: false, stop() { dead = true; try { api.live && api.live.stop(); } catch (_) {} cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
+    const api = { map: null, live: null, hold: false, cine: null, stop() { dead = true; try { api.cine && api.cine.stop(); } catch (_) {} try { api.live && api.live.stop(); } catch (_) {} cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
     if (!webgl()) { el.classList.add('hm-fail'); o.onFail && o.onFail(); return api; }
     lib().then(ml => {
       if (dead) return;
       const st = STOPS[0], G = o.globe;
-      map = api.map = new ml.Map({ container: el, style: m3Style({ bld: m3FC([]) }),
+      map = api.map = new ml.Map({ container: el, style: G ? m3Style({ bld: m3FC([]) }) : heroDark(m3Style({ bld: m3FC([]) })),
         center: G ? G.center : st.c, zoom: G ? G.zoom : st.z, pitch: G ? 0 : st.p, bearing: G ? 0 : -20,
         interactive: !!G, attributionControl: false, fadeDuration: 450, maxPitch: 75, renderWorldCopies: false });
       if (G) { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disable();
@@ -149,17 +166,24 @@
         let last = performance.now();
         const spin = t => { if (dead) return; const dt = Math.min(64, t - last); last = t;
           if (G) { if (!user && !api.hold && !map.isMoving() && map.getZoom() < 3) { const c = map.getCenter(); map.setCenter([c.lng - dt * 0.004, c.lat]); } }
-          else if (!map.isMoving()) map.setBearing(map.getBearing() + dt * 0.006);
+          else if (!api.cine && !map.isMoving()) map.setBearing(map.getBearing() + dt * 0.006);
           spin.n = (spin.n || 0) + 1; if (live && spin.n % 2 === 0) live.tick(t);
           raf = requestAnimationFrame(spin); };
         raf = requestAnimationFrame(spin);
         if (!G && o.tour !== false) {
+          let hops = 0;
           const next = () => { if (dead) return;
+            /* Ali 10:13Z: every few stops, the staged drone run down Sheikh Zayed Road (site/cinema.js) */
+            if (window.PLCinema && (hops++ % 3 === 2 || (hops === 1 && /[?&]cine=1\b/.test(location.search)))) {
+              api.cine = PLCinema.run(map, ml); api.cine.done.then(() => { api.cine = null; if (dead) return;
+                const s = STOPS[0]; map.flyTo({ center: s.c, zoom: s.z, pitch: s.p, bearing: map.getBearing() + 30, duration: 3800, curve: 1.3, essential: true });
+                map.once('moveend', () => { if (dead) return; tt = setTimeout(next, 12000); }); });
+              return; }
             const hot = live ? live.areas().slice().sort((a, b) => (b.n || 1) - (a.n || 1)).slice(0, 3).map(a => ({ c: [a.lng, a.lat], z: 13.4, p: 60 })) : [];
             const L = hot.concat(STOPS); i = (i + 1) % L.length; const s = L[i];
             map.flyTo({ center: s.c, zoom: s.z, pitch: s.p, bearing: map.getBearing() + 40, duration: 6500, curve: 1.3, essential: true });
             map.once('moveend', () => { if (dead) return; tt = setTimeout(next, 16000); }); };
-          tt = setTimeout(next, 16000);
+          tt = setTimeout(next, /[?&]cine=1\b/.test(location.search) ? 1500 : 16000);
         }
       });
     }).catch(() => { el.classList.add('hm-fail'); o.onFail && o.onFail(); });

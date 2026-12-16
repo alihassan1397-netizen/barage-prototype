@@ -149,7 +149,7 @@
         /* slowly zoom into the visitor's spot, then open the live map */
         hm.hold = true;
         hud.innerHTML = `<b>${opt.here ? 'Zooming in on you' : 'Zooming in on Dubai'}</b><span>Opening the live map as a spectator</span>`; hud.classList.add('on', 'tip');
-        setTimeout(enter, 700);
+        setTimeout(enter, 300);
         return;
       }
       hud.innerHTML = '<b>You are a spectator</b><span>Scroll to zoom into the live map</span>'; hud.classList.add('on', 'tip');
@@ -165,8 +165,8 @@
       let landed = false;
       const land = () => { if (landed) return; landed = true; app.show(); };
       if (!m) { app.show(true); return; }
-      try { hm.hold = true; m.stop(); m.flyTo({ center: [endLng, endLat], zoom: 12, pitch: 0, bearing: 0, duration: reduce ? 0 : 5200, curve: 1.3, essential: true }); m.once('moveend', land); } catch (_) { land(); }
-      setTimeout(land, 7000);
+      try { hm.hold = true; m.stop(); m.flyTo({ center: [endLng, endLat], zoom: 12, pitch: 0, bearing: 0, duration: reduce ? 0 : 2800, curve: 1.3, essential: true }); m.once('moveend', land); } catch (_) { land(); }
+      setTimeout(land, 4200);
     }
   }
   /* the app in a hidden frame (Ali 09:38Z: no cut to a loading screen) */
