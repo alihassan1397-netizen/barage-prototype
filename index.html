@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" id="vpm" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>/* Ali 18:46Z Dec 15: the app is drawn at 95% (between the old S and M sizes) on phones. The page is laid out 1/0.95 wider and
+   the browser scales it down itself, so touches, maps and animations all stay exact (CSS zoom broke them). */
+(function(){try{var k=0.95,w=Math.min(screen.width,screen.height);if(!w||!matchMedia('(pointer:coarse)').matches)return;
+document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+',initial-scale='+k+',maximum-scale='+k+',minimum-scale='+k+',user-scalable=no,viewport-fit=cover');document.documentElement.classList.add('vp95')}catch(e){}})();</script>
 <meta name="theme-color" content="#050506">
 <title>Pitlean</title><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon.png?v=2"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
@@ -17,7 +21,7 @@
 <script src="pl/reports.js?v=10"></script>
 <script src="pl/chat.js?v=3"></script>
 <script src="pl/social.js?v=5"></script>
-<script src="pl/kbsearch.js?v=2"></script>
+<script src="pl/kbsearch.js?v=3"></script>
 <script src="pl/friends.js?v=2"></script>
 <script src="pl/board.js?v=1"></script>
 <script src="pl/profile.js?v=3"></script>
@@ -2116,7 +2120,7 @@ class MapView{
   ctx.setTransform(this.dpr,0,0,this.dpr,0,0);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:ACCC.v});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}{const w=this.cv.width,h=this.cv.height;this._ccx=this.cx;this._ccy=this.cy;this._ck=this.k;this._cb=this.bear;this._ct=this.tilt;this._cw=w;this._chh=h}drawRidersOv(this);if(this.layers.riders)this.reqSlow()}
 }
 function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth · build 14 Dec c1</span>`);
-  host.querySelector('[data-a="3d"]').onclick=()=>v.anim({t:v.tilt?0:45});host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
+  host.querySelector('[data-a="3d"]').onclick=()=>{/* Ali 18:46Z Dec 15: tapping 3D again and again froze the app. One change at a time, ignore taps while it moves */const n=performance.now();if(n-(v._t3||0)<800)return;v._t3=n;v.anim({t:(v.tilt||0)>8?0:45})};host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
   const setFull=on=>{host.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';let sc=document.querySelector('.mscrim');if(on){if(!sc){sc=document.createElement('div');sc.className='mscrim';document.body.append(sc)}sc.onclick=()=>setFull(false);requestAnimationFrame(()=>sc.classList.add('on'))}else if(sc){sc.classList.remove('on');setTimeout(()=>sc.remove(),250)}
     const sb=host.querySelector('.msrch');if(sb)sb.hidden=!on;if(!on){v.srch=[];v.req();closePop()}setTimeout(()=>{v.resize();if(!on)v.o.fit&&v.o.fit()},30)};
   host.querySelector('[data-a=full]').onclick=()=>setFull(!host.classList.contains('full'));
@@ -2153,7 +2157,9 @@ const GHOST='<svg viewBox="0 0 24 24"><path d="M6 20V11a6 6 0 0 1 12 0v9l-2-1.6-
 function liveBadge(){if(!S)return;const on=!!(S.me.live&&S.me.live.on);$$('.lvb').forEach(b=>{if(b.dataset.on===String(on))return;b.dataset.on=String(on);b.className='lvb '+(on?'vis':'gh');b.innerHTML=on?'<i></i>':GHOST;const btn=b.closest('[data-v]');if(btn){btn.setAttribute('aria-label',on?'Live, your location is visible':'Live, ghost mode, your location is hidden');btn.title=on?'You are visible on the live map':'Ghost mode: your location is hidden'}})}
 setInterval(liveBadge,700);
 const ZOOMS=[[.9,'S'],[1,'M'],[1.12,'L'],[1.25,'XL']];
-function applyZoom(){const z=S.me.zoom||1;document.documentElement.style.zoom=z===1?'':String(z);document.documentElement.classList.toggle('zbig',z>1.05);requestAnimationFrame(()=>{window.dockLens&&dockLens();dispatchEvent(new Event('resize'))})}
+/* Ali 18:46Z Dec 15: no App size setting any more (CSS zoom broke touch, maps and animations). The whole app is drawn a bit
+   smaller, between the old S and M, through the viewport scale (see the viewport meta), which the browser handles natively. */
+function applyZoom(){document.documentElement.style.zoom='';document.documentElement.classList.remove('zbig');requestAnimationFrame(()=>{window.dockLens&&dockLens();dispatchEvent(new Event('resize'))})}
 function render(){theme();if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;applyZoom()}liveBadge();dmBadge();({home:rHome,rides:rRides,live:rLive,chats:rChats,garage:rGarage,riders:rRiders})[VIEW]()}
 
 
@@ -2180,18 +2186,19 @@ function render(){theme();if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;ap
     if(s0.mv||b)row.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault()},{capture:true,once:true})};
   row.addEventListener('pointerup',end);row.addEventListener('pointercancel',end);addEventListener('resize',()=>dockLens());setTimeout(()=>dockLens(),50)})();
 
-/* swipe left / right anywhere on a page to switch tabs, like Instagram */
+/* swipe left / right anywhere on a page to switch tabs, like Instagram. Ends stop: Home is the first page, Rider the last (Garage counts as Home) */
+const SWO=['home','rides','live','chats','riders'];
 (()=>{let st=null;const blocked=t=>t.closest('input,select,textarea,canvas,.mapc,.chips,.phrow,.seg,.vol,.seek,.dock,.fab,#rec,#sheet,.modal,.pop,.lean,[data-noswipe],.stage.adding,.stage.jrn');
   const cur=()=>$('#v-'+VIEW);const lens=()=>$('.drow .lens');
   addEventListener('touchstart',e=>{if(e.touches.length!==1||blocked(e.target)||document.querySelector('#sheet.on,#modal.on,#rec.on'))return;const t=e.touches[0];st={x:t.clientX,y:t.clientY,t:performance.now(),lock:0}},{passive:true});
   addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
     if(!st.lock){if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4)st.lock=1;else if(Math.abs(dy)>12){st=null;return}else return}
-    e.preventDefault();const i=VORD.indexOf(VIEW),edge=(dx>0&&i===0)||(dx<0&&i===VORD.length-1);const k=edge?.25:.55;const v=cur();if(v){v.style.transition='none';v.style.transform=`translateX(${dx*k}px)`;v.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))}
+    e.preventDefault();const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),edge=(dx>0&&i===0)||(dx<0&&i===SWO.length-1);const k=edge?.25:.55;const v=cur();if(v){v.style.transition='none';v.style.transform=`translateX(${dx*k}px)`;v.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))}
     const L=lens(),tabs=$$('.drow [data-v]');if(L&&tabs[i]){const n=tabs[Math.max(0,Math.min(tabs.length-1,i+(dx<0?1:-1)))],a=tabs[i],f=Math.min(1,Math.abs(dx)/(innerWidth*.6));const x=a.offsetLeft+(n.offsetLeft-a.offsetLeft)*f;L.style.transition='none';L.style.left=x+'px'}},{passive:false});
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.lock)return;const t=e.changedTouches[0],dx=t.clientX-s0.x,vel=dx/Math.max(1,performance.now()-s0.t);const v=cur(),L=lens();
-    const i=VORD.indexOf(VIEW),j=(dx<-60||vel<-.45)?i+1:(dx>60||vel>.45)?i-1:i;
+    const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),j=(dx<-60||vel<-.45)?i+1:(dx>60||vel>.45)?i-1:i;
     if(L)L.style.transition='';if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.style.transition=''},200)}
-    if(j!==i&&j>=0&&j<VORD.length){if(v){v.style.transition='none';v.style.transform='';v.style.opacity=''}go(VORD[j],'swipe')}else window.dockLens&&dockLens()};
+    if(j!==i&&j>=0&&j<SWO.length){if(v){v.style.transition='none';v.style.transform='';v.style.opacity=''}go(SWO[j],'swipe')}else window.dockLens&&dockLens()};
   addEventListener('touchend',end);addEventListener('touchcancel',end)})();
 /* ---------- bottom bar: drag the handle up for shortcuts ---------- */
 const DMORE=[['odo','cam','Odometer'],['svc','wrench','Service'],['log','book','Log'],['ev','plus','Group ride'],['bike','road','Add bike'],['me','trophy','Profile'],['set','gear','Settings']];
@@ -2492,12 +2499,22 @@ function todayKm(id){if(window.PL&&id!=='me'){const q=RIDERS.find(x=>x.id===id);
   const base=hash32(id+day)%70;const L=LIVE_ROUTES[id];if(!L)return base;const h=(now-new Date(now.getFullYear(),now.getMonth(),now.getDate(),5))/36e5;return base+Math.max(0,h)*L[2]*.35}
 function top5Draw(){const el=$('#top5');if(!el)return;const rows=[...RIDERS.filter(r=>!isBlk(r.id)).map(r=>({id:r.id,h:r.handle,km:todayKm(r.id)})),{id:'me',h:S.me.handle||'you',km:todayKm('me'),me:1}].sort((a,b)=>b.km-a.km).slice(0,5);
   const mid=new Date();mid.setHours(24,0,0,0);const left=Math.max(0,mid-Date.now()),hh=Math.floor(left/36e5),mm=Math.floor(left%36e5/6e4);
-  el.classList.toggle('mini',!!LV.t5mini);
-  if(LV.t5mini){const t=rows[0];el.innerHTML=`<div class="t5tab" role="button" aria-label="Show today's top 5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>TOP 5<small>${t?fmt(t.km,t.km<10?1:0)+' km':''}</small></div>`;el.onclick=e=>{e.stopPropagation();LV.t5mini=0;top5Draw()};return}
-  el.onclick=null;
-  el.innerHTML=`<h4>Today's top 5<small style="flex:1;text-align:right;white-space:nowrap">resets ${hh}h ${mm}m</small><button type="button" class="t5x" aria-label="Tuck away">‹</button></h4>${rows.map((r,i)=>`<button type="button" data-t5="${r.id}" class="${r.me?'me':''}"><i>${i+1}</i><span>@${esc(r.h)}</span><b>${fmt(r.km,r.km<10?1:0)} km</b></button>`).join('')}`;
-  const tx=el.querySelector('.t5x');if(tx)tx.onclick=e=>{e.stopPropagation();LV.t5mini=1;top5Draw()};
-  $$('[data-t5]',el).forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.t5;if(id==='me')return go('riders');LIVE_ROUTES[id]?riderPop(id):riderSheet(id)})}
+  /* Ali 18:46Z Dec 15: tap the panel = it slides out to the left so the map under it shows; a small tab stays at the edge,
+     tap or swipe it back in. Swiping the panel left also sends it away. Map drags still tuck it. */
+  el.classList.remove('mini');el.classList.toggle('away',!!LV.t5mini);
+  el.innerHTML=`<h4>Today's top 5<small style="flex:1;text-align:right;white-space:nowrap">resets ${hh}h ${mm}m</small></h4>${rows.map((r,i)=>`<div data-t5="${r.id}" class="t5r${r.me?' me':''}"><i>${i+1}</i><span>@${esc(r.h)}</span><b>${fmt(r.km,r.km<10?1:0)} km</b></div>`).join('')}`;
+  let pull=$('#t5pull');if(!pull&&el.parentElement){pull=document.createElement('button');pull.type='button';pull.id='t5pull';pull.className='t5pull';pull.setAttribute('data-keep-pop','');pull.setAttribute('aria-label',"Show today's top 5");pull.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><b>TOP 5</b><s>›</s>';el.parentElement.appendChild(pull)}
+  if(pull)pull.classList.toggle('on',!!LV.t5mini);
+  if(el._w)return;el._w=1;
+  const set=v=>{LV.t5mini=v?1:0;el.classList.toggle('away',!!v);const p=$('#t5pull');p&&p.classList.toggle('on',!!v);try{window.sfx&&sfx(v?'swoosh':'tick')}catch(_){}};
+  let x0=null,y0=0,dx=0;
+  el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=0},{passive:true});
+  el.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0];dx=t.clientX-x0;if(Math.abs(t.clientY-y0)>Math.abs(dx)+6){x0=null;el.style.transform='';return}if(dx<0){el.style.transition='none';el.style.transform=`translateX(${dx}px)`}},{passive:true});
+  el.addEventListener('touchend',()=>{if(x0==null)return;x0=null;el.style.transition='';el.style.transform='';if(dx<-40){el._sw=1;set(1);setTimeout(()=>el._sw=0,350)}},{passive:true});
+  el.onclick=e=>{e.stopPropagation();if(el._sw)return;set(1)};
+  const pw=()=>{const p=$('#t5pull');if(!p||p._w)return;p._w=1;let px=null;p.addEventListener('touchstart',e=>{px=e.touches[0].clientX},{passive:true});
+    p.addEventListener('touchend',e=>{if(px!=null&&e.changedTouches[0].clientX-px>20){p._sw=1;set(0);setTimeout(()=>p._sw=0,350)}px=null},{passive:true});
+    p.onclick=e=>{e.stopPropagation();if(p._sw)return;set(0)}};pw();setTimeout(pw,0)}
 function lmSeed(){if(window.PL)return;if(!LM_SUGGEST||S.lmSeeded)return;S.lmSeeded=1;S.lmReq=S.lmReq||[];S.lmReq.push({id:'rq-jais',n:'Jebel Jais viewpoint',kind:'Ride destination',note:'Best twisties in the UAE, cool air at the top',photo:'',lat:25.9478,lng:56.1293,by:'omar.r',t:Date.now()-36e5,st:'pending'});save()}
 /* build the Live 3D map in the background once the app is idle */
 function lvPrewarm(){try{if(LV.keep||LV.no3d||S.me.map3d===false||!m3OK()||VIEW==='live')return;const h=document.createElement('div');h.className='lvpre';h.setAttribute('aria-hidden','true');document.body.appendChild(h);LV.keep=new Map3D(h,{onFail:()=>{LV.no3d=1;LV.keep=null}});const t=lviTgt();LV.keep.camSet({m3:1,c:t,z:15.4,b:0,p:58})}catch(e){console.warn('prewarm',e)}}
@@ -2509,13 +2526,11 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
     ${bellBtn().replace('class="ibtn glass bell"','class="rb bell"').replace('</button>','<small>Alerts</small></button>')}
     <button type="button" class="rb${pbOn?' on':''}" id="lrPb" aria-label="Pass-by alerts ${pbOn?'on':'off'}"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M3 19a4 4 0 0 1 8 0M13 19a4 4 0 0 1 8 0"/>${pbOn?'<path d="M10.5 4.5 12 3l1.5 1.5"/>':'<path d="M3 3l18 18"/>'}</svg><small>Pass-by</small></button>
     <button type="button" class="rb${S.me.spdHide?'':' on'}" id="lrSp" aria-label="Live speed ${S.me.spdHide?'hidden':'shared'}"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>${S.me.spdHide?'<path d="M3 3l18 18"/>':''}</svg><small>Speed</small></button>
-    <button type="button" class="rb" id="lrRi" aria-label="Riders and leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><small>Riders</small></button>
    </div>${gvsHTML('lvgv')}${gvbHTML('lgvb lgvbl')}<button type="button" class="lvloc" id="lvLoc" data-keep-pop aria-label="Go to my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
   ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}`;
   $('#lvSr').onclick=e=>{e.stopPropagation();findRidersSheet()};
   $('#lrSp')&&($('#lrSp').onclick=()=>spdSet(!S.me.spdHide));$('#lrPb').onclick=()=>{S.me.passAlert=S.me.passAlert===false;save();toast(S.me.passAlert!==false?'Pass-by alerts on':'Pass-by alerts off');lrSync()};
   gvsWire(el);$$('.gvb',el).forEach(gvbWire);
-  $('#lrRi').onclick=()=>{sheet(`<div class="sh"><div class="sp"><h3>Riders out now</h3><div class="mut small">Samples moving on real roads. Tap one to find them on the map.</div></div><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div><div class="list" id="lvList"></div><h2>Lifetime leaderboard</h2><div id="lvBoard">${boardHTML()}</div>`,m=>{$('#sx',m).onclick=closeSheet;const lbR=()=>{$('#lvBoard').innerHTML=boardHTML();boardWire($('#lvBoard'),lbR)};boardWire($('#lvBoard'),lbR);upd()})};
   const lvOpts={onTap:(lat,lng)=>{if(LV.pinMode){LV.pin={lat,lng,name:'Meetup pin'};LV.pinMode=false;window.PLI&&PLI.pin(LV.pinFor,LV.pin);const r=RIDERS.find(x=>x.id===LV.pinFor);toast('Pin dropped. @'+(r?r.handle:'rider')+' can see it now');rLive();setTimeout(pinPop,350);return}
     const v=liveMap,L=liveRiders();let best=null,bd=30;if(v._rh&&v._tapS){const[tx,ty]=v._ovR?v._tapS:v.s2c(v._tapS[0],v._tapS[1]);let hd=1e9;for(const h of v._rh){const d=Math.hypot(h.x-tx,h.y-ty);if(d<h.R+6&&d<hd&&h.id!=='me'){hd=d;best=L.find(r=>r.id===h.id)}}if(best)return riderPop(best.id)}for(const r of L){if(r.me)continue;const d=Math.hypot((r.x-v.cx)*v.k+v.W/2-((MX(lng)-v.cx)*v.k+v.W/2),(r.y-v.cy)*v.k+v.H/2-((MY(lat)-v.cy)*v.k+v.H/2));if(d<bd){bd=d;best=r}}
     if(LV.pin){const d=Math.hypot((MX(LV.pin.lng)-MX(lng))*v.k,(MY(LV.pin.lat)-MY(lat))*v.k+12);if(d<26)return pinPop()}
@@ -2532,7 +2547,7 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
     {const n=L.filter(r=>!r.me).length;$('#lvB').innerHTML=`<i></i><b>${n}</b>&nbsp;riding now`}top5Draw();
     const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};const ll=$('#lvList');if(ll)ll.innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" >${avR(r)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${spdHid(r.id)?'Speed hidden':Math.round(r.spd)+' km/h now'} · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
     $$('#lvList [data-lr]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.lr);closeSheet();liveMap.k=2**12.5;liveMap.cx=r.x;liveMap.cy=r.y;liveMap.req();setTimeout(()=>riderPop(r.id),300)})};
-  liveMap.o.fit=()=>{const L=liveRiders().filter(r=>!r.me||!r.demo);let b=[1e9,1e9,-1e9,-1e9];for(const r of L.length?L:liveRiders()){b[0]=Math.min(b[0],r.x);b[1]=Math.min(b[1],r.y);b[2]=Math.max(b[2],r.x);b[3]=Math.max(b[3],r.y)}liveMap.fit(b,70)};
+  liveMap.o.fit=()=>{const L=liveRiders().filter(r=>!r.me||!r.demo);let b=[1e9,1e9,-1e9,-1e9];for(const r of L.length?L:liveRiders()){b[0]=Math.min(b[0],r.x);b[1]=Math.min(b[1],r.y);b[2]=Math.max(b[2],r.x);b[3]=Math.max(b[3],r.y)}if(!(b[2]>=b[0])){const t=lviTgt();if(liveMap.camSet)liveMap.camSet({m3:1,c:t,z:15.4,b:0,p:58});return}liveMap.fit(b,70)};
   LV.upd=upd;upd();{const c=LV.cam,m3=!!liveMap.camGet;if(c&&m3&&c.m3)liveMap.camSet(c);else if(c&&!m3&&!c.m3){liveMap.cx=c.cx;liveMap.cy=c.cy;liveMap.k=c.k;if(c.bear||c.tilt){liveMap.bear=c.bear;liveMap.tilt=c.tilt;liveMap.resize()}else liveMap.req()}else liveMap.o.fit()}liveTick=setInterval(upd,1000);
   $$('[data-g2]',el).forEach(x=>x.onclick=()=>gvsSet(x.dataset.g2==='vis'));
   $('#pinX')&&($('#pinX').onclick=()=>{LV.pinMode=false;rLive()})}
@@ -2973,7 +2988,7 @@ function profileEdit(){let av=S.me.avatar;sheet(`<div class="sh"><h3>Your profil
 function settings(){sheet(`<div class="sh"><h3>Settings</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <h2 style="margin-top:4px">App colour</h2><div class="swatches" id="sw">${ACCENTS.map(([n,c])=>`<button type="button" data-c="${c}" aria-label="${n}" title="${n}" style="background:${c}" class="${(S.me.accent||'#ff2d3d')===c?'on':''}"></button>`).join('')}<label title="Pick any colour" aria-label="Pick any colour">+<input type="color" id="swC" value="${esc(S.me.accent||'#ff2d3d')}"></label></div>
   <label class="fld"><span>Currency</span><select id="cu">${['AED','USD','EUR','GBP','SAR','INR','PKR'].map(c=>`<option${c===S.me.currency?' selected':''}>${c}</option>`).join('')}</select></label>
-  <h2>App size</h2><div class="zrow"><button class="ibtn glass" id="zDn" type="button" aria-label="Make the app smaller"><span style="font-size:15px;font-weight:800">A−</span></button><div class="seg" id="zSeg" style="flex:1;display:flex">${ZOOMS.map(([z,n])=>`<button type="button" data-z="${z}" class="${(S.me.zoom||1)===z?'on':''}" style="flex:1">${n}</button>`).join('')}</div><button class="ibtn glass" id="zUp" type="button" aria-label="Make the app bigger"><span style="font-size:20px;font-weight:800">A+</span></button></div><p class="note">Bigger buttons are easier to hit with gloves on.</p>
+
   <h2>Lean gauge</h2><div class="seg" id="lnst" style="display:flex">${[['bike','Bike'],['needle','Needle']].map(([k,n])=>`<button type="button" data-lst="${k}" class="${(S.me.leanStyle||'bike')===k?'on':''}" style="flex:1">${n}</button>`).join('')}</div><p class="note">Tip: tap the gauge while riding to switch.</p>
   
   ${window.PLM&&window.PL&&PL.user?PLM.settingsHTML():`<h2>Share my music while riding</h2><div class="seg" id="npst" style="display:flex">${[['off','Off'],['spotify','Spotify'],['apple','Apple Music']].map(([k,n])=>`<button type="button" data-np="${k}" class="${(S.me.npSrc||'off')===k?'on':''}" style="flex:1">${n}</button>`).join('')}</div><p class="note">You can also show or hide this from the Live map. Riders who open your profile see the song you're playing, only while you're riding and never in Ghost mode. YouTube Music has no public API, so it can't be shared. Connecting is demo only in this preview.</p>`}
@@ -2986,7 +3001,7 @@ function settings(){sheet(`<div class="sh"><h3>Settings</h3><button class="ibtn 
   <button class="btn wide" id="clr" type="button">Clear sample data</button>
   <button class="btn wide" id="rst" type="button" style="margin-top:8px">Restore sample data</button>
   `}<h2>Backup</h2><div class="row"><button class="btn sp" id="cp" type="button">Copy backup</button><button class="btn sp" id="im" type="button">Import backup</button></div>
-  <p class="note">${window.PL&&PL.user?'Your data is saved to your Pitlean account.':'This prototype keeps data in this browser only.'}</p>${window.PL?PL.acctHTML():''}`,m=>{const zs=z=>{S.me.zoom=z;save();applyZoom();$$('#zSeg [data-z]',m).forEach(x=>x.classList.toggle('on',+x.dataset.z===z))};$$('#zSeg [data-z]',m).forEach(b=>b.onclick=()=>zs(+b.dataset.z));const zi=()=>ZOOMS.findIndex(x=>x[0]===(S.me.zoom||1));$('#zDn',m).onclick=()=>zs(ZOOMS[Math.max(0,zi()-1)][0]);$('#zUp',m).onclick=()=>zs(ZOOMS[Math.min(ZOOMS.length-1,zi()+1)][0]);$$('#vlst [data-vls]',m).forEach(b=>b.onclick=()=>{S.me.noVol=b.dataset.vls==='off';save();$$('#vlst [data-vls]',m).forEach(x=>x.classList.toggle('on',x===b));const rc=$('#rec');rc&&rc.classList.toggle('novol',S.me.noVol);requestAnimationFrame(()=>{try{drawLean()}catch(_){}})});$$('#lnst [data-lst]',m).forEach(b=>b.onclick=()=>{S.me.leanStyle=b.dataset.lst;save();$$('#lnst [data-lst]',m).forEach(x=>x.classList.toggle('on',x===b))});$$('#npst [data-np]',m).forEach(b=>b.onclick=()=>{S.me.npSrc=b.dataset.np;save();$$('#npst [data-np]',m).forEach(x=>x.classList.toggle('on',x===b));if(b.dataset.np!=='off')toast('Demo: '+b.textContent+' would ask you to sign in here')});$$('#mdst [data-mst]',m).forEach(b=>b.onclick=()=>{S.me.medal=b.dataset.mst;save();$$('#mdst [data-mst]',m).forEach(x=>x.classList.toggle('on',x===b));render()});$('#sx',m).onclick=closeSheet;$('#cu',m).onchange=e=>{S.me.currency=e.target.value;save()};$$('#msrc [data-ms]',m).forEach(b=>b.onclick=()=>{S.me.music=b.dataset.ms;save();$$('#msrc [data-ms]',m).forEach(x=>x.classList.toggle('on',x===b));$('#msN',m).textContent=MSRC.find(x=>x[0]===b.dataset.ms)[2]});const setAcc=c=>{S.me.accent=c;save();theme();$$('#sw [data-c]',m).forEach(b=>b.classList.toggle('on',b.dataset.c===c));MAPVIEWS.forEach(v=>v.req())};$$('#sw [data-c]',m).forEach(b=>b.onclick=()=>setAcc(b.dataset.c));$('#swC',m).oninput=e=>setAcc(e.target.value);$$('[data-ub]',m).forEach(b=>b.onclick=()=>{unblock(b.dataset.ub);const li=b.closest('.li');li&&li.remove()});$('#lvW',m).onchange=e=>{const v=e.target.value;S.me.live={on:v!=='off',who:'all'};save();toast(v==='off'?'Live location off':'Live location on')};
+  <p class="note">${window.PL&&PL.user?'Your data is saved to your Pitlean account.':'This prototype keeps data in this browser only.'}</p>${window.PL?PL.acctHTML():''}`,m=>{$$('#vlst [data-vls]',m).forEach(b=>b.onclick=()=>{S.me.noVol=b.dataset.vls==='off';save();$$('#vlst [data-vls]',m).forEach(x=>x.classList.toggle('on',x===b));const rc=$('#rec');rc&&rc.classList.toggle('novol',S.me.noVol);requestAnimationFrame(()=>{try{drawLean()}catch(_){}})});$$('#lnst [data-lst]',m).forEach(b=>b.onclick=()=>{S.me.leanStyle=b.dataset.lst;save();$$('#lnst [data-lst]',m).forEach(x=>x.classList.toggle('on',x===b))});$$('#npst [data-np]',m).forEach(b=>b.onclick=()=>{S.me.npSrc=b.dataset.np;save();$$('#npst [data-np]',m).forEach(x=>x.classList.toggle('on',x===b));if(b.dataset.np!=='off')toast('Demo: '+b.textContent+' would ask you to sign in here')});$$('#mdst [data-mst]',m).forEach(b=>b.onclick=()=>{S.me.medal=b.dataset.mst;save();$$('#mdst [data-mst]',m).forEach(x=>x.classList.toggle('on',x===b));render()});$('#sx',m).onclick=closeSheet;$('#cu',m).onchange=e=>{S.me.currency=e.target.value;save()};$$('#msrc [data-ms]',m).forEach(b=>b.onclick=()=>{S.me.music=b.dataset.ms;save();$$('#msrc [data-ms]',m).forEach(x=>x.classList.toggle('on',x===b));$('#msN',m).textContent=MSRC.find(x=>x[0]===b.dataset.ms)[2]});const setAcc=c=>{S.me.accent=c;save();theme();$$('#sw [data-c]',m).forEach(b=>b.classList.toggle('on',b.dataset.c===c));MAPVIEWS.forEach(v=>v.req())};$$('#sw [data-c]',m).forEach(b=>b.onclick=()=>setAcc(b.dataset.c));$('#swC',m).oninput=e=>setAcc(e.target.value);$$('[data-ub]',m).forEach(b=>b.onclick=()=>{unblock(b.dataset.ub);const li=b.closest('.li');li&&li.remove()});$('#lvW',m).onchange=e=>{const v=e.target.value;S.me.live={on:v!=='off',who:'all'};save();toast(v==='off'?'Live location off':'Live location on')};
    $('#clr',m)&&($('#clr',m).onclick=()=>ask('Clear all sample rides, readings, services and notes?','Clear',()=>{for(const k of['parts','odo','svc','log','rides','events'])S[k]=S[k].filter(x=>!x.sample);S.me.hosted0=0;save();selDay=null;calM=null;closeSheet();toast('Sample data cleared')}));
    if($('#rst',m))$('#rst',m).onclick=()=>ask('Replace everything with the sample garage?','Replace',()=>{seed();selDay=null;calM=null;closeSheet();toast('Sample data restored')});
    $('#cp',m).onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Backup copied')}catch(_){toast('Copy was blocked here')}};
@@ -3682,11 +3697,11 @@ class Map3D{
     this.el=document.createElement('div');this.el.className='m3';this.el.classList.add('m3pre');host.prepend(this.el);this.el._m3=this;
     this.cv=document.createElement('canvas');this.cv.className='m3lab';
     this.ready=Promise.all([m3Lib(),m3Data()]).then(([ml,D])=>{if(this.dead)return;this.D=D;
-      const m=this.map=new ml.Map({container:this.el,style:m3Style(D),center:[55.2,25.1],zoom:10,pitch:55,bearing:-12,maxPitch:75,minZoom:0,attributionControl:false,dragRotate:true,pitchWithRotate:true,touchPitch:true,fadeDuration:0,antialias:true,pixelRatio:Math.min(2,devicePixelRatio||1)});
+      const m=this.map=new ml.Map({container:this.el,style:m3Style(D),center:[55.2,25.1],zoom:10,pitch:55,bearing:-12,maxPitch:64,maxTileCacheSize:160,minZoom:0,attributionControl:false,dragRotate:true,pitchWithRotate:true,touchPitch:true,fadeDuration:0,antialias:true,pixelRatio:Math.min(2,devicePixelRatio||1)});
       this.hw=true;this.wHook();m.on('dragstart',()=>{this._drag=1;this._folT=0});m.on('dragend',()=>{this._drag=0});m.on('move',()=>{this.tilt=m.getPitch();this.bear=-m.getBearing();this.ctl&&this.ctl();this.lab()});m.on('resize',()=>{this.W=this.host.clientWidth;this.H=this.host.clientHeight;this.lab()});
       m.on('click',e=>{if(e.originalEvent&&e.originalEvent.target&&e.originalEvent.target.closest&&e.originalEvent.target.closest('.m3r,.m3lm,.m3pin'))return;window.TAPC=[e.originalEvent.clientX,e.originalEvent.clientY];this.o.onTap&&this.o.onTap(e.lngLat.lat,e.lngLat.lng)});
       m.on('load',()=>{this.loaded=true;{let d=0;const sc=()=>{if(d||this.dead)return;d=1;m.off('sourcedata',ck);this.scan()},ck=()=>{try{if((m.getSource('ofm')?m.isSourceLoaded('ofm'):(m.isSourceLoaded('roads')&&m.isSourceLoaded('land'))))requestAnimationFrame(sc)}catch(_){}};m.on('sourcedata',ck);m.once('idle',sc);setTimeout(sc,1500)}if(this._cx!=null||this._k!=null)setTimeout(()=>this.req(),0);m.getCanvasContainer().insertBefore(this.cv,m.getCanvas().nextSibling);this.lab();this.lmDraw();if(this._q){const q=this._q;this._q=null;this.set(q)}if(this._fit){const f=this._fit;this._fit=null;this.fit(...f)}if(this._cam){const c=this._cam;this._cam=null;this.camSet(c)}
-        m.on('zoomend',()=>this.lmVis());{const cz=()=>{const z=m.getZoom(),k=Math.max(.42,Math.min(1.1,Math.pow(2,(z-16.2)*.42)));const c=m.getContainer();const v=k.toFixed(2);if(c._cz!==v){c._cz=v;c.style.setProperty('--cz',v)}const py=Math.pow(1/Math.max(.35,Math.cos(m.getPitch()*Math.PI/180)),.55).toFixed(2);if(c._cpy!==py){c._cpy=py;c.style.setProperty('--cpy',py)}};m.on('zoom',cz);m.on('pitch',cz);cz()}m.on('moveend',()=>this.lo());setTimeout(()=>this.lo(),400);this.lmVis();setTimeout(()=>this.minor(),900)});
+        m.on('zoomend',()=>this.lmVis());{const cz=()=>{const z=m.getZoom(),k=Math.max(.42,Math.min(1.1,Math.pow(2,(z-16.2)*.42)));const c=m.getContainer();const v=k.toFixed(2);if(c._cz!==v){c._cz=v;c.style.setProperty('--cz',v)}{/* Ali 18:46Z Dec 15: dots shrink as you zoom out, down to a tiny point on the globe */const dz=Math.max(.2,Math.min(1,Math.pow(2,(z-11.5)*.4))).toFixed(2);if(c._dz!==dz){c._dz=dz;c.style.setProperty('--dz',dz)}}const py=Math.pow(1/Math.max(.35,Math.cos(m.getPitch()*Math.PI/180)),.55).toFixed(2);if(c._cpy!==py){c._cpy=py;c.style.setProperty('--cpy',py)}};m.on('zoom',cz);m.on('pitch',cz);cz()}m.on('moveend',()=>this.lo());setTimeout(()=>this.lo(),400);this.lmVis();setTimeout(()=>this.minor(),900)});
       m.on('error',e=>{console.warn('map3d',e&&e.error)});setTimeout(()=>{if(!this.loaded&&!this.dead){M3.bad=true;this.fail=true;this.destroy();this.o.onFail&&this.o.onFail()}},15000);this.ctl&&this.ctl()});
     this.ready.catch(()=>{M3.bad=true;this.fail=true;this.o.onFail&&this.o.onFail()})}
   /* world tiles: fall back to our own UAE files if they can't load; Dubai keeps our Overture buildings */
@@ -3739,7 +3754,7 @@ class Map3D{
   req(){if(!this.map)return;if(this._cx!=null||this._k!=null){const c=this.map.getCenter();const o={center:[this._cx!=null?UNX(this._cx):c.lng,this._cy!=null?UNY(this._cy):c.lat],duration:900};if(this._k!=null)o.zoom=Math.log2(this._k)-1;this._cx=this._cy=this._k=null;this.map.easeTo(o)}}
   resize(){this.map&&this.map.resize()}
   reattach(host,o){this.host=host;host.prepend(this.el);this.o=o||this.o;this.W=host.clientWidth;this.H=host.clientHeight;if(this.map){this.map.resize();this.lab()}if(this.loaded)this.scan();else this.el.classList.add('m3pre')}
-  scan(){const e=this.el;if(!e)return;e.classList.remove('m3pre','m3scan');void e.offsetWidth;e.classList.add('m3scan');clearTimeout(this._scT);this._scT=setTimeout(()=>e.classList.remove('m3scan'),950)}
+  scan(){const e=this.el;if(!e)return;/* Ali 18:46Z Dec 15: the fade-up plays only the first time a map shows after launch */if(this._scd){e.classList.remove('m3pre');return}this._scd=1;e.classList.remove('m3pre','m3scan');void e.offsetWidth;e.classList.add('m3scan');clearTimeout(this._scT);this._scT=setTimeout(()=>e.classList.remove('m3scan'),950)}
   view(b,t){this.map&&this.map.easeTo({bearing:-(b||0),pitch:t||0,duration:500})}
   get hh(){return this.host.clientHeight}
   /* ride mode: follow the rider, heading-up when full screen (Ali: "facing forward navigating") */
@@ -4182,7 +4197,8 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
     if(ready&&!jumped){jumped=1;fin=myLive&&myLive.lat?null:v.camGet();try{globeCam(tg);v.wire&&v.wire(1)}catch(e){console.warn(e)}}
     /* hand over to the real globe once the map is ready (or after 14 s whatever happens) */
     if(!xf&&((t>=2.75&&ready&&jumped)||t>14)){xf=1;if(!ready){end();return}const m=v.map;try{globeCam(tg)}catch(_){}ov.classList.add('out');
-      const f=(myLive&&myLive.lat)||!fin?{center:tg,zoom:15.4,pitch:58,bearing:0}:{center:fin.c,zoom:fin.z,pitch:fin.p,bearing:fin.b};
+      /* no GPS fix yet (or a junk camera from an empty fit) = still fly down to the last known spot, never stay on the globe */
+      const f=(myLive&&myLive.lat)||!fin||!(fin.z>=8)||!fin.c||!isFinite(fin.c[0])||Math.abs(fin.c[1])>85?{center:tg,zoom:15.4,pitch:58,bearing:0}:{center:fin.c,zoom:fin.z,pitch:fin.p,bearing:fin.b};
       setTimeout(()=>{if(v.dead)return end();m.once('moveend',()=>{try{S.me.lastLoc=myLive&&myLive.lat?[myLive.lng,myLive.lat]:S.me.lastLoc;save()}catch(_){}});m.flyTo({...f,duration:1400,curve:1.3,essential:true});setTimeout(()=>{try{v.wire&&v.wire(0)}catch(_){}},900)},90);
       setTimeout(end,1050);setTimeout(()=>{ov.style.pointerEvents='none'},120)}
     /* drawing */
@@ -4699,8 +4715,11 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.seg button');if(!b)return;const sg=b.closest('.seg'),o=sg.querySelector('button.on');if(!o||o===b)return;
   const r0=o.getBoundingClientRect(),key=[...b.attributes].find(a=>a.name.startsWith('data-'));const sel=key?`.seg button[${key.name}="${CSS.escape(key.value)}"]`:null;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const t=(sel&&document.querySelector(sel))||b;if(!t.isConnected)return;const r1=t.getBoundingClientRect();if(!r1.width)return;
-    const g=document.createElement('i');g.className='segfx';Object.assign(g.style,{left:r1.left+'px',top:r1.top+'px',width:r1.width+'px',height:r1.height+'px',transform:`translate(${r0.left-r1.left}px,${r0.top-r1.top}px) scale(${r0.width/r1.width},${r0.height/r1.height})`});
-    document.body.append(g);t.classList.add('segin');g.getBoundingClientRect();g.style.transform='none';setTimeout(()=>{g.remove();t.classList.remove('segin')},320);
+    /* Ali 18:46Z Dec 15: the highlight sat off its button. It now lives inside the switch itself (offsets from the switch, in its own
+       pixels), so page zoom, scrolling or a moving sheet can't push it out of place */
+    const sgE=t.closest('.seg');if(!sgE)return;if(getComputedStyle(sgE).position==='static')sgE.style.position='relative';const rs=sgE.getBoundingClientRect(),zk=sgE.offsetWidth?rs.width/sgE.offsetWidth:1,L1=t.offsetLeft,T1=t.offsetTop;
+    const g=document.createElement('i');g.className='segfx';Object.assign(g.style,{position:'absolute',left:L1+'px',top:T1+'px',width:t.offsetWidth+'px',height:t.offsetHeight+'px',zIndex:0,transform:`translate(${(r0.left-r1.left)/zk}px,${(r0.top-r1.top)/zk}px) scale(${r0.width/r1.width},${r0.height/r1.height})`});
+    sgE.prepend(g);t.classList.add('segin');g.getBoundingClientRect();g.style.transform='none';setTimeout(()=>{g.remove();t.classList.remove('segin')},320);
     const sg2=t.closest('.seg');if(sg2&&sg2.classList.contains('tabs')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const dx=r1.left>r0.left?22:-22;let n=sg2.nextElementSibling,c=0;while(n&&c<6){n.animate([{transform:`translateX(${dx}px)`,opacity:.35},{transform:'none',opacity:1}],{duration:280,easing:'cubic-bezier(.2,.9,.25,1)'});n=n.nextElementSibling;c++}}}))},true);
 
 </script>
@@ -4907,7 +4926,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 /* ui15 */
 #v-home>h1:first-child::after{content:var(--appv,"0.0.1");margin-left:9px;font:600 12px/1 Barlow,system-ui,sans-serif;letter-spacing:.04em;color:#6b6b72;vertical-align:middle;text-transform:none}
 #sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#050506;z-index:45;pointer-events:none}
-.dock{padding-bottom:max(4px,calc(env(safe-area-inset-bottom) - 22px))!important}
+.dock{padding-bottom:max(12px,calc(env(safe-area-inset-bottom) - 4px))!important}
 .rstart::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:0 auto 6px}
 .m3.m3dots .m3oth svg{visibility:hidden}
 .m3.m3dots .m3oth::before{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#3dff8e;border:2px solid #eafff2;box-shadow:0 0 10px 3px rgba(61,255,142,.7);box-sizing:border-box}
@@ -4951,6 +4970,21 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .dlv.solo .dlva{opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .2s ease,transform .3s ease}
 .dlv .lvic{display:none!important}
 @media (prefers-reduced-motion: reduce){.dlvp,.dlvp b,.dlva{transition:none!important}.dlvd{animation:none}}
+.m3.m3dots .m3oth::before,.m3.m3dots .m3oth::after,.m3dots .plrk::before,.m3dots .plrk.near::after{scale:var(--dz,1)}
+.m3dots .plrk{width:calc(14px*var(--dz,1))!important;height:calc(14px*var(--dz,1))!important}
+.seg>button{position:relative;z-index:1}
+/* smooth.py (Ali 18:46Z Dec 15): Top 5 slides out / back in */
+.top5{transition:transform .34s cubic-bezier(.22,1,.36,1),opacity .28s ease!important;cursor:pointer}
+.top5.away{transform:translateX(calc(-100% - 16px))!important;opacity:0;pointer-events:none}
+.top5 .t5r{display:flex;align-items:center;gap:8px;width:100%;padding:2px 0;font-size:12px;text-align:left}
+.top5 .t5r i{font-style:normal;width:16px;font-family:var(--cond);font-weight:800;color:var(--mut)}
+.top5 .t5r:first-of-type i{color:var(--acc)}
+.top5 .t5r span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top5 .t5r b{font-family:var(--cond);font-size:13px}.top5 .t5r.me span{color:var(--acc)}
+.t5pull{position:absolute;left:0;top:calc(env(safe-area-inset-top) + 62px);z-index:2;display:flex;align-items:center;gap:5px;height:40px;padding:0 10px 0 9px;border-radius:0 14px 14px 0;background:rgba(18,18,22,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);border-left:0;color:#fff;font:800 12px/1 var(--cond);letter-spacing:.06em;transform:translateX(-110%);opacity:0;pointer-events:none;transition:transform .34s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+.t5pull.on{transform:none;opacity:1;pointer-events:auto;transition-delay:.12s}
+.t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
+.lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
