@@ -17,7 +17,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <link rel="manifest" href="manifest.json?v=2">
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
-<script src="pl/auth.js?v=11"></script>
+<script src="pl/auth.js?v=13"></script>
 <script src="pl/reports.js?v=13"></script>
 <script src="pl/chat.js?v=3"></script>
 <script src="pl/social.js?v=6"></script>
@@ -28,6 +28,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/invites.js?v=1"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=3"></script>
+<script src="pl/sfx.js?v=1"></script>
 <script src="pl/ui.js?v=4"></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/push.js?v=1"></script>
@@ -689,7 +690,7 @@ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
 /* google-style map controls */
 .mapctl .mcmp{display:none!important}.mapctl .mcmp.on{display:grid!important}
 .mapctl .mcmp svg{transition:transform .1s linear}
-.mapctl .m3d{font-size:15px!important;letter-spacing:.04em}.mapctl .m3d.act{color:var(--acc)}
+.mapctl .m3d{font-size:15px!important;letter-spacing:.04em}.mapctl .m3d.act{color:var(--acc)}.mapctl .m3d.dis{opacity:.4}.mapctl .m3d.nope{animation:m3nope .32s ease}@keyframes m3nope{20%{transform:translateX(-4px)}50%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
 
 /* medal perf: no svg filters, one shadow, contained paint */
 .medal .face svg.brk,.medal.lock .face svg.brk{filter:none!important}
@@ -1230,6 +1231,9 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .mapc .m3{position:absolute;inset:0;z-index:0;background:#0b0b0d}
 .mapc .m3 .maplibregl-canvas{outline:none}
 .m3lab{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+.m3bk{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:1;display:none}.m3bk.on{display:block}
+.m3bk::before{content:'';position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:#e0262c;box-shadow:0 0 2px rgba(224,38,44,.6);animation:bkblink 1.5s infinite}
+@keyframes bkblink{0%,52%,100%{opacity:0}8%,36%{opacity:.85}}
 .m3r{display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:3}
 .m3r .m3lb{display:flex;flex-direction:column;align-items:center;margin-bottom:4px;line-height:1.05;text-align:center;pointer-events:none}
 .m3r .m3lb b{font-family:var(--cond);font-weight:800;font-size:14px;color:#fff;-webkit-text-stroke:3px rgba(5,5,6,.9);paint-order:stroke fill}
@@ -1830,7 +1834,7 @@ function theme(hex){hex='#e8304a';/* Ali 16 Dec mockups: one fixed red, the app 
   R.setProperty('--acc',hex);R.setProperty('--acc2',`color-mix(in srgb,${hex} 40%,#000)`);R.setProperty('--on-acc',L>.6?'#111':'#fff')}
 
 /* ---------- toast, sheet, modal ---------- */
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+function toast(t){try{/\bsaved\b/i.test(t)&&!/^(Nothing|Ride saved)/i.test(t)&&!/Nothing saved/.test(t)&&window.sfx&&sfx('save')}catch(_){}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 let sheetClose=null;
 function sheet(html,onMount,onClose){window.PLP&&PLP.sheetOpen(html);SHEET_DOWN=null;$('#sbd').innerHTML=html;$('#sbd').scrollTop=0;{const sh=$('#sheet');const was=sh.classList.contains('on');sh.classList.add('on');if(was&&!sheet.noAnim){try{const b=$('#sbd');b.getAnimations&&b.getAnimations().forEach(x=>x.cancel());b.animate([{opacity:0,transform:'translateX(28px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'})}catch(_){}}if(!was){sh.classList.remove('fresh');void sh.offsetWidth;sh.classList.add('fresh');clearTimeout(sheet.t);sheet.t=setTimeout(()=>sh.classList.remove('fresh'),800)}}$('#scrim').classList.add('on');sheetClose=onClose||null;onMount&&onMount($('#sbd'))}
 let SHEET_DOWN=null;function closeSheet(how){window.PLP&&PLP.sheetClosed();const sd=SHEET_DOWN;SHEET_DOWN=null;if(how==='d'&&sd)setTimeout(sd,0);$('#sheet').style.transform='';$('#sheet').classList.remove('on');setTimeout(()=>{if(!$('#sheet').classList.contains('on'))$('#sbd').innerHTML=''},450);$('#scrim').classList.remove('on');const f=sheetClose;sheetClose=null;f&&f()}
@@ -2134,7 +2138,7 @@ class MapView{
   ctx.setTransform(this.dpr,0,0,this.dpr,0,0);drawMap(ctx,this.W,this.H,this,{...this.layers,acc:ACCC.v});{const sv=this.layers.pins;if(this.srch&&this.srch.length)this.layers.pins=[...(sv||[]),...this.srch];if(this.layers.pins)drawPins(ctx,this);this.layers.pins=sv}{const w=this.cv.width,h=this.cv.height;this._ccx=this.cx;this._ccy=this.cy;this._ck=this.k;this._cb=this.bear;this._ct=this.tilt;this._cw=w;this._chh=h}drawRidersOv(this);if(this.layers.riders)this.reqSlow()}
 }
 function mapControls(host,v,onFull){host.insertAdjacentHTML('beforeend',`<div class="mapctl"><button class="glass" data-a="full" type="button" aria-label="Full screen map">${ICO.full}</button><button class="glass" data-a="in" type="button" aria-label="Zoom in">+</button><button class="glass" data-a="out" type="button" aria-label="Zoom out">−</button><button class="glass" data-a="fit" type="button" aria-label="Fit to routes">${ICO.target}</button><button class="glass m3d" data-a="3d" type="button" aria-label="Tilt 3D">3D</button><button class="glass mcmp" data-a="cmp" type="button" aria-label="Reset north and tilt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l3.5 9h-7z" fill="var(--acc)"/><path d="M12 21l-3.5-9h7z" fill="#ddd"/></svg></button></div><span class="mapattr">© OpenStreetMap contributors · Overture Maps · Natural Earth · build 14 Dec c1</span>`);
-  host.querySelector('[data-a="3d"]').onclick=()=>{/* Ali 18:46Z Dec 15: tapping 3D again and again froze the app. One change at a time, ignore taps while it moves */const n=performance.now();if(n-(v._t3||0)<800)return;v._t3=n;v.anim({t:(v.tilt||0)>8?0:45})};host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3)d3.classList.toggle('act',!!v.tilt)};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
+  host.querySelector('[data-a="3d"]').onclick=()=>{/* Ali 18:46Z Dec 15: tapping 3D again and again froze the app. One change at a time, ignore taps while it moves */const n=performance.now();if(v._tl){/* globe: no tilt (Ali 06:50Z Dec 16), just a little no-shake */const b=host.querySelector('.m3d');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return}if(n-(v._t3||0)<800)return;v._t3=n;v.anim({t:(v.tilt||0)>8?0:45})};host.querySelector('[data-a=cmp]').onclick=()=>v.anim({b:0,t:0});v.ctl=()=>{const cp=host.querySelector('.mcmp'),d3=host.querySelector('.m3d');if(cp){cp.classList.toggle('on',!!(v.bear||v.tilt));cp.firstChild.style.transform=`rotate(${-(v.bear||0)}deg)`}if(d3){d3.classList.toggle('act',!!v.tilt);d3.classList.toggle('dis',!!v._tl)}};v.ctl();host.querySelector('[data-a=in]').onclick=()=>v.zoomAt(2,v.W/2,v.H/2);host.querySelector('[data-a=out]').onclick=()=>v.zoomAt(.5,v.W/2,v.H/2);host.querySelector('[data-a=fit]').onclick=()=>v.o.fit&&v.o.fit();
   const setFull=on=>{host.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';let sc=document.querySelector('.mscrim');if(on){if(!sc){sc=document.createElement('div');sc.className='mscrim';document.body.append(sc)}sc.onclick=()=>setFull(false);requestAnimationFrame(()=>sc.classList.add('on'))}else if(sc){sc.classList.remove('on');setTimeout(()=>sc.remove(),250)}
     const sb=host.querySelector('.msrch');if(sb)sb.hidden=!on;if(!on){v.srch=[];v.req();closePop()}setTimeout(()=>{v.resize();if(!on)v.o.fit&&v.o.fit()},30)};
   host.querySelector('[data-a=full]').onclick=()=>setFull(!host.classList.contains('full'));
@@ -2343,7 +2347,7 @@ function addFriend(id){if(window.PLF&&window.PL&&PL.user)return PLF.add(id);S.me
 /* banner notifications (Ali): slide down from the top like a normal app notification, stay 3 s, tap to open, swipe up to dismiss */
 const BNQ=[];let BNON=0;
 function banner(o){BNQ.push(o);if(!BNON)bnNext()}
-function bnNext(){const o=BNQ.shift();if(!o){BNON=0;return}BNON=1;let el=$('#bnr');if(!el){el=document.createElement('div');el.id='bnr';el.className='bnr';el.setAttribute('role','status');document.body.append(el)}
+function bnNext(){const o=BNQ.shift();if(!o){BNON=0;return}BNON=1;try{const k=o.sfx||({'Achievement unlocked':'medal','Chats':'chat','Friends':'notif','Ride invite':'notif'})[o.kind];k&&window.sfx&&sfx(k)}catch(_){}let el=$('#bnr');if(!el){el=document.createElement('div');el.id='bnr';el.className='bnr';el.setAttribute('role','status');document.body.append(el)}
   el.innerHTML=`<span class="bni">${o.img?`<img src="${esc(o.img)}" alt="">`:o.ico||''}</span><span class="bnt"><span class="bnk">${esc(o.kind||'Pitlean')}<em>now</em></span><b>${esc(o.title)}</b>${o.body?`<span>${esc(o.body)}</span>`:''}</span>`;
   el.classList.remove('on');void el.offsetWidth;el.classList.add('on');let y0=null,done=false;const hide=()=>{if(done)return;done=true;clearTimeout(t);el.classList.remove('on');el.style.transform='';setTimeout(bnNext,380)};const t=setTimeout(hide,3000);
   el.onclick=()=>{hide();o.tap&&o.tap()};el.ontouchstart=e=>{y0=e.touches[0].clientY};el.ontouchmove=e=>{if(y0==null)return;const d=Math.min(0,e.touches[0].clientY-y0);el.style.transform=`translateY(${d}px)`};el.ontouchend=e=>{const d=(e.changedTouches[0].clientY-(y0??0));y0=null;if(d<-25)hide();else el.style.transform=''}}
@@ -3059,12 +3063,12 @@ function pfTabs(cur,L){return `<div class="pft" role="tablist">${L.map(([k,n])=>
 function pfHist(rides,km){return `<div class="pfhc"><small>Ride history</small><div class="pfbig"><b class="pfnum">${fmt(rides)}</b><em>${rides===1?'ride':'rides'}</em></div><div class="pfrow"><span>Total distance</span><b class="pfnum">${fmt(km)} km</b></div></div>`}
 function pfStats(L){return `<div class="pfs">${L.map(([v,n])=>`<div><b class="pfnum">${v}</b><span>${n}</span></div>`).join('')}</div>`}
 function pfBikes(L){return L.length?`<div class="pfbk">${L.map(x=>`<button type="button" class="pfbc" ${x.attr||''}><span class="pfbp">${x.pic}</span><b>${esc(x.n)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</button>`).join('')}</div>`:'<div class="empty">No bikes yet.</div>'}
-function pfPeople(L){return L.length?`<div class="pfpl">${L.map(r=>`<button type="button" class="pfpr" data-pfu="${esc(r.id)}">${avOf(r)}<span class="sp"><b>${esc(r.name)}</b><small>@${esc(r.handle)}${r.city?' · '+esc(r.city):''}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`).join('')}</div>`:'<div class="empty">No friends yet. Find riders below and add them.</div>'}
+function pfPeople(L){return L.length?`<div class="pfpl">${L.map(r=>`<button type="button" class="pfpr" data-pfu="${esc(r.id)}">${avOf(r)}<span class="sp"><b>${esc(r.name)}</b><small>@${esc(r.handle)}${r.city?' · '+esc(r.city):''}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>`).join('')}</div>`:'<div class="empty">No friends yet. Tap Find friends to add riders.</div>'}
 function pfAnim(root,first){const L=$$('.pft~.pfbody>*',root);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)L.slice(0,6).forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:380,delay:i*50,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}));if(first)countUp(root,'.pfnum',1100,120)}
 function rRiders(){const a=agg(S.rides.filter(r=>!r.demo)),el=$('#v-riders'),n=hostedBy('me'),L=level(n);
   const ig=S.me.instagram?String(S.me.instagram).replace(/^@/,''):'';
   const hero=pfHero({cover:pfCover(S.bikes),av:avatar(S.me),name:S.me.name||S.me.handle,handle:S.me.handle,city:S.me.city,lvl:L.n});
-  const acts=`<div class="b2row pfb2"><button class="btn wh" id="pEd" type="button">Edit profile</button><button class="btn" id="rFind" type="button">Find riders</button></div>`;
+  const acts=`<div class="b2row pfb2"><button class="btn wh" id="pEd" type="button">Edit profile</button>${ig?`<a class="btn pfig" id="rIg" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">${ICO.ig}Instagram</a>`:`<button class="btn pfig" id="rIg" type="button">${ICO.ig}Instagram</button>`}</div>`;
   const fr=Object.entries(S.me.friends||{}).filter(([,v])=>v==='friend').map(([k])=>RIDERS.find(r=>r.id===k)).filter(Boolean);
   const v=rideVis();
   const tabBody={
@@ -3072,17 +3076,22 @@ function rRiders(){const a=agg(S.rides.filter(r=>!r.demo)),el=$('#v-riders'),n=h
      <button class="ulink" id="pfAch" type="button">${UI.I.flag}<b>Achievements</b><span>View all</span><i>${UI.I.chev}</i></button>
      <button class="ulink" id="pfHost" type="button">${UI.I.shield}<b>Host level</b><span>${L.n}</span><i>${UI.I.chev}</i></button>`,
    garage:()=>pfBikes(S.bikes.map(b=>({pic:bikePic(b),n:bikeDisp(b),s:fmt(odoNow(b.id).km)+' km',attr:`data-pfb="${esc(b.id)}"`})))+`<button class="btn wide" id="pfAdd" type="button" style="margin-top:12px">+ Add a bike</button>`,
-   friends:()=>pfPeople(fr)};
+   friends:()=>`<div class="pffr"><div class="usearch">${UI.I.search}<input id="pfq" type="search" placeholder="Search friends" autocomplete="off" enterkeyhint="search"></div><button class="btn wh" id="rFind" type="button">Find friends</button></div><div id="pfFl">${pfPeople(fr)}</div>`};
   if(!tabBody[PF_TAB])PF_TAB='rides';
-  el.innerHTML=`${UI.top('Rider',[{id:'pBell',ico:'bell',label:'Notifications',dot:unread()>0},{id:'pSet',ico:'sliders',label:'Settings'}])}${hero}${acts}${pfTabs(PF_TAB,[['rides','Rides'],['garage','Garage'],['friends','Friends'+(fr.length?' · '+fr.length:'')]])}<div class="pfbody">${tabBody[PF_TAB]()}</div>`;
+  el.innerHTML=`<div class="pfhead">${UI.top('Rider',[{id:'pBell',ico:'bell',label:'Notifications',dot:unread()>0},{id:'pSet',ico:'sliders',label:'Settings'}])}${hero}${acts}${pfTabs(PF_TAB,[['rides','Rides'],['garage','Garage'],['friends','Friends'+(fr.length?' · '+fr.length:'')]])}</div><div class="pfbody">${tabBody[PF_TAB]()}</div>`;
   const wire=()=>{const b=$('.pfbody',el);
     const ach=$('#pfAch',b);ach&&(ach.onclick=achPage);const hl=$('#pfHost',b);hl&&(hl.onclick=()=>hostLevelPage(n,L));
     $$('[data-pfb]',b).forEach(x=>x.onclick=()=>{S.me.cur=x.dataset.pfb;save();go('garage')});const ad=$('#pfAdd',b);ad&&(ad.onclick=()=>{go('garage');bikeEdit(null)});
-    $$('[data-pfu]',b).forEach(x=>x.onclick=()=>riderPage(x.dataset.pfu))};
+    const wu=()=>$$('[data-pfu]',b).forEach(x=>x.onclick=()=>riderPage(x.dataset.pfu));wu();
+    const fd=$('#rFind',b);fd&&(fd.onclick=findRidersPage);
+    const q=$('#pfq',b);q&&(q.oninput=()=>{const t=q.value.trim().toLowerCase();$('#pfFl',b).innerHTML=t?(L=>L.length?pfPeople(L):'<div class="empty">No friend matches that.</div>')(fr.filter(r=>(r.name+' '+r.handle+' '+(r.city||'')).toLowerCase().includes(t))):pfPeople(fr);wu()})};
   wire();
   $$('[data-pft]',el).forEach(t=>t.onclick=()=>{if(PF_TAB===t.dataset.pft)return;PF_TAB=t.dataset.pft;$$('[data-pft]',el).forEach(x=>x.classList.toggle('on',x===t));$('.pfbody',el).innerHTML=tabBody[PF_TAB]();wire();pfAnim(el,0)});
   if(!PF_SEEN&&!go.busy){PF_SEEN=1;pfAnim(el,1)}else if(!PF_SEEN){PF_SEEN=1;setTimeout(()=>pfAnim(el,1),60)}
-  $('#rFind',el).onclick=findRidersPage;$('#pBell',el).onclick=openNotifs;$('#pSet',el).onclick=settings;
+  {const g=$('#rIg',el);if(g.tagName==='BUTTON')g.onclick=()=>{profileEdit();setTimeout(()=>{const i=$('#eI');i&&i.focus()},350);toast('Add your Instagram username')}}
+  /* Ali 07:06Z: header, buttons and tabs stay put; only the part below the tabs scrolls */
+  requestAnimationFrame(()=>{const h=$('.pfhead',el);if(h&&!scrollY)h.style.top=Math.max(0,Math.round(h.getBoundingClientRect().top))+'px'});
+  $('#pBell',el).onclick=openNotifs;$('#pSet',el).onclick=settings;
   $('#pEd').onclick=profileEdit}
 /* Find riders: its own page with search (was a section at the bottom of the Rider tab) */
 function findRidersPage(){UI.page(`${UI.backBar('Rider')}<h1 class="t2">Find riders</h1><div class="usearch">${UI.I.search}<input id="rq" type="search" placeholder="Name, @handle, bike or city" value="${esc(rq)}" autocomplete="off" enterkeyhint="search"></div><div class="list frl" id="rList">${riderRows(rq)}</div>`,{wire:el=>{const wl=()=>$$('#rList [data-u]',el).forEach(x=>x.onclick=()=>riderSheet(x.dataset.u));wl();$('#rq',el).oninput=e=>{rq=e.target.value;$('#rList',el).innerHTML=riderRows(rq);wl()}}})}
@@ -3115,12 +3124,25 @@ const DEFAV='avatar/default.webp';function avR(r){return avatar(r.me?S.me:(RIDER
 function avatar(p){const src=safeImg(p.avatar)||DEFAV;return src?`<img src="${esc(src)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc((p.name||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}
 function meRow(){const a=agg(S.rides);return{id:'me',name:S.me.name,handle:S.me.handle,city:S.me.city,ig:S.me.instagram,bikes:S.bikes.map(b=>b.name),top:a.top,lean:a.lean,km:Math.round(a.km),rides:a.rides,place:a.fav?placeName(a.fav.id):'',wk:Math.round(a.weekKm),me:1}}
 function igLink(h,sample){h=String(h||'').replace(/^@/,'').trim();if(!h)return '';if(sample||!/^[A-Za-z0-9._]{1,30}$/.test(h))return `<span class="ig" style="color:var(--mut)">${ICO.ig}@${esc(h)}${sample?' <span class="tag">Sample</span>':''}</span>`;return `<a class="ig" href="https://www.instagram.com/${encodeURIComponent(h)}/" target="_blank" rel="noopener">${ICO.ig}@${esc(h)}</a>`}
+/* Change username page (Ali 06:35Z): once every 30 days, the server enforces it */
+function unamePage(done){const P=window.PL;if(!P||!P.changeUsername)return;
+  UI.page(`${UI.backBar('Profile')}<h1 class="t2">Change username</h1><p class="hsub">You can change it once every 30 days. Riders find you by it.</p>
+  <div class="usearch unin"><b>@</b><input id="uN" value="${esc(S.me.handle)}" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>
+  <p class="unh" id="uH">3 to 20 characters: letters, numbers, dot or underscore.</p>
+  <button class="btn wh" id="uS" type="button" style="width:100%;margin-top:18px" disabled>Save username</button>`,{cls:'unpg',bar:false,wire:(m,rec)=>{
+    const i=$('#uN',m),h=$('#uH',m),b=$('#uS',m);let t=0,lock=0;
+    P.unameInfo().then(x=>{if(x.next&&x.next>Date.now()){lock=1;i.disabled=true;h.className='unh no';h.textContent='You changed it recently. Next change on '+new Date(x.next).toLocaleDateString(undefined,{day:'numeric',month:'long'})+'.';b.disabled=true}});
+    i.oninput=()=>{i.value=i.value.toLowerCase().replace(/[^a-z0-9_.]/g,'');const v=i.value;b.disabled=true;clearTimeout(t);if(lock)return;
+      if(v===S.me.handle){h.className='unh';h.textContent='This is your username now.';return}
+      if(!/^[a-z0-9_.]{3,20}$/.test(v)){h.className='unh';h.textContent='3 to 20 characters: letters, numbers, dot or underscore.';return}
+      t=setTimeout(async()=>{try{const ok=await P.usernameFree(v);if(i.value!==v)return;h.className='unh '+(ok?'ok':'no');h.textContent=ok?'@'+v+' is free':'@'+v+' is taken';b.disabled=!ok}catch(_){}},350)};
+    b.onclick=async()=>{b.disabled=true;b.textContent='Saving…';try{const u=await P.changeUsername(i.value);S.me.handle=u;save();toast('Username changed to @'+u);done&&done(u);UI.close(rec);render()}catch(e){h.className='unh no';h.textContent=e.message||'Could not change it. Try again.';b.textContent='Save username';b.disabled=false}}}})}
 function profileEdit(){let av=S.me.avatar;sheet(`<div class="sh"><h3>Your profile</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <div class="row" style="margin-bottom:12px"><span class="av lg" id="aPv">${avatar(S.me)}</span><button class="btn" id="aPh" type="button">${ICO.cam} Photo</button></div>
   <label class="fld"><span>Name</span><input id="eN" value="${esc(S.me.name)}"></label>
-  <div class="g2"><label class="fld"><span>Username</span><input id="eH" value="${esc(S.me.handle)}"${window.PL&&PL.user?' readonly style="opacity:.6"':''}></label><label class="fld"><span>City</span><input id="eC" value="${esc(S.me.city)}"></label></div>
+  ${window.PL&&PL.user?`<input id="eH" type="hidden" value="${esc(S.me.handle)}"><button class="urow pfun" id="eUn" type="button">${UI.I.users}<b>Change username</b><span>@${esc(S.me.handle)}</span><i>${UI.I.chev}</i></button>`:`<label class="fld"><span>Username</span><input id="eH" value="${esc(S.me.handle)}"></label>`}<label class="fld"><span>City</span><input id="eC" value="${esc(S.me.city)}"></label>
   <label class="fld"><span>Instagram username</span><input id="eI" value="${esc(S.me.instagram)}" placeholder="yourname" autocapitalize="off"></label>
-  <button class="btn pri wide" id="eS" type="button">Save profile</button>${window.PL?PL.acctHTML():''}`,m=>{$('#sx',m).onclick=closeSheet;
+  <button class="btn pri wide" id="eS" type="button">Save profile</button>${window.PL?PL.acctHTML():''}`,m=>{$('#sx',m).onclick=closeSheet;$('#eUn',m)&&($('#eUn',m).onclick=()=>unamePage(u=>{const b=$('#eUn span',m);b&&(b.textContent='@'+u);const w=$('.pl-who b',m);w&&(w.textContent='@'+u);const h=$('#eH',m);h&&(h.value=u)}));
    $('#aPh',m).onclick=async()=>{const[f]=await pick('#fAv');if(!f)return;try{const c=await cropImg(f,{aspect:1,max:400,round:1,title:'Profile picture'});if(!c)return;av=c;$('#aPv',m).innerHTML=`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover">`}catch(_){toast('Could not read that photo')}};
    $('#eS',m).onclick=()=>{S.me.name=$('#eN',m).value.trim()||'Rider';S.me.handle=$('#eH',m).value.trim().replace(/^@/,'')||'rider';S.me.city=$('#eC',m).value.trim();S.me.instagram=$('#eI',m).value.trim().replace(/^@/,'');S.me.avatar=av;save();closeSheet();toast('Profile saved')}},()=>render())}
 
@@ -3128,8 +3150,9 @@ function profileEdit(){let av=S.me.avatar;sheet(`<div class="sh"><h3>Your profil
 function settings(){/* Ali 03:56Z Dec 16 + mockup 16 Dec: Settings = Privacy and Blocked riders, then the account box (sign out, delete account) */
   const nb=(S.me.blocked||[]).length;
   UI.page(`${UI.backBar('Rider')}<h1 class="t2">Settings</h1>${UI.rows([{id:'stPv',ico:'eye',t:'Privacy',v:''},{id:'stBl',ico:'lock',t:'Blocked riders',v:nb?String(nb):'None'}])}
+  <div class="urows"><div class="urow sw-row">${UI.I.bell}<b>Sounds</b><span></span><button class="sw" type="button" role="switch" id="stSfx" aria-checked="${!(window.sfx&&sfx.off())}"></button><p class="unote">Short sounds for saves, medals, notifications and chats. Never during a ride.</p></div></div>
   <div class="stacc">${window.PL?PL.acctHTML():''}</div>
-  <p class="stcr">Maps: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL), Overture Maps, Natural Earth</p>`,{wire:m=>{$('#stPv',m).onclick=privacyPage;$('#stBl',m).onclick=blockedPage;window.PL&&PL.acctWire&&PL.acctWire(m)},onClose:()=>render()})}
+  <p class="stcr">Maps: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL), Overture Maps, Natural Earth</p>`,{wire:m=>{$('#stPv',m).onclick=privacyPage;$('#stBl',m).onclick=blockedPage;{const b=$('#stSfx',m);if(b)b.onclick=()=>{const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);window.sfx&&sfx.set(on);on&&window.sfx&&sfx('save')}}window.PL&&PL.acctWire&&PL.acctWire(m)},onClose:()=>render()})}
 function privacyPage(){const sw=(k,on)=>`<button class="sw" type="button" role="switch" aria-checked="${on}" data-pv="${k}"></button>`;
   UI.page(`${UI.backBar('Settings')}<h1 class="t2">Privacy</h1>
   <span class="cap secl">Rider profile</span><div class="urows"><div class="urow sw-row">${UI.I.rides}<b>Show rides on profile</b><span></span>${sw('rides',rideVis()!=='hidden')}<p class="unote">Let other riders see the rides on your profile.</p></div></div>
@@ -3606,7 +3629,7 @@ function motoSVG(cx,cy,u,L){const s=L>=0?1:-1,a=Math.min(1,Math.abs(L)/50),k=a*a
    <path d="M86 91 Q100 85 114 91 M100 93 V154 M80 143 Q100 150 120 143" fill="none" stroke="${C}" stroke-width="2.2"/>
   </g></g>`}
 function recStop(){R.on=false;R.min=false;clearTimeout(R.tmo);setTimeout(rideBtnUpd,0);R.map&&R.map.destroy();R.map=null;cancelAnimationFrame(R.raf);clearInterval(R.timer);if(R.watch!=null)navigator.geolocation.clearWatch(R.watch);window.removeEventListener('devicemotion',onMotion);try{R.wake?.release()}catch(_){}R.wake=null}
-function rideDone(r){try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r&&x.id!==r.id)),true).filter(b=>b.got).map(b=>b.id));const now=badgeList(agg(S.rides),true).filter(b=>b.got&&!was.has(b.id));
+function rideDone(r){if(!r.demo)setTimeout(()=>{try{window.sfx&&sfx('save')}catch(_){}},200);try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r&&x.id!==r.id)),true).filter(b=>b.got).map(b=>b.id));const now=badgeList(agg(S.rides),true).filter(b=>b.got&&!was.has(b.id));
     now.slice(0,3).forEach((b,i)=>setTimeout(()=>banner({kind:'Achievement unlocked',title:b.n,body:b.d,ico:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>',tap:()=>go('riders')}),900+i*3400))}catch(_){}/* Ali's mockup 16 Dec: "Ride saved" page. Check badge, title, date · time · bike, recorded route map, distance card, Close / Ride details */
   const d=new Date(r.t0);let dm=null;
   UI.page(`${UI.backBar('Ride summary')}<div class="dck2">${UI.I.check}</div><h1 class="t2">${r.demo?'Demo ride done':'Ride saved'}</h1><p class="hsub">${d.getDate()} ${MONL[d.getMonth()]} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · not saved':''}</p>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
@@ -3738,10 +3761,10 @@ function m3Polys(L,E,p){return L.filter(r=>r&&r.length&&r[0].length>=6).map(ring
 function m3Roads(d,out){const E=d.E;for(const k in d.roads)for(const l of d.roads[k])if(l.length>=4)out.push({type:'Feature',properties:{c:+k},geometry:{type:'LineString',coordinates:m3Line(l,E)}})}
 function m3DataOld(){return(async()=>{const[maj,uae,w,b]=await Promise.all(['data/map-major.json','data/map-uae.json','data/world.json','data/bld-dxb.json?v=1'].map(u=>fetch(u).then(r=>r.json())));
     const roads=[];m3Roads(maj,roads);m3Roads(uae,roads);
-    const bld=b.map(([h,f])=>{const c=[];let x=f[0],y=f[1];c.push([x/1e5,y/1e5]);for(let i=2;i<f.length;i+=2){x+=f[i];y+=f[i+1];c.push([x/1e5,y/1e5])}c.push(c[0]);return{type:'Feature',properties:{h},geometry:{type:'Polygon',coordinates:[c]}}});
+    const bld=b.filter(e=>e[0]<500).map(([h,f])=>{const c=[];let x=f[0],y=f[1];c.push([x/1e5,y/1e5]);for(let i=2;i<f.length;i+=2){x+=f[i];y+=f[i+1];c.push([x/1e5,y/1e5])}c.push(c[0]);return{type:'Feature',properties:{h},geometry:{type:'Polygon',coordinates:[c]}}});
     const places=[...maj.places,...uae.places].filter(p=>p[2]);
     return{world:m3FC(m3Polys(w.land50,w.E)),land:m3FC(m3Polys(maj.land,maj.E)),water:m3FC(m3Polys(maj.water,maj.E)),park:m3FC(m3Polys(maj.park,maj.E)),sand:m3FC(m3Polys(maj.sand,maj.E)),roads:m3FC(roads),bld:m3FC(bld),places}})()}
-const BRG_MAPW="/* Pitlean map data worker code (fastmap, Ali 04:19Z Dec 15: \"zero lag\"). Runs in two places:\n   1) inside MapLibre's own workers (importScriptInWorkers): registers brg:// so every map layer is fetched + decoded off the main thread;\n   2) as our own Worker: builds place labels + the road-snap index and sends them back as transferable typed arrays. */\nvar BASE=self.BRG_BASE||'';var C={};\n/* one download per file for all workers, kept on the phone between launches (Cache Storage + Web Locks; plain fetch if missing) */\nvar CN='brg-map-1';\nfunction get(f){var u=BASE+f;function net(){return fetch(u).then(function(r){if(!r.ok)throw new Error(f);return r})}\n  if(!self.caches||!self.navigator||!navigator.locks)return net().then(function(r){return r.json()});\n  return navigator.locks.request('brg:'+f,function(){return caches.open(CN).then(function(c){return c.match(u).then(function(hit){if(hit)return hit.json();\n    return net().then(function(r){return c.put(u,r.clone()).catch(function(){}).then(function(){return r.json()})})})})}).catch(function(){return net().then(function(r){return r.json()})})}\nfunction J(f){return C[f]||(C[f]=get(f))}\nfunction ln(a,E){var o=[],x=0,y=0;for(var i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([x/E,y/E])}return o}\nfunction rg(a,E){var o=ln(a,E);if(o.length&&(o[0][0]!==o[o.length-1][0]||o[0][1]!==o[o.length-1][1]))o.push(o[0]);return o}\nfunction FC(f){return{type:'FeatureCollection',features:f}}\nfunction polys(L,E){return L.filter(function(r){return r&&r.length&&r[0].length>=6}).map(function(rs){return{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:rs.map(function(r){return rg(r,E)})}}})}\nfunction roads(d,o){var E=d.E;for(var k in d.roads){var L=d.roads[k];for(var j=0;j<L.length;j++){var l=L[j];if(l.length>=4)o.push({type:'Feature',properties:{c:+k},geometry:{type:'LineString',coordinates:ln(l,E)}})}}return o}\nfunction build(k){\n  if(k==='world')return J('world.json').then(function(w){return FC(polys(w.land50,w.E))});\n  if(k==='land'||k==='water'||k==='park'||k==='sand')return J('map-major.json').then(function(m){return FC(polys(m[k]||[],m.E))});\n  if(k==='roads')return Promise.all([J('map-major.json'),J('map-uae.json')]).then(function(a){var o=[];roads(a[0],o);roads(a[1],o);return FC(o)});\n  if(k==='minor')return J('map-minor.json').then(function(d){return FC(roads(d,[]))});\n  if(k==='bld')return J('bld-dxb.json?v=1').then(function(b){return FC(b.map(function(e){var h=e[0],f=e[1],c=[],x=f[0],y=f[1];c.push([x/1e5,y/1e5]);for(var i=2;i<f.length;i+=2){x+=f[i];y+=f[i+1];c.push([x/1e5,y/1e5])}c.push(c[0]);return{type:'Feature',properties:{h:h},geometry:{type:'Polygon',coordinates:[c]}}}))});\n  return Promise.resolve(FC([]))}\n/* road-snap index: same cells (0.004 deg) and the same skip rule as Map3D.snap */\nfunction index(list){var cs=.004,M=new Map();\n  for(var d=0;d<list.length;d++){var D=list[d],E=D.E;for(var k in D.roads){var L=D.roads[k];for(var j=0;j<L.length;j++){var l=L[j];if(l.length<4)continue;var c=ln(l,E);\n    for(var i=1;i<c.length;i++){var a=c[i-1],b=c[i],x0=Math.floor(Math.min(a[0],b[0])/cs),x1=Math.floor(Math.max(a[0],b[0])/cs),y0=Math.floor(Math.min(a[1],b[1])/cs),y1=Math.floor(Math.max(a[1],b[1])/cs);if((x1-x0+1)*(y1-y0+1)>40)continue;\n      for(var x=x0;x<=x1;x++)for(var y=y0;y<=y1;y++){var key=(x+50000)*200000+(y+50000),s=M.get(key);if(!s)M.set(key,s=[]);s.push(a[0],a[1],b[0],b[1])}}}}}\n  var keys=Float64Array.from(M.keys()).sort(),n=0;keys.forEach(function(k){n+=M.get(k).length});\n  var seg=new Float64Array(n),st=new Uint32Array(keys.length),en=new Uint32Array(keys.length),p=0;\n  for(var q=0;q<keys.length;q++){var s=M.get(keys[q]);st[q]=p;seg.set(s,p);p+=s.length;en[q]=p}\n  return{keys:keys,seg:seg,st:st,en:en}}\nif(self.addProtocol){self.addProtocol('brg',function(p){return build(String(p.url).replace(/^brg:\\/\\//,'').replace(/\\?.*$/,'')).then(function(d){return{data:d}})})}\nelse self.onmessage=function(){\n  Promise.all([J('map-major.json'),J('map-uae.json')]).then(function(a){\n    var places=a[0].places.concat(a[1].places).filter(function(p){return p[2]});var I=index(a);\n    self.postMessage({places:places,si:I,n:1},[I.keys.buffer,I.seg.buffer,I.st.buffer,I.en.buffer]);\n    return J('map-minor.json').then(function(m){var I2=index([a[0],a[1],m]);self.postMessage({si:I2,n:2},[I2.keys.buffer,I2.seg.buffer,I2.st.buffer,I2.en.buffer])})\n  }).catch(function(e){self.postMessage({err:String(e&&e.message||e)})})};\n";
+const BRG_MAPW="/* Pitlean map data worker code (fastmap, Ali 04:19Z Dec 15: \"zero lag\"). Runs in two places:\n   1) inside MapLibre's own workers (importScriptInWorkers): registers brg:// so every map layer is fetched + decoded off the main thread;\n   2) as our own Worker: builds place labels + the road-snap index and sends them back as transferable typed arrays. */\nvar BASE=self.BRG_BASE||'';var C={};\n/* one download per file for all workers, kept on the phone between launches (Cache Storage + Web Locks; plain fetch if missing) */\nvar CN='brg-map-1';\nfunction get(f){var u=BASE+f;function net(){return fetch(u).then(function(r){if(!r.ok)throw new Error(f);return r})}\n  if(!self.caches||!self.navigator||!navigator.locks)return net().then(function(r){return r.json()});\n  return navigator.locks.request('brg:'+f,function(){return caches.open(CN).then(function(c){return c.match(u).then(function(hit){if(hit)return hit.json();\n    return net().then(function(r){return c.put(u,r.clone()).catch(function(){}).then(function(){return r.json()})})})})}).catch(function(){return net().then(function(r){return r.json()})})}\nfunction J(f){return C[f]||(C[f]=get(f))}\nfunction ln(a,E){var o=[],x=0,y=0;for(var i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([x/E,y/E])}return o}\nfunction rg(a,E){var o=ln(a,E);if(o.length&&(o[0][0]!==o[o.length-1][0]||o[0][1]!==o[o.length-1][1]))o.push(o[0]);return o}\nfunction FC(f){return{type:'FeatureCollection',features:f}}\nfunction polys(L,E){return L.filter(function(r){return r&&r.length&&r[0].length>=6}).map(function(rs){return{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:rs.map(function(r){return rg(r,E)})}}})}\nfunction roads(d,o){var E=d.E;for(var k in d.roads){var L=d.roads[k];for(var j=0;j<L.length;j++){var l=L[j];if(l.length>=4)o.push({type:'Feature',properties:{c:+k},geometry:{type:'LineString',coordinates:ln(l,E)}})}}return o}\nfunction build(k){\n  if(k==='world')return J('world.json').then(function(w){return FC(polys(w.land50,w.E))});\n  if(k==='land'||k==='water'||k==='park'||k==='sand')return J('map-major.json').then(function(m){return FC(polys(m[k]||[],m.E))});\n  if(k==='roads')return Promise.all([J('map-major.json'),J('map-uae.json')]).then(function(a){var o=[];roads(a[0],o);roads(a[1],o);return FC(o)});\n  if(k==='minor')return J('map-minor.json').then(function(d){return FC(roads(d,[]))});\n  if(k==='bld')return J('bld-dxb.json?v=1').then(function(b){return FC(b.filter(function(e){return e[0]<500}).map(function(e){var h=e[0],f=e[1],c=[],x=f[0],y=f[1];c.push([x/1e5,y/1e5]);for(var i=2;i<f.length;i+=2){x+=f[i];y+=f[i+1];c.push([x/1e5,y/1e5])}c.push(c[0]);return{type:'Feature',properties:{h:h},geometry:{type:'Polygon',coordinates:[c]}}}))});\n  return Promise.resolve(FC([]))}\n/* road-snap index: same cells (0.004 deg) and the same skip rule as Map3D.snap */\nfunction index(list){var cs=.004,M=new Map();\n  for(var d=0;d<list.length;d++){var D=list[d],E=D.E;for(var k in D.roads){var L=D.roads[k];for(var j=0;j<L.length;j++){var l=L[j];if(l.length<4)continue;var c=ln(l,E);\n    for(var i=1;i<c.length;i++){var a=c[i-1],b=c[i],x0=Math.floor(Math.min(a[0],b[0])/cs),x1=Math.floor(Math.max(a[0],b[0])/cs),y0=Math.floor(Math.min(a[1],b[1])/cs),y1=Math.floor(Math.max(a[1],b[1])/cs);if((x1-x0+1)*(y1-y0+1)>40)continue;\n      for(var x=x0;x<=x1;x++)for(var y=y0;y<=y1;y++){var key=(x+50000)*200000+(y+50000),s=M.get(key);if(!s)M.set(key,s=[]);s.push(a[0],a[1],b[0],b[1])}}}}}\n  var keys=Float64Array.from(M.keys()).sort(),n=0;keys.forEach(function(k){n+=M.get(k).length});\n  var seg=new Float64Array(n),st=new Uint32Array(keys.length),en=new Uint32Array(keys.length),p=0;\n  for(var q=0;q<keys.length;q++){var s=M.get(keys[q]);st[q]=p;seg.set(s,p);p+=s.length;en[q]=p}\n  return{keys:keys,seg:seg,st:st,en:en}}\nif(self.addProtocol){self.addProtocol('brg',function(p){return build(String(p.url).replace(/^brg:\\/\\//,'').replace(/\\?.*$/,'')).then(function(d){return{data:d}})})}\nelse self.onmessage=function(){\n  Promise.all([J('map-major.json'),J('map-uae.json')]).then(function(a){\n    var places=a[0].places.concat(a[1].places).filter(function(p){return p[2]});var I=index(a);\n    self.postMessage({places:places,si:I,n:1},[I.keys.buffer,I.seg.buffer,I.st.buffer,I.en.buffer]);\n    return J('map-minor.json').then(function(m){var I2=index([a[0],a[1],m]);self.postMessage({si:I2,n:2},[I2.keys.buffer,I2.seg.buffer,I2.st.buffer,I2.en.buffer])})\n  }).catch(function(e){self.postMessage({err:String(e&&e.message||e)})})};\n";
 function m3SI(d){const K=d.keys,seg=d.seg,st=d.st,en=d.en;return{get(k){const j=k.indexOf(','),key=(+k.slice(0,j)+50000)*200000+(+k.slice(j+1)+50000);let lo=0,hi=K.length-1;while(lo<=hi){const m=(lo+hi)>>1,v=K[m];if(v===key)return seg.subarray(st[m],en[m]);if(v<key)lo=m+1;else hi=m-1}return null}}}
 function m3Data(){if(M3.dataP)return M3.dataP;
   M3.dataP=(async()=>{let w=null;try{
@@ -3758,7 +3781,7 @@ function m3Data(){if(M3.dataP)return M3.dataP;
 function m3StyleLocal(D){const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d';
   const rw=(a,b)=>['interpolate',['exponential',1.6],['zoom'],8,a,18,b];
   return{version:8,sources:{world:{type:'geojson',data:D.world,maxzoom:8},land:{type:'geojson',data:D.land},water:{type:'geojson',data:D.water},park:{type:'geojson',data:D.park},sand:{type:'geojson',data:D.sand},
-      roads:{type:'geojson',data:D.roads,tolerance:.5},bld:{type:'geojson',data:D.bld,tolerance:.3},bldlo:{type:'geojson',data:m3FC([]),tolerance:.4},minor:{type:'geojson',data:m3FC([]),tolerance:.5},trk:{type:'geojson',data:m3FC([])}},
+      roads:{type:'geojson',data:D.roads,tolerance:.5},bld:{type:'geojson',data:D.bld,tolerance:.3},bldlo:{type:'geojson',data:m3FC([]),tolerance:.4},burj:{type:'geojson',data:m3Burj(),tolerance:.05},minor:{type:'geojson',data:m3FC([]),tolerance:.5},trk:{type:'geojson',data:m3FC([])}},
     layers:[{id:'bg',type:'background',paint:{'background-color':'#18191b'}},
       {id:'world',type:'fill',source:'world',paint:{'fill-color':'#3e3e40','fill-antialias':false}},
       {id:'land',type:'fill',source:'land',paint:{'fill-color':'#414143','fill-antialias':false}},
@@ -3773,6 +3796,7 @@ function m3StyleLocal(D){const acc=getComputedStyle(document.documentElement).ge
       {id:'bld',type:'fill-extrusion',source:'bld',minzoom:12,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#232326',60,'#28282b',200,'#2e2e31',500,'#353539'],
         'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0,13.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}},
       {id:'bldlo',type:'fill-extrusion',source:'bldlo',minzoom:13.5,paint:{'fill-extrusion-color':'#242427','fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,14.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}},
+      m3BurjLayer(),
       /* route drawn above the buildings, like a nav app, so towers never hide it */
       {id:'trkG',type:'line',source:'trk',paint:{'line-color':'#9b4dff','line-width':['interpolate',['linear'],['zoom'],10,8,17,26],'line-opacity':.35,'line-blur':['interpolate',['linear'],['zoom'],10,4,17,12]},layout:{'line-cap':'round','line-join':'round'}},{id:'trk',type:'line',source:'trk',paint:{'line-color':'#9b4dff','line-width':['interpolate',['linear'],['zoom'],10,3,17,9],'line-opacity':.95},layout:{'line-cap':'round','line-join':'round'}}],
     light:{anchor:'viewport',color:'#ffffff',intensity:.28,position:[1.2,200,40]}}}
@@ -3780,6 +3804,26 @@ function m3StyleLocal(D){const acc=getComputedStyle(document.documentElement).ge
 /* world map (Ali 07:52Z Dec 15): OpenFreeMap vector tiles (OpenStreetMap data, OpenMapTiles schema, free, no key) drawn in our
    own dark nav colours. Globe projection, so zooming out turns the map into the round Earth. Our UAE files stay as the offline
    fallback, still feed the road snapping + place names, and Dubai keeps our Overture buildings. Native: same style on Mapbox or self-hosted Protomaps. */
+/* Burj Khalifa (Ali 06:54Z Dec 16): the map data only had it as one flat Y block (or a pile of OSM parts), so we draw our own:
+   Y plan with 3 wings at 120 deg, the wings step back one at a time in a spiral as it rises, then the core and a tapering spire to 828 m.
+   A red aviation light blinks on the very top (Map3D.bkPos). */
+const BURJ={lng:55.274156,lat:25.19722,top:828,ids:[1371403310,1371403582,1371403452,1371403662,1371403402,1371403542,1371403552,1371403742,1371403712,1371403682,1371403482,1371403632,1371403612,1371531392,1371531412,1371531402,4466462062,1371531382,1371531372,1371531352,6179123952,1371531362,1371531312,1371477122,1371531432,1371531422,1371531442,1371477152]};
+function m3Burj(){if(BURJ.fc)return BURJ.fc;const{lng,lat}=BURJ,kx=1/(111320*Math.cos(lat*Math.PI/180)),ky=1/110540,A0=-95*Math.PI/180,R=Math.PI/180,f=[];
+  const ll=(x,y)=>[+(lng+x*kx).toFixed(7),+(lat+y*ky).toFixed(7)],add=(r,b,t)=>{r.push(r[0]);f.push({type:'Feature',properties:{b,t},geometry:{type:'Polygon',coordinates:[r.map(q=>ll(q[0],q[1]))]}})};
+  /* Y outline: each wing = straight sides + round nose; inner corners sit on the bisectors between wings */
+  const Y=(L,w)=>{const o=[];for(let k=0;k<3;k++){const a=A0+k*2*Math.PI/3,ca=Math.cos(a),sa=Math.sin(a),l=Math.max(L[k],w/Math.sin(Math.PI/3)+2),d=w/Math.sin(Math.PI/3),b=a-Math.PI/3;
+      o.push([d*Math.cos(b),d*Math.sin(b)]);const e=l-w;for(let j=0;j<=8;j++){const t=-Math.PI/2+j*Math.PI/8;o.push([ca*(e+w*Math.cos(t))-sa*(w*Math.sin(t)),sa*(e+w*Math.cos(t))+ca*(w*Math.sin(t))])}}return o};
+  const circ=(r,n,rot)=>{const o=[];for(let i=0;i<n;i++){const a=rot+i*2*Math.PI/n;o.push([r*Math.cos(a),r*Math.sin(a)])}return o};
+  const H=[0,42,84,124,164,204,242,280,318,354,390,426,460,494,528,560],L=[62,62,62];
+  for(let i=0;i<H.length-1;i++){const w=15-4*H[i]/560;add(Y(L,w),H[i],H[i+1]);L[i%3]-=8.2}
+  /* core above the last wing setback, then the spire */
+  [[560,600,13],[600,640,11],[640,676,9],[676,706,7.2]].forEach(([b,t,r],i)=>add(circ(r,6,A0+i*R*10),b,t));
+  for(let i=0,n=10;i<n;i++){const b=706+i*(BURJ.top-706)/n,t=b+(BURJ.top-706)/n,r=5.2*(1-i/n)+.7;add(circ(r,8,0),b,+t.toFixed(1))}
+  return BURJ.fc=m3FC(f)}
+const m3BurjLayer=()=>({id:'burj',type:'fill-extrusion',source:'burj',minzoom:12,paint:{
+  'fill-extrusion-color':['interpolate',['linear'],['get','b'],0,'#34373d',300,'#4a4f57',600,'#646b75',828,'#80878f'],
+  'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0,13.5,['get','t']],'fill-extrusion-base':['interpolate',['linear'],['zoom'],12,0,13.5,['get','b']],
+  'fill-extrusion-opacity':.97,'fill-extrusion-opacity-transition':{duration:1400,delay:0},'fill-extrusion-vertical-gradient':true}});
 const M3W={url:'https://tiles.openfreemap.org/planet',glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',dxb:[54.9,24.75,55.65,25.40]};
 function m3World(){return !window.BRG_LOCALMAP&&!M3.noWorld&&navigator.onLine!==false}
 function m3Style(D,loc){if(loc||!m3World()){const st=m3StyleLocal(D);st.projection={type:'globe'};st.sky=m3Sky();return st}
@@ -3789,7 +3833,7 @@ function m3Style(D,loc){if(loc||!m3World()){const st=m3StyleLocal(D);st.projecti
       layout:{'text-field':nm,'text-font':[font||'Noto Sans Regular'],'text-size':sz,'text-max-width':8,'text-letter-spacing':.02,'text-padding':6},paint:{'text-color':col||'#d8d8de','text-halo-color':'rgba(5,5,6,.9)','text-halo-width':1.2}});
   const bc=['interpolate',['linear'],['get','render_height'],0,'#232326',60,'#28282b',200,'#2e2e31',500,'#353539'];
   return{version:8,glyphs:M3W.glyphs,projection:{type:'globe'},sky:m3Sky(),
-    sources:{ofm:{type:'vector',url:M3W.url,maxzoom:14},bld:{type:'geojson',data:D.bld,tolerance:.3},bldlo:{type:'geojson',data:m3FC([]),tolerance:.4},minor:{type:'geojson',data:m3FC([])},trk:{type:'geojson',data:m3FC([])}},
+    sources:{ofm:{type:'vector',url:M3W.url,maxzoom:14},bld:{type:'geojson',data:D.bld,tolerance:.3},bldlo:{type:'geojson',data:m3FC([]),tolerance:.4},burj:{type:'geojson',data:m3Burj(),tolerance:.05},minor:{type:'geojson',data:m3FC([])},trk:{type:'geojson',data:m3FC([])}},
     layers:[{id:'bg',type:'background',paint:{'background-color':'#414143'}},
       {id:'ice',type:'fill',source:'ofm','source-layer':'landcover',filter:['==',['get','class'],'ice'],paint:{'fill-color':'#4b4b4e','fill-antialias':false}},
       {id:'sand',type:'fill',source:'ofm','source-layer':'landcover',filter:['==',['get','class'],'sand'],paint:{'fill-color':'#3b3b3d','fill-antialias':false}},
@@ -3803,11 +3847,12 @@ function m3Style(D,loc){if(loc||!m3World()){const st=m3StyleLocal(D);st.projecti
       {id:'r1',type:'line',source:'ofm','source-layer':'transportation',filter:cls('primary'),minzoom:6,paint:{'line-opacity-transition':{duration:1400,delay:0},'line-color':'#a7a7aa','line-width':rw(.6,24,6)},layout:rd},
       {id:'r1i',type:'line',source:'ofm','source-layer':'transportation',filter:cls('primary'),minzoom:12,paint:{'line-opacity-transition':{duration:1400,delay:0},'line-color':'#77767b','line-width':rw(.6,17,8)},layout:rd},
       {id:'r0',type:'line',source:'ofm','source-layer':'transportation',filter:cls('motorway','trunk'),minzoom:4,paint:{'line-opacity-transition':{duration:1400,delay:0},'line-color':'#c9c9cc','line-width':rw(.5,32,5)},layout:rd},
-      {id:'obld',type:'fill-extrusion',source:'ofm','source-layer':'building',minzoom:13,filter:['!=',['get','hide_3d'],true],paint:{'fill-extrusion-color':bc,
+      {id:'obld',type:'fill-extrusion',source:'ofm','source-layer':'building',minzoom:13,filter:['all',['!=',['get','hide_3d'],true],['!',['in',['id'],['literal',BURJ.ids]]]],paint:{'fill-extrusion-color':bc,
         'fill-extrusion-height':['interpolate',['linear'],['zoom'],13,0,14,['coalesce',['get','render_height'],6]],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.94,'fill-extrusion-opacity-transition':{duration:1400,delay:0},'fill-extrusion-vertical-gradient':true}},
       {id:'bld',type:'fill-extrusion',source:'bld',minzoom:12,layout:{visibility:'none'},paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#232326',60,'#28282b',200,'#2e2e31',500,'#353539'],
         'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0,13.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-opacity-transition':{duration:1400,delay:0},'fill-extrusion-vertical-gradient':true}},
       {id:'bldlo',type:'fill-extrusion',source:'bldlo',minzoom:13.5,layout:{visibility:'none'},paint:{'fill-extrusion-color':'#242427','fill-extrusion-height':['interpolate',['linear'],['zoom'],13.5,0,14.5,['get','h']],'fill-extrusion-base':0,'fill-extrusion-opacity':.94,'fill-extrusion-opacity-transition':{duration:1400,delay:0},'fill-extrusion-vertical-gradient':true}},
+      m3BurjLayer(),
       /* wireframe outlines: shown while the map builds in (first Live open), then the solid buildings fade in over them */
       {id:'wobld',type:'line',source:'ofm','source-layer':'building',minzoom:13,paint:{'line-color':'#8d8c91','line-width':.8,'line-opacity':0,'line-opacity-transition':{duration:1400,delay:0}}},
       {id:'wbld',type:'line',source:'bld',minzoom:12,layout:{visibility:'none'},paint:{'line-color':'#8d8c91','line-width':.8,'line-opacity':0,'line-opacity-transition':{duration:1400,delay:0}}},
@@ -3852,7 +3897,7 @@ class Map3D{
       const m=this.map=new ml.Map({container:this.el,style:m3Style(D),center:[55.2,25.1],zoom:10,pitch:55,bearing:-12,maxPitch:64,maxTileCacheSize:160,minZoom:0,attributionControl:false,dragRotate:true,pitchWithRotate:true,touchPitch:true,fadeDuration:0,antialias:true,pixelRatio:Math.min(2,devicePixelRatio||1)});
       this.hw=true;this.wHook();m.on('dragstart',()=>{this._drag=1;this._folT=0});m.on('dragend',()=>{this._drag=0});m.on('move',()=>{this.tilt=m.getPitch();this.bear=-m.getBearing();this.ctl&&this.ctl();this.lab()});m.on('resize',()=>{this.W=this.host.clientWidth;this.H=this.host.clientHeight;this.lab()});
       m.on('click',e=>{if(e.originalEvent&&e.originalEvent.target&&e.originalEvent.target.closest&&e.originalEvent.target.closest('.m3r,.m3lm,.m3pin'))return;window.TAPC=[e.originalEvent.clientX,e.originalEvent.clientY];this.o.onTap&&this.o.onTap(e.lngLat.lat,e.lngLat.lng)});
-      m.on('load',()=>{this.loaded=true;{let d=0;const sc=()=>{if(d||this.dead)return;d=1;m.off('sourcedata',ck);this.scan()},ck=()=>{try{if((m.getSource('ofm')?m.isSourceLoaded('ofm'):(m.isSourceLoaded('roads')&&m.isSourceLoaded('land'))))requestAnimationFrame(sc)}catch(_){}};m.on('sourcedata',ck);m.once('idle',sc);setTimeout(sc,1500)}if(this._cx!=null||this._k!=null)setTimeout(()=>this.req(),0);m.getCanvasContainer().insertBefore(this.cv,m.getCanvas().nextSibling);this.lab();this.lmDraw();if(this._q){const q=this._q;this._q=null;this.set(q)}if(this._fit){const f=this._fit;this._fit=null;this.fit(...f)}if(this._cam){const c=this._cam;this._cam=null;this.camSet(c)}
+      m.on('load',()=>{this.loaded=true;{let d=0;const sc=()=>{if(d||this.dead)return;d=1;m.off('sourcedata',ck);this.scan()},ck=()=>{try{if((m.getSource('ofm')?m.isSourceLoaded('ofm'):(m.isSourceLoaded('roads')&&m.isSourceLoaded('land'))))requestAnimationFrame(sc)}catch(_){}};m.on('sourcedata',ck);m.once('idle',sc);setTimeout(sc,1500)}if(this._cx!=null||this._k!=null)setTimeout(()=>this.req(),0);m.getCanvasContainer().insertBefore(this.cv,m.getCanvas().nextSibling);this.bk=document.createElement('i');this.bk.className='m3bk';m.getCanvasContainer().append(this.bk);m.on('render',()=>this.bkPos());this.bkPos();this.lab();this.lmDraw();if(this._q){const q=this._q;this._q=null;this.set(q)}if(this._fit){const f=this._fit;this._fit=null;this.fit(...f)}if(this._cam){const c=this._cam;this._cam=null;this.camSet(c)}
         m.on('zoomend',()=>this.lmVis());{const cz=()=>{const z=m.getZoom(),k=Math.max(.42,Math.min(1.1,Math.pow(2,(z-16.2)*.42)));const c=m.getContainer();const v=k.toFixed(2);if(c._cz!==v){c._cz=v;c.style.setProperty('--cz',v)}{/* Ali 18:46Z Dec 15: dots shrink as you zoom out, down to a tiny point on the globe */const dz=Math.max(.2,Math.min(1,Math.pow(2,(z-11.5)*.4))).toFixed(2);if(c._dz!==dz){c._dz=dz;c.style.setProperty('--dz',dz)}}const py=Math.pow(1/Math.max(.35,Math.cos(m.getPitch()*Math.PI/180)),.55).toFixed(2);if(c._cpy!==py){c._cpy=py;c.style.setProperty('--cpy',py)}};m.on('zoom',cz);m.on('pitch',cz);cz()}m.on('moveend',()=>this.lo());setTimeout(()=>this.lo(),400);this.lmVis();setTimeout(()=>this.minor(),900)});
       m.on('error',e=>{console.warn('map3d',e&&e.error)});setTimeout(()=>{if(!this.loaded&&!this.dead){M3.bad=true;this.fail=true;this.destroy();this.o.onFail&&this.o.onFail()}},15000);this.ctl&&this.ctl()});
     this.ready.catch(()=>{M3.bad=true;this.fail=true;this.o.onFail&&this.o.onFail()})}
@@ -3866,25 +3911,26 @@ class Map3D{
       if(z<7){if(this===liveMap&&LV.fol)try{lvFolStop()}catch(_){}if(m.isEasing&&m.isEasing())return;this.globeFit(z)}else this._pb=null});
     /* after an inertia glide (skipped above) settle the globe once it stops */
     m.on('moveend',()=>{const z=m.getZoom();if(z<7&&!m.isMoving()&&!m.isEasing())this.globeFit(z,1)});
-    /* Ali 16:45Z Dec 15: tilting the globe snapped back flat in one jump. Now the tilt past the allowed angle stretches like
-       a rubber band (gets harder the further you push, max ~16 deg over), then eases back smoothly when you let go. */
-    m.on('pitchstart',()=>{this._rb=null});
-    m.on('pitch',e=>{if(!e||!e.originalEvent)return;const z=m.getZoom();if(z>=7){this._rb=null;return}const lim=Map3D.pLim(z),p=m.getPitch();
-      const rb=this._rb||(this._rb={raw:p,last:p});rb.raw+=p-rb.last;const x=rb.raw-lim;if(x<=0){rb.last=p;return}
-      const M=16,d=lim+M*(1-Math.exp(-x/M));rb.last=d;if(Math.abs(d-p)>.05)this.soft({pitch:d})});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
+    /* Ali 06:50Z Dec 16: tilting the globe again and again froze the map. On the globe (below z7) tilting is now switched off
+       completely: the touch/mouse tilt handlers are disabled, so the globe just refuses to tilt and its core stays centred.
+       Pitch only follows pLim down when you zoom out of a tilted street view. The old rubber band (PR 11) is gone. */
+    this.tiltLock(m.getZoom()<7);m.on('zoom',()=>{const g=m.getZoom()<7;if(g!==this._tl)this.tiltLock(g)});
+    m.on('pitch',e=>{if(!e||!e.originalEvent)return;const z=m.getZoom();if(z>=7)return;const lim=Map3D.pLim(z);if(m.getPitch()>lim+.5)this.soft({pitch:lim})});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
   /* zoomed out = the globe sits dead centre (Ali 08:19Z): follow padding shrinks to 0 between z7 and z4 and the tilt flattens by z3.
      Ali 12:48Z Dec 15: zooming back out to the globe got stuck. setPadding/setPitch are jumpTo calls, and jumpTo stops MapLibre's
      gesture handlers, so every frame below z7 cancelled the pinch. Apply them with the handlers flagged as mid-update so the pinch keeps going. */
   static pLim(z){return 62*Math.max(0,Math.min(1,(z-3)/3.5))}
+  tiltLock(on){const m=this.map;if(!m)return;this._tl=on;try{on?m.touchPitch.disable():m.touchPitch.enable()}catch(_){}
+    try{const mp=m.dragRotate&&m.dragRotate._mousePitch;if(mp)on?mp.disable():mp.enable()}catch(_){}this.ctl&&this.ctl()}
   soft(o){const m=this.map,h=m.handlers,u=h&&h._updatingCamera;if(h)h._updatingCamera=true;try{m.jumpTo(o)}catch(_){}finally{if(h)h._updatingCamera=u}}
   globeFit(z,end){const m=this.map;if(!m)return;const p=m.getPadding(),lim=Map3D.pLim(z),o={};
-    if(p.top||p.bottom||p.left||p.right){if(!this._pb)this._pb={...p};const k=Math.max(0,Math.min(1,(z-4)/3)),b=this._pb,q={top:b.top*k,bottom:b.bottom*k,left:b.left*k,right:b.right*k};if(['top','bottom','left','right'].some(x=>Math.abs((p[x]||0)-q[x])>.5))o.padding=q}
+    if(p.top||p.bottom||p.left||p.right){if(!this._pb)this._pb={...p};const k=Math.max(0,Math.min(1,(z-5)/2)),b=this._pb,q={top:b.top*k,bottom:b.bottom*k,left:b.left*k,right:b.right*k};if(['top','bottom','left','right'].some(x=>Math.abs((p[x]||0)-q[x])>.5))o.padding=q}
     if(m.getPitch()>lim+.5)o.pitch=lim;if(!o.padding&&o.pitch==null)return;
-    if(end){this._rb=null;m.easeTo({...o,duration:o.pitch!=null?560:300,easing:t=>1-Math.pow(1-t,3)});return}
+    if(end){m.easeTo({...o,duration:o.pitch!=null?560:300,easing:t=>1-Math.pow(1-t,3)});return}
     this.soft(o)}
   /* wireframe phase of the first Live build-in (Ali 08:21Z): outlines + dim roads, then everything fills in over 1.4 s */
   wire(on){const m=this.map;if(!m||!m.getLayer('wobld'))return;const set=(id,k,v)=>{try{m.getLayer(id)&&m.setPaintProperty(id,k,v)}catch(_){}};
-    ['obld','bld','bldlo'].forEach(id=>set(id,'fill-extrusion-opacity',on?0:.94));['wobld','wbld','wbldlo'].forEach(id=>set(id,'line-opacity',on?.7:0));['minor','r3','r2','r1','r1i','r0'].forEach(id=>set(id,'line-opacity',on?.35:1))}
+    ['obld','bld','bldlo'].forEach(id=>set(id,'fill-extrusion-opacity',on?0:.94));set('burj','fill-extrusion-opacity',on?0:.97);['wobld','wbld','wbldlo'].forEach(id=>set(id,'line-opacity',on?.7:0));['minor','r3','r2','r1','r1i','r0'].forEach(id=>set(id,'line-opacity',on?.35:1))}
   bsw(){const m=this.map;if(!m||!m.getLayer('obld'))return;const c=m.getCenter(),b=M3W.dxb,inD=c.lng>b[0]&&c.lng<b[2]&&c.lat>b[1]&&c.lat<b[3];if(inD===this._inD)return;this._inD=inD;
     try{for(const[id,v]of[['wobld',!inD],['wbld',inD],['wbldlo',inD]])m.getLayer(id)&&m.setLayoutProperty(id,'visibility',v?'visible':'none');m.setLayoutProperty('obld','visibility',inD?'none':'visible');m.setLayoutProperty('bld','visibility',inD?'visible':'none');m.setLayoutProperty('bldlo','visibility',inD?'visible':'none')}catch(_){}}
   minor(){if(this.dead||!this.map)return;if(this.map.getSource('ofm'))return;const go=d=>{if(this.dead||!this.map)return;const s=this.map.getSource('minor');s&&s.setData(d)};
@@ -3933,7 +3979,7 @@ class Map3D{
         if(this.meMk){this.meMk.setLngLat(this._mp);this.meMk.setRotation(this._hdC)}if(this._tr)this.trDraw();
         if(this._folT&&t-this._folT<2500&&!this._drag){this.map.jumpTo({center:this._mp,bearing:this._hdC,padding:this._pad});/* draw the map in this same frame so the arrow and the map never drift apart (flicker, Ali 09:43Z) */try{this.map.redraw()}catch(_){}}
         this._ml=requestAnimationFrame(loop)};this._ml=requestAnimationFrame(loop)}}
-  anim(o){if(!this.map)return;const e={duration:700};if(o.t!=null)e.pitch=o.t?Math.max(55,o.t):0;if(o.b!=null)e.bearing=-o.b;this.map.easeTo(e)}
+  anim(o){if(!this.map)return;const e={duration:700};if(o.t&&this.map.getZoom()<7){if(o.b==null)return;o.t=null}if(o.t!=null)e.pitch=o.t?Math.max(55,o.t):0;if(o.b!=null)e.bearing=-o.b;this.map.easeTo(e)}
   zoomAt(f){this.map&&this.map.easeTo({zoom:this.map.getZoom()+Math.log2(f),duration:350})}
   camGet(){const m=this.map;if(!m||!this.loaded)return this._cam||null;const c=m.getCenter();return{m3:1,c:[c.lng,c.lat],z:m.getZoom(),b:m.getBearing(),p:m.getPitch()}}
   camSet(c){if(!c)return;if(!this.map||!this.loaded){this._cam=c;this._fit=null;return}this.map.jumpTo({center:c.c,zoom:c.z,bearing:c.b,pitch:c.p})}
@@ -3987,6 +4033,11 @@ class Map3D{
       el.addEventListener('click',e=>{e.stopPropagation();lmPop(l,[e.clientX,e.clientY])});this.lm.push(new ml.Marker({element:el,anchor:'bottom'}).setLngLat([l.lng,l.lat]).addTo(this.map))}}
   lmVis(){if(!this.map)return;const z=this.map.getZoom();this.host.classList.toggle('m3far',z<9.5);this.host.classList.toggle('m3near',z>=12.5)}
   /* place names drawn on a light 2D overlay (no glyph server needed), always upright, simple collision */
+  /* red aviation light on the top of the Burj: projected from 828 m up (rises with the building as it grows in z12 -> 13.5) */
+  bkPos(){const m=this.map,e=this.bk;if(!m||!e)return;const z=m.getZoom();let ok=z>=12.4&&(!m.getLayer('burj')||m.getPaintProperty('burj','fill-extrusion-opacity')!==0);
+    if(ok){const h=BURJ.top*Math.min(1,(z-12)/1.5)+1,T={getElevationForLngLat:()=>h,getElevationForLngLatZoom:()=>h};let p=null;try{p=m.transform.locationToScreenPoint(new M3.lib.LngLat(BURJ.lng,BURJ.lat),T)}catch(_){}
+      const W=this.host.clientWidth,H=this.host.clientHeight;ok=!!p&&isFinite(p.x)&&isFinite(p.y)&&p.x>-20&&p.y>-20&&p.x<W+20&&p.y<H+20;if(ok){const v=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;if(e._t!==v){e._t=v;e.style.transform=v}}}
+    if(e._on!==ok){e._on=ok;e.classList.toggle('on',ok)}}
   lab(){if(this._lr)return;this._lr=requestAnimationFrame(()=>{this._lr=0;const m=this.map,c=this.cv;if(!m||!this.D)return;const W=this.host.clientWidth,H=this.host.clientHeight,dp=Math.min(2,devicePixelRatio||1);
     if(c.width!==Math.round(W*dp)||c.height!==Math.round(H*dp)){c.width=Math.round(W*dp);c.height=Math.round(H*dp);c.style.width=W+'px';c.style.height=H+'px'}
     const g=c.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,W,H);const z=m.getZoom();if(!m.style||z<14.5||m.getSource('ofm'))return;
@@ -4241,7 +4292,7 @@ function routeDraw(mv,r){if(!mv||!r.track||r.track.length<3||matchMedia('(prefer
   const hdAt=i=>{const j=Math.min(N-1,i+6),a=full[Math.max(0,j-8)],c=full[j];return Math.atan2((c[1]-a[1])*Math.cos(c[0]*Math.PI/180),c[0]-a[0])*180/Math.PI};
   mv.k=K;mv.cx=cx;mv.cy=cy;mv.view(-hdAt(0),1);
   const f=now=>{if(rideMap!==mv||mv.dead)return;const dt=Math.min(.1,(now-last)/1000);last=now;const k=Math.max(0,Math.min(1,(now-T0)/D)),q=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,n=Math.max(2,Math.round(N*q)),tip=full[n-1];
-    if(k>=1&&!done){done=1;mv.set({hi:[r],marks:1});mv.anim({b:0,t:0,k:home.k},1100);const c0={x:mv.cx,y:mv.cy},t1=performance.now();const g=t=>{const u=Math.min(1,(t-t1)/1100),e=1-Math.pow(1-u,3);mv.cx=c0.x+(home.cx-c0.x)*e;mv.cy=c0.y+(home.cy-c0.y)*e;mv.req();if(u<1&&rideMap===mv)requestAnimationFrame(g)};requestAnimationFrame(g);return}
+    if(k>=1&&!done){done=1;/* fit to the map's size NOW, so a window resized during the replay still ends on the whole route (Ali 06:36Z) */{const b=boundsOf([r]);if(b&&mv.hw&&mv.hh){const w=Math.max(b[2]-b[0],2e-4),h=Math.max(b[3]-b[1],2e-4);home.k=Math.min((mv.hw-80)/w,(mv.hh-80)/h);home.cx=(b[0]+b[2])/2;home.cy=(b[1]+b[3])/2}}{const onR=()=>{if(mv.dead||rideMap!==mv){removeEventListener('resize',onR);return}clearTimeout(onR.t);onR.t=setTimeout(()=>{mv.resize&&mv.resize();mv.o.fit&&mv.o.fit()},120)};addEventListener('resize',onR)}mv.set({hi:[r],marks:1});mv.anim({b:0,t:0,k:home.k},1100);const c0={x:mv.cx,y:mv.cy},t1=performance.now();const g=t=>{const u=Math.min(1,(t-t1)/1100),e=1-Math.pow(1-u,3);mv.cx=c0.x+(home.cx-c0.x)*e;mv.cy=c0.y+(home.cy-c0.y)*e;mv.req();if(u<1&&rideMap===mv)requestAnimationFrame(g)};requestAnimationFrame(g);return}
     const tx=MX(tip[1]),ty=MY(tip[0]),sm=Math.min(1,dt*4);cx+=(tx-cx)*sm;cy+=(ty-cy)*sm;
     const want=-hdAt(n-1);if(bC==null)bC=want;const d=((want-bC)%360+540)%360-180;bC+=d*Math.min(1,dt*.9);
     const tilt=Math.min(48,(now-T0+500)/1200*48);mv.cx=cx;mv.cy=cy;mv.view(bC,Math.max(0,tilt));
@@ -5234,7 +5285,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=12">
+<link rel="stylesheet" href="pl/ui.css?v=13">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
