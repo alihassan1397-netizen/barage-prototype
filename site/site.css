@@ -201,11 +201,3 @@ body.morphing{overflow:hidden}
 
 /* Ali 09:37Z: entry dot removed */
 .stage .orb,.stage .orbcap{display:none!important}
-/* Ali 09:39Z: the top-right button is the only one; hovering it drops Login / Sign up */
-@media (hover:hover){.olm:hover .olmd{pointer-events:auto}.olm:hover .olmd .btn{opacity:1;transform:none}.olm:hover .olmd .btn:nth-child(2){transition-delay:.07s,.07s,0s}.olm:hover .olmb svg{transform:rotate(180deg)}}
-.olmd::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
-/* the live map frame that fades in over the globe */
-.gapp{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:70;opacity:0;pointer-events:none;background:transparent;transition:opacity .7s ease}
-.gapp.on{opacity:1;pointer-events:auto}
-body.zooming .genter,body.zooming .gback{opacity:0;pointer-events:none;transition:opacity .4s}
-body.inapp{overflow:hidden}body.inapp>*:not(.gapp){visibility:hidden}
