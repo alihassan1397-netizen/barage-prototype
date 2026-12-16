@@ -46,6 +46,17 @@
   .cin-r.sm,.cin-r.sm svg{width:18px;height:18px}
   .cin-tag{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);white-space:nowrap;font:600 11px/1 Inter,system-ui,sans-serif;color:#fff;
     background:rgba(18,18,20,.82);border:1px solid rgba(255,255,255,.14);padding:5px 8px;border-radius:999px;letter-spacing:.01em}
+  .cin-r{opacity:0;transition:opacity .6s ease}
+  .cin-r.on{opacity:1}
+  .cin-g,.cin-crash,.cin-card,.cin-cam{transition:opacity .6s ease}
+  .cin-fade{opacity:0!important}
+  .cin-nt{display:flex;align-items:center;gap:5px;opacity:0;transition:opacity .6s ease;pointer-events:none}
+  .cin-nt.on{opacity:1}
+  .cin-nt.r{margin-left:16px}.cin-nt.l{margin-right:16px;flex-direction:row-reverse}
+  .cin-nt b{font:700 12px/1 "Barlow Condensed",Inter,system-ui,sans-serif;letter-spacing:.02em;color:#3dff7a;text-shadow:0 0 8px rgba(61,255,122,.75);
+    background:rgba(6,20,10,.78);border:1px solid rgba(61,255,122,.75);box-shadow:0 0 10px rgba(61,255,122,.35);padding:4px 7px;border-radius:7px}
+  .cin-nt i{font:600 11px/1 Inter,system-ui,sans-serif;font-style:normal;color:#fff;background:rgba(14,14,16,.82);border:1px solid rgba(255,255,255,.14);padding:4px 6px;border-radius:6px}
+  .cin-nt .cin-alert{left:0;bottom:30px;transform:none}.cin-nt .cin-alert.on{transform:translateY(-4px)}
   .cin-cam{width:30px;height:30px;border-radius:50%;background:rgba(14,14,16,.9) url(${ROOT}pl/ic/cam.webp) center/20px no-repeat;border:1.5px solid #f5c518;
     box-shadow:0 0 0 0 rgba(245,197,24,.6);animation:cinPing 1.6s ease-out infinite;pointer-events:none}
   @keyframes cinPing{0%{box-shadow:0 0 0 0 rgba(245,197,24,.55)}100%{box-shadow:0 0 0 22px rgba(245,197,24,0)}}
@@ -84,41 +95,60 @@
         /* ---------- 1. the drone run down Sheikh Zayed Road ---------- */
         const NE = 13; /* north-east carriageway sits ~13 m right of the centreline */
         const crew = [
-          { n: '@ali', lane: 0, gap: 0 }, { n: '@sara', lane: 1, gap: -14 }, { n: '@omar', lane: 2, gap: -9 }, { n: '@zay', lane: 1, gap: -30 }];
-        const pack = crew.map((c, i) => {
-          const el = document.createElement('div'); el.className = 'cin-r' + (i ? ' fr' : ''); el.innerHTML = (i ? ARROW_W : ARROW) + (i < 3 ? `<div class="cin-tag">${c.n}</div>` : '');
-          if (i === 0) { const a = document.createElement('div'); a.className = 'cin-alert'; a.innerHTML = `<img src="${ROOT}pl/ic/cam.webp" alt="">Speed camera in 300 m`; el.append(a); c.alert = a; }
-          c.m = mk(el, [SZR[0][0], SZR[0][1]], { rotationAlignment: 'map', pitchAlignment: 'viewport' }); return c; });
-        const camsAt = [1250, 2350];
+          { n: 'ali', lane: 1, gap: 0, side: 1 }, { n: 'sara', lane: 0, gap: -26, side: -1 }, { n: 'omar', lane: 2, gap: -44, side: 1 }, { n: 'zay', lane: 1, gap: -70, side: -1 }];
+        /* the arrow turns with the road; the name tag is its own marker so it stays upright and never spins (Ali 11:36Z) */
+        crew.forEach((c, i) => {
+          const el = document.createElement('div'); el.className = 'cin-r' + (i ? ' fr' : ''); el.innerHTML = i ? ARROW_W : ARROW;
+          c.m = mk(el, [SZR[0][0], SZR[0][1]], { rotationAlignment: 'map', pitchAlignment: 'viewport' });
+          const tg = document.createElement('div'); tg.className = 'cin-nt ' + (c.side > 0 ? 'r' : 'l'); tg.innerHTML = `<b>${c.n}</b><i>0 km/h</i>`;
+          if (i === 0) { const a = document.createElement('div'); a.className = 'cin-alert'; a.innerHTML = `<img src="${ROOT}pl/ic/cam.webp" alt=""><span>Speed camera in 300 m</span>`; tg.append(a); c.alert = a; }
+          c.sp = tg.querySelector('i'); c.t = mk(tg, [SZR[0][0], SZR[0][1]], { anchor: c.side > 0 ? 'left' : 'right' });
+        });
+        const camsAt = [1350, 2450];
         camsAt.forEach(s => { const p = at(s, NE + 16); const el = document.createElement('div'); el.className = 'cin-cam'; mk(el, [p.lng, p.lat]); });
-        /* action-movie drone (Ali 10:31Z): starts low behind the crew and off to the side, accelerates, sweeps across the road
-           and overtakes them, so they slide under the camera and fall away behind. No hand-held jitter, only a slow float. */
-        const V = 31, T1 = 11, s0 = 700, LEAD = 95, GAIN = 360;
-        const c0 = s0 - LEAD;
+        /* helicopter follow cam (Ali 11:36Z): eases in from the Downtown view, then flies with the crew from behind and above,
+           slowly orbiting a little; every camera value is low-pass filtered so there are no hiccups. The crew rides in the lower
+           part of the screen (map padding), clear of the headline. */
+        const V = 27.5, T1 = 13, s0 = 650;   /* ~99 km/h, inside the 100 limit */
+        const H = map.getContainer().clientHeight;
+        const p0 = at(s0, NE);
+        map.easeTo({ padding: { top: Math.round(H * .52), bottom: 0, left: 0, right: 0 }, duration: 0 });
+        await new Promise(r => { map.flyTo({ center: [p0.lng, p0.lat], zoom: 16.3, pitch: 62, bearing: p0.h - 18, duration: 2600, curve: 1.15, essential: true,
+          easing: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 }); map.once('moveend', r); setTimeout(r, 3200); });
+        crew.forEach(c => { c.m.getElement().classList.add('on'); c.t.getElement().classList.add('on'); });
+        if (dead) return resolve();
+        const cam = { x: p0.lng, y: p0.lat, b: p0.h - 18, z: 16.3, p: 62 };
+        let last = performance.now();
         const t0 = performance.now();
         await new Promise(res => {
           const step = now => {
             if (dead) return res();
-            const t = (now - t0) / 1000, u = clamp(t / T1, 0, 1), e = ease(u);
-            const sp = s0 + V * t;
-            crew.forEach((c, i) => { const p = at(sp + c.gap + Math.sin(t * .5 + i * 1.7) * 1.5, NE - 2 + c.lane * 3.6 + Math.sin(t * .8 + i * 2) * .35); c.m.setLngLat([p.lng, p.lat]); c.m.setRotation(p.h); });
-            /* the alert shows while the next camera is 40-320 m ahead */
+            const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+            const u = clamp(t / T1, 0, 1), sp = s0 + V * t;
+            crew.forEach((c, i) => {
+              const p = at(sp + c.gap + Math.sin(t * .45 + i * 1.7) * 2.5, NE - 3.6 + c.lane * 3.6);
+              c.m.setLngLat([p.lng, p.lat]); c.m.setRotation(p.h); c.t.setLngLat([p.lng, p.lat]);
+              if ((i + Math.floor(t * 2)) % 2 === 0 || t < .1) c.sp.textContent = Math.round(97 + Math.sin(t * .7 + i * 2) * 2.2) + ' km/h';
+            });
             const next = camsAt.find(x => x > sp); const d = next ? next - sp : 1e9;
             if (crew[0].alert) { crew[0].alert.classList.toggle('on', d < 320 && d > 40); if (d < 320) crew[0].alert.lastChild.textContent = 'Speed camera in ' + Math.max(50, Math.round(d / 50) * 50) + ' m'; }
-            const sc = c0 + V * t + GAIN * e, side = NE + 2 + 26 * (1 - e) - 6 * Math.sin(u * Math.PI);
-            const cp = at(sc, side);
-            map.jumpTo({ center: [cp.lng, cp.lat], zoom: 17.4 - 0.5 * e + 0.05 * Math.sin(t * 1.1),
-              bearing: cp.h - 14 + 26 * e, pitch: 74 + 1.5 * Math.sin(t * .6) });
+            /* target: the middle of the pack, a slow orbit from -18 to +16 degrees, gently lower and closer */
+            const tp = at(sp - 30, NE), tb = tp.h - 18 + 34 * ease(u), tz = 16.3 + .35 * ease(u), tpi = 62 + 6 * ease(u);
+            const k = 1 - Math.exp(-dt * 3.2);   /* critically damped follow */
+            cam.x += (tp.lng - cam.x) * k; cam.y += (tp.lat - cam.y) * k;
+            cam.b += (((tb - cam.b + 540) % 360) - 180) * k; cam.z += (tz - cam.z) * k; cam.p += (tpi - cam.p) * k;
+            map.jumpTo({ center: [cam.x, cam.y], zoom: cam.z, bearing: cam.b, pitch: cam.p });
             if (t >= T1) return res();
             requestAnimationFrame(step);
           };
           requestAnimationFrame(step);
         });
+        crew.forEach(c => { c.m.getElement().classList.remove('on'); c.t.getElement().classList.remove('on'); });
         if (dead) return resolve();
         /* ---------- 2. pull out: friend groups riding all over the city ---------- */
         const SZRP = { len: LEN, at: (x, side) => at(x, side) };
         const groups = [
-          { n: 'SZR night crew', k: 4, p: SZRP, s0: 700 + V * T1 + 250, side: NE },
+          { n: 'SZR night crew', k: 4, p: SZRP, s0: 650 + V * T1 + 250, side: NE },
           { n: 'Jumeirah cruisers', k: 5, p: mkPath(GP.jum), s0: 900 },
           { n: 'Al Quoz crew', k: 3, p: mkPath(GP.quoz), s0: 900 },
           { n: 'Al Khail riders', k: 6, p: mkPath(GP.khail), s0: 1200 },
@@ -130,10 +160,10 @@
           const lab = document.createElement('div'); lab.className = 'cin-g'; lab.innerHTML = `<i></i>${g.n} <span>· ${g.k}</span>`;
           g.lab = lab; g.lm = mk(lab, [g.c.lng, g.c.lat], { anchor: 'bottom' });
           for (let j = 0; j < g.k; j++) { const el = document.createElement('div'); el.className = 'cin-r sm' + (j ? ' fr' : ''); el.innerHTML = j ? ARROW_W : ARROW;
-            const m = mk(el, [g.c.lng, g.c.lat], { rotationAlignment: 'map', pitchAlignment: 'viewport' }); dots.push({ g, j, m, gi }); }
+            const m = mk(el, [g.c.lng, g.c.lat], { rotationAlignment: 'map', pitchAlignment: 'viewport' }); dots.push({ g, j, m, gi }); setTimeout(() => el.classList.add('on'), 900 + gi * 250); }
         });
-        crew.forEach(c => { try { c.m.remove(); } catch (_) {} });
-        map.flyTo({ center: [55.272, 25.178], zoom: 12.3, pitch: 50, bearing: 6, offset: [0, Math.round(map.getContainer().clientHeight * .2)], duration: 3200, curve: 1.2, essential: true });
+        crew.forEach(c => { try { c.m.remove(); c.t.remove(); } catch (_) {} });
+        map.flyTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, easing: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, center: [55.272, 25.178], zoom: 12.3, pitch: 50, bearing: 6, offset: [0, Math.round(map.getContainer().clientHeight * .2)], duration: 4200, curve: 1.2, essential: true });
         const t2 = performance.now(); let crashAt = 0, crashed = false; const crashG = groups[1];
         await new Promise(res => {
           const step = now => {
@@ -163,7 +193,8 @@
           };
           requestAnimationFrame(step);
         });
-        await sleep(200);
+        /* soft exit: everything fades before it is removed */
+        marks.forEach(m => { try { m.getElement().classList.add('cin-fade'); } catch (_) {} }); await sleep(700);
       } catch (_) {}
       resolve();
     }).then(() => { clean(); });

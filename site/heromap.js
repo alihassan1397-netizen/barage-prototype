@@ -139,7 +139,7 @@
       else if (L.type === 'fill') { p['fill-color'] = /water/.test(L.id) ? '#000000' : L.id === 'park' ? '#0e110f' : /sand|ice/.test(L.id) ? '#0f0f10' : L.id === 'world' || L.id === 'land' ? '#0c0c0d' : p['fill-color']; }
       else if (L.type === 'line') { if (L.id in R) p['line-color'] = R[L.id]; else if (L.id === 'wway') p['line-color'] = '#000000'; }
       else if (L.type === 'fill-extrusion' && L.id !== 'burj') { p['fill-extrusion-color'] = ['interpolate', ['linear'], H, 0, '#1c1c1f', 25, '#232327', 80, '#2d2d32', 200, '#3a3a40', 400, '#4a4a51']; p['fill-extrusion-vertical-gradient'] = true; }
-      else if (L.type === 'symbol') { p['text-color'] = '#9a9aa2'; p['text-halo-color'] = 'rgba(0,0,0,.95)'; }
+      else if (L.type === 'symbol') { L.layout = Object.assign(L.layout || {}, { visibility: 'none' }); } /* Ali 11:36Z: no labels on the website */
     });
     st.light = { anchor: 'map', color: '#ffffff', intensity: 0.55, position: [1.4, 215, 35] };
     return st;
@@ -148,7 +148,7 @@
     o = o || {};
     let dead = false, map = null, raf = 0, i = 0, tt = 0, user = false;
     const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    const api = { map: null, live: null, hold: false, cine: null, stop() { dead = true; try { api.cine && api.cine.stop(); } catch (_) {} try { api.live && api.live.stop(); } catch (_) {} cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
+    const api = { map: null, live: null, hold: false, cine: null, occ: null, stop() { dead = true; try { api.occ && api.occ.stop(); } catch (_) {} try { api.cine && api.cine.stop(); } catch (_) {} try { api.live && api.live.stop(); } catch (_) {} cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
     if (!webgl()) { el.classList.add('hm-fail'); o.onFail && o.onFail(); return api; }
     lib().then(ml => {
       if (dead) return;
@@ -159,7 +159,15 @@
       if (G) { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disable();
         ['mousedown', 'touchstart', 'wheel'].forEach(ev => el.addEventListener(ev, () => { user = true; clearTimeout(tt); tt = setTimeout(() => { user = false; }, 6000); }, { passive: true })); }
       map.on('error', () => {});
+      if (!G) {
+        /* Ali 11:40Z: cameras/cursors/tags hide behind 3D buildings; nothing under the heading */
+        const hero = el.closest('.hero'), hz = hero ? [...hero.querySelectorAll('h1,.lead')] : [];
+        if (window.PLOcc) api.occ = PLOcc.attach(map, { ml, avoid: () => hz.map(n => { const r = n.getBoundingClientRect(); return { left: r.left - 16, right: r.right + 16, top: r.top - 12, bottom: r.bottom + 12 }; }) });
+        if (hero) el.classList.add('hm-far'); /* far distance fades into the dark page, so tiles swapping detail there never pop */
+      }
       map.once('load', () => {
+        /* Ali 11:42Z: no buildings popping in/out. Keep building-detail tiles further out in the pitched view */
+        if (!G) { try { map.setSourceTileLodParams(3, 3, 'ofm'); } catch (_) {} }
         el.classList.add('hm-on'); o.onLoad && o.onLoad(map);
         const live = o.live ? addLive(map) : null; api.live = live;
         if (reduce) return;
@@ -174,16 +182,16 @@
           let hops = 0;
           const next = () => { if (dead) return;
             /* Ali 10:13Z: every few stops, the staged drone run down Sheikh Zayed Road (site/cinema.js) */
-            if (window.PLCinema && (hops++ % 3 === 2 || (hops === 1 && /[?&]cine=1\b/.test(location.search)))) {
+            if (window.PLCinema && hops++ % 3 === 0) { /* Ali 11:36Z: the scene plays first, over Downtown */
               api.cine = PLCinema.run(map, ml); api.cine.done.then(() => { api.cine = null; if (dead) return;
-                const s = STOPS[0]; map.flyTo({ center: s.c, zoom: s.z, pitch: s.p, bearing: map.getBearing() + 30, duration: 3800, curve: 1.3, essential: true });
+                const s = STOPS[0]; map.flyTo({ center: s.c, zoom: s.z, pitch: s.p, bearing: map.getBearing() + 30, duration: 4200, curve: 1.2, easing: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, essential: true });
                 map.once('moveend', () => { if (dead) return; tt = setTimeout(next, 12000); }); });
               return; }
             const hot = live ? live.areas().slice().sort((a, b) => (b.n || 1) - (a.n || 1)).slice(0, 3).map(a => ({ c: [a.lng, a.lat], z: 13.4, p: 60 })) : [];
             const L = hot.concat(STOPS); i = (i + 1) % L.length; const s = L[i];
             map.flyTo({ center: s.c, zoom: s.z, pitch: s.p, bearing: map.getBearing() + 40, duration: 6500, curve: 1.3, essential: true });
             map.once('moveend', () => { if (dead) return; tt = setTimeout(next, 16000); }); };
-          tt = setTimeout(next, /[?&]cine=1\b/.test(location.search) ? 1500 : 16000);
+          tt = setTimeout(next, 2500);
         }
       });
     }).catch(() => { el.classList.add('hm-fail'); o.onFail && o.onFail(); });
