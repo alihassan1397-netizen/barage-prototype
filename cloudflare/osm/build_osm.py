@@ -178,6 +178,37 @@ class Main(osmium.SimpleHandler):
             self.tiles.setdefault(k, []).append(enc)
 
 
+def fill_cam_limits(cams, tiles, z, max_m=30.0):
+    """Cameras without their own limit get the limit of the nearest tagged road within max_m, so the app can show it
+    the moment a camera is tapped (no road tile download). Returns how many were filled."""
+    filled = 0
+    for c in cams:
+        if c[3]:
+            continue
+        lat, lng = c[0], c[1]
+        kx, ky = 111320 * math.cos(math.radians(lat)) / 1e5, 110540 / 1e5
+        px, py = lng * 1e5, lat * 1e5
+        best, bl = max_m, 0
+        for enc in tiles.get(tile_of(lng, lat, z), ()):
+            if not enc[0]:
+                continue
+            x, y = enc[2], enc[3]
+            for i in range(4, len(enc), 2):
+                nx, ny = x + enc[i], y + enc[i + 1]
+                ax, ay, bx, by = (x - px) * kx, (y - py) * ky, (nx - px) * kx, (ny - py) * ky
+                dx, dy = bx - ax, by - ay
+                L2 = dx * dx + dy * dy or 1e-9
+                t = max(0.0, min(1.0, -(ax * dx + ay * dy) / L2))
+                d = math.hypot(ax + t * dx, ay + t * dy)
+                if d < best:
+                    best, bl = d, enc[0]
+                x, y = nx, ny
+        if bl:
+            c[3] = bl
+            filled += 1
+    return filled
+
+
 def main():
     src, out, region, z = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
     t0 = time.time()
@@ -190,6 +221,7 @@ def main():
     base = os.path.join(out, "osm", region)
     os.makedirs(os.path.join(base, "lim"), exist_ok=True)
     cams = sorted(h.cams.values())
+    print("camera limits filled from nearest road:", fill_cam_limits(cams, h.tiles, z))
     with open(os.path.join(base, "cams.json"), "w") as f:
         json.dump({"v": 1, "t": stamp, "c": cams}, f, separators=(",", ":"))
     names, total = [], 0

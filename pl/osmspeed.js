@@ -239,7 +239,7 @@
   let pop = null;
   function limitAt(lat, lng, cb, n = 0) {
     const rg = regionAt(lat, lng), r = rg && regs.get(rg.id), ways = r && tile(r, lat, lng);
-    if (ways === null && n < 12) return setTimeout(() => limitAt(lat, lng, cb, n + 1), 250);
+    if (ways === null && n < 40) return setTimeout(() => limitAt(lat, lng, cb, n + 1), 250);   // a road tile can take a few seconds on mobile data
     const b = ways && ways.length ? snap(ways, lat, lng, null, 0) : null;
     cb(b ? b.w.s : 0);
   }
@@ -267,7 +267,7 @@
         try {
           const m = m3.map; if (!m || !m.addLayer) return;
           // load the region around the map's centre (and wherever it is moved) so cameras show before any ride fix
-          const look = () => { try { const c = m.getCenter(), rg = regionAt(c.lat, c.lng); if (rg && m.getZoom() >= 4) region(rg.id); } catch (_) {} };
+          const look = () => { try { const c = m.getCenter(), rg = regionAt(c.lat, c.lng); if (rg && m.getZoom() >= 4) { const r = region(rg.id); if (m.getZoom() >= 13.5) tile(r, c.lat, c.lng); } } catch (_) {} };   // close up: fetch the road tile early so a tapped camera shows its limit at once
           if (!m._plosm) { m._plosm = 1; m.on('moveend', look); }
           look(); addTo(m);
         } catch (_) {}
