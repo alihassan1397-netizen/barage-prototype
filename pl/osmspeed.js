@@ -40,6 +40,15 @@
   .plca i{font-style:normal;margin-left:4px;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid #e3141c;box-sizing:border-box;color:#111;
     display:flex;align-items:center;justify-content:center;font:800 14px/1 var(--cond,Barlow),sans-serif}
   .plca i:empty{display:none}
+  .plcpw .maplibregl-popup-content{background:rgba(14,14,16,.96);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:8px 10px 8px 8px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+  .plcpw .maplibregl-popup-tip{display:none}
+  .plcp{display:flex;align-items:center;gap:10px;color:#f4f4f5;font:600 13px/1.2 Inter,-apple-system,system-ui,sans-serif;white-space:nowrap}
+  .plcp img{width:34px;height:34px;border-radius:50%}
+  .plcp b{display:block;font-size:14px;font-weight:700}
+  .plcp span{display:block;color:#a1a1aa;margin-top:2px}
+  .plcp i{font-style:normal;width:40px;height:40px;border-radius:50%;background:#fff;border:5px solid #e3141c;box-sizing:border-box;color:#111;
+    display:flex;align-items:center;justify-content:center;font:800 17px/1 var(--cond,Barlow),sans-serif;flex:none}
+  .plcp i.n3{font-size:14px}
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -183,12 +192,12 @@
   }, 5000);
 
   /* ---------- camera icons on the maps ---------- */
-  const maps = new Set();
+  const maps = new Set(); let LIB = null;
   function camsGeo() {
     const f = [];
     for (const r of regs.values()) for (const c of r.cams) {
       if (!camsOK(c[0], c[1])) continue;
-      f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { k: c[2] === 1 ? 'plred' : 'plcam' } });
+      f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { t: c[2], l: c[3] || 0, k: c[2] === 1 ? 'plred' : 'plcam', c: c[2] === 1 ? '#ff6a00' : '#ff2d3d' } });
     }
     return { type: 'FeatureCollection', features: f };
   }
@@ -200,13 +209,49 @@
           if (!m.hasImage(id)) { const im = await m.loadImage(src); if (!m.hasImage(id)) m.addImage(id, im.data); }
         }
         if (!m.getSource('plosmcam')) m.addSource('plosmcam', { type: 'geojson', data: camsGeo(), attribution: '© OpenStreetMap contributors' });
-        if (!m.getLayer('plosmcam')) m.addLayer({ id: 'plosmcam', type: 'symbol', source: 'plosmcam', minzoom: 12,
-          layout: { 'icon-image': ['get', 'k'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.1, 16, 0.17], 'icon-allow-overlap': true, 'icon-pitch-alignment': 'viewport' } });
+        // Same look as rider-reported cameras (Ali 09:22Z Dec 16): below z11.5 a small glowing dot that keeps
+        // shrinking as you zoom out (12px * --rz, see index.html cz()); only at street level (z15.5, Ali 09:23Z)
+        // it turns into a small camera icon. Never cut off. Tap = road speed limit card.
+        const Z = ['zoom'], RZ = (a, b) => ['interpolate', ['exponential', 1.464], Z, 8.41, a, 11.5, b];
+        const dotOp = ['interpolate', ['linear'], Z, 15.35, 1, 15.65, 0], icOp = ['interpolate', ['linear'], Z, 15.35, 0, 15.65, 1];
+        if (!m.getLayer('plosmcamg')) m.addLayer({ id: 'plosmcamg', type: 'circle', source: 'plosmcam', maxzoom: 15.7,
+          paint: { 'circle-color': ['get', 'c'], 'circle-radius': RZ(2.8, 9.1), 'circle-blur': 1, 'circle-opacity': ['interpolate', ['linear'], Z, 15.35, .55, 15.65, 0], 'circle-pitch-scale': 'viewport' } });
+        if (!m.getLayer('plosmcamd')) m.addLayer({ id: 'plosmcamd', type: 'circle', source: 'plosmcam', maxzoom: 15.7,
+          paint: { 'circle-color': ['get', 'c'], 'circle-radius': RZ(.8, 2.6), 'circle-stroke-color': 'rgba(255,255,255,.85)', 'circle-stroke-width': RZ(.4, 1.3),
+            'circle-opacity': dotOp, 'circle-stroke-opacity': dotOp, 'circle-pitch-scale': 'viewport' } });
+        if (!m.getLayer('plosmcam')) m.addLayer({ id: 'plosmcam', type: 'symbol', source: 'plosmcam', minzoom: 15.3,
+          layout: { 'icon-image': ['get', 'k'], 'icon-size': ['interpolate', ['linear'], Z, 15.5, 0.08, 16.5, 0.094, 18.5, 0.115], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' },
+          paint: { 'icon-opacity': icOp } });
       } catch (_) {}
     };
+    m.on('click', e => {
+      try {
+        const p = e.point, L = ['plosmcam', 'plosmcamd'].filter(id => m.getLayer(id));
+        const f = L.length && m.queryRenderedFeatures([[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]], { layers: L })[0];
+        if (f) camPop(m, f);
+      } catch (_) {}
+    });
     // the style can be swapped (2D/3D, day/night): put the layer back each time
     m.on('styledata', () => { if (!m.getSource('plosmcam')) go(); });
     if (m.isStyleLoaded()) go(); else m.once('load', go);
+  }
+  // tap a camera: what it is + the speed limit of the road it watches (camera tag, else the nearest mapped road)
+  let pop = null;
+  function limitAt(lat, lng, cb, n = 0) {
+    const rg = regionAt(lat, lng), r = rg && regs.get(rg.id), ways = r && tile(r, lat, lng);
+    if (ways === null && n < 12) return setTimeout(() => limitAt(lat, lng, cb, n + 1), 250);
+    const b = ways && ways.length ? snap(ways, lat, lng, null, 0) : null;
+    cb(b ? b.w.s : 0);
+  }
+  function camPop(m, f) {
+    const lib = window.maplibregl || LIB; if (!lib || !lib.Popup) return;
+    const [lng, lat] = f.geometry.coordinates, t = +f.properties.t, red = t === 1;
+    const name = red ? 'Red light camera' : t === 2 ? 'Average speed check' : 'Speed camera';
+    const el = document.createElement('div'); el.className = 'plcp';
+    const paint = lim => { el.innerHTML = `<img src="pl/ic/${red ? 'red' : 'cam'}.webp" alt=""><div><b>${name}</b><span>${lim ? 'Speed limit ' + lim + ' km/h' : 'Speed limit not mapped'}</span></div>${lim ? `<i class="${lim >= 100 ? 'n3' : ''}">${lim}</i>` : ''}`; };
+    paint(+f.properties.l); if (!+f.properties.l) { el.querySelector('span').textContent = 'Checking speed limit…'; limitAt(lat, lng, l => paint(l)); }
+    try { pop && pop.remove(); } catch (_) {}
+    pop = new lib.Popup({ closeButton: false, offset: 16, className: 'plcpw', maxWidth: '260px' }).setLngLat([lng, lat]).setDOMContent(el).addTo(m);
   }
   function drawCams() {
     const g = camsGeo();
@@ -215,13 +260,14 @@
   function hook(name) {
     const prev = window[name];
     window[name] = function (m3, el, lib) {
+      if (lib) LIB = lib;
       try { prev && prev.apply(this, arguments); } catch (_) {}
       if (!m3) return;
       const ready = () => {
         try {
           const m = m3.map; if (!m || !m.addLayer) return;
           // load the region around the map's centre (and wherever it is moved) so cameras show before any ride fix
-          const look = () => { try { const c = m.getCenter(), rg = regionAt(c.lat, c.lng); if (rg && m.getZoom() >= 9) region(rg.id); } catch (_) {} };
+          const look = () => { try { const c = m.getCenter(), rg = regionAt(c.lat, c.lng); if (rg && m.getZoom() >= 4) region(rg.id); } catch (_) {} };
           if (!m._plosm) { m._plosm = 1; m.on('moveend', look); }
           look(); addTo(m);
         } catch (_) {}
