@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Builds Pitlean's speed limit + camera data from an OpenStreetMap extract.
+
+Usage: python3 build_osm.py <extract.osm.pbf> <out_dir> <region> <tile_zoom>
+
+Writes
+  <out_dir>/osm/<region>/cams.json         cameras: {"v":1,"t":date,"c":[[lat,lng,kind,limit|0,dir|-1], ...]}
+                                           kind 0 = speed camera, 1 = red light camera, 2 = average speed section point
+  <out_dir>/osm/<region>/lim/<z>_<x>_<y>.json   roads in one map tile:
+                                           {"w":[[limit|0, flags, x0, y0, dx1, dy1, ...], ...]}
+                                           coords are lng/lat * 1e5 as integers, first absolute then deltas.
+                                           flags: bit0 oneway, bit1 major road (motorway/trunk/primary/secondary/tertiary)
+  <out_dir>/osm/<region>/index.json        {"v":1,"t":date,"z":z,"bbox":[w,s,e,n],"tiles":["z_x_y", ...]}
+
+Which roads: every road with a maxspeed tag, plus untagged major roads (so the phone knows it is on a road whose
+limit is unknown instead of snapping to a tagged side road). Limits are km/h; "mph" values are converted.
+Data (c) OpenStreetMap contributors, ODbL. The output is a derivative database and must stay under ODbL.
+"""
+import json, math, os, re, sys, time
+import osmium
+
+MAJOR = {"motorway", "trunk", "primary", "secondary", "tertiary",
+         "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
+DRIVE = MAJOR | {"residential", "unclassified", "living_street", "road", "service"}
+RED_ENF = {"traffic_signals", "red_light_camera", "red_light", "redlight", "traffic signals"}
+SPEED_ENF = {"maxspeed", "speed_camera", "speed"}
+AVG_ENF = {"average_speed"}
+# countries where camera warnings are not allowed: cameras inside these boxes are left out of the data
+NO_CAM_BOXES = [
+    (46.55, 28.52, 48.43, 30.11),  # Kuwait
+]
+
+
+def limit_of(v):
+    """'80' -> 80, '50 mph' -> 80, 'AE:urban' / 'none' / 'signals' -> 0 (unknown)."""
+    if not v:
+        return 0
+    v = v.split(";")[0].strip().lower()
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(mph|km/h|kmh|kph)?$", v)
+    if not m:
+        return 0
+    n = float(m.group(1))
+    if m.group(2) == "mph":
+        n *= 1.609344
+    n = int(round(n))
+    return n if 5 <= n <= 160 else 0
+
+
+def no_cam(lat, lng):
+    return any(w <= lng <= e and s <= lat <= n for (w, s, e, n) in NO_CAM_BOXES)
+
+
+def tile_of(lng, lat, z):
+    n = 2 ** z
+    x = int((lng + 180) / 360 * n)
+    la = math.radians(max(-85.05, min(85.05, lat)))
+    y = int((1 - math.log(math.tan(la) + 1 / math.cos(la)) / math.pi) / 2 * n)
+    return min(n - 1, max(0, x)), min(n - 1, max(0, y))
+
+
+def simplify(pts, tol):
+    """Douglas-Peucker on [(x, y)] in 1e-5 degree units."""
+    if len(pts) < 3:
+        return pts
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        ax, ay = pts[a]; bx, by = pts[b]
+        dx, dy = bx - ax, by - ay
+        L = math.hypot(dx, dy) or 1e-9
+        best, bi = -1, -1
+        for i in range(a + 1, b):
+            px, py = pts[i]
+            d = abs(dy * px - dx * py + bx * ay - by * ax) / L
+            if d > best:
+                best, bi = d, i
+        if best > tol:
+            keep[bi] = True
+            stack += [(a, bi), (bi, b)]
+    return [p for p, k in zip(pts, keep) if k]
+
+
+class Relations(osmium.SimpleHandler):
+    """Pass 1: enforcement relations -> which node is the camera and what it enforces."""
+    def __init__(self):
+        super().__init__()
+        self.dev = {}  # node id -> (kind, limit)
+
+    def relation(self, r):
+        t = r.tags
+        if t.get("type") != "enforcement":
+            return
+        e = (t.get("enforcement") or "").lower()
+        parts = set(p.strip() for p in e.split(";"))
+        if parts & RED_ENF:
+            kind = 1
+        elif parts & AVG_ENF:
+            kind = 2
+        elif parts & SPEED_ENF:
+            kind = 0
+        else:
+            return
+        lim = limit_of(t.get("maxspeed"))
+        dev = [m.ref for m in r.members if m.type == "n" and m.role == "device"]
+        frm = [m.ref for m in r.members if m.type == "n" and m.role == "from"]
+        for nid in (dev or frm[:1]):
+            old = self.dev.get(nid)
+            if old is None or kind == 1:
+                self.dev[nid] = (kind, lim)
+
+
+class Main(osmium.SimpleHandler):
+    """Pass 2: camera nodes + roads (with node locations)."""
+    def __init__(self, dev, z):
+        super().__init__()
+        self.dev, self.z = dev, z
+        self.cams = {}
+        self.tiles = {}
+        self.bbox = [999, 999, -999, -999]
+
+    def node(self, n):
+        if not n.location.valid():
+            return
+        t = n.tags
+        kind = None
+        lim = limit_of(t.get("maxspeed"))
+        if n.id in self.dev:
+            kind, rl = self.dev[n.id]
+            lim = lim or rl
+        elif t.get("highway") == "speed_camera":
+            kind = 0
+        elif (t.get("enforcement") or "").lower() in RED_ENF:
+            kind = 1
+        if kind is None:
+            return
+        lat, lng = n.location.lat, n.location.lon
+        if no_cam(lat, lng):
+            return
+        d = t.get("direction") or t.get("camera:direction") or ""
+        try:
+            dr = int(float(d)) % 360
+        except ValueError:
+            dr = -1
+        self.cams[n.id] = [round(lat, 6), round(lng, 6), kind, lim, dr]
+
+    def way(self, w):
+        t = w.tags
+        hw = t.get("highway")
+        if hw not in DRIVE:
+            return
+        lim = limit_of(t.get("maxspeed"))
+        if not lim:
+            lf, lb = limit_of(t.get("maxspeed:forward")), limit_of(t.get("maxspeed:backward"))
+            lim = max(lf, lb)
+        if not lim and hw not in MAJOR:
+            return
+        try:
+            pts = [(int(round(n.location.lon * 1e5)), int(round(n.location.lat * 1e5))) for n in w.nodes]
+        except osmium.InvalidLocationError:
+            return
+        if len(pts) < 2:
+            return
+        pts = simplify(pts, 0.5)  # 0.5e-5 deg ~ 0.5 m
+        ow = t.get("oneway") in ("yes", "1", "true") or t.get("junction") == "roundabout" or hw == "motorway"
+        flags = (1 if ow else 0) | (2 if hw in MAJOR else 0)
+        # a way goes into every tile one of its points falls in (ways are short, this is enough for snapping)
+        keys = set()
+        for x, y in pts:
+            keys.add(tile_of(x / 1e5, y / 1e5, self.z))
+            b = self.bbox
+            b[0] = min(b[0], x / 1e5); b[1] = min(b[1], y / 1e5); b[2] = max(b[2], x / 1e5); b[3] = max(b[3], y / 1e5)
+        enc = [lim, flags, pts[0][0], pts[0][1]]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            enc += [bx - ax, by - ay]
+        for k in keys:
+            self.tiles.setdefault(k, []).append(enc)
+
+
+def main():
+    src, out, region, z = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+    t0 = time.time()
+    rel = Relations()
+    rel.apply_file(src)
+    print("enforcement devices:", len(rel.dev))
+    h = Main(rel.dev, z)
+    h.apply_file(src, locations=True, idx="flex_mem")
+    stamp = time.strftime("%Y-%m-%d", time.gmtime())
+    base = os.path.join(out, "osm", region)
+    os.makedirs(os.path.join(base, "lim"), exist_ok=True)
+    cams = sorted(h.cams.values())
+    with open(os.path.join(base, "cams.json"), "w") as f:
+        json.dump({"v": 1, "t": stamp, "c": cams}, f, separators=(",", ":"))
+    names, total = [], 0
+    for (x, y), ws in sorted(h.tiles.items()):
+        name = f"{z}_{x}_{y}"
+        p = os.path.join(base, "lim", name + ".json")
+        with open(p, "w") as f:
+            json.dump({"w": ws}, f, separators=(",", ":"))
+        total += os.path.getsize(p)
+        names.append(name)
+    with open(os.path.join(base, "index.json"), "w") as f:
+        json.dump({"v": 1, "t": stamp, "z": z, "bbox": [round(v, 4) for v in h.bbox], "tiles": names,
+                   "credit": "© OpenStreetMap contributors (ODbL)"}, f, separators=(",", ":"))
+    kinds = [sum(1 for c in cams if c[2] == k) for k in range(3)]
+    print(f"cameras: {len(cams)} (speed {kinds[0]}, red light {kinds[1]}, average {kinds[2]})")
+    print(f"tiles: {len(names)}, {total / 1e6:.1f} MB, {time.time() - t0:.0f} s")
+
+
+if __name__ == "__main__":
+    main()

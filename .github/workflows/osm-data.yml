@@ -1,0 +1,65 @@
+name: OSM speed limits and cameras
+# Weekly: download the Gulf states OpenStreetMap extract from Geofabrik, keep roads with speed limits and
+# camera points, and publish them to pitlean.com/osm/gcc/ (kept across site deploys as "extra" files).
+# Data (c) OpenStreetMap contributors, ODbL.
+on:
+  schedule:
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main, claude/project-thread-bxx07p]
+    paths: [cloudflare/osm/**, .github/workflows/osm-data.yml]
+concurrency:
+  group: osm-data
+  cancel-in-progress: true
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      REGION: gcc
+      ZOOM: "10"
+      PBF_URL: https://download.geofabrik.de/asia/gcc-states-latest.osm.pbf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pyosmium
+        run: pip install osmium
+      - name: Download the OSM extract
+        run: |
+          curl -fsSL --retry 4 -o /tmp/region.osm.pbf "$PBF_URL"
+          ls -l /tmp/region.osm.pbf
+      - name: Build speed limit tiles and cameras
+        run: python3 cloudflare/osm/build_osm.py /tmp/region.osm.pbf /tmp/out "$REGION" "$ZOOM" | tee /tmp/out-summary.txt
+      - name: Dubai sample (first 40 cameras inside Dubai)
+        run: |
+          python3 - <<'EOF' | tee -a /tmp/out-summary.txt
+          import json
+          c = json.load(open('/tmp/out/osm/gcc/cams.json'))['c']
+          d = [x for x in c if 24.6 <= x[0] <= 25.4 and 54.8 <= x[1] <= 55.7]
+          print('Dubai box cameras:', len(d), 'red light:', sum(1 for x in d if x[2] == 1))
+          for x in d[:40]: print(x)
+          EOF
+          du -sh /tmp/out/osm/gcc/lim; ls /tmp/out/osm/gcc/lim | wc -l
+          ls -S -l /tmp/out/osm/gcc/lim | head -5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-${{ env.REGION }}
+          path: |
+            /tmp/out-summary.txt
+            /tmp/out/osm/gcc/cams.json
+            /tmp/out/osm/gcc/index.json
+      - name: Publish to pitlean.com/osm/
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cd /tmp/out
+          args=$(find osm -type f -name '*.json' | sort | sed 's#.*#&=/tmp/out/&#')
+          cd "$GITHUB_WORKSPACE"
+          node cloudflare/deploy-site.mjs --extra $args
