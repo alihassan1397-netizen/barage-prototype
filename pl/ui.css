@@ -452,3 +452,12 @@ h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 
 #v-home .stats>div{background:var(--card);border:0;border-radius:22px;box-shadow:none}
 #v-home .stats span{font-family:var(--sans);text-transform:none;letter-spacing:0}
 #v-home .hph{border-radius:24px}
+
+/* ---------- Top 5 on Live (Ali 05:02Z): lower, clear of the search bar, card style ---------- */
+.lvfs .top5:not(.mini),.lvmap .top5:not(.mini){top:calc(env(safe-area-inset-top) + 88px)!important;width:min(212px,calc(100% - 96px))!important;padding:12px 14px 8px!important;border-radius:20px!important;background:rgba(22,22,26,.88)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 10px 28px rgba(0,0,0,.38)!important}
+.top5 h4{margin:0 0 8px!important;align-items:baseline}
+.top5 button{padding:6px 0!important;font-size:13px!important;border-top:1px solid rgba(255,255,255,.06)}
+.top5 h4+button{border-top:0}
+.top5 .t5r i,.top5 button i{width:20px!important;color:#8e8e96}
+.top5 button:first-of-type i{color:var(--acc)!important}
+.top5 button.me{color:var(--acc)}
