@@ -28,6 +28,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/invites.js?v=1"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=3"></script>
+<script src="pl/sfx.js?v=1"></script>
 <script src="pl/ui.js?v=4"></script>
 <script src="pl/push.js?v=1"></script>
 <script src="pl/native.js?v=2"></script>
@@ -1829,7 +1830,7 @@ function theme(hex){hex='#e8304a';/* Ali 16 Dec mockups: one fixed red, the app 
   R.setProperty('--acc',hex);R.setProperty('--acc2',`color-mix(in srgb,${hex} 40%,#000)`);R.setProperty('--on-acc',L>.6?'#111':'#fff')}
 
 /* ---------- toast, sheet, modal ---------- */
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+function toast(t){try{/\bsaved\b/i.test(t)&&!/^(Nothing|Ride saved)/i.test(t)&&!/Nothing saved/.test(t)&&window.sfx&&sfx('save')}catch(_){}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 let sheetClose=null;
 function sheet(html,onMount,onClose){window.PLP&&PLP.sheetOpen(html);SHEET_DOWN=null;$('#sbd').innerHTML=html;$('#sbd').scrollTop=0;{const sh=$('#sheet');const was=sh.classList.contains('on');sh.classList.add('on');if(was&&!sheet.noAnim){try{const b=$('#sbd');b.getAnimations&&b.getAnimations().forEach(x=>x.cancel());b.animate([{opacity:0,transform:'translateX(28px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'})}catch(_){}}if(!was){sh.classList.remove('fresh');void sh.offsetWidth;sh.classList.add('fresh');clearTimeout(sheet.t);sheet.t=setTimeout(()=>sh.classList.remove('fresh'),800)}}$('#scrim').classList.add('on');sheetClose=onClose||null;onMount&&onMount($('#sbd'))}
 let SHEET_DOWN=null;function closeSheet(how){window.PLP&&PLP.sheetClosed();const sd=SHEET_DOWN;SHEET_DOWN=null;if(how==='d'&&sd)setTimeout(sd,0);$('#sheet').style.transform='';$('#sheet').classList.remove('on');setTimeout(()=>{if(!$('#sheet').classList.contains('on'))$('#sbd').innerHTML=''},450);$('#scrim').classList.remove('on');const f=sheetClose;sheetClose=null;f&&f()}
@@ -2342,7 +2343,7 @@ function addFriend(id){if(window.PLF&&window.PL&&PL.user)return PLF.add(id);S.me
 /* banner notifications (Ali): slide down from the top like a normal app notification, stay 3 s, tap to open, swipe up to dismiss */
 const BNQ=[];let BNON=0;
 function banner(o){BNQ.push(o);if(!BNON)bnNext()}
-function bnNext(){const o=BNQ.shift();if(!o){BNON=0;return}BNON=1;let el=$('#bnr');if(!el){el=document.createElement('div');el.id='bnr';el.className='bnr';el.setAttribute('role','status');document.body.append(el)}
+function bnNext(){const o=BNQ.shift();if(!o){BNON=0;return}BNON=1;try{const k=o.sfx||({'Achievement unlocked':'medal','Chats':'chat','Friends':'notif','Ride invite':'notif'})[o.kind];k&&window.sfx&&sfx(k)}catch(_){}let el=$('#bnr');if(!el){el=document.createElement('div');el.id='bnr';el.className='bnr';el.setAttribute('role','status');document.body.append(el)}
   el.innerHTML=`<span class="bni">${o.img?`<img src="${esc(o.img)}" alt="">`:o.ico||''}</span><span class="bnt"><span class="bnk">${esc(o.kind||'Pitlean')}<em>now</em></span><b>${esc(o.title)}</b>${o.body?`<span>${esc(o.body)}</span>`:''}</span>`;
   el.classList.remove('on');void el.offsetWidth;el.classList.add('on');let y0=null,done=false;const hide=()=>{if(done)return;done=true;clearTimeout(t);el.classList.remove('on');el.style.transform='';setTimeout(bnNext,380)};const t=setTimeout(hide,3000);
   el.onclick=()=>{hide();o.tap&&o.tap()};el.ontouchstart=e=>{y0=e.touches[0].clientY};el.ontouchmove=e=>{if(y0==null)return;const d=Math.min(0,e.touches[0].clientY-y0);el.style.transform=`translateY(${d}px)`};el.ontouchend=e=>{const d=(e.changedTouches[0].clientY-(y0??0));y0=null;if(d<-25)hide();else el.style.transform=''}}
@@ -3145,8 +3146,9 @@ function profileEdit(){let av=S.me.avatar;sheet(`<div class="sh"><h3>Your profil
 function settings(){/* Ali 03:56Z Dec 16 + mockup 16 Dec: Settings = Privacy and Blocked riders, then the account box (sign out, delete account) */
   const nb=(S.me.blocked||[]).length;
   UI.page(`${UI.backBar('Rider')}<h1 class="t2">Settings</h1>${UI.rows([{id:'stPv',ico:'eye',t:'Privacy',v:''},{id:'stBl',ico:'lock',t:'Blocked riders',v:nb?String(nb):'None'}])}
+  <div class="urows"><div class="urow sw-row">${UI.I.bell}<b>Sounds</b><span></span><button class="sw" type="button" role="switch" id="stSfx" aria-checked="${!(window.sfx&&sfx.off())}"></button><p class="unote">Short sounds for saves, medals, notifications and chats. Never during a ride.</p></div></div>
   <div class="stacc">${window.PL?PL.acctHTML():''}</div>
-  <p class="stcr">Maps: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL), Overture Maps, Natural Earth</p>`,{wire:m=>{$('#stPv',m).onclick=privacyPage;$('#stBl',m).onclick=blockedPage;window.PL&&PL.acctWire&&PL.acctWire(m)},onClose:()=>render()})}
+  <p class="stcr">Maps: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL), Overture Maps, Natural Earth</p>`,{wire:m=>{$('#stPv',m).onclick=privacyPage;$('#stBl',m).onclick=blockedPage;{const b=$('#stSfx',m);if(b)b.onclick=()=>{const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);window.sfx&&sfx.set(on);on&&window.sfx&&sfx('save')}}window.PL&&PL.acctWire&&PL.acctWire(m)},onClose:()=>render()})}
 function privacyPage(){const sw=(k,on)=>`<button class="sw" type="button" role="switch" aria-checked="${on}" data-pv="${k}"></button>`;
   UI.page(`${UI.backBar('Settings')}<h1 class="t2">Privacy</h1>
   <span class="cap secl">Rider profile</span><div class="urows"><div class="urow sw-row">${UI.I.rides}<b>Show rides on profile</b><span></span>${sw('rides',rideVis()!=='hidden')}<p class="unote">Let other riders see the rides on your profile.</p></div></div>
@@ -3623,7 +3625,7 @@ function motoSVG(cx,cy,u,L){const s=L>=0?1:-1,a=Math.min(1,Math.abs(L)/50),k=a*a
    <path d="M86 91 Q100 85 114 91 M100 93 V154 M80 143 Q100 150 120 143" fill="none" stroke="${C}" stroke-width="2.2"/>
   </g></g>`}
 function recStop(){R.on=false;R.min=false;clearTimeout(R.tmo);setTimeout(rideBtnUpd,0);R.map&&R.map.destroy();R.map=null;cancelAnimationFrame(R.raf);clearInterval(R.timer);if(R.watch!=null)navigator.geolocation.clearWatch(R.watch);window.removeEventListener('devicemotion',onMotion);try{R.wake?.release()}catch(_){}R.wake=null}
-function rideDone(r){try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r&&x.id!==r.id)),true).filter(b=>b.got).map(b=>b.id));const now=badgeList(agg(S.rides),true).filter(b=>b.got&&!was.has(b.id));
+function rideDone(r){if(!r.demo)setTimeout(()=>{try{window.sfx&&sfx('save')}catch(_){}},200);try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r&&x.id!==r.id)),true).filter(b=>b.got).map(b=>b.id));const now=badgeList(agg(S.rides),true).filter(b=>b.got&&!was.has(b.id));
     now.slice(0,3).forEach((b,i)=>setTimeout(()=>banner({kind:'Achievement unlocked',title:b.n,body:b.d,ico:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>',tap:()=>go('riders')}),900+i*3400))}catch(_){}/* Ali's mockup 16 Dec: "Ride saved" page. Check badge, title, date · time · bike, recorded route map, distance card, Close / Ride details */
   const d=new Date(r.t0);let dm=null;
   UI.page(`${UI.backBar('Ride summary')}<div class="dck2">${UI.I.check}</div><h1 class="t2">${r.demo?'Demo ride done':'Ride saved'}</h1><p class="hsub">${d.getDate()} ${MONL[d.getMonth()]} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · not saved':''}</p>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
