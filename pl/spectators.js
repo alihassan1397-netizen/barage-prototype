@@ -85,6 +85,7 @@
       box.querySelector('.pw').onclick = e => { e.stopPropagation(); openList(); };
       box.querySelector('.pr').onclick = e => { e.stopPropagation(); openRiders(); };
       map.appendChild(box);
+      requestAnimationFrame(() => paint());
       box.querySelectorAll('.plpill').forEach(p => { p._lbl = ''; });
     }
     const W = list(), R = riding(), me = uid();
@@ -93,6 +94,18 @@
     /* Ali 08:51Z: a pill with nobody in it fades away; the Top 5 card moves up into the space */
     const shown = (W.length ? 1 : 0) + (R.length ? 1 : 0);
     map.classList.toggle('pills1', shown === 1); map.classList.toggle('pills2', shown === 2);
+    place(map, box, shown);
+  }
+  /* Ali 09:08Z (overlap on the phone): measure instead of guessing. The pills sit 10px under the search bar and
+     the Top 5 card sits 10px under the last visible pill, whatever the safe area or bar height is. */
+  function place(map, box, shown) {
+    const mr = map.getBoundingClientRect(), bar = map.querySelector('.lvtop');
+    if (bar) { const br = bar.getBoundingClientRect(); if (br.height) box.style.setProperty('top', Math.round(br.bottom - mr.top + 10) + 'px', 'important'); }
+    const t5 = map.querySelector('#top5'); if (!t5) return;
+    if (!t5._plObs && window.MutationObserver) { t5._plObs = new MutationObserver(() => place(map, box, +map.classList.contains('pills1') || 2 * map.classList.contains('pills2'))); t5._plObs.observe(t5, { attributes: true, attributeFilter: ['class'] }); }
+    if (t5.classList.contains('mini') || !shown) { t5.style.removeProperty('top'); return; }
+    const top = box.getBoundingClientRect().top - mr.top + shown * 36 + (shown - 1) * 8 + 10;
+    t5.style.setProperty('top', Math.round(top) + 'px', 'important');
   }
   function pill(p, k, idsNow, named) {
     const n = idsNow.length, word = k === 'w' ? 'watching' : 'riding', lbl = n + ' ' + word, msg = p.querySelector('.msg');
