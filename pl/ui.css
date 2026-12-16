@@ -617,3 +617,39 @@ body:has(.upg.on) #recBtn:not(.live){opacity:0;pointer-events:none;transition:op
 .rbmenu button i{width:20px;flex:none;display:grid;place-items:center;font-style:normal;color:var(--acc)}
 .rbmenu button i svg{width:18px;height:18px}
 .rbmenu button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Ali 10:27Z Dec 16: Host a ride full screen map, no background scroll, no scroll bars, pull to refresh ---------- */
+/* a slide-in page traps position:fixed children (transform / will-change / its entry animation), so free it while its map is full screen */
+.upg.mfs{transform:none!important;will-change:auto!important;overflow:hidden!important;transition:none!important}
+.upg .mapc.full{position:fixed!important;inset:0!important;border-radius:0!important;border:0!important;z-index:50!important;animation:none!important;height:auto!important;margin:0!important}
+.upg .mapc.full .msrch{top:calc(env(safe-area-inset-top) + 10px)}
+.upg .mapc.full .mapctl{top:calc(env(safe-area-inset-top) + 10px)}
+.upg .mapc.full .mapattr{bottom:auto;top:calc(env(safe-area-inset-top) + 66px);left:12px;right:auto}
+.hfp{display:none}
+.mapc.full .mlbl{display:none}
+.mapc.full .hfp{display:block;position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:4;max-width:560px;margin:0 auto;background:rgba(16,16,19,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:26px;padding:14px;animation:uIn .4s var(--ez) both}
+.hseg{display:flex;gap:10px}
+.hseg button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px;border-radius:18px;background:#222226;border:2px solid transparent;color:#f2f2f4;text-align:left;transition:border-color .25s,background .25s,transform .2s var(--ez)}
+.hseg button:active{transform:scale(.97)}
+.hseg button.pk{border-color:var(--acc);background:#2a1a1e}
+.hseg small{display:flex;align-items:center;gap:7px;font:600 13px/1 var(--sans);color:#a6a6ad}
+.hseg i{width:10px;height:10px;border-radius:50%;flex:none}.hseg .hdm{background:#e8304a}.hseg .hdd{background:#f1f1f3}
+.hseg b{display:block;width:100%;font:650 16px/1.2 var(--sans);color:#77777e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hseg b.set{color:#fff}
+.hfp p{margin:12px 4px 12px;font:500 14.5px/1.35 var(--sans);color:#b4b4bb}
+.hfp .btn{width:100%}
+
+/* no scroll bar anywhere in the app, ever (Ali). Scrolling still works */
+html,body,*{scrollbar-width:none!important;-ms-overflow-style:none}
+::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;background:transparent!important}
+
+/* the strip under a page with the bottom bar used to show the screen behind (it moved when you scrolled) */
+body:has(.upg.wbar) .botfade{background:var(--bg)!important;opacity:1!important}
+
+/* pull to refresh */
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);z-index:30;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#1d1d20;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(-60px) scale(.6);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.ptr svg{width:22px;height:22px;color:#f2f2f4}
+.ptr.go{transition:transform .35s var(--ez2),opacity .3s}
+.ptr.spin svg{animation:ptrs .8s linear infinite}
+.ptr.ok svg{color:var(--acc)}
+@keyframes ptrs{to{transform:rotate(360deg)}}
