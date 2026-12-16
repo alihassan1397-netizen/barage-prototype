@@ -26,10 +26,24 @@
   function rawHead(s) { s = Math.max(0, Math.min(LEN - 0.01, s)); let i = 1; while (S[i] < s) i++; const a = P[i - 1], b = P[i]; return Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI; }
   function head(s) { let sx = 0, sy = 0; for (let k = -3; k <= 3; k++) { const r = rawHead(s + k * 20) * Math.PI / 180; sx += Math.sin(r); sy += Math.cos(r); } return Math.atan2(sx, sy) * 180 / Math.PI; }
 
+  /* friend groups ride real roads (Ali 11:05Z: no cursors floating through blocks); paths traced from the bundled OSM roads */
+  const GP = {"jum":[[55.24189,25.20372],[55.24237,25.20437],[55.2445,25.2072],[55.24552,25.20857],[55.24558,25.20864],[55.24574,25.20887],[55.24581,25.20897],[55.24661,25.21003],[55.24667,25.2101],[55.24783,25.21166],[55.24802,25.21192],[55.24819,25.21214],[55.24897,25.21318],[55.24912,25.21338],[55.24991,25.21443],[55.24996,25.2145],[55.25079,25.21559],[55.25097,25.21581],[55.25193,25.21705],[55.25208,25.21724],[55.25303,25.21846],[55.2532,25.21869],[55.25327,25.21878],[55.25407,25.21981],[55.25414,25.21991],[55.25428,25.2201],[55.25468,25.22062],[55.2555,25.22169],[55.25566,25.22191],[55.25659,25.22311]],"quoz":[[55.23248,25.15755],[55.23047,25.15881],[55.23015,25.15927],[55.23016,25.15987],[55.2312,25.16114],[55.23363,25.16388],[55.23456,25.16467],[55.236,25.16601],[55.23697,25.16706],[55.23901,25.16926],[55.24075,25.1711],[55.24129,25.17152],[55.24606,25.17669]],"khail":[[55.30623,25.16959],[55.30743,25.17016],[55.3087,25.17055],[55.31052,25.17077],[55.31625,25.17061],[55.31981,25.17034],[55.32194,25.17007],[55.32581,25.16976],[55.32958,25.16961],[55.34436,25.16913]],"bb":[[55.27762,25.18429],[55.27284,25.17992],[55.2705,25.17739],[55.26986,25.17698],[55.26818,25.17635],[55.26766,25.17592],[55.26733,25.17539],[55.267,25.17392],[55.2667,25.17329],[55.26613,25.17235],[55.26609,25.17196],[55.26622,25.17158],[55.26678,25.17114],[55.2684,25.17075],[55.26943,25.17004],[55.26973,25.16953],[55.26986,25.16896],[55.26975,25.16738],[55.26989,25.16673]],"meydan":[[55.29658,25.1559],[55.29642,25.15609],[55.29605,25.15612],[55.29568,25.15605],[55.29525,25.15597],[55.29519,25.15596],[55.29462,25.15586],[55.29368,25.15579],[55.29174,25.15608],[55.29113,25.15603],[55.28743,25.15401],[55.28548,25.15239],[55.28476,25.15156],[55.28407,25.15074],[55.28384,25.1505],[55.2834,25.15041],[55.28284,25.15088],[55.28218,25.15139],[55.28097,25.15268],[55.27987,25.15407],[55.27809,25.15703],[55.27682,25.15872]]};
+  function mkPath(C) {
+    const Q = C.map(([x, y]) => [(x - C[0][0]) * KX, (y - C[0][1]) * KY]), D = [0];
+    for (let i = 1; i < Q.length; i++) D.push(D[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+    const N = D[D.length - 1];
+    const seg = s => { s = Math.max(0, Math.min(N - 0.01, s)); let i = 1; while (D[i] < s) i++; return [i, s]; };
+    const hAt = s => { let sx = 0, sy = 0; for (let k = -2; k <= 2; k++) { const [i] = seg(s + k * 25), a = Q[i - 1], b = Q[i], r = Math.atan2(b[0] - a[0], b[1] - a[1]); sx += Math.sin(r); sy += Math.cos(r); } return Math.atan2(sx, sy); };
+    return { len: N, at(s, side) { const [i, ss] = seg(s), a = Q[i - 1], b = Q[i], f = (ss - D[i - 1]) / (D[i] - D[i - 1]), r = hAt(ss);
+      const x = a[0] + (b[0] - a[0]) * f + Math.cos(r) * side, y = a[1] + (b[1] - a[1]) * f - Math.sin(r) * side;
+      return { lng: C[0][0] + x / KX, lat: C[0][1] + y / KY, h: r * 180 / Math.PI }; } };
+  }
+
   const css = `
-  .cin-r{width:34px;height:34px;position:relative;pointer-events:none}
+  .cin-r{width:34px;height:34px;position:absolute;top:0;left:0;pointer-events:none} /* must stay absolute: relative put every marker in the flow, so each sat lower than the last (the drifting cursors) */
   .cin-r svg{width:34px;height:34px;filter:drop-shadow(0 0 6px rgba(232,48,74,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.6))}
   .cin-r.fr svg{filter:drop-shadow(0 0 5px rgba(255,255,255,.55)) drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+  .cin-r.sm,.cin-r.sm svg{width:18px;height:18px}
   .cin-tag{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);white-space:nowrap;font:600 11px/1 Inter,system-ui,sans-serif;color:#fff;
     background:rgba(18,18,20,.82);border:1px solid rgba(255,255,255,.14);padding:5px 8px;border-radius:999px;letter-spacing:.01em}
   .cin-cam{width:30px;height:30px;border-radius:50%;background:rgba(14,14,16,.9) url(${ROOT}pl/ic/cam.webp) center/20px no-repeat;border:1.5px solid #f5c518;
@@ -40,8 +54,6 @@
     opacity:0;transition:opacity .35s, transform .35s;pointer-events:none}
   .cin-alert.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
   .cin-alert img{width:16px;height:16px}
-  .cin-d{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.18),0 0 10px 2px rgba(255,255,255,.35);pointer-events:none}
-  .cin-d.lead{background:#ff4d63;box-shadow:0 0 0 2px rgba(255,77,99,.28),0 0 12px 3px rgba(232,48,74,.6)}
   .cin-g{font:700 12px/1 Inter,system-ui,sans-serif;color:#fff;background:rgba(18,18,20,.86);border:1px solid rgba(255,255,255,.16);border-radius:999px;
     padding:6px 10px 6px 6px;display:flex;align-items:center;gap:6px;white-space:nowrap;transform:translateY(-26px);opacity:0;transition:opacity .5s;pointer-events:none}
   .cin-g.on{opacity:1}
@@ -104,40 +116,43 @@
         });
         if (dead) return resolve();
         /* ---------- 2. pull out: friend groups riding all over the city ---------- */
+        const SZRP = { len: LEN, at: (x, side) => at(x, side) };
         const groups = [
-          { n: 'SZR night crew', k: 4, c: at(700 + V * T1 + 400, NE) },
-          { n: 'Jumeirah cruisers', k: 5, c: { lng: 55.2405, lat: 25.2050, h: 40 } },
-          { n: 'Al Quoz crew', k: 3, c: { lng: 55.2330, lat: 25.1560, h: -45 } },
-          { n: 'Al Khail riders', k: 6, c: { lng: 55.3060, lat: 25.1700, h: 30 } },
-          { n: 'Business Bay', k: 3, c: { lng: 55.2780, lat: 25.1830, h: -60 } },
-          { n: 'Meydan loop', k: 4, c: { lng: 55.3120, lat: 25.1460, h: 120 } }];
+          { n: 'SZR night crew', k: 4, p: SZRP, s0: 700 + V * T1 + 250, side: NE },
+          { n: 'Jumeirah cruisers', k: 5, p: mkPath(GP.jum), s0: 900 },
+          { n: 'Al Quoz crew', k: 3, p: mkPath(GP.quoz), s0: 900 },
+          { n: 'Al Khail riders', k: 6, p: mkPath(GP.khail), s0: 1200 },
+          { n: 'Business Bay', k: 3, p: mkPath(GP.bb), s0: 900 },
+          { n: 'Meydan loop', k: 4, p: mkPath(GP.meydan), s0: 900 }];
+        groups.forEach(g => { g.c = g.p.at(g.s0, 0); });
         const dots = [];
         groups.forEach((g, gi) => {
           const lab = document.createElement('div'); lab.className = 'cin-g'; lab.innerHTML = `<i></i>${g.n} <span>· ${g.k}</span>`;
           g.lab = lab; g.lm = mk(lab, [g.c.lng, g.c.lat], { anchor: 'bottom' });
-          for (let j = 0; j < g.k; j++) { const el = document.createElement('div'); el.className = 'cin-d' + (j ? '' : ' lead');
-            const m = mk(el, [g.c.lng, g.c.lat]); dots.push({ g, j, m, gi }); }
+          for (let j = 0; j < g.k; j++) { const el = document.createElement('div'); el.className = 'cin-r sm' + (j ? ' fr' : ''); el.innerHTML = j ? ARROW_W : ARROW;
+            const m = mk(el, [g.c.lng, g.c.lat], { rotationAlignment: 'map', pitchAlignment: 'viewport' }); dots.push({ g, j, m, gi }); }
         });
         crew.forEach(c => { try { c.m.remove(); } catch (_) {} });
-        map.flyTo({ center: [55.272, 25.172], zoom: 11.9, pitch: 50, bearing: 6, offset: [0, Math.round(map.getContainer().clientHeight * .2)], duration: 3200, curve: 1.2, essential: true });
+        map.flyTo({ center: [55.272, 25.178], zoom: 12.3, pitch: 50, bearing: 6, offset: [0, Math.round(map.getContainer().clientHeight * .2)], duration: 3200, curve: 1.2, essential: true });
         const t2 = performance.now(); let crashAt = 0, crashed = false; const crashG = groups[1];
         await new Promise(res => {
           const step = now => {
             if (dead) return res();
             const t = (now - t2) / 1000;
             dots.forEach(d => {
-              /* staggered riding formation (Ali 10:55Z: crisp dots, not ghost arrows in a file) */
-              const g = d.g, r = (g.c.h || 0) * Math.PI / 180, off = (d.j % 2 ? 1 : -1) * 38 + Math.sin(t * .9 + d.j * 1.9) * 8;
-              let along = t * 30 - 160 - d.j * 95 + Math.sin(t * .6 + d.j) * 12; if (g === crashG && crashed && d.j === 2) along = crashAt;
-              const x = Math.sin(r) * along + Math.cos(r) * off, y = Math.cos(r) * along - Math.sin(r) * off;
-              d.m.setLngLat([g.c.lng + x / KX, g.c.lat + y / KY]);
-              if (d.j === 0) g.lm.setLngLat([g.c.lng + x / KX, g.c.lat + y / KY]);
-              if (g === crashG && d.j === 2) d.pos = [g.c.lng + x / KX, g.c.lat + y / KY];
+              /* a pack riding its road: single file with a loose two-lane stagger, ~28 m/s */
+              const g = d.g; let along = g.s0 + t * 28 - d.j * 240 + Math.sin(t * .6 + d.j) * 6;
+              if (g === crashG && crashed && d.j === 2) along = crashAt;
+              const q = g.p.at(along, (g.side || 0) + (d.j % 2 ? 7 : -7));
+              d.m.setLngLat([q.lng, q.lat]); d.m.setRotation(q.h);
+              if (d.j === 0) g.lm.setLngLat([q.lng, q.lat]);
+              d.ll = [q.lng, q.lat];
+              if (g === crashG && d.j === 2) d.pos = d.ll;
             });
             groups.forEach((g, i) => { if (t > 1.2 + i * .25) g.lab.classList.add('on'); });
             /* ---------- 3. a crash in one group ---------- */
             if (!crashed && t > 5.2) {
-              crashed = true; const d = dots.find(x => x.g === crashG && x.j === 2); crashAt = t * 30 - 160 - 2 * 95;
+              crashed = true; const d = dots.find(x => x.g === crashG && x.j === 2); crashAt = crashG.s0 + t * 28 - 2 * 240;
               const ring = document.createElement('div'); ring.className = 'cin-crash'; mk(ring, d.pos);
               const card = document.createElement('div'); card.className = 'cin-card'; card.innerHTML = `<img src="${ROOT}pl/ic/crash.webp" alt=""><div>Crash detected · @maya<small>Jumeirah cruisers alerted, location shared</small></div>`;
               mk(card, d.pos, { anchor: 'bottom' }); requestAnimationFrame(() => card.classList.add('on'));
