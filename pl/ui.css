@@ -451,3 +451,15 @@ h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 
 .lgvb span{font:650 12.5px/1 var(--sans)!important;text-transform:none!important;letter-spacing:0!important}
 .msb{background:rgba(20,20,23,.92)!important;border:0!important;border-radius:20px!important}
 .msb input{font-family:var(--sans)!important}
+
+/* ---------- Home top (v2) ---------- */
+#v-home .bsel b{font-family:var(--sans);font-weight:700;font-size:22px;text-transform:none;letter-spacing:-.2px;font-style:normal}
+#v-home .bsel span,#v-home .hgar small{font-family:var(--sans);text-transform:none;letter-spacing:0}
+#v-home .svc{background:#1d1d20;border-radius:16px;font-family:var(--sans);text-transform:none;letter-spacing:0}
+#v-home .qa button{background:var(--card);border:0;border-radius:22px;box-shadow:none;transition:transform .18s var(--ez),background .18s}
+#v-home .qa button:active{transform:scale(.97);background:#222227}
+#v-home .qa b{font-family:var(--sans);font-weight:650;font-size:17px;text-transform:none;letter-spacing:-.1px;font-style:normal}
+#v-home .qa svg{color:var(--acc)}
+#v-home .stats>div{background:var(--card);border:0;border-radius:22px;box-shadow:none}
+#v-home .stats span{font-family:var(--sans);text-transform:none;letter-spacing:0}
+#v-home .hph{border-radius:24px}
