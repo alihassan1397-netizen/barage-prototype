@@ -189,11 +189,14 @@ body::after,body::before{display:none!important}
 .view h2{margin:30px 0 14px!important}
 
 /* ---------- RIDE button: one clean red circle with a soft ring, like the Start ride button ---------- */
-.fab.ksw{width:66px!important;height:66px!important;border-radius:50%!important;background:var(--acc)!important;box-shadow:0 0 0 6px rgba(232,48,74,.26),0 10px 26px rgba(0,0,0,.45)!important;right:max(18px,calc(50% - 262px))!important;transition:transform .25s var(--ez)!important}
-.fab.ksw .kst{background:none!important;border:0!important}
-.fab.ksw .ksb{display:none!important}
+/* RIDE kill switch (Ali 04:55Z): vertical rectangle like before, flat in the new style */
+.fab.ksw{width:76px!important;height:108px!important;border-radius:22px!important;background:var(--acc)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 0 0 3px #0b0b0d,0 10px 24px rgba(0,0,0,.42)!important;right:max(16px,calc(50% - 264px))!important;transition:transform .2s var(--ez),background .2s!important}
+.fab.ksw .kst{background:none!important;border:0!important;border-bottom:1px solid rgba(0,0,0,.22)!important;box-shadow:none!important;margin:0 12px}
+.fab.ksw .ksb{display:grid!important;background:none!important;flex:0 0 40%}
+.fab.ksw .ksb::before{display:none!important}
 .fab.ksw .kst svg{width:30px;height:30px}
-.fab.ksw:active{transform:scale(.92)!important}
+.fab.ksw b{font:650 17px/1 var(--sans)!important;letter-spacing:-.01em!important;text-transform:none!important;text-shadow:none!important;color:#fff}
+.fab.ksw:active{transform:scale(.95)!important;background:#c92740!important}
 
 /* ---------- Group rides + clubs ---------- */
 .uhero+.b2row{margin-top:18px}
