@@ -20,7 +20,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/auth.js?v=10"></script>
 <script src="pl/reports.js?v=11"></script>
 <script src="pl/chat.js?v=3"></script>
-<script src="pl/social.js?v=5"></script>
+<script src="pl/social.js?v=6"></script>
 <script src="pl/kbsearch.js?v=3"></script>
 <script src="pl/friends.js?v=2"></script>
 <script src="pl/board.js?v=1"></script>
@@ -221,6 +221,13 @@ h2 small{font-family:Barlow,sans-serif;text-transform:none;letter-spacing:0;font
 .rtop b{color:var(--ink);font-family:var(--cond);font-weight:800;font-size:26px}
 .gps{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;border-radius:8px;background:#141210;border:1px solid var(--line);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .gps i{width:9px;height:9px;border-radius:50%;background:#ffb020}.gps.ok i{background:var(--ok)}.gps.bad i{background:#ff4d4d}.rtop .gps{white-space:nowrap;font-size:11px;padding:5px 8px}.rtop .gps.sen{margin-left:6px}.rsec{display:flex;gap:10px;justify-content:center}#rPerm{font-size:12px;max-width:320px}.gps.demo i{background:#7aa7ff}
+#rec .rtop{position:relative}#rec .rtop #gps{flex:none}#rec .rtop .gps.net{flex:none;padding:5px 8px;margin-left:0;color:var(--ok);transition:color .25s}#rec .rtop .gps.net.bad{color:#ff4d4d}#rec .rtop .gps.net svg{display:block}#rec .rtop .gps.net.bad rect:nth-child(n+2){opacity:.3}
+.rec.mapv .rtop .gps.net{padding:0 10px!important;margin-left:0}
+/* full-screen map: the lean number sits right under the bar, so the pill joins the bar instead of dropping under it */
+.rec.mapv .netrc{position:static;display:none;flex:none;transform:none;padding:0 12px 0 9px;height:100%;box-sizing:border-box;font-size:11px;gap:6px;box-shadow:none}.rec.mapv .rtop>.netrc:not(.on){display:none!important}#rec.mapv .rtop:has(.netrc.on) #gps>span{display:none}
+.netrc{position:absolute;left:50%;top:calc(100% + 8px);z-index:6;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 11px;border-radius:999px;background:rgba(20,18,16,.92);border:1px solid rgba(255,77,77,.45);color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform:translate(-50%,-10px);transition:opacity .22s,transform .3s cubic-bezier(.2,.9,.3,1.2)}
+.netrc.on{opacity:1;transform:translate(-50%,0)}.netrc i{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#ff4d4d;animation:netspin .8s linear infinite}
+@keyframes netspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.netrc i{animation-duration:2.4s}}
 .rmain{flex:1;display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;min-height:0;margin-top:10px}
 .rleft{display:flex;flex-direction:column;gap:10px;min-height:0}
 .spd{text-align:center;line-height:.85}
@@ -3089,7 +3096,7 @@ function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$
 function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;const b=$('#rmRe');if(b)b.hidden=true;const f=$('#rmFull');if(f)f.innerHTML=on?'<svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':ICO.full;
   if(R.map&&!R.map.follow){if(on){R.map.k=Math.max(R.map.k,2**14.2)}else{R.map.view(0,0);R.map.k=2**12.6}}
   requestAnimationFrame(()=>{R.map&&R.map.resize();drawLean();R.vfit&&R.vfit();R.mt=0})}
-function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.add('novol');$('#rec').classList.add('nomu');$('#rec').classList.remove('nomap');spGraph.go();$('#rec').innerHTML=`<div class="rtop"><button class="rmin" id="rMin" type="button" aria-label="Use the app while riding"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><b id="kT">0:00</b></div>
+function recUI(){$('#rec').classList.remove('mapv');$('#rec').classList.add('novol');$('#rec').classList.add('nomu');$('#rec').classList.remove('nomap');spGraph.go();$('#rec').innerHTML=`<div class="rtop"><button class="rmin" id="rMin" type="button" aria-label="Use the app while riding"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gps ${R.demo?'demo':''}" id="gps"><i></i><span>${R.demo?'Demo ride':'Searching GPS'}</span></span><span class="gps net" id="net" role="status" aria-label="Network"><svg viewBox="0 0 16 12" width="16" height="12" fill="currentColor" aria-hidden="true"><rect x="0" y="8.5" width="2.6" height="3.5" rx=".8"/><rect x="4.4" y="6" width="2.6" height="6" rx=".8"/><rect x="8.8" y="3" width="2.6" height="9" rx=".8"/><rect x="13.2" y="0" width="2.6" height="12" rx=".8"/></svg></span>${R.demo?'':`<span class="gps sen" id="sen"><i></i><span>${R.test?'Sensor test':'Lean…'}</span></span>`}<span class="sp"></span><b id="kT">0:00</b><span class="netrc" id="netRc" aria-live="polite"><i></i>Reconnecting</span></div>
   <div class="rmain"><div class="vol" id="vol" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i id="volI"></i><span id="volN"></span>${ICO.vol}</div><div class="rleft">
    <div class="spd"><b id="kS">0</b><span>km/h</span></div>
    ${R.mode==='track'?`<div class="laps" id="laps"><div><span>Lap</span><b id="kLap">1</b></div><div class="lt"><span>Lap time</span><b id="kLT">0:00.0</b></div><div><span>Best</span><b id="kBest">–</b></div><button type="button" class="lapb" id="lapB">LAP</button></div>`:''}
@@ -3266,6 +3273,13 @@ function demoTrack(){const o=[25.0495,55.2387],M=111320,cosL=Math.cos(o[0]*D2R);
   tr.push([tr[0][0],tr[0][1],Math.round(T*10)/10+.5,tr[tr.length-1][3],0]);let i=0;R.demoT=0;
   R.timer=setInterval(()=>{if(i>=tr.length)return recFinish();const p=tr[i++];const pv=tr[i-2];const sp0=R.speed;R.speed=p[3]/3.6;R.lean=R.lean*.5+p[4]*.5;leanMax();if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=p[2];
     const lg=pv?Math.max(-1.2,Math.min(1.2,(R.speed-sp0)/Math.max(.3,p[2]-pv[2])/9.81)):0;gUpd(Math.hypot(Math.tan(Math.abs(R.lean)*D2R),lg),.5);R.pts.push([p[0],p[1],Math.round(p[2]),p[3],p[4]]);lapPt(p[0],p[1],p[2])},125)}
+/* Network chip next to GPS (Ali 03:27Z Dec 16): green bars = online and the live rider feed is flowing, red = offline or the feed dropped.
+   After 1.5 s without a live feed a "Reconnecting" pill with a spinner drops in under the top bar; it slides away once the feed is back. */
+function netState(){const on=navigator.onLine!==false;const f=window.PLL&&PLL.feed?PLL.feed():null;if(!on)return 0;if(!f||!f.on)return 1;return f.sub&&Date.now()-f.ok<15000?1:0}
+function netChip(){const c=$('#net');if(!c)return;const ok=R.demo?1:netState(),now=Date.now();if(ok)netChip.bad=0;else if(!netChip.bad)netChip.bad=now;
+  c.className='gps net '+(ok?'ok':'bad');c.title=ok?'Online · live feed connected':navigator.onLine===false?'No internet connection':'Live feed lost · reconnecting';c.setAttribute('aria-label',c.title);
+  const p=$('#netRc');if(p)p.classList.toggle('on',!ok&&now-netChip.bad>1500)}
+setInterval(netChip,1000);addEventListener('online',()=>setTimeout(netChip,50));addEventListener('offline',()=>setTimeout(netChip,50));
 function senChip(){const c=$('#sen');if(!c)return;const ok=R.senOK;c.className='gps sen'+(ok?' ok':' bad');c.querySelector('span').textContent=R.test?(ok?'Tilt phone':'No motion sensor'):ok?(R.still?'Stopped':'Lean live'):(R.motionDenied?'Motion blocked':'GPS lean only')}
 function leanMax(){if(!R.still&&R.speed*3.6>15&&(R.gpsAcc==null||R.gpsAcc<=30)){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}}
 function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];const g=$('#gps');if(g){R.gpsAcc=c.accuracy;const a=Math.round(c.accuracy),q=a<=10?'Strong':a<=25?'Good':a<=50?'Fair':'Weak';g.className='gps'+(a<=25?' ok':a<=50?'':' bad');g.querySelector('span').textContent='GPS ±'+a+' m';g.title='Accuracy from the phone. Satellite count is not available to web apps.'}
