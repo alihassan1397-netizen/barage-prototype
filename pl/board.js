@@ -47,7 +47,7 @@
     const p = row.pub || {}, bikes = Array.isArray(p.bikes) ? p.bikes : [];
     const name = row.is_me ? ((X().S && X().S.me && X().S.me.name) || row.username) : (p.name || row.username);
     /* Ali's mockup 16 Dec: "01" italic rank, photo, name (· you), value on the right */
-    return `<button class="lbr${row.is_me ? ' me lbme' : ''}${extraCls || ''}" data-u="${row.is_me ? 'me' : esc(row.id)}" type="button"><span class="lrk">${String(rank).padStart(2, '0')}</span>${typeof avOf === 'function' ? avOf(avatarFor(row)) : ''}<b class="lnm">${esc(name)}${row.is_me ? ' · you' : ''}</b><span class="lvl2">${M[metric][1](row.val)}</span></button>`;
+    return `<button class="lbr${row.is_me ? ' me lbme' : ''}${extraCls || ''}" data-u="${row.is_me ? 'me' : esc(row.id)}" type="button"><span class="lrk">${rank == null ? '–' : String(rank).padStart(2, '0')}</span>${typeof avOf === 'function' ? avOf(avatarFor(row)) : ''}<b class="lnm">${esc(name)}${row.is_me ? ' · you' : ''}</b><span class="lvl2">${M[metric][1](row.val)}</span></button>`;
   }
   function friendsRows() {
     const S = X().S, R = X().RIDERS || [], me = uid(); if (!S) return [];
@@ -68,10 +68,15 @@
       const c2 = cache[metric]; if (!c && c2) return html();
       if (!c) list = '<div class="lbld">Loading the leaderboard…</div>';
       else {
-        const top = c.rows.filter((r, i) => i < LIMIT || !r.is_me), me = c.rows.find(r => r.is_me), meIn = me && top.includes(me);
+        /* Pitlean Pro (Ali 07:54Z Dec 16): everyone sees the board, only the fam is ranked. A rider who isn't Pro comes back
+           with pro:false and no rank; they get a "Join" note and their own row below the ranked list, marked not featured. */
+        const me = c.rows.find(r => r.is_me), meFree = !!(me && me.pro === false);
+        const ranked = c.rows.filter(r => !(meFree && r === me));
+        const top = ranked.filter((r, i) => i < LIMIT || !r.is_me), meIn = me && top.includes(me);
         list = top.slice(0, LIMIT).map(r => (r.is_me ? '<div class="lbmk"></div>' : '') + rowHTML(r, r.rnk)).join('');
-        if (me && !meIn) list += `<div class="lbgap">• • •</div><div class="lbmk"></div>` + rowHTML(me, me.rnk);
-        if (!c.rows.length) list = '<div class="lbld">No riders yet.</div>';
+        if (me && !meIn) list += `<div class="lbgap"${meFree ? ' style="letter-spacing:0;font-size:13px"' : ''}>${meFree ? 'Not featured' : '• • •'}</div><div class="lbmk"></div>` + rowHTML(me, meFree ? null : me.rnk);
+        if (!ranked.length) list = meFree ? '<div class="lbld">Nobody is featured yet. Be the first from the Pitlean fam.</div>' + list : '<div class="lbld">No riders yet.</div>';
+        if (meFree && window.PRO) list = PRO.boardNote() + list;
       }
     }
     const cap = { km: 'Distance ridden', wk: 'Distance this week', rides: 'Rides recorded', lean: 'Max lean' }[metric];
@@ -83,6 +88,7 @@
     /* stick above the tab bar and the RIDE button, whichever is higher */
     let topMost = innerHeight; ['.dock', '#recBtn'].forEach(q => { const d = document.querySelector(q); if (d) { const r = d.getBoundingClientRect(); if (r.height && r.top > innerHeight * .5) topMost = Math.min(topMost, r.top); } });
     el.style.setProperty('--lbB', Math.round(innerHeight - topMost + 8) + 'px');
+    if (window.PRO) PRO.wire(el);
     el.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { metric = x.dataset.m; rerender(); });
     el.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { scope = x.dataset.s; rerender(); });
     el.querySelectorAll('[data-u]').forEach(x => x.onclick = () => {

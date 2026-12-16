@@ -553,17 +553,17 @@ html.noride #recBtn{display:none!important}
 #v-home .top .bell i{top:6px;right:6px}
 #v-home .top .bsel{min-width:0;flex:1 1 auto}
 #v-home .top .bsel>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* Tab change without overlap (Ali 07:02Z Dec 16): the old page fades out fast, then the new one slides in, so the two never draw over each other */
+/* Tab change = one smooth fade (Ali 07:02Z + 08:08Z Dec 16): the old page fades out from wherever it is (a swipe hands over its offset in --sx/--so), the new one fades in with a small drift; no jumps */
 @media (prefers-reduced-motion:no-preference){
-.view.vout.out-l{animation:vOutL2 .14s ease-out both!important}
-.view.vout.out-r{animation:vOutR2 .14s ease-out both!important}
-.view.in-r{animation:vInR2 .3s cubic-bezier(.22,1,.36,1) .1s both!important}
-.view.in-l{animation:vInL2 .3s cubic-bezier(.22,1,.36,1) .1s both!important}
+.view.vout.out-l{animation:vOutL2 .16s ease-out both!important}
+.view.vout.out-r{animation:vOutR2 .16s ease-out both!important}
+.view.in-r{animation:vInR2 .32s cubic-bezier(.22,1,.36,1) .06s both!important}
+.view.in-l{animation:vInL2 .32s cubic-bezier(.22,1,.36,1) .06s both!important}
 }
-@keyframes vOutL2{to{transform:translateX(-5%);opacity:0}}
-@keyframes vOutR2{to{transform:translateX(5%);opacity:0}}
-@keyframes vInR2{from{transform:translateX(8%);opacity:0}to{transform:none;opacity:1}}
-@keyframes vInL2{from{transform:translateX(-8%);opacity:0}to{transform:none;opacity:1}}
+@keyframes vOutL2{from{transform:translateX(var(--sx,0px));opacity:var(--so,1)}to{transform:translateX(calc(var(--sx,0px) - 14px));opacity:0}}
+@keyframes vOutR2{from{transform:translateX(var(--sx,0px));opacity:var(--so,1)}to{transform:translateX(calc(var(--sx,0px) + 14px));opacity:0}}
+@keyframes vInR2{from{transform:translateX(18px);opacity:0}to{transform:none;opacity:1}}
+@keyframes vInL2{from{transform:translateX(-18px);opacity:0}to{transform:none;opacity:1}}
 
 /* Rider tab (Ali 07:06Z Dec 16): top part frozen down to the tabs, Instagram shortcut, Find friends beside the friends search */
 #v-riders .pfhead{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 -200px 0 200px var(--bg);clip-path:inset(-400px -400px 0 -400px)}
@@ -574,3 +574,27 @@ html.noride #recBtn{display:none!important}
 .pffr{display:flex;gap:10px;align-items:center;margin:0 0 14px}
 .pffr .usearch{flex:1;min-width:0}
 .pffr .btn{flex:none;height:52px;padding:0 18px;white-space:nowrap}
+/* two cards in a row never touch (Ali 08:06Z Dec 16, Settings) */
+.urows+.urows,.urows+.stacc,.stacc+.urows{margin-top:16px}
+/* rows with a description: switch row and note centred as one block, even padding (Ali 08:07Z) */
+.urow.sw-row:has(.unote){padding:20px 0;align-content:center;row-gap:6px}
+.urow.sw-row .unote{margin:0!important}
+/* section labels above cards in sentence case */
+.cap.secl{text-transform:none;letter-spacing:-.01em;font:650 16px/1.2 var(--sans);color:#a6a6ad}
+/* RIDE button stays out of full pages (it peeked above the bar) */
+body:has(.upg.on) #recBtn:not(.live){opacity:0;pointer-events:none;transition:opacity .2s}
+
+/* Rides: bike picker pill level with the title + menu (Ali 08:10Z Dec 16) */
+.rhd .rbwrap{position:relative;flex:none}
+.rbpill{display:flex;align-items:center;gap:8px;height:44px;max-width:52vw;padding:0 14px 0 18px;border-radius:16px;background:#1d1d20;border:0;color:var(--ink);font:600 16px/1 var(--sans);cursor:pointer;transition:transform .2s var(--ez),background .2s}
+.rbpill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbpill svg{width:18px;height:18px;flex:none;transition:transform .25s var(--ez)}
+.rbpill[aria-expanded="true"] svg{transform:rotate(180deg)}
+.rbpill:active{transform:scale(.96)}
+.rbmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:220px;max-width:80vw;padding:6px;border-radius:20px;background:#232327;box-shadow:0 18px 40px rgba(0,0,0,.55);opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .18s ease,transform .22s var(--ez)}
+.rbmenu.on{opacity:1;transform:none;pointer-events:auto}
+.rbmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px 0 10px;border:0;border-radius:14px;background:none;color:var(--ink);font:500 16.5px/1.2 var(--sans);text-align:left;cursor:pointer}
+.rbmenu button:active,.rbmenu button:hover{background:rgba(255,255,255,.06)}
+.rbmenu button i{width:20px;flex:none;display:grid;place-items:center;font-style:normal;color:var(--acc)}
+.rbmenu button i svg{width:18px;height:18px}
+.rbmenu button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
