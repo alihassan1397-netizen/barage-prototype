@@ -44,6 +44,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/push.js?v=1"></script>
 <script src="pl/native.js?v=2"></script>
 <script src="pl/ridegv.js?v=6"></script>
+<script src="pl/haptic.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -1588,6 +1589,9 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .lvfs .lgvbl .ro{transform:translateY(10px)}
 .lvfs .lgvbl.open .ro{height:64px;transform:none}
 .lvfs .lgvbl.open .rcur{border-bottom:0;border-top:1px solid rgba(255,255,255,.1)}
+/* Ali 15:04Z Dec 16: the yellow REPORT (warning) button sat on top of the open Ghost/Visible picker. While the picker is open, REPORT, Admin and locate step aside */
+body:has(.gvb.open) .plwarn.lv,body:has(.gvb.open) .pladm,body:has(.gvb.open) #lvLoc{opacity:0!important;pointer-events:none!important;transition:opacity .15s}
+.plwarn.lv,.pladm,#lvLoc{transition:opacity .2s}
 .lvloc{left:22px!important;bottom:calc(var(--dockh,88px) + 128px)!important}
 .lvfs .lgvbl.open~.lvloc{opacity:0;pointer-events:none}
 
@@ -1608,6 +1612,16 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 .mcal.on{opacity:1;transform:none}
 .mcal .mc-top{display:flex;align-items:center;gap:10px;text-align:left}.mcal .mc-top b{font-family:var(--cond);font-weight:800;font-size:22px;text-transform:uppercase}.mcal .mc-top .sp{flex:1}
 .mcal .mc-viz{position:relative;flex:1;min-height:180px;display:grid;place-items:center}.mcal .mc-rig{width:min(78vw,340px);height:auto;max-height:100%;overflow:visible}
+/* Ali 15:12Z Dec 16: "Lean left" / "Lean right" with arrows next to the bike so people get it. The side to tilt now is red and pulses; the side the bike leans to lights up */
+.mcal .mc-lr{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;color:rgba(255,255,255,.34);z-index:2;pointer-events:none;transition:color .25s,opacity .25s}
+.mcal .mc-lr.l{left:2px}.mcal .mc-lr.r{right:2px}
+.mcal .mc-lr b{font-size:14px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.mcal .mc-lr.now{color:#fff}
+.mcal .mc-lr.act{color:var(--acc,#e8304a)}
+.mcal .mc-lr.act svg{animation:mcLr 1.1s ease-in-out infinite}
+.mcal .mc-lr.l.act svg{--mx:-5px}.mcal .mc-lr.r.act svg{--mx:5px}
+@keyframes mcLr{0%,100%{transform:none}50%{transform:translate(var(--mx),3px)}}
+.mcal.done .mc-lr{opacity:.6}
 .mcal .mc-ang{position:absolute;left:0;right:0;bottom:4px;font-family:var(--cond);font-weight:800;font-size:44px;font-variant-numeric:tabular-nums}
 .mcal .mc-dots{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}.mcal .mc-dots i{width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}.mcal .mc-dots i.on{background:rgba(255,255,255,.55)}.mcal .mc-dots i.ok{background:var(--acc,#ff2d3d)}
 .mcal h3{font-family:var(--cond);font-weight:800;font-size:30px;text-transform:uppercase;margin:0 0 6px}.mcal p{margin:0 auto;max-width:340px}
@@ -1820,7 +1834,7 @@ const RIDERS=[
  {id:'r3',hideRides:1,name:'Yusuf A.',handle:'yusuf.a',city:'Sharjah',ig:'sample_yusuf',bikes:['KTM 390 Duke'],top:167,lean:50,km:3240,rides:57,place:'Jebel Jais',wk:96,color:'#ff7a1a'},
  {id:'r4',name:'Maya L.',handle:'maya.l',city:'Dubai',ig:'sample_maya',bikes:['Triumph Street Triple RS'],top:233,lean:51,km:5600,rides:73,place:'Al Qudra Lakes',wk:150,color:'#b9c0c9'},
  {id:'r5',name:'Hamdan S.',handle:'hamdan.s',city:'Abu Dhabi',ig:'sample_hamdan',bikes:['BMW R 1250 GS'],top:212,lean:41,km:9870,rides:120,place:'Hatta Dam',wk:310,color:'#3a7bd5'}];
-RIDERS.forEach(r=>{r.avatar=r.avatar||'avatar/'+r.id+'.webp'});if(window.PL)RIDERS.length=0;
+RIDERS.forEach(r=>{r.avatar=r.avatar||'avatar/'+r.id+'.webp'});/* Ali 15:15Z Dec 16: sample riders live on only inside the Demo ride (ride map), never anywhere else */const DEMO_RIDERS=RIDERS.map(r=>({...r}));if(window.PL)RIDERS.length=0;
 
 /* ---------- aggregates and badges ---------- */
 function agg(rs){const a={rides:rs.length,km:0,top:0,lean:0,longest:0,days:new Set(),night:0,dawn:0,places:{}};
@@ -1884,6 +1898,7 @@ swipeDown($('#mc'),()=>true,()=>{$('#mc').style.transform='';closeModal()});
 function modal(html,onMount){const was=$('#modal').classList.contains('on');$('#mc').innerHTML=html;$('#modal').classList.add('on');if(was){try{$('#mc').animate([{opacity:.2,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'})}catch(_){}}onMount&&onMount($('#mc'))}
 function closeModal(){$('#modal').classList.remove('on')}
 $('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+function evAsk(q,yes,no,cb){modal(`<p style="margin:0 0 16px;font-size:17px">${esc(q)}</p><div class="row"><button class="btn" id="mN" type="button">${esc(no)}</button><span class="sp"></span><button class="btn pri" id="mY" type="button">${esc(yes)}</button></div>`,m=>{$('#mN',m).onclick=closeModal;$('#mY',m).onclick=()=>{closeModal();cb()}})}
 function ask(q,yes,cb){modal(`<p style="margin:0 0 16px;font-size:17px">${esc(q)}</p><div class="row"><button class="btn" id="mN" type="button">Cancel</button><span class="sp"></span><button class="btn pri" id="mY" type="button">${esc(yes)}</button></div>`,m=>{$('#mN',m).onclick=closeModal;$('#mY',m).onclick=()=>{closeModal();cb()}})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal').classList.contains('on'))closeModal();else if($('#sheet').classList.contains('on'))closeSheet()}});
 /* compress every upload on the device: WebP (keeps transparency), JPEG fallback where WebP encoding isn't supported */
@@ -2186,6 +2201,7 @@ function thumbCard(c,r){const card=c.closest('.rc'),bd=card&&card.querySelector(
 function thumb(canvas,r){const W=canvas.clientWidth,H=canvas.clientHeight;if(!W)return;const d=Math.min(2,devicePixelRatio||1);canvas.width=W*d;canvas.height=H*d;const ctx=canvas.getContext('2d');ctx.setTransform(d,0,0,d,0,0);const b=boundsOf([r]);const pad=12;const k=Math.min((W-2*pad)/Math.max(b[2]-b[0],2e-4),(H-2*pad)/Math.max(b[3]-b[1],2e-4));drawMap(ctx,W,H,{k,cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2},{hi:[r],thumb:1,acc:bike(r.bike)?.color||'#d39a55'})}
 
 function drawPins(ctx,v){const X=x=>(x-v.cx)*v.k+v.W/2,Y=y=>(y-v.cy)*v.k+v.H/2;for(const p of v.layers.pins){if(!p)continue;const x=X(MX(p.lng)),y=Y(MY(p.lat));
+  if(p.you){/* your current location: blue dot with a soft halo (Ali 15:09Z Dec 16, Host a ride) */ctx.save();ctx.translate(x,y);const pr=(performance.now()%2000)/2000;ctx.beginPath();ctx.arc(0,0,10+pr*18,0,7);ctx.fillStyle='rgba(64,156,255,'+(.35*(1-pr)).toFixed(3)+')';ctx.fill();ctx.beginPath();ctx.arc(0,0,11,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fillStyle='#2f8cff';ctx.fill();ctx.font='800 13px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText('YOU',0,24);ctx.fillStyle='#8fc2ff';ctx.fillText('YOU',0,24);ctx.restore();v._youAn||(v._youAn=setInterval(()=>{if(v.dead||!v.cv.isConnected){clearInterval(v._youAn);v._youAn=0;return}v.req()},60));continue}
   ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-4,-10,-13,-14,-13,-24);ctx.arc(0,-24,13,Math.PI,0);ctx.bezierCurveTo(13,-14,4,-10,0,0);ctx.fillStyle=p.c||'#d39a55';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#000';ctx.stroke();
   ctx.font='800 14px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#000';ctx.fillText(p.k||'',0,-24);
   if(p.n){ctx.font='800 15px "Barlow Condensed",sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(p.n.toUpperCase(),0,12);ctx.fillStyle='#fff';ctx.fillText(p.n.toUpperCase(),0,12)}ctx.restore()}}
@@ -2423,11 +2439,12 @@ function isBlk(id){return (S.me.blocked||[]).includes(id)}
 function blockRider(id,after){const r=RIDERS.find(x=>x.id===id);ask(`Block @${r?r.handle:'this rider'}? They won't see you on the live map, find your profile or get pass-by alerts about you, and you won't see them either.`,'Block',()=>{S.me.blocked=[...new Set([...(S.me.blocked||[]),id])];S.me.follow=S.me.follow.filter(x=>x!==id);if(S.me.friends)delete S.me.friends[id];S.notifs=(S.notifs||[]).filter(n=>n.rid!==id);delete LV.inv[id];save();bellUpd();toast('Blocked @'+(r?r.handle:'rider'));after&&after()})}
 function unblock(id){S.me.blocked=(S.me.blocked||[]).filter(x=>x!==id);save();const r=RIDERS.find(x=>x.id===id);toast('Unblocked @'+(r?r.handle:'rider'))}
 /* demo traffic: sample riders on the demo loop (same route as the demo ride) */
-function demoTraffic(){if(window.PL)return window.PLL?PLL.list():[];const tr=R.demoTr;if(!R.on||!R.demo||!tr||tr.length<3)return [];const TT=tr[tr.length-1][2]||1,T=R.demoT||0;
+function demoTraffic(){if(window.PL)return window.PLL?PLL.list():[];return demoSample(RIDERS)}
+function demoSample(SRC){SRC=SRC||DEMO_RIDERS;const tr=R.demoTr;if(!R.on||!R.demo||!tr||tr.length<3)return [];const TT=tr[tr.length-1][2]||1,T=R.demoT||0;
   const at=t=>{t=((t%TT)+TT)%TT;let lo=0,hi=tr.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(tr[m][2]<=t)lo=m;else hi=m}const a=tr[lo],b=tr[hi],k=b[2]>a[2]?(t-a[2])/(b[2]-a[2]):0;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[3]+(b[3]-a[3])*k]};
   const plan=[[1.3,-30],[.75,40],[-.9,TT*.5],[1.15,-90]];const out=[];
-  RIDERS.filter(r=>!isBlk(r.id)).slice(0,plan.length).forEach((r,n)=>{const[sp,off]=plan[n],q=at(T*sp+off);
-    out.push({id:r.id,name:r.name,h:r.handle,top:r.top,to:'Marina',ini:r.name.split(' ').map(w=>w[0]).join(''),color:r.color,lat:q[0],lng:q[1],spd:Math.abs(sp)*q[2],ph:n/4})});
+  SRC.filter(r=>!isBlk(r.id)).slice(0,plan.length).forEach((r,n)=>{const[sp,off]=plan[n],q=at(T*sp+off);
+    out.push({id:SRC===DEMO_RIDERS?'demo-'+r.id:r.id,demo:SRC===DEMO_RIDERS?1:0,name:r.name,h:r.handle,top:r.top,to:'Marina',ini:r.name.split(' ').map(w=>w[0]).join(''),color:r.color,lat:q[0],lng:q[1],spd:Math.abs(sp)*q[2],ph:n/4})});
   return out}
 function liveRiders(){const t=Date.now()/1000;const out=[];const DT=demoTraffic(),DI=new Set(DT.map(r=>r.id));out.push(...DT);
   for(const r of RIDERS){const L=LIVE_ROUTES[r.id];if(!L||!MAPD||isBlk(r.id)||DI.has(r.id))continue;const pts=resample(MAPD.routes[L[0]],100);const n=pts.length;const pos=(L[1]*n+t*L[2]/3.6/100)%(2*n);const i=pos<n?pos:2*n-pos;const a=pts[Math.floor(i)%n],b=pts[Math.min(n-1,Math.floor(i)+1)],f=i%1;
@@ -2981,7 +2998,7 @@ function evCard(e){const d=new Date(e.t),h=who(e.host),n=hostedBy(e.host),L=leve
   <div class="evloc"><button type="button" data-loc="meet"><small>Meetup · ${hm(d)}</small><b>${esc(e.meet.name)}</b><span>${ICO.nav} Open in maps</span></button><button type="button" data-loc="dest"><small>Destination</small><b>${esc(e.dest.name)}</b><span>${ICO.nav} Open in maps</span></button></div>
   ${e.notes?`<p class="evn">${esc(e.notes)}</p>`:''}
   <button class="evhost" type="button" data-host="${e.host}">${avOf(h)}<div class="sp"><small class="mut">Hosted by</small><b>${esc(h.name)}${h.me?' (you)':''}</b><span class="mut small">${n} ride${n===1?'':'s'} hosted</span></div><span class="lvl ${L.cls}">${L.n}</span></button>
-  <div class="evf"><div class="going">${e.going.slice(0,4).map(g=>avOf(who(g))).join('')}<span>${e.going.length} going</span></div><span class="sp"></span><button class="btn sm" type="button" data-share>${ICO.share} Share</button>${past?'<span class="tag">Done</span>':`<button class="btn sm ${me?'':'pri'}" type="button" data-in>${me?'✓ You\'re in':'I\'m in'}</button>`}</div></div></div></article>`}
+  <div class="evf"><div class="going">${e.going.slice(0,4).map(g=>avOf(who(g))).join('')}<span>${e.going.length} going</span></div><span class="sp"></span><button class="btn sm" type="button" data-share>${ICO.share} Share</button>${e.host==='me'?/* Ali 15:20Z Dec 16: the host can cancel (upcoming) or delete (past) their hosted ride */`${past?'<span class="tag">Done</span>':''}<button class="btn sm evdel" type="button" data-evdel>${past?'Delete':'Cancel ride'}</button>`:past?'<span class="tag">Done</span>':`<button class="btn sm ${me?'':'pri'}" type="button" data-in>${me?'✓ You\'re in':'I\'m in'}</button>`}</div></div></div></article>`}
 let EVOPEN=null;
 function mapsRows(p){const ll=p.lat.toFixed(5)+','+p.lng.toFixed(5);return `<div class="prow"><a href="https://www.google.com/maps/dir/?api=1&destination=${ll}" target="_blank" rel="noopener"><span class="mi g">G</span>Google Maps<em>›</em></a><a href="https://waze.com/ul?ll=${ll}&navigate=yes" target="_blank" rel="noopener"><span class="mi w">W</span>Waze<em>›</em></a><a href="https://maps.apple.com/?daddr=${ll}" target="_blank" rel="noopener"><span class="mi a"></span>Apple Maps<em>›</em></a></div>`}
 /* offline place search over the map's own OpenStreetMap names (areas, landmarks, roads); the native app swaps this for 2GIS (Urbi) or Google Places search */
@@ -3017,6 +3034,7 @@ function bindEvents(root){$$('.ev',root).forEach(card=>{const e=S.events.find(x=
   $$('[data-loc]',card).forEach(b=>b.onclick=()=>navChooser(e[b.dataset.loc],b.dataset.loc==='meet'?'Meetup':'Destination'));
   $('[data-host]',card).onclick=()=>e.host==='me'?(go('riders')):riderSheet(e.host);
   $('[data-share]',card).onclick=()=>shareEv(e);
+  const dl=$('[data-evdel]',card);dl&&(dl.onclick=()=>{const past=e.t<Date.now(),n=e.going.filter(x=>x!=='me').length;evAsk((past?`Delete "${e.title}" from your rides?`:`Cancel "${e.title}"?${n?` ${n} rider${n===1?'':'s'} who joined will see it's off.`:''} This can't be undone.`),past?'Delete':'Cancel ride',past?'Keep':'Keep ride',()=>{S.events=S.events.filter(x=>x.id!==e.id);if(EVOPEN===e.id)EVOPEN=null;save();toast(past?'Ride deleted':'Ride cancelled');try{window.clubRefresh&&e.club&&clubRefresh(e.club)}catch(_){}render()})});
   const i=$('[data-in]',card);i&&(i.onclick=()=>{const g=e.going.includes('me');e.going=g?e.going.filter(x=>x!=='me'):[...e.going,'me'];save();toast(g?'Removed from '+e.title:'You\'re in. See you at '+e.meet.name);render()})})}
 /* Host a ride (Ali's mockup 16 Dec): one page. Name, meetup, destination, departure as rows, a map to pin the points, Preview, then Post */
 function hostRide(o){if(window.PRO&&!PRO.gate('host'))return;/* hosting rides is Pro, joining stays free */o=o&&o.club?o:{};const e={id:'ev-'+rid(),title:'',host:'me',t:0,meet:null,dest:null,pace:'Steady',notes:'',going:['me']};if(o.club)e.club=o.club;
@@ -3031,11 +3049,14 @@ function hostRide(o){if(window.PRO&&!PRO.gate('host'))return;/* hosting rides is
    <div class="urow hdt"><b>Departure</b><span id="hrT">Set date & time</span><i>${UI.I.chev}</i><input id="hrTi" type="datetime-local" aria-label="Departure date and time"></div>
   </div>
   <div class="mapc hmap" id="hrMap"><span class="mlbl" id="hrL">Choose meetup point</span>
-   <div class="hfp" id="hrP"><div class="hseg"><button type="button" data-hq="meet"><small><i class="hdm"></i>Meetup</small><b id="hqM">Not set</b></button><button type="button" data-hq="dest"><small><i class="hdd"></i>Destination</small><b id="hqD">Not set</b></button></div><p id="hrH"></p><button class="btn wh" id="hrDone" type="button">Done</button></div></div>
+   <div class="hfp" id="hrP"><div class="hseg"><button type="button" data-hq="meet"><small><i class="hdm"></i>Meetup</small><b id="hqM">Not set</b></button><button type="button" data-hq="dest"><small><i class="hdd"></i>Destination</small><b id="hqD">Not set</b></button></div><p id="hrH"></p><div class="hrbt"><button class="btn" id="hrMe" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>My location</button><button class="btn wh" id="hrDone" type="button">Done</button></div></div></div>
   <button class="btn wh" id="hrGo" type="button" style="width:100%;margin-top:18px">Preview ride</button>`,
   {bar:false,wire:m=>{
    /* Ali 10:27Z Dec 16: full screen must really fill the screen and hosting should be easy: tap a row or the map's full screen button,
       pick Meetup / Destination at the bottom, tap the map or search a place, Done */
+   /* Ali 15:09Z Dec 16: show where you are while picking the meetup / destination. Blue dot, the map starts on you, and "Use my location" sets the point being picked */
+   let you=myLive&&myLive.lat&&Date.now()-(myLive.t||0)<6e5?{lat:myLive.lat,lng:myLive.lng}:null;
+   const youGo=how=>{if(!navigator.geolocation){if(how==='use')toast('Location is not available here');return}try{navigator.geolocation.getCurrentPosition(p=>{if(hm_.dead)return;const had=!!you;you={lat:p.coords.latitude,lng:p.coords.longitude};myLive=Object.assign(myLive||{},{lat:you.lat,lng:you.lng,t:Date.now(),acc:p.coords.accuracy});draw();if(how==='use'){setPt(you.lat,you.lng,'My location');hm_.cx=MX(you.lng);hm_.cy=MY(you.lat);hm_.req()}else if(!had&&!e.meet&&!e.dest)hm_.o.fit()},()=>{if(how==='use')toast('Location is off. Allow it to use where you are')},{enableHighAccuracy:true,maximumAge:30000,timeout:12000})}catch(_){}};
    const setPt=(lat,lng,n)=>{e[pick]={name:n||(pick==='meet'?'Meetup point':'Destination'),lat,lng};draw();if(pick==='meet'&&!e.dest){pick='dest';lbl()}};
    hm_=new MapView($('#hrMap',m),{onTap:(lat,lng,n3)=>setPt(lat,lng,n3),onSearchPick:r=>setPt(r.lat,r.lng,r.n)});
    const big=on=>{const H=$('#hrMap',m);H._full&&H.classList.contains('full')!==on&&H._full(on)};
@@ -3044,9 +3065,9 @@ function hostRide(o){if(window.PRO&&!PRO.gate('host'))return;/* hosting rides is
      $('#hrH',m).textContent=e.meet&&e.dest?'Both points are set. Tap one above to move it, or tap Done.':pick==='meet'?'Tap the map, or search above, where riders meet.':'Now tap the map, or search, where the ride ends.'};
    $$('[data-hq]',m).forEach(b=>b.onclick=()=>{pick=b.dataset.hq;lbl();const P=e[pick];if(P){hm_.cx=MX(P.lng);hm_.cy=MY(P.lat);hm_.req()}});
    $('#hrDone',m).onclick=()=>big(false);
-   const draw=()=>{hm_.set({pins:[e.meet&&{...e.meet,k:'M',c:'#e8304a',n:e.meet.name},e.dest&&{...e.dest,k:'D',c:'#f1f1f3',n:e.dest.name}].filter(Boolean)});$('#hrM',m).textContent=e.meet?e.meet.name:'Choose on map';$('#hrD',m).textContent=e.dest?e.dest.name:'Choose on map';$('#hrM',m).classList.toggle('set',!!e.meet);$('#hrD',m).classList.toggle('set',!!e.dest);$('#hqM',m).textContent=e.meet?e.meet.name:'Not set';$('#hqD',m).textContent=e.dest?e.dest.name:'Not set';$('#hqM',m).classList.toggle('set',!!e.meet);$('#hqD',m).classList.toggle('set',!!e.dest);lbl()};
-   {const me=window.PLX&&PLX.LV&&PLX.LV.me;const c=me&&me.lat?[me.lat,me.lng]:[25.08,55.2];hm_.o.fit=()=>{const P=[e.meet,e.dest].filter(Boolean);if(P.length>1)hm_.fit([MX(Math.min(P[0].lng,P[1].lng)),MY(Math.max(P[0].lat,P[1].lat)),MX(Math.max(P[0].lng,P[1].lng)),MY(Math.min(P[0].lat,P[1].lat))],60);else{const q=P[0]||{lat:c[0],lng:c[1]};hm_.cx=MX(q.lng);hm_.cy=MY(q.lat);hm_.k=2**13;hm_.req()}};[60,520].forEach(t=>setTimeout(()=>{hm_.resize&&hm_.resize();hm_.o.fit()},t))}
-   lbl();draw();
+   const draw=()=>{hm_.set({pins:[you&&{...you,you:1},e.meet&&{...e.meet,k:'M',c:'#e8304a',n:e.meet.name},e.dest&&{...e.dest,k:'D',c:'#f1f1f3',n:e.dest.name}].filter(Boolean)});$('#hrM',m).textContent=e.meet?e.meet.name:'Choose on map';$('#hrD',m).textContent=e.dest?e.dest.name:'Choose on map';$('#hrM',m).classList.toggle('set',!!e.meet);$('#hrD',m).classList.toggle('set',!!e.dest);$('#hqM',m).textContent=e.meet?e.meet.name:'Not set';$('#hqD',m).textContent=e.dest?e.dest.name:'Not set';$('#hqM',m).classList.toggle('set',!!e.meet);$('#hqD',m).classList.toggle('set',!!e.dest);lbl()};
+   {const c=you?[you.lat,you.lng]:[25.08,55.2];hm_.o.fit=()=>{const P=[e.meet,e.dest].filter(Boolean);if(P.length>1)hm_.fit([MX(Math.min(P[0].lng,P[1].lng)),MY(Math.max(P[0].lat,P[1].lat)),MX(Math.max(P[0].lng,P[1].lng)),MY(Math.min(P[0].lat,P[1].lat))],60);else{const q=P[0]||you||{lat:c[0],lng:c[1]};hm_.cx=MX(q.lng);hm_.cy=MY(q.lat);hm_.k=2**13;hm_.req()}};[60,520].forEach(t=>setTimeout(()=>{hm_.resize&&hm_.resize();hm_.o.fit()},t))}
+   lbl();draw();youGo();$('#hrMe',m).onclick=()=>youGo('use');
    $$('[data-hp]',m).forEach(b=>b.onclick=()=>{pick=b.dataset.hp;lbl();big(true)});
    const ti=$('#hrTi',m);ti.value=dtv(d0);ti.onchange=()=>{const v=ti.value;if(!v)return;const d=new Date(v);if(!isNaN(d)){e.t=d.getTime();$('#hrT',m).textContent=when();$('#hrT',m).classList.add('set')}};
    $('#hrGo',m).onclick=()=>{const N=$('#hrN',m);e.title=N.value.trim();if(!e.title){N.focus();return toast('Add a ride name')}if(!e.meet){pick='meet';lbl();big(true);return toast('Tap the map where riders meet')}if(!e.dest){pick='dest';lbl();big(true);return toast('Tap the map where you ride to')}if(!e.t){e.t=d0.getTime()}
@@ -3266,9 +3287,9 @@ function recIdle(){$('#rec').classList.remove('rtst');if(!RIDEBIKE||!S.bikes.som
   <p class="rmh">${mode==='track'?'Record a track session with lean and G-force telemetry.':'Record your route, distance, lean and G-force.'}</p>
   <div class="gow"><button class="go gox" id="rGo" type="button"><i>Start ride</i></button></div>
   ${S.bikes.length>1?`<div class="rbk" id="rBk">${S.bikes.map(x=>`<button type="button" class="rbc${x.id===RIDEBIKE?' on':''}" data-rb="${x.id}" style="--c:${esc(x.color)}"><span class="rbp">${bikePic(x)}</span><span class="rbt"><b>${esc(bikeDisp(x))}</b><small>${fmt(odoNow(x.id).km)} km</small></span></button>`).join('')}</div><div class="rbd">${S.bikes.map(x=>`<i class="${x.id===RIDEBIKE?'on':''}"></i>`).join('')}</div>`:''}
-  <div class="urows rsrows"><button class="urow" id="rCal2" type="button">${UI.I.target}<b>Mount calibration</b><span id="rCalS"></span><i>${UI.I.chev}</i></button><button class="urow" id="rTest" type="button">${UI.I.sliders}<b>Test sensors</b><span></span><i>${UI.I.chev}</i></button></div>
+  <div class="urows rsrows"><button class="urow" id="rTest" type="button">${UI.I.sliders}<b>Test sensors</b><span></span><i>${UI.I.chev}</i></button></div>
   <div class="b2row"><button class="btn" id="rDemo" type="button">Demo ride</button><button class="btn wh mcbtn" id="rCal" type="button">Calibrate mount</button></div><p class="note" id="rPerm"></p>
-  <p class="note" id="rMsg"></p></div>`;mcStat();$('#rCal').onclick=$('#rCal2').onclick=()=>mountCal(RIDEBIKE);
+  <p class="note" id="rMsg"></p></div>`;mcStat();$('#rCal').onclick=()=>mountCal(RIDEBIKE);/* Ali 15:14Z Dec 16: one mount calibration button only (the row above Test sensors removed) */
   $('#rX').onclick=recClose;$$('#rec [data-rm]').forEach(x=>x.onclick=()=>{S.me.rideMode=x.dataset.rm;save();recIdle()});
   {const bk=$('#rBk');if(bk){const cards=[...bk.querySelectorAll('[data-rb]')],cen=c=>c.offsetLeft+c.offsetWidth/2-bk.clientWidth/2;const cur=cards.find(c=>c.dataset.rb===RIDEBIKE);if(cur)bk.scrollLeft=cen(cur);
     const pickNear=()=>{let best=null,bd=1e9;cards.forEach(c=>{const d=Math.abs(cen(c)-bk.scrollLeft);if(d<bd){bd=d;best=c}});if(!best)return;if(best.dataset.rb!==RIDEBIKE){RIDEBIKE=best.dataset.rb;const n=$('#rBkN');n&&(n.textContent=bikeDisp(bike(RIDEBIKE)));mcStat()}
@@ -3276,7 +3297,7 @@ function recIdle(){$('#rec').classList.remove('rtst');if(!RIDEBIKE||!S.bikes.som
     let st=0;bk.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(pickNear,90)},{passive:true});cards.forEach(c=>c.onclick=()=>bk.scrollTo({left:cen(c),behavior:'smooth'}))}}
   $('#rGo').onclick=()=>recGo(false,false,$('#rGo'));$('#rDemo').onclick=()=>recGo(true,false,$('#rGo'));$('#rTest').onclick=()=>recGo(false,true,$('#rGo'));
   try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='denied'?'Location is blocked. iPhone: Settings > Privacy > Location Services':''}).catch(()=>{})}catch(_){}}
-async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;SNS.off=0;SNS.ys=0;HUD.p0=0;
+async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null,free:0/* Ali 15:15Z Dec 16: free roam from an earlier ride stayed on, so the small map never followed the (demo) arrow until full screen reset it */});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;SNS.off=0;SNS.ys=0;HUD.p0=0;
   if(!demo){if(!navigator.geolocation){R.on=false;const m=$('#rMsg');if(m)m.innerHTML='GPS is not available on this device.';return}
     /* nothing here waits any more (Ali 08:03Z): motion permission is asked inside the tap but not awaited, GPS fixes arrive while the ride screen is already up ("Searching GPS") */
     try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().then(q=>{if(q!=='granted')R.motionDenied=true}).catch(()=>{R.motionDenied=true})}catch(_){R.motionDenied=true}
@@ -3292,7 +3313,12 @@ function rideMapUI(){const h=$('#rLive');if(!h||h.querySelector('.rmb'))return;$
   if(!$('#rec .rgv')){$('#rec').insertAdjacentHTML('beforeend',gvsHTML('rgv'));gvsWire($('#rec'))}
   mvInit();rgvInit();
   $('#rmRe').onclick=e=>{e.stopPropagation();R.free=0;$('#rmRe').hidden=true;R.mt=0;/* recenter also brings the zoom back to the ride view (Ali) */const m3=R.map&&R.map.map;if(m3&&R.map.loaded){const full=$('#rec').classList.contains('mapv');const z0=m3.getZoom(),p0=m3.getPitch(),z1=full?16.4:16,p1=full?62:58,t0=performance.now();const st=()=>{const k=Math.min(1,(performance.now()-t0)/650),e=1-Math.pow(1-k,3);try{m3.jumpTo({zoom:z0+(z1-z0)*e,pitch:p0+(p1-p0)*e})}catch(_){}if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}else if(R.map&&!R.map.follow){R.map.k=2**12.6}};
-  h.addEventListener('pointerdown',e=>{if(e.target.closest('.rmb'))return;R.free=performance.now();/* free roam until Recenter (Ali 12:23Z): stop the camera loop at once */if(R.map)R.map._folT=0;const b=$('#rmRe');if(b)b.hidden=false},true);
+  /* free roam until Recenter (Ali 12:23Z). Ali 15:15Z Dec 16: the small map in a demo ride stopped following the arrow; a plain tap (or the finger that
+     started the ride) set free roam. Now only a real drag (8 px) or a pinch frees the camera; a tap keeps it on the arrow */
+  {let pd=null;const free=()=>{R.free=performance.now();if(R.map)R.map._folT=0;const b=$('#rmRe');if(b)b.hidden=false};
+   h.addEventListener('pointerdown',e=>{if(e.target.closest('.rmb'))return;if(pd&&pd.id!==e.pointerId){pd=null;free();return}pd={id:e.pointerId,x:e.clientX,y:e.clientY}},true);
+   h.addEventListener('pointermove',e=>{if(!pd||pd.id!==e.pointerId)return;if(Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>8){pd=null;free()}},true);
+   ['pointerup','pointercancel'].forEach(t=>h.addEventListener(t,e=>{if(pd&&pd.id===e.pointerId)pd=null},true))}
   h.addEventListener('wheel',()=>{R.free=performance.now();const b=$('#rmRe');if(b)b.hidden=false},true)}
 function setMapV(on){const rc=$('#rec');rc.classList.toggle('mapv',on);R.free=0;const b=$('#rmRe');if(b)b.hidden=true;const f=$('#rmFull');if(f)f.innerHTML=on?'<svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':ICO.full;
   if(R.map&&!R.map.follow){if(on){R.map.k=Math.max(R.map.k,2**14.2)}else{R.map.view(0,0);R.map.k=2**12.6}}
@@ -3398,7 +3424,7 @@ async function mountCal(bid){if(window.PL&&!PL.canRide()){PL.noRide('Calibration
   try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const q=await DeviceMotionEvent.requestPermission();if(q!=='granted')throw 0}}catch(_){toast('Motion access is off. Allow it to calibrate the mount');return}
   const b=bike(bid),ov=document.createElement('div');ov.className='mcal';ov.id='mCal';
   ov.innerHTML=`<div class="mc-top"><b>Calibrate mount</b><span class="mut">${esc(b?bikeDisp(b):'')}</span><span class="sp"></span><button class="btn sm ghost" id="mcX" type="button">Cancel</button></div>
-  <div class="mc-viz"><svg class="mc-rig" viewBox="-240 -330 480 350" aria-hidden="true"><g id="mcG"></g></svg><div class="mc-ang" id="mcA">0°</div></div>
+  <div class="mc-viz"><div class="mc-lr l" id="mcLL"><svg viewBox="0 0 48 48" width="54" height="54" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 8A30 30 0 0 0 10 34M10 34l-2-12M10 34l11-5"/></svg><b>Lean left</b></div><div class="mc-lr r" id="mcLR"><svg viewBox="0 0 48 48" width="54" height="54" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8a30 30 0 0 1 28 26M38 34l2-12M38 34l-11-5"/></svg><b>Lean right</b></div><svg class="mc-rig" viewBox="-240 -330 480 350" aria-hidden="true"><g id="mcG"></g></svg><div class="mc-ang" id="mcA">0°</div></div>
   <p class="mc-note">Bike stopped, engine can run. You can't calibrate while riding or moving.</p><div class="mc-dots">${MCS.map(()=>'<i></i>').join('')}</div><h3 id="mcH"></h3><p id="mcP" class="mut"></p><p id="mcW" class="mc-warn"></p>
   <div class="mc-bar"><i id="mcBar"></i></div><div class="mc-end"><button class="btn sm ghost" id="mcRe" type="button">Start again</button><button class="btn sm" id="mcOk" type="button">Done</button></div>`;
   ($('#rec')||document.body).appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
@@ -3409,7 +3435,7 @@ async function mountCal(bid){if(window.PL&&!PL.canRide()){PL.noRide('Calibration
 function mcReset(){Object.assign(MC,{step:0,buf:[],u:null,gL:null,gR:null,W:[[0,0,0],[0,0,0]],st:0,L:0,m:null,warn:''});MC.ov&&MC.ov.classList.remove('done');mcStepUI()}
 function mcStepUI(){const i=Math.min(MC.step,2),d=MC.step>3;$('#mcH').textContent=d?'Mount learned':MCS[i][0];
   $('#mcP').textContent=d?`Saved for this bike. Tilt the bike to check: the gauge follows it right away. Recalibrate if you move the mount.`:MCS[i][1];
-  $$('#mCal .mc-dots i').forEach((x,j)=>{x.classList.toggle('on',j<=MC.step);x.classList.toggle('ok',j<MC.step)});MC.ov.classList.toggle('done',d);try{navigator.vibrate&&MC.step&&navigator.vibrate(18)}catch(_){}}
+  $$('#mCal .mc-dots i').forEach((x,j)=>{x.classList.toggle('on',j<=MC.step);x.classList.toggle('ok',j<MC.step)});{const l=$('#mcLL'),r=$('#mcLR');l&&l.classList.toggle('act',MC.step===1);r&&r.classList.toggle('act',MC.step===2)}MC.ov.classList.toggle('done',d);try{navigator.vibrate&&MC.step&&navigator.vibrate(18)}catch(_){}}
 function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;if(MC.step<=3&&((R.on&&!R.demo?R.speed:MC.spd)>1.5)){MC.st=0;MC.prog=0;if(MC.warn!=='mv'){MC.warn='mv';const el=$('#mcW');if(el)el.textContent='You are moving. Stop the bike to calibrate.'}return}if(MC.warn==='mv'){MC.warn='';const el=$('#mcW');if(el)el.textContent=''}if(!MC.got){MC.got=true;const w=$('#mcW');if(w)w.textContent=''}
   const now=performance.now();let dt=(now-(MC.lt||now))/1000;MC.lt=now;if(!(dt>0&&dt<.2))dt=.016;
   const gn=norm([g.x,g.y,g.z]),w=e.rotationRate;
@@ -3442,7 +3468,7 @@ function mcDraw(){const G=$('#mcG');if(!G)return;
   const now=performance.now(),dt=Math.min(.1,Math.max(.001,(now-(MC.dt0||now))/1000));MC.dt0=now;const raw=MC.L||0,tg=Math.abs(raw)<2?0:raw;
   MC.Ls=(MC.Ls||0)+(tg-(MC.Ls||0))*Math.min(1,dt/.2);if(MC.Lq==null||Math.abs(MC.Ls-MC.Lq)>=.8)MC.Lq=Math.round(MC.Ls);if(Math.abs(MC.Ls)<.6)MC.Lq=0;
   const L=MC.Lq,Lr=L;if(lr7On()){lr7Put(G,Lr,250);G._k=null}else if(G._k!==Lr+(S.me.helmet||'')+(S.me.bikeSt||1)+(S.me.riderSt||6)+'|'+(S.me.bikeSym??1)+'.'+(S.me.riderAnim||0)+'.'+(S.me.riderRig||0)){G._k=Lr+(S.me.helmet||'')+(S.me.bikeSt||1)+(S.me.riderSt||6)+'|'+(S.me.bikeSym??1)+'.'+(S.me.riderAnim||0)+'.'+(S.me.riderRig||0);G._l7=null;G.innerHTML=leanArt(Lr,250,1.4)}
-  const a=$('#mcA');if(a){const n=Math.round(Math.abs(L)),t=n+'°'+(n>=2?(L<0?' L':' R'):'');if(a.textContent!==t)a.textContent=t}const bar=$('#mcBar');if(bar)bar.style.width=(MC.step>3?100:(MC.prog||0)*100)+'%'}
+  {const l=$('#mcLL'),r=$('#mcLR');l&&l.classList.toggle('now',L<=-2);r&&r.classList.toggle('now',L>=2)}const a=$('#mcA');if(a){const n=Math.round(Math.abs(L)),t=n+'°'+(n>=2?(L<0?' L':' R'):'');if(a.textContent!==t)a.textContent=t}const bar=$('#mcBar');if(bar)bar.style.width=(MC.step>3?100:(MC.prog||0)*100)+'%'}
 (function(){let st=null;const Y=e=>e.touches?e.touches[0].clientY:e.clientY;
   const down=e=>{const o=e.target&&e.target.closest&&e.target.closest('#mCal');if(!o||!o.classList.contains('on')||(e.touches&&e.touches.length>1)||e.target.closest('button,input,a'))return;st={o,y:Y(e),t:performance.now(),dy:0,on:0}};
   const move=e=>{if(!st)return;const dy=Y(e)-st.y;if(!st.on){if(dy<8)return;st.on=1;st.y+=8;st.o.classList.add('drag')}st.dy=Math.max(0,Y(e)-st.y);st.o.style.setProperty('transform','translateY('+st.dy+'px)','important')};
@@ -3518,7 +3544,7 @@ function demoRun(){if(MAPD&&MAPD.routes&&!MAPD.routes.mloop)MAPD.routes.mloop=ML
     const p=[+L(a[0],b[0]).toFixed(6),+L(a[1],b[1]).toFixed(6),Math.round(T),Math.round(L(a[3],b[3])),Math.round(L(a[4],b[4]))];const pv=R.pts[R.pts.length-1];
     R.speed=p[3]/3.6;R.lean=R.lean*.85+p[4]*.15;leanMax();gUpd(Math.tan(Math.abs(R.lean)*D2R),.4);if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=T;
     if(!pv||hav(pv,p)>4){p.push(Math.round(Math.hypot(HUD.g[0],HUD.g[1])*100));R.pts.push(p)}},125)}
-function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(R.tmo);R.tmo=setTimeout(()=>{R.raf=requestAnimationFrame(tick)},500);return}if(R.map&&performance.now()-(R.mt||0)>600){R.mt=performance.now();const tr=R.pts;const mv=$('#rec').classList.contains('mapv');let riders=[];try{riders=liveRiders().filter(r=>!r.me)}catch(_){}
+function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(R.tmo);R.tmo=setTimeout(()=>{R.raf=requestAnimationFrame(tick)},500);return}if(R.map&&performance.now()-(R.mt||0)>600){R.mt=performance.now();const tr=R.pts;const mv=$('#rec').classList.contains('mapv');let riders=[];try{riders=liveRiders().filter(r=>!r.me);if(window.PL&&R.demo)riders=riders.concat(demoSample().map(r=>({...r,x:MX(r.lng),y:MY(r.lat)})))}catch(_){}
       if(tr.length<=1&&R.here&&R.map.follow&&!R.demo){R.map.set({riders,track:[R.here],kmh:R.speed*3.6});if(!R.free)R.map.follow(R.here[0],R.here[1],null,mv)}
       if(tr.length>1&&R.map.follow){const hd=trHead(tr);R.map.set({riders,track:tr,hd,kmh:R.speed*3.6});const l=tr[tr.length-1];const follow=!R.free;if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.follow(l[0],l[1],hd,mv)}}
       else if(tr.length>1){R.map.set({hi:[{id:'lv',track:tr.slice()}],riders});const l=tr[tr.length-1];const follow=!R.free;
@@ -4137,7 +4163,7 @@ function rChats(){dmSeed();const ids=Object.keys(S.dm).filter(id=>S.dm[id].m.len
 function dmPick(){sheet(`<div class="sh"><h3>New chat</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <div class="rsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="lq" type="search" placeholder="Name, @handle, bike or city" autocomplete="off" enterkeyhint="search"></div>
   <div class="list" id="lqL">${riderRows('')}</div>`,m=>{$('#sx',m).onclick=closeSheet;const q=$('#lq',m),wl=()=>$$('#lqL [data-u]',m).forEach(x=>x.onclick=()=>dmOpen(x.dataset.u));wl();q.oninput=()=>{$('#lqL',m).innerHTML=riderRows(q.value);wl()}})}
-function dmHTML(id){const d=S.dm[id];let last='';return (d&&d.m.length?d.m.map(m=>{const t=new Date(m.t),day=ymd(t),me=m.u==='me';const sep=day!==last?`<div class="cday">${day===ymd(new Date())?'Today':niceS(t)}</div>`:'';last=day;return sep+`<div class="cmsg${me?' me':''}${m.p?' pend':''}${m.f?' fail':''}"${m.c?` data-c="${esc(m.c)}"`:''}><div class="cbub"><span>${esc(m.x)}</span><em>${hm(t)}</em></div></div>`}).join('')+(window.PLC?PLC.seen(id):''):`<div class="empty">Say hi to ${esc(who(id).name)}.</div>`)+(dmOpen.typ===id?`<div class="cmsg dmtyp"><div class="cbub"><span><i></i><i></i><i></i></span></div></div>`:'')}
+function dmHTML(id){const d=S.dm[id];let last='';return (d&&d.m.length?d.m.map((m,i,A)=>{const t=new Date(m.t),day=ymd(t),me=m.u==='me';const sep=day!==last?`<div class="cday">${day===ymd(new Date())?'Today':niceS(t)}</div>`:'';last=day;/* Ali 15:03Z Dec 16 "chat messy": messages from the same person within 5 min stack tight as one group; the time shows once under the group */const sm=(x,y)=>x&&y&&x.u===y.u&&Math.abs(y.t-x.t)<3e5&&ymd(new Date(x.t))===ymd(new Date(y.t)),pc=!sep&&sm(A[i-1],m),nc=sm(m,A[i+1]);return sep+`<div class="cmsg${me?' me':''}${pc?' gc':''}${nc?' gn':''}${m.p?' pend':''}${m.f?' fail':''}"${m.c?` data-c="${esc(m.c)}"`:''}><div class="cbub"><span>${esc(m.x)}</span><em>${hm(t)}</em></div></div>`}).join('')+(window.PLC?PLC.seen(id):''):`<div class="empty">Say hi to ${esc(who(id).name)}.</div>`)+(dmOpen.typ===id?`<div class="cmsg dmtyp"><div class="cbub"><span><i></i><i></i><i></i></span></div></div>`:'')}
 function dmOpen(id){dmSeed();if(isBlk(id))return toast('Unblock this rider to message them');const r=who(id);if(!S.dm[id])S.dm[id]={read:Date.now(),m:[]};S.dm[id].read=Date.now();save();dmBadge();dmOpen.cur=id;window.PLC&&PLC.open(id);
   sheet(`<div class="sh dmsh" data-dm="${esc(id)}"><button class="dmhd" id="dmP" type="button" aria-label="Chat options for ${esc(r.name)}">${avOf(r)}<span class="sp"><b>${esc(r.name)}</b><small>@${esc(r.handle||'')}${LIVE_ROUTES[id]?' · riding now':''}<span id="dmOn">${window.PLC&&PLC.on(id)?' · online':''}</span></small></span><span class="ib dmdots" aria-hidden="true">${UI.I.dots}</span></button><button class="ibtn glass" id="sx" type="button" aria-label="Back">${UI.I.back}</button></div>
   <button class="dmtop" id="dmPf" type="button" aria-label="Open ${esc(r.name)}'s profile">${avOf(r)}<b>${esc(r.name)}</b><small>@${esc(r.handle||'')}${r.city?' · '+esc(r.city):''}</small></button>
@@ -5362,7 +5388,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=19">
+<link rel="stylesheet" href="pl/ui.css?v=20">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
