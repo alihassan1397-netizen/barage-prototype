@@ -543,3 +543,13 @@ body:has(.dock .drow .dlv:not(.solo)) .fab.ksw.live{bottom:calc(var(--dockh,80px
 .unh.ok{color:#3ecf7a}.unh.no{color:#ff6b7f}
 .unin.lock{opacity:.55}
 .unpg .btn:disabled{opacity:.38}
+html.noride #recBtn{display:none!important}
+/* Home top buttons = the same rounded squares as the Motorcycles page (Ali 06:46Z Dec 16) */
+#v-home .top{gap:10px}
+#v-home .top .ibtn{width:48px!important;height:48px!important;border-radius:18px!important;background:#1d1d20!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;display:grid;place-items:center;flex:none}
+#v-home .top .ibtn svg{width:23px!important;height:23px!important}
+#v-home .top .hgar{display:flex!important}
+#v-home .top .hgar svg{width:20px!important;height:20px!important}
+#v-home .top .bell i{top:6px;right:6px}
+#v-home .top .bsel{min-width:0;flex:1 1 auto}
+#v-home .top .bsel>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

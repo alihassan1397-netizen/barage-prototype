@@ -16,6 +16,8 @@
   const isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const isPhone = /iPhone|iPod|Android|Mobile/i.test(ua) || isIPad;
   const canRide = () => isPhone || /[?&]ride=1\b/.test(location.search);
+  /* Ali 06:46Z Dec 16: no RIDE button at all on computers */
+  if (!canRide()) document.documentElement.classList.add('noride');
 
   /* ---------- tiny helpers ---------- */
   const ls = {
