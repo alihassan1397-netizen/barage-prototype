@@ -178,6 +178,8 @@
           spin.n = (spin.n || 0) + 1; if (live && spin.n % 2 === 0) live.tick(t);
           raf = requestAnimationFrame(spin); };
         raf = requestAnimationFrame(spin);
+        /* Ali 13:36Z: the homepage hero is one continuous world (site/cinema.js): riders always riding, only the camera moves */
+        if (!G && o.tour !== false && window.PLCinema && PLCinema.world) { api.cine = PLCinema.world(map, ml); return; }
         if (!G && o.tour !== false) {
           let hops = 0;
           const next = () => { if (dead) return;

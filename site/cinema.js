@@ -3,7 +3,8 @@
       with a slow float; speed cameras sit by the road and the crew gets a "Speed camera ahead" alert.
    2. The camera pulls out over the city: friend groups riding together in clusters in different areas.
    3. One rider in a group stops: crash detected, the crew is alerted.
-   It's a showcase loop drawn on the hero map, not live data. PLCinema.run(map, ml) -> Promise (resolves when done). */
+   Since Ali 13:36Z: all of it runs at once as one continuous world, and only the camera moves (see world()).
+   It's a showcase drawn on the hero map, not live data. PLCinema.world(map, ml) -> { stop() } */
 (function () {
   'use strict';
   const ROOT = /^\/site\//.test(location.pathname) ? '/' : '/';
@@ -44,14 +45,18 @@
   .cin-r svg{width:34px;height:34px;filter:drop-shadow(0 0 6px rgba(232,48,74,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.6))}
   .cin-r.fr svg{filter:drop-shadow(0 0 5px rgba(255,255,255,.55)) drop-shadow(0 2px 3px rgba(0,0,0,.6))}
   .cin-r.sm,.cin-r.sm svg{width:18px;height:18px}
+  .cin-r.sm svg{transform:scale(calc(.5 + var(--cinz,1)))}
   .cin-tag{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);white-space:nowrap;font:600 11px/1 Inter,system-ui,sans-serif;color:#fff;
     background:rgba(18,18,20,.82);border:1px solid rgba(255,255,255,.14);padding:5px 8px;border-radius:999px;letter-spacing:.01em}
-  .cin-r{opacity:0;transition:opacity .6s ease}
-  .cin-r.on{opacity:1}
-  .cin-g,.cin-crash,.cin-card,.cin-cam{transition:opacity .6s ease}
+  /* MapLibre writes an inline opacity on every marker root, so all fades below act on a child element */
+  .cin-r svg{opacity:0;transition:opacity .6s ease}
+  .cin-r.on svg{opacity:var(--f,1)}
+  .cin-r.big svg{transform:scale(var(--cinz,1));transition:opacity .6s ease,transform .3s}
   .cin-fade{opacity:0!important}
-  .cin-nt{display:flex;align-items:center;gap:5px;opacity:0;transition:opacity .6s ease;pointer-events:none}
-  .cin-nt.on{opacity:1}
+  .cin-nt{display:flex;align-items:center;gap:5px;pointer-events:none}
+  .cin-nt b,.cin-nt>i{opacity:0;transition:opacity .6s ease}
+  .cin-nt.on b,.cin-nt.on>i{opacity:var(--f,1)}
+  .cin-far .cin-nt b,.cin-far .cin-nt>i,.cin-far .cin-alert{opacity:0!important}
   .cin-nt.r{margin-left:16px}.cin-nt.l{margin-right:16px;flex-direction:row-reverse}
   .cin-nt b{font:700 12px/1 "Barlow Condensed",Inter,system-ui,sans-serif;letter-spacing:.02em;color:#3dff7a;text-shadow:0 0 8px rgba(61,255,122,.75);
     background:rgba(6,20,10,.78);border:1px solid rgba(61,255,122,.75);box-shadow:0 0 10px rgba(61,255,122,.35);padding:4px 7px;border-radius:7px}
@@ -65,16 +70,20 @@
     opacity:0;transition:opacity .35s, transform .35s;pointer-events:none}
   .cin-alert.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
   .cin-alert img{width:16px;height:16px}
-  .cin-g{font:700 12px/1 Inter,system-ui,sans-serif;color:#fff;background:rgba(18,18,20,.86);border:1px solid rgba(255,255,255,.16);border-radius:999px;
-    padding:6px 10px 6px 6px;display:flex;align-items:center;gap:6px;white-space:nowrap;transform:translateY(-26px);opacity:0;transition:opacity .5s;pointer-events:none}
-  .cin-g.on{opacity:1}
+  .cin-g{pointer-events:none}
+  .cin-gi{font:700 12px/1 Inter,system-ui,sans-serif;color:#fff;background:rgba(18,18,20,.86);border:1px solid rgba(255,255,255,.16);border-radius:999px;
+    padding:6px 10px 6px 6px;display:flex;align-items:center;gap:6px;white-space:nowrap;transform:translateY(-26px);opacity:0;transition:opacity .5s}
+  .cin-g.on .cin-gi{opacity:var(--f,1)}
   .cin-g i{width:8px;height:8px;border-radius:50%;background:#2ecc71;box-shadow:0 0 8px #2ecc71}
   .cin-g span{color:rgba(255,255,255,.6);font-weight:600}
   .cin-crash{width:18px;height:18px;border-radius:50%;background:#e8304a;box-shadow:0 0 0 0 rgba(232,48,74,.7);animation:cinCrash 1s ease-out infinite;pointer-events:none}
+  .cin-crw{pointer-events:none}.cin-crw .cin-crash{opacity:0;transition:opacity .6s}.cin-crw.on .cin-crash{opacity:1}
+  .cin-cw.inv .cin-card{border-color:rgba(61,255,122,.6)}.cin-dot{width:12px;height:12px;border-radius:50%;background:#3dff7a;box-shadow:0 0 10px #3dff7a;margin:0 4px}
   @keyframes cinCrash{0%{box-shadow:0 0 0 0 rgba(232,48,74,.75)}100%{box-shadow:0 0 0 46px rgba(232,48,74,0)}}
+  .cin-cw{pointer-events:none}
   .cin-card{display:flex;align-items:center;gap:10px;background:rgba(18,18,20,.94);border:1px solid rgba(232,48,74,.6);border-radius:16px;padding:10px 14px 10px 10px;
     color:#fff;font:600 13px/1.25 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.55);transform:translateY(-40px) scale(.92);opacity:0;transition:opacity .4s, transform .4s cubic-bezier(.2,1.4,.4,1);pointer-events:none;white-space:nowrap}
-  .cin-card.on{opacity:1;transform:translateY(-48px) scale(1)}
+  .cin-cw.on .cin-card{opacity:1;transform:translateY(-48px) scale(1)}
   .cin-card img{width:30px;height:30px}
   .cin-card small{display:block;color:rgba(255,255,255,.6);font-weight:500;font-size:11.5px;margin-top:2px}`;
   let styled = false;
@@ -83,122 +92,167 @@
   const ARROW_W = '<svg viewBox="0 0 24 24"><path d="M12 2.5 19.5 20 12 16.2 4.5 20z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const lerp = (a, b, u) => a + (b - a) * u, angD = (a, b) => ((b - a + 540) % 360) - 180;
+  const mod = (a, n) => ((a % n) + n) % n;
 
-  function run(map, ml) {
+  /* One continuous world (Ali 13:36Z Dec 16): every rider is on the map all the time and keeps riding;
+     only the camera moves, gliding from spot to spot with no cuts. The whole thing repeats every C seconds,
+     and each group "resets" only while the camera is far away from it (with a quick fade), so no jump is ever seen.
+     Timeline (seconds in the cycle):
+       0-14   helicopter follow cam on the Downtown crew down Sheikh Zayed Road (speed camera alert, a crew passing the other way)
+       14-19  glide to Jumeirah
+       19-31  Jumeirah cruisers: one rider goes down, crash detected, the riders behind stop to help
+       31-36  pull up and out
+       36-46  overview of the city: friend groups riding everywhere
+       46-51  glide to Al Khail Road
+       51-62  side tracking shot of the Al Khail riders: a ride invite goes out
+       62-67  glide back to the Downtown crew, and round again */
+  const C = 67, TR = 5;
+  function world(map, ml) {
     style();
-    let dead = false; const marks = [];
+    let dead = false, raf = 0; const marks = [];
     const mk = (el, ll, o) => { const m = new ml.Marker(Object.assign({ element: el }, o || {})).setLngLat(ll).addTo(map); marks.push(m); return m; };
-    const clean = () => { marks.forEach(m => { try { m.remove(); } catch (_) {} }); marks.length = 0; };
-    const done = new Promise(async resolve => {
-      try {
-        /* ---------- 1. the drone run down Sheikh Zayed Road ---------- */
-        const NE = 13; /* north-east carriageway sits ~13 m right of the centreline */
-        const crew = [
-          { n: 'ali', lane: 1, gap: 0, side: 1 }, { n: 'sara', lane: 0, gap: -26, side: -1 }, { n: 'omar', lane: 2, gap: -44, side: 1 }, { n: 'zay', lane: 1, gap: -70, side: -1 }];
-        /* the arrow turns with the road; the name tag is its own marker so it stays upright and never spins (Ali 11:36Z) */
-        crew.forEach((c, i) => {
-          const el = document.createElement('div'); el.className = 'cin-r' + (i ? ' fr' : ''); el.innerHTML = i ? ARROW_W : ARROW;
-          c.m = mk(el, [SZR[0][0], SZR[0][1]], { rotationAlignment: 'map', pitchAlignment: 'viewport' });
-          const tg = document.createElement('div'); tg.className = 'cin-nt ' + (c.side > 0 ? 'r' : 'l'); tg.innerHTML = `<b>${c.n}</b><i>0 km/h</i>`;
-          if (i === 0) { const a = document.createElement('div'); a.className = 'cin-alert'; a.innerHTML = `<img src="${ROOT}pl/ic/cam.webp" alt=""><span>Speed camera in 300 m</span>`; tg.append(a); c.alert = a; }
-          c.sp = tg.querySelector('i'); c.t = mk(tg, [SZR[0][0], SZR[0][1]], { anchor: c.side > 0 ? 'left' : 'right' });
+    const box = map.getContainer(), W = () => box.clientWidth || 1280, H = () => box.clientHeight || 720;
+    const NE = 13, V = 27.5;                       /* north-east carriageway; ~99 km/h, inside the 100 limit */
+    const SZRP = { len: LEN, at: (x, side) => at(x, side) };
+    const arrow = (cls, lead) => { const el = document.createElement('div'); el.className = 'cin-r ' + cls + (lead ? '' : ' fr'); el.innerHTML = lead ? ARROW : ARROW_W; return el; };
+    /* fade for a reset: 0 right at the reset moment, 1 after 0.7 s either side */
+    const resetFade = (tc, r) => { const d = Math.abs(angD(0, (tc - r) / C * 360)) / 360 * C; return smooth(d / .7); };
+
+    /* ---- the Downtown crew (big cursors, green name tags with speed) ---- */
+    const crew = [{ n: 'ali', lane: 1, gap: 0, side: 1 }, { n: 'sara', lane: 0, gap: -26, side: -1 }, { n: 'omar', lane: 2, gap: -44, side: 1 }, { n: 'zay', lane: 1, gap: -70, side: -1 }];
+    const CREW_RESET = 52, crewS = tc => 1000 - V * mod(0 - CREW_RESET, C) + V * mod(tc - CREW_RESET, C);
+    crew.forEach((c, i) => {
+      c.m = mk(arrow('big', !i), [SZR[0][0], SZR[0][1]], { rotationAlignment: 'map', pitchAlignment: 'viewport' });
+      const tg = document.createElement('div'); tg.className = 'cin-nt ' + (c.side > 0 ? 'r' : 'l'); tg.innerHTML = `<b>${c.n}</b><i>97 km/h</i>`;
+      if (!i) { const a = document.createElement('div'); a.className = 'cin-alert'; a.innerHTML = `<img src="${ROOT}pl/ic/cam.webp" alt=""><span>Speed camera in 300 m</span>`; tg.append(a); c.alert = a; }
+      c.sp = tg.querySelector('i'); c.t = mk(tg, [SZR[0][0], SZR[0][1]], { anchor: c.side > 0 ? 'left' : 'right' });
+    });
+    const camsAt = [1350, 1900];
+    camsAt.forEach(s => { const p = at(s, NE + 16); const el = document.createElement('div'); el.className = 'cin-cam'; mk(el, [p.lng, p.lat]); });
+
+    /* ---- friend groups (small cursors + a group pill) ---- */
+    const G = [
+      /* passes the crew the other way, mid drone shot */
+      { n: 'Downtown night ride', k: 5, p: SZRP, side: -NE, dir: -1, v: 25, reset: 52, sAt: [7, 1192] },
+      { n: 'Jumeirah cruisers', k: 5, p: mkPath(GP.jum), v: 22, reset: 4, sAt: [21, 1250], crash: true },
+      { n: 'Al Quoz crew', k: 3, p: mkPath(GP.quoz), v: 24, reset: 8, sAt: [40, 1300] },
+      { n: 'Al Khail riders', k: 6, p: mkPath(GP.khail), v: 25, reset: 12, sAt: [56, 1900] },
+      { n: 'Business Bay', k: 3, p: mkPath(GP.bb), v: 20, reset: 26, sAt: [40, 1200] },
+      { n: 'Meydan loop', k: 4, p: mkPath(GP.meydan), v: 22, reset: 8, sAt: [40, 1300] }];
+    G.forEach(g => {
+      /* s(tc): position of the pack leader; it rides on and is moved back once per cycle at g.reset */
+      g.dir = g.dir || 1; const base = g.sAt[1] - g.dir * g.v * mod(g.sAt[0] - g.reset, C); g.sOf = tc => base + g.dir * g.v * mod(tc - g.reset, C);
+      g.lab = document.createElement('div'); g.lab.className = 'cin-g'; g.lab.innerHTML = `<div class="cin-gi"><i></i>${g.n} <span>· ${g.k}</span></div>`;
+      g.lm = mk(g.lab, [55.27, 25.19], { anchor: 'bottom' });
+      g.r = []; for (let j = 0; j < g.k; j++) g.r.push({ j, m: mk(arrow('sm', !j), [55.27, 25.19], { rotationAlignment: 'map', pitchAlignment: 'viewport' }) });
+    });
+    const jum = G[1], khail = G[3];
+    /* crash: Jumeirah rider 3 goes down at 22 s, the two behind ease to a stop beside them */
+    const CRASH_T = 22.5, ring = document.createElement('div'); ring.className = 'cin-crw'; ring.innerHTML = '<i class="cin-crash" style="display:block"></i>'; const ringM = mk(ring, [55.27, 25.19]);
+    const card = document.createElement('div'); card.className = 'cin-cw'; card.innerHTML = `<div class="cin-card"><img src="${ROOT}pl/ic/crash.webp" alt=""><div>Crash detected · @maya<small>Jumeirah cruisers alerted, location shared</small></div></div>`;
+    const cardM = mk(card, [55.27, 25.19], { anchor: 'bottom' });
+    const inv = document.createElement('div'); inv.className = 'cin-cw inv'; inv.innerHTML = `<div class="cin-card"><i class="cin-dot"></i><div>Ride invite · Meydan loop, 9 PM<small>@zay invited the Al Khail riders</small></div></div>`;
+    const invM = mk(inv, [55.27, 25.19], { anchor: 'bottom' });
+
+    let lastTc = -1;
+    function place(tc, tAbs) {
+      /* the crew */
+      const sp = crewS(tc), cf = resetFade(tc, CREW_RESET);
+      crew.forEach((c, i) => {
+        const p = at(sp + c.gap + Math.sin(tAbs * .45 + i * 1.7) * 2.5, NE - 3.6 + c.lane * 3.6);
+        c.m.setLngLat([p.lng, p.lat]); c.m.setRotation(p.h); c.t.setLngLat([p.lng, p.lat]);
+        c.m.getElement().style.setProperty('--f', cf); c.t.getElement().style.setProperty('--f', cf);
+        if (Math.floor(tAbs * 2) !== c.lu) { c.lu = Math.floor(tAbs * 2); c.sp.textContent = Math.round(97 + Math.sin(tAbs * .7 + i * 2) * 2.2) + ' km/h'; }
+      });
+      const next = camsAt.find(x => x > sp), d = next ? next - sp : 1e9;
+      crew[0].alert.classList.toggle('on', d < 320 && d > 40 && tc < 16);
+      if (d < 320) { const txt = 'Speed camera in ' + Math.max(50, Math.round(d / 50) * 50) + ' m'; if (crew[0].alert.lastChild.textContent !== txt) crew[0].alert.lastChild.textContent = txt; }
+      /* the groups */
+      G.forEach(g => {
+        const s = g.sOf(tc), f = resetFade(tc, g.reset);
+        let lead = null;
+        g.r.forEach(r => {
+          let a = s - g.dir * r.j * 55 + Math.sin(tAbs * .6 + r.j) * 4;
+          if (g.crash && (tc > CRASH_T || tc < g.reset)) {
+            const sc = g.sOf(CRASH_T) - 2 * 55;                     /* where rider 3 went down */
+            if (r.j === 2) { const x = a - sc; a = sc + 18 * (1 - Math.exp(-Math.max(0, x) / 18)); }
+            if (r.j > 2) { const tgt = sc - 16 * (r.j - 2), x = a - (tgt - 45); if (x > 0) a = tgt - 45 * Math.exp(-x / 45); }
+          }
+          const sideOff = (g.side || 0) + (r.j % 2 ? 4 : -4);
+          const q = g.p.at(a, sideOff), h = g.dir === -1 ? q.h + 180 : q.h;
+          r.m.setLngLat([q.lng, q.lat]); r.m.setRotation(h); r.m.getElement().style.setProperty('--f', f); r.ll = [q.lng, q.lat];
+          if (!r.j) lead = q;
         });
-        const camsAt = [1350, 2450];
-        camsAt.forEach(s => { const p = at(s, NE + 16); const el = document.createElement('div'); el.className = 'cin-cam'; mk(el, [p.lng, p.lat]); });
-        /* helicopter follow cam (Ali 11:36Z): eases in from the Downtown view, then flies with the crew from behind and above,
-           slowly orbiting a little; every camera value is low-pass filtered so there are no hiccups. The crew rides in the lower
-           part of the screen (map padding), clear of the headline. */
-        const V = 27.5, T1 = 13, s0 = 650;   /* ~99 km/h, inside the 100 limit */
-        const H = map.getContainer().clientHeight;
-        const p0 = at(s0, NE);
-        map.easeTo({ padding: { top: Math.round(H * .52), bottom: 0, left: 0, right: 0 }, duration: 0 });
-        await new Promise(r => { map.flyTo({ center: [p0.lng, p0.lat], zoom: 16.3, pitch: 62, bearing: p0.h - 18, duration: 2600, curve: 1.15, essential: true,
-          easing: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 }); map.once('moveend', r); setTimeout(r, 3200); });
-        crew.forEach(c => { c.m.getElement().classList.add('on'); c.t.getElement().classList.add('on'); });
-        if (dead) return resolve();
-        const cam = { x: p0.lng, y: p0.lat, b: p0.h - 18, z: 16.3, p: 62 };
-        let last = performance.now();
-        const t0 = performance.now();
-        await new Promise(res => {
-          const step = now => {
-            if (dead) return res();
-            const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
-            const u = clamp(t / T1, 0, 1), sp = s0 + V * t;
-            crew.forEach((c, i) => {
-              const p = at(sp + c.gap + Math.sin(t * .45 + i * 1.7) * 2.5, NE - 3.6 + c.lane * 3.6);
-              c.m.setLngLat([p.lng, p.lat]); c.m.setRotation(p.h); c.t.setLngLat([p.lng, p.lat]);
-              if ((i + Math.floor(t * 2)) % 2 === 0 || t < .1) c.sp.textContent = Math.round(97 + Math.sin(t * .7 + i * 2) * 2.2) + ' km/h';
-            });
-            const next = camsAt.find(x => x > sp); const d = next ? next - sp : 1e9;
-            if (crew[0].alert) { crew[0].alert.classList.toggle('on', d < 320 && d > 40); if (d < 320) crew[0].alert.lastChild.textContent = 'Speed camera in ' + Math.max(50, Math.round(d / 50) * 50) + ' m'; }
-            /* target: the middle of the pack, a slow orbit from -18 to +16 degrees, gently lower and closer */
-            const tp = at(sp - 30, NE), tb = tp.h - 18 + 34 * ease(u), tz = 16.3 + .35 * ease(u), tpi = 62 + 6 * ease(u);
-            const k = 1 - Math.exp(-dt * 3.2);   /* critically damped follow */
-            cam.x += (tp.lng - cam.x) * k; cam.y += (tp.lat - cam.y) * k;
-            cam.b += (((tb - cam.b + 540) % 360) - 180) * k; cam.z += (tz - cam.z) * k; cam.p += (tpi - cam.p) * k;
-            map.jumpTo({ center: [cam.x, cam.y], zoom: cam.z, bearing: cam.b, pitch: cam.p });
-            if (t >= T1) return res();
-            requestAnimationFrame(step);
-          };
-          requestAnimationFrame(step);
-        });
-        crew.forEach(c => { c.m.getElement().classList.remove('on'); c.t.getElement().classList.remove('on'); });
-        if (dead) return resolve();
-        /* ---------- 2. pull out: friend groups riding all over the city ---------- */
-        const SZRP = { len: LEN, at: (x, side) => at(x, side) };
-        const groups = [
-          { n: 'SZR night crew', k: 4, p: SZRP, s0: 650 + V * T1 + 250, side: NE },
-          { n: 'Jumeirah cruisers', k: 5, p: mkPath(GP.jum), s0: 900 },
-          { n: 'Al Quoz crew', k: 3, p: mkPath(GP.quoz), s0: 900 },
-          { n: 'Al Khail riders', k: 6, p: mkPath(GP.khail), s0: 1200 },
-          { n: 'Business Bay', k: 3, p: mkPath(GP.bb), s0: 900 },
-          { n: 'Meydan loop', k: 4, p: mkPath(GP.meydan), s0: 900 }];
-        groups.forEach(g => { g.c = g.p.at(g.s0, 0); });
-        const dots = [];
-        groups.forEach((g, gi) => {
-          const lab = document.createElement('div'); lab.className = 'cin-g'; lab.innerHTML = `<i></i>${g.n} <span>· ${g.k}</span>`;
-          g.lab = lab; g.lm = mk(lab, [g.c.lng, g.c.lat], { anchor: 'bottom' });
-          for (let j = 0; j < g.k; j++) { const el = document.createElement('div'); el.className = 'cin-r sm' + (j ? ' fr' : ''); el.innerHTML = j ? ARROW_W : ARROW;
-            const m = mk(el, [g.c.lng, g.c.lat], { rotationAlignment: 'map', pitchAlignment: 'viewport' }); dots.push({ g, j, m, gi }); setTimeout(() => el.classList.add('on'), 900 + gi * 250); }
-        });
-        crew.forEach(c => { try { c.m.remove(); c.t.remove(); } catch (_) {} });
-        map.flyTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, easing: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, center: [55.272, 25.178], zoom: 12.3, pitch: 50, bearing: 6, offset: [0, Math.round(map.getContainer().clientHeight * .2)], duration: 4200, curve: 1.2, essential: true });
-        const t2 = performance.now(); let crashAt = 0, crashed = false; const crashG = groups[1];
-        await new Promise(res => {
-          const step = now => {
-            if (dead) return res();
-            const t = (now - t2) / 1000;
-            dots.forEach(d => {
-              /* a pack riding its road: single file with a loose two-lane stagger, ~28 m/s */
-              const g = d.g; let along = g.s0 + t * 28 - d.j * 240 + Math.sin(t * .6 + d.j) * 6;
-              if (g === crashG && crashed && d.j === 2) along = crashAt;
-              const q = g.p.at(along, (g.side || 0) + (d.j % 2 ? 7 : -7));
-              d.m.setLngLat([q.lng, q.lat]); d.m.setRotation(q.h);
-              if (d.j === 0) g.lm.setLngLat([q.lng, q.lat]);
-              d.ll = [q.lng, q.lat];
-              if (g === crashG && d.j === 2) d.pos = d.ll;
-            });
-            groups.forEach((g, i) => { if (t > 1.2 + i * .25) g.lab.classList.add('on'); });
-            /* ---------- 3. a crash in one group ---------- */
-            if (!crashed && t > 5.2) {
-              crashed = true; const d = dots.find(x => x.g === crashG && x.j === 2); crashAt = crashG.s0 + t * 28 - 2 * 240;
-              const ring = document.createElement('div'); ring.className = 'cin-crash'; mk(ring, d.pos);
-              const card = document.createElement('div'); card.className = 'cin-card'; card.innerHTML = `<img src="${ROOT}pl/ic/crash.webp" alt=""><div>Crash detected · @maya<small>Jumeirah cruisers alerted, location shared</small></div>`;
-              mk(card, d.pos, { anchor: 'bottom' }); requestAnimationFrame(() => card.classList.add('on'));
-              map.easeTo({ center: d.pos, zoom: 13.6, pitch: 55, bearing: 0, offset: [0, Math.round(map.getContainer().clientHeight * .24)], duration: 2600, essential: true });
-            }
-            if (t >= 10.5) return res();
-            requestAnimationFrame(step);
-          };
-          requestAnimationFrame(step);
-        });
-        /* soft exit: everything fades before it is removed */
-        marks.forEach(m => { try { m.getElement().classList.add('cin-fade'); } catch (_) {} }); await sleep(700);
-      } catch (_) {}
-      resolve();
-    }).then(() => { clean(); });
-    return { done, stop() { dead = true; clean(); } };
+        g.lm.setLngLat([lead.lng, lead.lat]); g.lab.style.setProperty('--f', f);
+      });
+      /* crash ring + card */
+      const cr = jum.r[2].ll; ringM.setLngLat(cr); cardM.setLngLat(cr);
+      const crashOn = tc > CRASH_T + .2 && tc < 50;
+      ring.classList.toggle('on', crashOn); card.classList.toggle('on', crashOn && tc > CRASH_T + .8);
+      /* ride invite rides with the Al Khail leader */
+      invM.setLngLat(khail.r[0].ll); inv.classList.toggle('on', tc > 53.5 && tc < 61.5);
+      lastTc = tc;
+    }
+
+    /* ---- camera: shots joined by smooth flights; nothing is ever cut ---- */
+    const mid = rs => { let x = 0, y = 0; rs.forEach(r => { x += r.ll[0]; y += r.ll[1]; }); return [x / rs.length, y / rs.length]; };
+    const SHOTS = [
+      { t: 0, d: 14, f: (tc) => { const u = smooth(tc / 14), p = at(crewS(tc) - 30, NE); return { c: [p.lng, p.lat], z: 16.3 + .35 * u, p: 62 + 6 * u, b: p.h - 18 + 34 * u }; } },
+      { t: 19, d: 12, f: (tc) => { const u = smooth((tc - 19) / 12), q = jum.r[2].ll; return { c: q, z: 15.1 + .5 * u, p: 58 + 4 * u, b: 20 - 40 * u }; } },
+      { t: 36, d: 10, f: (tc) => { const u = (tc - 36) / 10; return { c: [55.276, 25.178], z: 13.1, p: 54, b: 8 + 14 * u }; } },
+      { t: 51, d: 11, f: (tc) => { const u = smooth((tc - 51) / 11), q = mid(khail.r.slice(0, 3)), h = khail.p.at(khail.sOf(tc), 0).h; return { c: q, z: 15.6 + .3 * u, p: 66, b: h - 70 + 20 * u }; } }];
+    const mpx = (c) => { const x = (c[0] + 180) / 360, s = Math.sin(c[1] * Math.PI / 180), y = .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); return [x, y]; };
+    const unm = ([x, y]) => [x * 360 - 180, 360 / Math.PI * Math.atan(Math.exp((1 - 2 * y) * Math.PI)) - 90];
+    function target(tc) {
+      for (let i = 0; i < SHOTS.length; i++) {
+        const A = SHOTS[i], B = SHOTS[(i + 1) % SHOTS.length], end = A.t + A.d, bt = B.t || C;
+        if (tc >= A.t && tc < end) return A.f(tc);
+        if (tc >= end && tc < bt) {
+          /* a flight from A to B: both ends keep tracking their riders; zoom dips to keep both in view, like flyTo */
+          const u = (tc - end) / (bt - end), e = ease(u), a = A.f(end), bNow = B.f(bt === C ? tc - C : tc);
+          const ma = mpx(a.c), mb = mpx(bNow.c), dist = Math.hypot(ma[0] - mb[0], ma[1] - mb[1]);
+          const zFit = Math.log2(Math.max(1e-9, W() / 512 / Math.max(1e-9, dist * 1.25)));
+          const zl = lerp(a.z, bNow.z, e), dip = Math.max(0, zl - Math.min(zFit, a.z, bNow.z)) * Math.sin(Math.PI * u);
+          const cu = smooth(clamp((u - .08) / .84, 0, 1));
+          return { c: unm([lerp(ma[0], mb[0], cu), lerp(ma[1], mb[1], cu)]), z: zl - dip, p: lerp(a.p, bNow.p, e) - 12 * Math.sin(Math.PI * u), b: a.b + angD(a.b, bNow.b) * e };
+        }
+      }
+      return SHOTS[0].f(0);
+    }
+
+    /* keep every focus point in the lower part of the screen, clear of the headline */
+    map.setPadding({ top: Math.round(H() * .5), bottom: 0, left: 0, right: 0 });
+    const c0 = map.getCenter(), start = { c: [c0.lng, c0.lat], z: map.getZoom(), p: map.getPitch(), b: map.getBearing() };
+    const cam = { x: 0, y: 0, z: start.z, p: start.p, b: start.b }; [cam.x, cam.y] = mpx(start.c);
+    const T_IN = 3.2; /* first flight, from wherever the map is, into the first shot */
+    let t0 = performance.now(), last = t0;
+    const zk = () => { const z = map.getZoom(), k = Math.max(.5, Math.min(1, Math.pow(2, (z - 16) * .35))); box.style.setProperty('--cinz', k.toFixed(3)); box.classList.toggle('cin-far', z < 14.2); };
+    const frame = now => {
+      if (dead) return;
+      const tAbs = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+      const tc = mod(tAbs - T_IN, C);
+      place(tc, tAbs);
+      let tg;
+      if (tAbs < T_IN) { const u = ease(tAbs / T_IN), b = SHOTS[0].f(tAbs - T_IN); const ma = mpx(start.c), mb = mpx(b.c);
+        tg = { c: unm([lerp(ma[0], mb[0], u), lerp(ma[1], mb[1], u)]), z: lerp(start.z, b.z, u), p: lerp(start.p, b.p, u), b: start.b + angD(start.b, b.b) * u }; }
+      else tg = target(tc);
+      /* final gentle low-pass: removes any kink where a flight meets a shot */
+      const k = 1 - Math.exp(-dt / .28), m = mpx(tg.c);
+      cam.x += (m[0] - cam.x) * k; cam.y += (m[1] - cam.y) * k; cam.z += (tg.z - cam.z) * k; cam.p += (tg.p - cam.p) * k; cam.b += angD(cam.b, tg.b) * k;
+      map.jumpTo({ center: unm([cam.x, cam.y]), zoom: cam.z, pitch: clamp(cam.p, 0, 70), bearing: cam.b });
+      zk();
+      raf = requestAnimationFrame(frame);
+    };
+    /* everything fades in together */
+    requestAnimationFrame(() => marks.forEach(m => { const e = m.getElement(); if (/cin-(r|nt|g)\b/.test(e.className)) e.classList.add('on'); }));
+    raf = requestAnimationFrame(frame);
+    const clean = () => { marks.forEach(m => { try { m.remove(); } catch (_) {} }); marks.length = 0; try { map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); } catch (_) {} };
+    const h = { done: new Promise(() => {}), stop() { dead = true; cancelAnimationFrame(raf); clean(); },
+      /* for previews/tests: jump the world to a moment of the cycle */
+      seek(s) { t0 = performance.now() - (s + T_IN) * 1000; const tg = target(mod(s, C)), m = mpx(tg.c); cam.x = m[0]; cam.y = m[1]; cam.z = tg.z; cam.p = tg.p; cam.b = tg.b; } };
+    window.PLCinema.cur = h; return h;
   }
-  window.PLCinema = { run };
+  window.PLCinema = { run: world, world };
 })();
