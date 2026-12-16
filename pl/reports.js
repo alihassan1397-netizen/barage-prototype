@@ -38,7 +38,7 @@
   .plrm.on .sug{transform:translate(-50%,-50%) scale(1);opacity:1}
   .plrm .sug.hov{transform:translate(-50%,-50%) scale(1.12);background:#fff}
   .plrm .sug svg{width:18px;height:18px}
-  .plrk{width:36px;height:36px;cursor:pointer;position:relative;--rc:#f2b705}
+  .plrk{width:36px;height:36px;cursor:pointer;position:relative;--rc:#ff2d3d}
   .plrk.k-tap{--rc:#2f8cff}.plrk.k-red{--rc:#ff6a00}.plrk.k-crash{--rc:#ff2d3d}
   .plrk img{width:100%;height:100%;border-radius:50%;display:block;pointer-events:none;background:#0c0c0e;box-shadow:0 3px 10px rgba(0,0,0,.6);transform:scale(var(--cz,1));transform-origin:50% 50%}
   .plrk.pend{opacity:.55}.plrk.pend img{outline:2px dashed #f2b705;outline-offset:2px}
