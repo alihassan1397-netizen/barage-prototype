@@ -169,11 +169,11 @@
       <div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${esc(sub)}</b>${admin && a ? `<span>by @${esc(a.username || '?')}</span>` : ''}</div></div>
       <div class="rw" style="justify-content:flex-end">
         ${admin && r.status === 'pending' ? '<button class="ok" data-ap>Approve</button><button class="bad" data-rj>Reject</button>' : ''}
-        ${admin || mine ? '<button class="bad" data-rm>Remove</button>' : ''}</div>`, w => {
+        ${admin || (mine && r.kind !== 'cam') ? '<button class="bad" data-rm>Delete</button>' : ''}</div>`, w => {
       const act = async (fn, args, msg) => { const { error } = await sb().rpc(fn, args); toast(error ? 'Could not do that' : msg); w.remove(); load(); };
       w.querySelector('[data-ap]') && (w.querySelector('[data-ap]').onclick = () => act('review_report', { rid: id, approve: true }, 'Speed-cam approved'));
       w.querySelector('[data-rj]') && (w.querySelector('[data-rj]').onclick = () => act('review_report', { rid: id, approve: false }, 'Speed-cam rejected'));
-      w.querySelector('[data-rm]') && (w.querySelector('[data-rm]').onclick = () => act('remove_report', { rid: id }, 'Removed'));
+      w.querySelector('[data-rm]') && (w.querySelector('[data-rm]').onclick = () => act('remove_report', { rid: id }, 'Deleted'));
     });
   }
 
@@ -188,15 +188,15 @@
     placeLive();
   }
   function adminList() {
-    const rows = adminRows.map(r => `<div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${KINDS[r.kind].label}${r.status === 'pending' ? ' · waiting' : ''}</b>
+    /* Ali Dec 16: once a speed-cam is approved it leaves this list. To delete one, tap it on the map, then Delete. */
+    const rows = adminRows.filter(r => r.status === 'pending').map(r => `<div class="rw"><img src="${KINDS[r.kind].icon}" alt=""><div class="tx"><b>${KINDS[r.kind].label}${r.status === 'pending' ? ' · waiting' : ''}</b>
       <span>@${esc(r.username || '?')} · ${ago(r.created_at)}${r.kind !== 'cam' ? ` · ${r.yes} still / ${r.no} not` : ''}</span></div>
-      <button data-go="${r.id}">Map</button>${r.status === 'pending' ? `<button class="ok" data-ap="${r.id}">✓</button><button class="bad" data-rj="${r.id}">✕</button>` : `<button class="bad" data-rm="${r.id}">Remove</button>`}</div>`).join('');
-    sheet(`<button class="x" data-x>Close</button><h3>Admin · map reports</h3>${rows || '<div class="em">No reports right now.</div>'}`, w => {
+      <button data-go="${r.id}">Map</button><button class="ok" data-ap="${r.id}">✓</button><button class="bad" data-rj="${r.id}">✕</button></div>`).join('');
+    sheet(`<button class="x" data-x>Close</button><h3>Admin · map reports</h3>${rows || '<div class="em">Nothing waiting for approval. To delete a camera, tap it on the map.</div>'}`, w => {
       const act = async (fn, args) => { await sb().rpc(fn, args); w.remove(); await load(); adminList(); };
       w.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = adminRows.find(x => x.id === b.dataset.go); w.remove(); if (map && r) map.easeTo({ center: [r.lng, r.lat], zoom: 16, duration: 800 }); });
       w.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.ap, approve: true }));
       w.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.rj, approve: false }));
-      w.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => act('remove_report', { rid: b.dataset.rm }));
     });
   }
 
@@ -387,7 +387,7 @@
     const rec = document.getElementById('rec'), st = document.getElementById('stop'), rl = document.getElementById('rLive');
     const sw = st ? st.getBoundingClientRect().width : 0;
     /* STOP grows into a wide slide-to-stop track when pressed (Ali 15:46Z): hide REPORT and CENTER then so they never cover it */
-    const on = rec && st && rl && rec.getClientRects().length > 0 && getComputedStyle(rec).visibility !== 'hidden' && sw > 0 && sw < 110 && !rec.classList.contains('stopon');
+    const on = rec && st && rl && rec.getClientRects().length > 0 && getComputedStyle(rec).visibility !== 'hidden' && sw > 0 && sw < 110 && !rec.classList.contains('stopon') && !document.querySelector('.mcal'); /* never over the calibrate screen (Ali 18:46Z Dec 15) */
     if (!on) { if (rideW) rideW.style.display = 'none'; if (rideRc) rideRc.style.display = 'none'; return; }
     if (!rideW) { rideW = warnBtn('ride'); rideW.innerHTML = '<span class="kn">' + WARN + '<em>Report</em></span>'; document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(placeRide).observe(rec, { attributes: true, attributeFilter: ['class'] }); }
     if (!rideW.isConnected) document.body.appendChild(rideW);
