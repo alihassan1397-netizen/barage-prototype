@@ -131,7 +131,7 @@
     o = o || {};
     let dead = false, map = null, raf = 0, i = 0, tt = 0, user = false;
     const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    const api = { map: null, live: null, stop() { dead = true; try { api.live && api.live.stop(); } catch (_) {} cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
+    const api = { map: null, live: null, hold: false, stop() { dead = true; try { api.live && api.live.stop(); } catch (_) {} cancelAnimationFrame(raf); clearTimeout(tt); try { map && map.remove(); } catch (_) {} } };
     if (!webgl()) { el.classList.add('hm-fail'); o.onFail && o.onFail(); return api; }
     lib().then(ml => {
       if (dead) return;
@@ -148,7 +148,7 @@
         if (reduce) return;
         let last = performance.now();
         const spin = t => { if (dead) return; const dt = Math.min(64, t - last); last = t;
-          if (G) { if (!user && !map.isMoving() && map.getZoom() < 3) { const c = map.getCenter(); map.setCenter([c.lng - dt * 0.004, c.lat]); } }
+          if (G) { if (!user && !api.hold && !map.isMoving() && map.getZoom() < 3) { const c = map.getCenter(); map.setCenter([c.lng - dt * 0.004, c.lat]); } }
           else if (!map.isMoving()) map.setBearing(map.getBearing() + dt * 0.006);
           spin.n = (spin.n || 0) + 1; if (live && spin.n % 2 === 0) live.tick(t);
           raf = requestAnimationFrame(spin); };
