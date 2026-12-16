@@ -262,7 +262,8 @@ html.acclt .sw[aria-checked=true]::after{background:#111!important}
 .dmsend:active{transform:scale(.9)}
 .cinp:focus-within .dmsend{background:var(--acc);color:var(--on-acc,#fff)}
 .sheet.chatfull .dmsh #sx{border:0!important;box-shadow:none!important;backdrop-filter:none!important}
-.sheet.chatfull #dmC{justify-content:flex-start!important}
+.sheet.chatfull #dmC{justify-content:flex-start!important;flex:1 0 auto!important;min-height:auto!important}
+/* Ali 15:03Z Dec 16 "bar not even visible": with many messages #dmC shrank to the screen height, so the message bar sat mid-list and scrolled away. It now grows with the messages and the bar stays pinned at the bottom */
 
 /* ---------- Garage > Motorcycles ---------- */
 .ghero{position:relative;display:block;width:100%;height:230px;border-radius:var(--r);overflow:hidden;background:radial-gradient(90% 80% at 60% 30%,#1c1c20,#050506);border:0;padding:0;color:#fff;text-align:left;transition:transform .25s var(--ez)}
@@ -670,3 +671,24 @@ body:has(.upg.wbar) .botfade{background:var(--bg)!important;opacity:1!important}
 /* ---------- light app colour (Pitlean fam White / Yellow, Ali 11:50Z Dec 16): text and icons on the colour turn dark ---------- */
 html.acclt .hpg i,html.acclt .rec .slst>button,html.acclt .rec .slst>button em,html.acclt .rc.sel .rck{color:#111!important}
 html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
+/* chat tidy-up (Ali 15:03Z Dec 16 "chat messy"): grouped bubbles, one time per group, small avatar + status in the header */
+.sheet.chatfull .chat{gap:14px!important}
+.sheet.chatfull .cmsg.gc{margin-top:-11px!important}
+.sheet.chatfull .cmsg .cbub{display:flex;flex-direction:column}
+.sheet.chatfull .cmsg:not(.gn) .cbub em{display:block!important;align-self:flex-end;margin-top:4px;font:500 11.5px/1 var(--sans)!important;font-style:normal!important;color:rgba(255,255,255,.5)!important;letter-spacing:0}
+.sheet.chatfull .cmsg.gn:not(.me) .cbub{border-bottom-left-radius:8px!important}
+.sheet.chatfull .cmsg.gc:not(.me) .cbub{border-top-left-radius:8px!important}
+.sheet.chatfull .cmsg.me.gn .cbub{border-bottom-right-radius:8px!important}
+.sheet.chatfull .cmsg.me.gc .cbub{border-top-right-radius:8px!important}
+.sheet.chatfull .cbub{padding:11px 16px 9px!important}
+.sheet.chatfull .dmhd{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.sheet.chatfull .dmhd .av{display:grid!important;width:38px!important;height:38px!important;flex:none;font-size:15px}
+.sheet.chatfull .dmhd .sp{display:flex;flex-direction:column;gap:3px;min-width:0;align-items:flex-start}
+.sheet.chatfull .dmhd b{font:700 17px/1.1 var(--sans)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sheet.chatfull .dmhd small{display:block!important;font:500 12.5px/1.1 var(--sans);color:#9a9aa2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sheet.chatfull .dmsh{border-bottom:1px solid rgba(255,255,255,.07)!important}
+.sheet.chatfull .dmtop{padding:18px 0 26px}
+.sheet.chatfull .dmtop .av{width:72px!important;height:72px!important}
+/* Host a ride map: "Use my location" next to Done (Ali 15:09Z Dec 16) */
+.hfp .hrbt{display:flex;gap:10px}.hfp .hrbt .btn{flex:1;width:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.ev .evdel{color:#ff6b7f!important}
