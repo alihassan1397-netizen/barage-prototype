@@ -64,6 +64,13 @@
   .plcp.on .cd{transform:scale(1)}
   .plcp .bd{width:62px;height:62px;margin:0 auto 10px;border-radius:50%;background:#ff2d3d;display:flex;align-items:center;justify-content:center;animation:plsosI 1.2s ease-in-out infinite}
   .plcp .bd svg{width:34px;height:34px}
+  .plcp .wh{all:unset;display:flex;flex-direction:column;align-items:center;gap:3px;margin:0 auto 12px;cursor:pointer}
+  .plcp .wh .av{position:relative;width:84px;height:84px;border-radius:50%;padding:3px;background:#ff2d3d;animation:plsosI 1.2s ease-in-out infinite}
+  .plcp .wh .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:3px solid #1a1a1e;box-sizing:border-box}
+  .plcp .wh .av i{position:absolute;right:-4px;bottom:-4px;width:32px;height:32px;border-radius:50%;background:#ff2d3d;border:3px solid #1a1a1e;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+  .plcp .wh .av i svg{width:16px;height:16px}
+  .plcp .wh b{font:800 18px/1.2 var(--sans,Inter,sans-serif);color:#fff;margin-top:6px}
+  .plcp .wh small{font:500 13px/1.2 var(--sans,Inter,sans-serif);color:#9a9aa2}
   .plcp .h{display:block;margin:0 0 6px;font:800 22px/1.15 var(--sans,Inter,sans-serif);color:#f4f4f5;text-transform:none;letter-spacing:0;white-space:normal}
   .plcp .t{display:block;margin:0 0 16px;font:500 15px/1.4 var(--sans,Inter,sans-serif);color:#b8b8bf;white-space:normal;text-transform:none}
   .plcp .bs{display:flex;flex-direction:column;gap:9px}
@@ -73,8 +80,10 @@
   .plcp .p0b{background:#3a1015;border:1.5px solid #ff2d3d}
   .plcp .p1{background:#fff;color:#0b0b0d}.plcp .p2{background:#28282d;color:#f4f4f5}
   .plcpin{display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:5}
-  .plcpin .bub{background:#ff2d3d;color:#fff;border-radius:14px;padding:8px 12px 7px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5);margin-bottom:8px;position:relative;white-space:nowrap;animation:plcpB .35s cubic-bezier(.34,1.5,.5,1)}
+  .plcpin .bub{display:flex;align-items:center;gap:8px;background:#ff2d3d;color:#fff;border-radius:14px;padding:8px 12px 7px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5);margin-bottom:8px;position:relative;white-space:nowrap;animation:plcpB .35s cubic-bezier(.34,1.5,.5,1)}
   .plcpin .bub::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#ff2d3d}
+  .plcpin .bub img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #fff;flex:none}
+  .plcpin .bub>div{text-align:left}
   .plcpin .bub b{display:block;font:800 15px/1.1 var(--sans,Inter,sans-serif)}
   .plcpin .bub span{display:block;font:600 12px/1.2 var(--sans,Inter,sans-serif);opacity:.9;margin-top:2px}
   .plcpin.min .bub{display:none}
@@ -236,16 +245,30 @@
     }
   }
 
+  /* ---------- who crashed (Ali 11:51Z: show the rider's profile with the crash) ---------- */
+  const RID = () => { try { return (window.PLX && PLX.RIDERS) || []; } catch (_) { return []; } };
+  async function who(uid) {
+    if (!uid) return null;
+    let r = RID().find(x => x.id === uid);
+    if (!r && window.PLC && PLC.refreshRiders) { try { await PLC.refreshRiders(); } catch (_) {} r = RID().find(x => x.id === uid); }
+    return r || null;
+  }
+  const avOf = r => { try { return window.avFor ? avFor(r) : (r.avatar || 'avatar/default.webp'); } catch (_) { return 'avatar/default.webp'; } };
+  function openProfile(id) { try { typeof riderSheet === 'function' ? riderSheet(id) : window.riderSheet && window.riderSheet(id); } catch (_) {} }
+
   /* ---------- popups ---------- */
   function popup(o) {
     const w = document.createElement('div'); w.className = 'plcp' + (o.bottom ? ' bot' : ''); w.setAttribute('role', 'alertdialog');
-    w.innerHTML = `<div class="cd"><div class="bd">${WARN}</div><div class="h">${esc(o.title)}</div><div class="t">${esc(o.text)}</div><div class="bs">
-      ${o.call ? `<a class="p0" href="${o.test ? '#' : 'tel:999'}" data-call="999">${PHONE}Call 999 · Police</a><a class="p0 p0b" href="${o.test ? '#' : 'tel:998'}" data-call="998">${PHONE}Call 998 · Ambulance</a>` : ''}<button class="p1" type="button" data-1>${esc(o.b1)}</button>${o.b2 ? `<button class="p2" type="button" data-2>${esc(o.b2)}</button>` : ''}</div></div>`;
+    const top = o.who ? `<button class="wh" type="button" data-who><span class="av"><img src="${esc(avOf(o.who))}" alt=""><i>${WARN}</i></span><b>@${esc(o.who.handle || 'rider')}</b>${o.who.name && o.who.name !== o.who.handle ? `<small>${esc(o.who.name)}</small>` : ''}</button>` : `<div class="bd">${WARN}</div>`;
+    w.innerHTML = `<div class="cd">${top}<div class="h">${esc(o.title)}</div><div class="t">${esc(o.text)}</div><div class="bs">
+      ${o.call ? `<a class="p0" href="${o.test ? '#' : 'tel:999'}" data-call="999">${PHONE}Call 999 · Police</a><a class="p0 p0b" href="${o.test ? '#' : 'tel:998'}" data-call="998">${PHONE}Call 998 · Ambulance</a>` : ''}<button class="p1" type="button" data-1>${esc(o.b1)}</button>${o.b2 ? `<button class="p2" type="button" data-2>${esc(o.b2)}</button>` : ''}${o.b3 ? `<button class="p2" type="button" data-3>${esc(o.b3)}</button>` : ''}</div></div>`;
     document.body.appendChild(w); requestAnimationFrame(() => w.classList.add('on'));
     const x = () => { w.classList.remove('on'); setTimeout(() => w.remove(), 200); };
     w.querySelector('[data-1]').addEventListener('click', () => { x(); o.f1 && o.f1(); });
     w.querySelectorAll('[data-call]').forEach(cl => cl.addEventListener('click', e => { if (o.test) { e.preventDefault(); toast('Test: this would call ' + cl.dataset.call); } }));
     const b2 = w.querySelector('[data-2]'); if (b2) b2.addEventListener('click', () => { x(); o.f2 && o.f2(); });
+    const b3 = w.querySelector('[data-3]'); if (b3) b3.addEventListener('click', () => { x(); o.f3 && o.f3(); });
+    const wb = w.querySelector('[data-who]'); if (wb) wb.addEventListener('click', () => { x(); openProfile(o.who.id); });
     return w;
   }
 
@@ -265,7 +288,7 @@
   function seen() { try { return JSON.parse(localStorage.getItem('pl:crashSeen') || '[]'); } catch (_) { return []; } }
   /* fly the Live map to a crash and pin a pulsing red dot with a "Crash detected" bubble on it */
   let pin = null;
-  function showOnMap(lat, lng, label, after) {
+  function showOnMap(lat, lng, label, after, rider) {
     try { UI.closeAll && UI.closeAll(); } catch (_) {}
     const PM = window.PLMAP;
     try { PM && PM.recMin(); } catch (_) {}
@@ -277,11 +300,11 @@
       if (!m || !lib) { if (k++ < 40) setTimeout(f, 150); else after && after(); return; }
       if (pin) { try { pin.remove(); } catch (_) {} }
       const el = document.createElement('div'); el.className = 'plcpin';
-      el.innerHTML = `<div class="bub"><b>Crash detected</b><span>${esc(label || 'just now')}</span></div><i></i>`;
-      el.addEventListener('click', e => { e.stopPropagation(); el.classList.toggle('min'); });
+      el.innerHTML = `<div class="bub">${rider ? `<img src="${esc(avOf(rider))}" alt="">` : ''}<div><b>${rider ? '@' + esc(rider.handle || 'rider') + ' crashed' : 'Crash detected'}</b><span>${esc(label || 'just now')}</span></div></div><i></i>`;
+      el.addEventListener('click', e => { e.stopPropagation(); if (rider) openProfile(rider.id); else el.classList.toggle('min'); });
       pin = new lib.Marker({ element: el, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(m);
       try { PM.folStop(); } catch (_) {}
-      const fly = d => m.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), 16), offset: [0, -Math.round(m.getContainer().clientHeight * .17)], duration: d, essential: true });
+      const fly = d => m.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), 16), offset: [0, -Math.round(m.getContainer().clientHeight * (after ? .17 : .06))], duration: d, essential: true });
       fly(1200);
       /* a freshly opened Live map runs its own first camera move: if that pulled the pin off screen, fly back */
       [1500, 3000].forEach(t => setTimeout(() => {
@@ -308,8 +331,12 @@
         if (km > CFG.nearKm) continue;
         old.push(r.id); try { localStorage.setItem('pl:crashSeen', JSON.stringify(old.slice(-200))); } catch (_) {}
         vib([200, 100, 200]);
-        popup({ title: 'Crash detected nearby', text: `A rider crashed ${km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km'} from you. If you are close and it is safe, check on them.`,
-          b1: 'Show on map', f1: () => showOnMap(r.lat, r.lng, ago(r.created_at)), b2: 'Close' });
+        const rd = await who(r.by_user);
+        const dist = km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+        popup({ who: rd, title: 'Crash detected nearby',
+          text: `${rd ? '@' + (rd.handle || 'A rider') : 'A rider'} just broadcast a crash ${dist} from you${' · ' + ago(r.created_at)}. If you are close and it is safe, check on them.`,
+          b1: 'Show on map', f1: () => showOnMap(r.lat, r.lng, dist + ' away · ' + ago(r.created_at), null, rd),
+          b2: rd ? 'View profile' : 'Close', f2: rd ? () => openProfile(rd.id) : null, b3: rd ? 'Close' : null });
         break;
       }
     } catch (_) {}
@@ -319,6 +346,6 @@
   if (window.PL && PL.ready && PL.ready.then) PL.ready.then(() => setTimeout(poll, 4000));
 
   /* ---------- test ---------- */
-  window.PLCrash = { test: () => open(true, { test: 1 }), cfg: CFG, _open: open, _close: close, _popup: popup, show: showOnMap };
+  window.PLCrash = { test: () => open(true, { test: 1 }), cfg: CFG, _open: open, _close: close, _popup: popup, show: showOnMap, who, openProfile, _poll: poll };
   try { if (/[?&]sos=test\b/.test(location.search)) setTimeout(() => open(true, { test: 1 }), 1200); } catch (_) {}
 })();
