@@ -181,73 +181,89 @@
     for (const m of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (_) {} }
     return '';
   }
-  function record(D, onP) {
+  /* record the story on a visible canvas in real time; the preview IS the recording, so the phone draws it once */
+  function record(c, D, onP) {
     return new Promise((res, rej) => {
-      const m = mime(); if (!m) return rej(new Error('This browser cannot make videos. Try Safari on iPhone or Chrome.'));
-      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-      frame(x, D, 0);
-      const stream = c.captureStream(FPS), rec = new MediaRecorder(stream, { mimeType: m, videoBitsPerSecond: 12e6 }), parts = [];
+      const m = mime(); if (!m || !c.captureStream) return rej(new Error('no-video'));
+      const x = c.getContext('2d'); frame(x, D, 0);
+      let stream, rec; try { stream = c.captureStream(FPS); rec = new MediaRecorder(stream, { mimeType: m, videoBitsPerSecond: 12e6 }); } catch (e) { return rej(e); }
+      const parts = [];
       rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
       rec.onstop = () => res(new Blob(parts, { type: m.split(';')[0] }));
       rec.onerror = e => rej(e.error || new Error('Recording failed'));
       rec.start(250);
       const t0 = performance.now();
       const tick = () => {
+        if (!c.isConnected) { try { rec.stop(); } catch (_) {} return; }
         const t = (performance.now() - t0) / 1000;
         frame(x, D, Math.min(t, END)); onP && onP(Math.min(1, t / END));
-        if (t < END + .25) requestAnimationFrame(tick); else { try { stream.getTracks().forEach(k => k.requestFrame ? k.requestFrame() : 0); } catch (_) {} rec.stop(); }
+        if (t < END + .25) requestAnimationFrame(tick); else rec.stop();
       };
       requestAnimationFrame(tick);
     });
   }
-  async function shareFile(blob, name, title) {
-    const f = new File([blob], name, { type: blob.type });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) {
-      try { await navigator.share({ files: [f], title }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  const pngOf = D => new Promise(res => { const c = document.createElement('canvas'); c.width = W; c.height = H; frame(c.getContext('2d'), D, END); c.toBlob(b => res(b), 'image/png'); });
+  const b64 = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.readAsDataURL(blob); });
+  /* opens the phone's share sheet (Instagram, WhatsApp, Save Video / Save Image to Photos...). Must run straight from the tap. */
+  function shareNow(file, title) {
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title }).then(() => 'shared', e => e && e.name === 'AbortError' ? 'cancel' : Promise.reject(e));
+    const N = window.__PLN; let h = null; try { h = window.webkit && webkit.messageHandlers && webkit.messageHandlers.pl; } catch (_) {}
+    if (N && N.native && h) { /* Pitlean iPhone app without Web Share: hand the file to the app's own share sheet */
+      return b64(file).then(d => { h.postMessage({ t: 'share', name: file.name, mime: file.type, b64: d }); return 'shared'; });
     }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); return 'saved';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); return Promise.resolve('saved');
   }
   const slug = D => (D.title || 'ride').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'ride';
 
   const css = document.createElement('style');
   css.textContent = `
-  .stypg .stcv{display:block;width:min(100%,340px);aspect-ratio:9/16;margin:14px auto 0;border-radius:26px;background:#08080a;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
-  .stypg .stb{display:grid;gap:10px;margin-top:18px}
-  .stypg .stb .btn{width:100%;padding:16px;font-size:16px}
-  .stypg .stp{height:4px;border-radius:2px;background:#26262b;overflow:hidden;margin-top:14px;opacity:0;transition:opacity .2s}
-  .stypg .stp.on{opacity:1}.stypg .stp i{display:block;height:100%;width:0;background:#fff;border-radius:2px}
+  .stypg .stcv{display:block;height:min(54vh,600px);width:auto;max-width:100%;aspect-ratio:9/16;margin:14px auto 0;border-radius:26px;background:#08080a;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
+  .stypg .stfm{display:flex;gap:6px;margin:18px auto 0;padding:4px;border-radius:999px;background:#1a1a1e;width:max-content}
+  .stypg .stfm button{border:0;border-radius:999px;padding:10px 22px;background:none;color:#a0a0a8;font:700 14px/1 var(--sans,Inter,system-ui);cursor:pointer}
+  .stypg .stfm button.on{background:#fff;color:#111}
+  .stypg .stgo{width:100%;margin-top:14px;padding:17px;font-size:16px;gap:10px;position:relative;overflow:hidden}
+  .stypg .stgo svg{width:19px;height:19px}
+  .stypg .stgo[disabled]{opacity:.75}
+  .stypg .stgo i{position:absolute;left:0;bottom:0;height:3px;width:0;background:#e8304a;transition:width .25s linear}
   .stypg .stn{text-align:center;color:#8d8d95;font:500 13px/1.45 var(--sans,Inter,system-ui);margin:12px 4px 0}`;
   document.head.appendChild(css);
 
+  const SHARE_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
   async function open(r) {
     if (!r || !r.track || r.track.length < 3 || !window.UI) return;
     try { await Promise.all([loadLogo(), document.fonts && document.fonts.load(`italic 800 60px "Barlow Condensed"`), document.fonts && document.fonts.load(`800 40px Inter`)]); } catch (_) {}
-    const D = prep(r); let raf = 0, busy = false;
-    UI.page(`${UI.backBar('Ride')}<h1 class="t2">Ride story</h1><p class="hsub">An animated story of this ride, ready for Instagram.</p>
+    const D = prep(r), canVideo = !!mime() && !!HTMLCanvasElement.prototype.captureStream;
+    let raf = 0, fmt = canVideo ? 'video' : 'photo', vid = null, img = null, prog = 0, failed = false;
+    UI.page(`${UI.backBar('Ride')}<h1 class="t2">Share ride story</h1><p class="hsub">Your ride as an animated story, ready for Instagram.</p>
       <canvas class="stcv" width="${W}" height="${H}" data-noswipe></canvas>
-      <div class="stp"><i></i></div>
-      <div class="stb"><button class="btn wh" id="stV" type="button">Share video</button><button class="btn" id="stI" type="button">Save image</button></div>
-      <p class="stn">Share, then pick Instagram and Stories. The video is made on your phone; nothing is uploaded.</p>`,
-    { cls: 'stypg', bar: false, wire: (m, rec) => {
-      const cv = m.querySelector('.stcv'), x = cv.getContext('2d'), t0 = performance.now();
-      const loop = () => { if (!cv.isConnected) return; const t = ((performance.now() - t0) / 1000) % (END + 1.2); frame(x, D, Math.min(t, END)); raf = requestAnimationFrame(loop); };
-      raf = requestAnimationFrame(loop);
-      const bar = m.querySelector('.stp'), fill = bar.querySelector('i'), toast = X().toast || (() => {});
-      m.querySelector('#stV').onclick = async e => {
-        if (busy) return; busy = true; const b = e.currentTarget; b.disabled = true; b.textContent = 'Making your story…'; bar.classList.add('on');
-        try {
-          const blob = await record(D, p => { fill.style.width = Math.round(p * 100) + '%'; });
-          b.textContent = 'Share video'; const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
-          const res = await shareFile(blob, `pitlean-${slug(D)}.${ext}`, D.title);
-          if (res === 'saved') toast('Story video saved');
-        } catch (x2) { toast(x2.message || 'Could not make the video'); b.textContent = 'Share video'; }
-        b.disabled = false; busy = false; bar.classList.remove('on'); fill.style.width = '0';
+      ${canVideo ? `<div class="stfm" role="group" aria-label="Format"><button type="button" data-fm="video" class="on">Video</button><button type="button" data-fm="photo">Photo</button></div>` : ''}
+      <button class="btn wh stgo" id="stGo" type="button">${SHARE_I}<span>Share</span><i></i></button>
+      <p class="stn">Pick Instagram, WhatsApp or any app, or choose Save to keep it in Photos.</p>`,
+    { cls: 'stypg', bar: false, down: true, wire: (m, rec) => {
+      const cv = m.querySelector('.stcv'), x = cv.getContext('2d'), go = m.querySelector('#stGo'), lbl = go.querySelector('span'), bar = go.querySelector('i'), toast = X().toast || (() => {});
+      const name = ext => `pitlean-${slug(D)}.${ext}`;
+      const ui = () => {
+        const wantV = fmt === 'video' && !failed;
+        const ready = wantV ? !!vid : !!img;
+        go.disabled = !ready; lbl.textContent = ready ? (wantV ? 'Share video' : 'Share photo') : wantV ? `Making your video… ${Math.round(prog * 100)}%` : 'Getting your photo ready…';
+        bar.style.width = wantV && !vid ? Math.round(prog * 100) + '%' : '0';
       };
-      m.querySelector('#stI').onclick = async () => {
-        const c = document.createElement('canvas'); c.width = W; c.height = H; frame(c.getContext('2d'), D, END);
-        c.toBlob(async blob => { if (!blob) return; const res = await shareFile(blob, `pitlean-${slug(D)}.png`, D.title); if (res === 'saved') toast('Story image saved'); }, 'image/png');
+      /* after the first pass the preview keeps looping */
+      const loop = () => { if (!cv.isConnected) return; const t0 = performance.now(); const f = () => { if (!cv.isConnected) return; const t = ((performance.now() - t0) / 1000) % (END + 1.2); frame(x, D, Math.min(t, END)); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); };
+      pngOf(D).then(b => { if (b) img = new File([b], name('png'), { type: 'image/png' }); ui(); });
+      if (canVideo) {
+        record(cv, D, p => { if (Math.round(p * 100) !== Math.round(prog * 100)) { prog = p; ui(); } })
+          .then(b => { vid = new File([b], name(b.type.includes('mp4') ? 'mp4' : 'webm'), { type: b.type }); ui(); loop(); })
+          .catch(() => { failed = true; fmt = 'photo'; const t = m.querySelector('.stfm'); t && t.remove(); ui(); loop(); });
+      } else loop();
+      m.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { fmt = b.dataset.fm; m.querySelectorAll('[data-fm]').forEach(y => y.classList.toggle('on', y === b)); ui(); });
+      go.onclick = () => {
+        const f = fmt === 'video' && !failed ? vid : img; if (!f) return;
+        shareNow(f, D.title).then(res => { if (res === 'saved') toast(f.type.startsWith('video') ? 'Story video saved' : 'Story photo saved'); })
+          .catch(() => toast('Could not open sharing. Try again.'));
       };
+      ui();
     }, onClose: () => cancelAnimationFrame(raf) });
   }
 
