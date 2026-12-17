@@ -1,11 +1,11 @@
 /* Pitlean petrol stations on the Live and ride maps (Ali 10:49Z Dec 17: design 1, green glow dot with a pump).
-   Behaves like the OpenStreetMap speed cameras (pl/osmspeed.js): nothing when zoomed out, glowing green dots once you
-   are close in (z13+), and at street level (z15.5+) each dot turns into a green pump icon. Tap = name + directions.
+   Behaves like the OpenStreetMap speed cameras (pl/osmspeed.js): a glowing green dot that keeps shrinking as you zoom out
+   but never disappears (Ali 11:11Z Dec 17), and at street level (z15.5+) each dot turns into a green pump icon. Tap = name + directions.
    Data: pitlean.com/osm/gcc/fuel.json, built weekly by .github/workflows/osm-data.yml (c) OpenStreetMap contributors, ODbL. */
 (function () {
   'use strict';
   const URL = 'osm/gcc/fuel.json', GCC = [34.0, 12.0, 60.5, 32.5];
-  const SHOW = 13, ICON = 15.5;   // dots fade in around SHOW, swap to the pump icon around ICON (same swap as cameras)
+  const ICON = 15.5;   // dots swap to the pump icon around ICON (same swap as cameras)
   const maps = new Set();
   let data = null, loading = false, LIB = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -47,14 +47,14 @@
         if (!m.hasImage('plfuel')) m.addImage('plfuel', pumpIcon());
         if (!m.getSource('plfuel')) m.addSource('plfuel', { type: 'geojson', data: data || { type: 'FeatureCollection', features: [] }, attribution: '© OpenStreetMap contributors' });
         const Z = ['zoom'], before = m.getLayer('plosmcamg') ? 'plosmcamg' : undefined;   // cameras stay on top
-        const dotOp = ['interpolate', ['linear'], Z, SHOW - .4, 0, SHOW, 1, ICON - .15, 1, ICON + .15, 0];
-        const glowOp = ['interpolate', ['linear'], Z, SHOW - .4, 0, SHOW, .55, ICON - .15, .55, ICON + .15, 0];
-        // same sizes as the camera dots at this zoom (glow 9.1 px, dot 2.6 px with a white edge), growing a touch as you close in
-        const R = (a, b) => ['interpolate', ['linear'], Z, SHOW, a, ICON, b];
-        if (!m.getLayer('plfuelg')) m.addLayer({ id: 'plfuelg', type: 'circle', source: 'plfuel', minzoom: SHOW - .4, maxzoom: ICON + .2,
-          paint: { 'circle-color': '#22c55e', 'circle-radius': R(9.1, 11), 'circle-blur': 1, 'circle-opacity': glowOp, 'circle-pitch-scale': 'viewport' } }, before);
-        if (!m.getLayer('plfueld')) m.addLayer({ id: 'plfueld', type: 'circle', source: 'plfuel', minzoom: SHOW - .4, maxzoom: ICON + .2,
-          paint: { 'circle-color': '#22c55e', 'circle-radius': R(2.6, 3.2), 'circle-stroke-color': 'rgba(255,255,255,.85)', 'circle-stroke-width': R(1.3, 1.5),
+        const dotOp = ['interpolate', ['linear'], Z, ICON - .15, 1, ICON + .15, 0];
+        const glowOp = ['interpolate', ['linear'], Z, ICON - .15, .55, ICON + .15, 0];
+        // exactly the camera dot sizes: shrinking as you zoom out (12px * --rz, see index.html cz()), never hidden
+        const R = (a, b) => ['interpolate', ['exponential', 1.464], Z, 8.41, a, 11.5, b];
+        if (!m.getLayer('plfuelg')) m.addLayer({ id: 'plfuelg', type: 'circle', source: 'plfuel', maxzoom: ICON + .2,
+          paint: { 'circle-color': '#22c55e', 'circle-radius': R(2.8, 9.1), 'circle-blur': 1, 'circle-opacity': glowOp, 'circle-pitch-scale': 'viewport' } }, before);
+        if (!m.getLayer('plfueld')) m.addLayer({ id: 'plfueld', type: 'circle', source: 'plfuel', maxzoom: ICON + .2,
+          paint: { 'circle-color': '#22c55e', 'circle-radius': R(.8, 2.6), 'circle-stroke-color': 'rgba(255,255,255,.85)', 'circle-stroke-width': R(.4, 1.3),
             'circle-opacity': dotOp, 'circle-stroke-opacity': dotOp, 'circle-pitch-scale': 'viewport' } }, before);
         if (!m.getLayer('plfueli')) m.addLayer({ id: 'plfueli', type: 'symbol', source: 'plfuel', minzoom: ICON - .2,
           layout: { 'icon-image': 'plfuel', 'icon-size': ['interpolate', ['linear'], Z, ICON, .2, 16.5, .23, 18.5, .28], 'icon-allow-overlap': true,
@@ -96,8 +96,8 @@
       const ready = () => {
         try {
           const m = m3.map; if (!m || !m.addLayer) return;
-          // fetch the stations only once the map is close in over the Gulf (saves data for riders elsewhere)
-          const look = () => { try { const c = m.getCenter(); if (m.getZoom() >= SHOW - 2 && c.lng >= GCC[0] && c.lng <= GCC[2] && c.lat >= GCC[1] && c.lat <= GCC[3]) load(); } catch (_) {} };
+          // fetch the stations once the map is over the Gulf (saves data for riders elsewhere)
+          const look = () => { try { const c = m.getCenter(); if (m.getZoom() >= 4 && c.lng >= GCC[0] && c.lng <= GCC[2] && c.lat >= GCC[1] && c.lat <= GCC[3]) load(); } catch (_) {} };
           if (!m._plfuel) { m._plfuel = 1; m.on('moveend', look); }
           look(); addTo(m);
         } catch (_) {}
