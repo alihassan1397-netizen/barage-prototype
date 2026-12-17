@@ -262,6 +262,11 @@
       else if (!m._plhold && was && hasCams()) fadeIn(m, 1600);   // the intro just handed over: fade in with the fly-in
     }).observe(host, { attributes: true, attributeFilter: ['class'] });
   }
+  // Settings > Map > Speed cameras (Ali 11:43Z Dec 17): shows/hides the camera dots and icons on the maps only;
+  // ride alerts (camera ahead, speed limit sign) are unchanged. On by default, off = localStorage pl:cams 'off'
+  const camsOn = () => { try { return localStorage.getItem('pl:cams') !== 'off'; } catch (_) { return true; } };
+  function camVis(m) { const v = camsOn() ? 'visible' : 'none'; for (const id of ['plosmcamg', 'plosmcamd', 'plosmcam']) try { m.getLayer(id) && m.setLayoutProperty(id, 'visibility', v); } catch (_) {} }
+  function camsSet(v) { try { v ? localStorage.removeItem('pl:cams') : localStorage.setItem('pl:cams', 'off'); } catch (_) {} for (const m of maps) try { camVis(m); } catch (_) {} }
   async function addTo(m) {
     if (!m || maps.has(m)) return; maps.add(m); watchIntro(m);
     const go = async () => {
@@ -283,7 +288,7 @@
         if (!m.getLayer('plosmcam')) m.addLayer({ id: 'plosmcam', type: 'symbol', source: 'plosmcam', minzoom: 15.3,
           layout: { 'icon-image': ['get', 'k'], 'icon-size': ['interpolate', ['linear'], Z, 15.5, 0.08, 16.5, 0.094, 18.5, 0.115], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' },
           paint: { 'icon-opacity': icOp } });
-        setK(m, m._plk || 0);
+        setK(m, m._plk || 0); camVis(m);
         if (!m._plhold && hasCams()) fadeIn(m, 900);
       } catch (_) {}
     };
@@ -352,5 +357,5 @@
     };
   }
   hook('plLive'); hook('plRide');
-  window.PLOSM = { regionAt, camsOK, hide: k => { hidden.add(k); drawCams(); }, limitAt: (lat, lng, cb) => { const rg = regionAt(lat, lng); if (!rg) return cb(0); region(rg.id); limitAt(lat, lng, cb); } };
+  window.PLOSM = { camsOn, camsSet, regionAt, camsOK, hide: k => { hidden.add(k); drawCams(); }, limitAt: (lat, lng, cb) => { const rg = regionAt(lat, lng); if (!rg) return cb(0); region(rg.id); limitAt(lat, lng, cb); } };
 })();
