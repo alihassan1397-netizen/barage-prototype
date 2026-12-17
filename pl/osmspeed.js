@@ -37,6 +37,43 @@
   #rLive.plfar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:6;
     border:4px solid #ff1f2d;box-shadow:inset 0 0 22px rgba(255,31,45,.75),0 0 18px rgba(255,31,45,.8);animation:plFar .25s ease-in-out 4}
   @keyframes plFar{0%,100%{opacity:0;border-width:2px}45%{opacity:1;border-width:6px}}
+  /* Ali 18:26Z Dec 17: approaching a speed camera = the whole mini map briefly flashes green (under the limit) or red (over it) */
+  #rLive .plcf{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;opacity:0}
+  #rLive .plcf.g{background:rgba(34,230,110,.42);box-shadow:inset 0 0 0 4px #22e66e,inset 0 0 40px rgba(34,230,110,.9);animation:plCf .9s ease-out 1}
+  #rLive .plcf.r{background:rgba(255,31,45,.45);box-shadow:inset 0 0 0 4px #ff1f2d,inset 0 0 40px rgba(255,31,45,.9);animation:plCf .9s ease-out 1}
+  @keyframes plCf{0%{opacity:0}12%{opacity:1}35%{opacity:.35}55%{opacity:1}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){#rLive .plcf.g,#rLive .plcf.r{animation:plCfR .9s linear 1}@keyframes plCfR{0%,70%{opacity:.8}100%{opacity:0}}}
+  /* Ali 18:27Z Dec 17: during a ride the cameras on the mini map pulse red with a very bright horizontal red shine (styles a/b/c, preview) */
+  .plcfx{width:0;height:0;pointer-events:none}
+  .plcfx>*{position:absolute;left:0;top:0;pointer-events:none}
+  .plcfx .d{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ff2d3d;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 14px 4px rgba(255,30,45,.95)}
+  .plcfx .s{width:150px;height:3px;margin:-1.5px 0 0 -75px;border-radius:3px;mix-blend-mode:screen;
+    background:linear-gradient(90deg,rgba(255,20,35,0),rgba(255,20,35,.75) 30%,#ff5a64 44%,#fff 50%,#ff5a64 56%,rgba(255,20,35,.75) 70%,rgba(255,20,35,0));
+    box-shadow:0 0 10px 2px rgba(255,25,40,.85)}
+  .plcfx .h{width:120px;height:18px;margin:-9px 0 0 -60px;border-radius:50%;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(255,30,45,.75),rgba(255,30,45,0));filter:blur(2px)}
+  .plcfx .r{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #ff2d3d;box-sizing:border-box;opacity:0}
+  /* a: steady breathing pulse, the shine swells with it */
+  .plcfx.a .d{animation:pcxD 1.2s ease-in-out infinite}
+  .plcfx.a .s{animation:pcxS 1.2s ease-in-out infinite}
+  .plcfx.a .h{animation:pcxH 1.2s ease-in-out infinite}
+  @keyframes pcxD{0%,100%{transform:scale(.85);filter:brightness(.9)}50%{transform:scale(1.35);filter:brightness(1.4)}}
+  @keyframes pcxS{0%,100%{transform:scaleX(.7);opacity:.55}50%{transform:scaleX(1.1);opacity:1}}
+  @keyframes pcxH{0%,100%{opacity:.3}50%{opacity:1}}
+  /* b: lens flare, long thin streak that double-flashes like an emergency light */
+  .plcfx.b .s{width:230px;height:2px;margin:-1px 0 0 -115px;animation:pcxB 1.1s linear infinite}
+  .plcfx.b .h{animation:pcxB 1.1s linear infinite}
+  .plcfx.b .d{animation:pcxBd 1.1s linear infinite}
+  @keyframes pcxB{0%,40%,100%{opacity:.35}6%{opacity:1}12%{opacity:.4}18%{opacity:1}26%{opacity:.35}}
+  @keyframes pcxBd{0%,40%,100%{transform:scale(.9)}6%,18%{transform:scale(1.4);filter:brightness(1.6)}12%{transform:scale(1)}}
+  /* c: the shine shoots out sideways from the camera and a ring ripples out */
+  .plcfx.c .s{width:200px;margin-left:-100px;animation:pcxC 1.4s cubic-bezier(.2,.7,.2,1) infinite}
+  .plcfx.c .h{animation:pcxCh 1.4s ease-out infinite}
+  .plcfx.c .r{animation:pcxR 1.4s ease-out infinite}
+  .plcfx.c .d{animation:pcxD 1.4s ease-in-out infinite}
+  @keyframes pcxC{0%{transform:scaleX(.05);opacity:1}55%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1.15);opacity:0}}
+  @keyframes pcxCh{0%{opacity:1}100%{opacity:.15}}
+  @keyframes pcxR{0%{transform:scale(1);opacity:.9}100%{transform:scale(4.2);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.plcfx>*{animation:none!important}}
   .plca{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translate(-50%,-14px);opacity:0;z-index:70;display:flex;align-items:center;gap:10px;
     padding:8px 14px 8px 8px;border-radius:30px;background:rgba(14,14,16,.94);border:1px solid rgba(255,255,255,.14);color:#f4f4f5;
     font:700 15px/1.15 Barlow,-apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.55);transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
@@ -214,7 +251,22 @@
     card.innerHTML = `<img src="pl/ic/${red ? 'red' : 'cam'}.webp" alt=""><div>${c[2] === 3 ? 'Speed and red light camera ahead' : red ? 'Red light camera ahead' : c[2] === 2 ? 'Average speed check ahead' : 'Speed camera ahead'}<span>${Math.max(50, Math.round(d / 50) * 50)} m</span></div><i>${c[3] || ''}</i>`;
     card.classList.add('on'); shown = c;
   }
-  function camsAhead(r, lat, lng, hd, mps) {
+  // flash the whole mini map once per camera: green = at/under the limit, red = over it.
+  // If it flashed green and the rider then goes over before passing the camera, it flashes red once more.
+  let cfT = 0; const camFl = new Map();
+  function camFlash(red) {
+    const m = document.getElementById('rLive'); if (!m) return;
+    let f = m.querySelector(':scope > .plcf');
+    if (!f) { f = document.createElement('div'); f.className = 'plcf'; f.setAttribute('aria-hidden', 'true'); m.appendChild(f); }
+    f.className = 'plcf'; void f.offsetWidth; f.className = 'plcf ' + (red ? 'r' : 'g');
+    clearTimeout(cfT); cfT = setTimeout(() => { f.className = 'plcf'; }, 950);
+  }
+  function camFlashCheck(c, kmh, roadLim) {
+    const lim = c[3] || roadLim; if (!lim) return;          // no known limit: nothing to compare
+    const k = c[0] + ',' + c[1], over = kmh > lim, was = camFl.get(k);
+    if (was === undefined || (was === 'g' && over)) { camFl.set(k, over ? 'r' : 'g'); camFlash(over); }
+  }
+  function camsAhead(r, lat, lng, hd, mps, roadLim) {
     if (!camsOK(lat, lng) || hd == null || mps < 3) { if (shown) camCard(null); return; }
     let best = null;
     for (const c of r.cams) {
@@ -225,24 +277,29 @@
       if (adiff(brg(lat, lng, c[0], c[1]), hd) > CONE && d > 25) continue;
       if (!best || d < best.d) best = { c, d };
     }
-    if (best) { const k = best.c[0] + ',' + best.c[1]; if (!alerted.has(k)) { alerted.add(k); if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {} } camCard(best.c, best.d); }
+    if (best) { const k = best.c[0] + ',' + best.c[1]; if (!alerted.has(k)) { alerted.add(k); if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {} } camCard(best.c, best.d); camFlashCheck(best.c, mps * 3.6, roadLim); }
     else if (shown) camCard(null);
   }
   // called from onFix() in index.html on every accepted ride GPS fix
+  let prevFix = null;
   window.plFix = function (lat, lng, mps, hd, acc, demo) {
     lastFix = Date.now();
     const rg = regionAt(lat, lng); if (!rg) { showLimit(0, 0); camCard(null); return; }
     const r = region(rg.id);
-    const h = hd != null && isFinite(hd) && hd >= 0 ? hd : null;
+    let h = hd != null && isFinite(hd) && hd >= 0 ? hd : null;
+    // no compass heading from the GPS (demo ride, or iOS gives -1 at times): use the direction from the last fixes
+    if (h == null && prevFix && hav(prevFix[0], prevFix[1], lat, lng) > 4) h = brg(prevFix[0], prevFix[1], lat, lng);
+    else if (h == null && prevFix) h = prevFix[2];
+    if (!prevFix || hav(prevFix[0], prevFix[1], lat, lng) > 4) prevFix = [lat, lng, h];
     const ways = tile(r, lat, lng);
     const w = ways ? onRoad(ways, lat, lng, h, mps || 0) : null;
     showLimit(w ? w.s : 0, (mps || 0) * 3.6);
-    camsAhead(r, lat, lng, h, mps || 0);
+    camsAhead(r, lat, lng, h, mps || 0, w ? w.s : 0);
   };
   // ride ended (no fixes for a while, or the ride screen is gone): clear everything
   setInterval(() => {
     if (!lastFix) return;
-    if (Date.now() - lastFix > 15000 || !document.querySelector('#rec .spd')) { lastFix = 0; cur = null; farOn = false; alerted.clear(); camCard(null); if (sign) sign.hidden = true; }
+    if (Date.now() - lastFix > 15000 || !document.querySelector('#rec .spd')) { lastFix = 0; cur = null; prevFix = null; farOn = false; alerted.clear(); camFl.clear(); camCard(null); if (sign) sign.hidden = true; }
   }, 5000);
 
   /* ---------- camera icons on the maps ---------- */
@@ -378,6 +435,41 @@
     const g = camsGeo();
     for (const m of maps) { try { const s = m.getSource('plosmcam'); s && s.setData(g); if (s && !m._plhold && g.features.length) fadeIn(m, 900); } catch (_) { maps.delete(m); } }
   }
+  /* ---------- pulsing cameras with a horizontal red shine, ride mini map only (Ali 18:27Z Dec 17) ---------- */
+  // HTML markers (screen-aligned, so the shine stays horizontal however the map turns) for the cameras near the view.
+  const cfxStyle = () => { try { return localStorage.getItem('pl:cfx') || 'a'; } catch (_) { return 'a'; } };
+  function rideFx(m) {
+    const lib = window.maplibregl || LIB; if (!lib || !lib.Marker || m._plfx) return;
+    const mk = new Map(); m._plfx = mk;
+    let iv = 0;
+    const near = (b, pad) => {
+      const out = [], S = b.getSouth() - pad, N = b.getNorth() + pad, Wd = b.getWest() - pad, E = b.getEast() + pad;
+      const add = (lat, lng, k) => { if (lat >= S && lat <= N && lng >= Wd && lng <= E && camsOK(lat, lng) && !hidden.has(k)) out.push([lat, lng, k]); };
+      for (const r of regs.values()) for (const c of r.cams) if (c[0] >= S && c[0] <= N && c[1] >= Wd && c[1] <= E) add(c[0], c[1], camKey(c));
+      for (const r of rcams) add(r.lat, r.lng, 'r:' + r.id);
+      return out;
+    };
+    const sync = () => {
+      try {
+        if (!document.body.contains(m.getContainer())) { clearInterval(iv); for (const e of mk.values()) e.m.remove(); mk.clear(); m._plfx = null; return; }
+        const st = cfxStyle(), keep = new Set();
+        if (camsOn()) for (const [lat, lng, k] of near(m.getBounds(), .004)) {
+          if (keep.size >= 40) break;
+          keep.add(k);
+          let e = mk.get(k);
+          if (!e) {
+            const el = document.createElement('div'); el.innerHTML = '<i class="h"></i><i class="s"></i><i class="r"></i><i class="d"></i>';
+            e = { el, m: new lib.Marker({ element: el, anchor: 'center', subpixelPositioning: true }).setLngLat([lng, lat]).addTo(m) };
+            mk.set(k, e);
+          }
+          if (e.el.className !== 'plcfx ' + st) e.el.className = 'plcfx ' + st;
+        }
+        for (const [k, e] of mk) if (!keep.has(k)) { e.m.remove(); mk.delete(k); }
+      } catch (_) {}
+    };
+    m.on('moveend', sync); sync(); iv = setInterval(sync, 3000);
+    m._plfxSync = sync;
+  }
   function hook(name) {
     const prev = window[name];
     window[name] = function (m3, el, lib) {
@@ -390,7 +482,7 @@
           // load the region around the map's centre (and wherever it is moved) so cameras show before any ride fix
           const look = () => { try { const c = m.getCenter(), rg = regionAt(c.lat, c.lng); if (rg && m.getZoom() >= 4) { const r = region(rg.id); if (m.getZoom() >= 13.5) tile(r, c.lat, c.lng); } } catch (_) {} };   // close up: fetch the road tile early so a tapped camera shows its limit at once
           if (!m._plosm) { m._plosm = 1; m.on('moveend', look); }
-          look(); addTo(m);
+          look(); addTo(m); if (name === 'plRide') rideFx(m);
         } catch (_) {}
       };
       if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
