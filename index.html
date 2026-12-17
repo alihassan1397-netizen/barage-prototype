@@ -28,7 +28,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/drive.js?v=1"></script>
 <script src="pl/osmspeed.js?v=17"></script>
 <script src="pl/fuel.js?v=5"></script>
-<script src="pl/bored.js?v=2"></script>
+<script src="pl/bored.js?v=3"></script>
 <script src="pl/places.js?v=2"></script>
 <script src="pl/ticks.js?v=2"></script>
 <script src="pl/chat.js?v=10"></script>
@@ -4181,16 +4181,23 @@ class Map3D{
     const off=why=>{if(this._ofmT||this.dead||!this.D||!m.getSource('ofm'))return;M3.noWorld=1;console.warn('world map off',why);this._inD=null;try{m.setStyle(m3Style(this.D,1));m.once('style.load',()=>{this.minor();this.lo()})}catch(_){}};
     m.on('error',e=>{if(e&&e.sourceId==='ofm')off(e.error&&e.error.message)});setTimeout(()=>{if(!this._ofmT&&navigator.onLine===false)off('offline')},9000);
     m.on('moveend',()=>this.bsw());
-    m.on('zoom',()=>{const z=m.getZoom();if((z<11.5)!==this._dots){this._dots=z<11.5;this.el.classList.toggle('m3dots',this._dots)}
+    m.on('zoom',e=>{const z=m.getZoom();if((z<11.5)!==this._dots){this._dots=z<11.5;this.el.classList.toggle('m3dots',this._dots)}
       /* zoomed out = the globe sits dead centre (Ali 08:19Z): follow-mode padding shrinks to 0 between z7 and z4 */
-      if(z<7){if(this===liveMap&&LV.fol)try{lvFolStop()}catch(_){}if(m.isEasing&&m.isEasing())return;this.globeFit(z)}else this._pb=null});
-    /* after an inertia glide (skipped above) settle the globe once it stops */
+      if(z<7){if(this===liveMap&&LV.fol)try{lvFolStop()}catch(_){}if(!(e&&e.originalEvent)&&m.isEasing&&m.isEasing())return;this.padFit(z)}else this._pb=null});
+    /* a code move that ended on the globe with follow padding left over: centre it once */
     m.on('moveend',()=>{const z=m.getZoom();if(z<7&&!m.isMoving()&&!m.isEasing())this.globeFit(z,1)});
+    /* Ali 18:55Z Dec 17: "zoom out is still not smooth, it stops me while the map adjusts and disables 3D". The old way flattened the
+       tilt with a jumpTo on every frame below z7, and each jumpTo fired a full movestart/moveend (petrol, cameras, places, buildings all
+       re-ran 60 times a second mid-pinch). Now the tilt limit lives inside MapLibre's own camera update (transformCameraUpdate): no extra
+       events, nothing stops your fingers, and the tilt you had comes back as you zoom in again. */
+    m.transformCameraUpdate=tr=>{const lim=Map3D.pLim(tr.zoom);return tr.pitch>lim+.01?{pitch:lim}:{}};
+    m.on('movestart',e=>{if(!e||!e.originalEvent||!this._tHeld)return;const r=m._requestedCameraState,u=this._uTilt;if(r&&u!=null&&r.pitch<u)r.setPitch(u)});
+    m.on('moveend',()=>{const z=m.getZoom(),p=m.getPitch(),lim=Map3D.pLim(z);if(z>=6.5||p<lim-1)this._uTilt=p;this._tHeld=this._uTilt!=null&&p>=lim-1&&p<this._uTilt-.5});
     /* Ali 06:50Z Dec 16: tilting the globe again and again froze the map. On the globe (below z7) tilting is now switched off
        completely: the touch/mouse tilt handlers are disabled, so the globe just refuses to tilt and its core stays centred.
        Pitch only follows pLim down when you zoom out of a tilted street view. The old rubber band (PR 11) is gone. */
-    this.tiltLock(m.getZoom()<7);m.on('zoom',()=>{const g=m.getZoom()<7;if(g!==this._tl)this.tiltLock(g)});
-    m.on('pitch',e=>{if(!e||!e.originalEvent)return;const z=m.getZoom();if(z>=7)return;const lim=Map3D.pLim(z);if(m.getPitch()>lim+.5)this.soft({pitch:lim})});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
+    /* Dec 17: the tilt lock now starts lower (z4.5, was z7); above that a tilt past the limit is simply held by transformCameraUpdate */
+    this.tiltLock(m.getZoom()<4.5);m.on('zoom',()=>{const g=m.getZoom()<4.5;if(g!==this._tl)this.tiltLock(g)});m.on('style.load',()=>{this._inD=null;this.bsw()});m.once('load',()=>this.bsw())}
   /* zoomed out = the globe sits dead centre (Ali 08:19Z): follow padding shrinks to 0 between z7 and z4 and the tilt flattens by z3.
      Ali 12:48Z Dec 15: zooming back out to the globe got stuck. setPadding/setPitch are jumpTo calls, and jumpTo stops MapLibre's
      gesture handlers, so every frame below z7 cancelled the pinch. Apply them with the handlers flagged as mid-update so the pinch keeps going. */
@@ -4198,11 +4205,13 @@ class Map3D{
   tiltLock(on){const m=this.map;if(!m)return;this._tl=on;try{on?m.touchPitch.disable():m.touchPitch.enable()}catch(_){}
     try{const mp=m.dragRotate&&m.dragRotate._mousePitch;if(mp)on?mp.disable():mp.enable()}catch(_){}this.ctl&&this.ctl()}
   soft(o){const m=this.map,h=m.handlers,u=h&&h._updatingCamera;if(h)h._updatingCamera=true;try{m.jumpTo(o)}catch(_){}finally{if(h)h._updatingCamera=u}}
-  globeFit(z,end){const m=this.map;if(!m)return;const p=m.getPadding(),lim=Map3D.pLim(z),o={};
-    if(p.top||p.bottom||p.left||p.right){if(!this._pb)this._pb={...p};const k=Math.max(0,Math.min(1,(z-5)/2)),b=this._pb,q={top:b.top*k,bottom:b.bottom*k,left:b.left*k,right:b.right*k};if(['top','bottom','left','right'].some(x=>Math.abs((p[x]||0)-q[x])>.5))o.padding=q}
-    if(m.getPitch()>lim+.5)o.pitch=lim;if(!o.padding&&o.pitch==null)return;
-    if(end){m.easeTo({...o,duration:o.pitch!=null?560:300,easing:t=>1-Math.pow(1-t,3)});return}
-    this.soft(o)}
+  padQ(z){const m=this.map,p=m.getPadding();if(!(p.top||p.bottom||p.left||p.right)&&!this._pb)return null;if(!this._pb)this._pb={...p};const k=Math.max(0,Math.min(1,(z-5)/2)),b=this._pb,q={top:b.top*k,bottom:b.bottom*k,left:b.left*k,right:b.right*k};
+    return ['top','bottom','left','right'].some(x=>(p[x]||0)-q[x]>.5)?q:null}
+  /* follow padding shrinks with zoom: written into MapLibre's pending camera (applied next frame, no events, the pinch keeps going) */
+  padFit(z){const m=this.map;if(!m)return;const q=this.padQ(z);if(!q)return;const r=m._requestedCameraState;if(r&&r.setPadding){try{r.setPadding(q);m.transform.setPadding(q);m.triggerRepaint()}catch(_){}}else this.soft({padding:q})}
+  globeFit(z,end){const m=this.map;if(!m)return;const q=this.padQ(z);if(!q)return;if(end){m.easeTo({padding:q,duration:300,easing:t=>1-Math.pow(1-t,3)});return}this.soft({padding:q})}
+  /* camera jumps nobody should react to (intro warm-up behind the cover): no move start/end events, so petrol/cameras/places don't rebuild */
+  quiet(fn){const m=this.map,f=m.fire;m.fire=function(e,d){const t=e&&e.type||e;if(typeof t==='string'&&/^(move|zoom|pitch|rotate|roll|drag)(start|end)$/.test(t))return this;return f.call(this,e,d)};try{fn()}finally{delete m.fire;delete m._requestedCameraState}}
   /* wireframe phase of the first Live build-in (Ali 08:21Z): outlines + dim roads, then everything fills in over 1.4 s */
   wire(on){const m=this.map;if(!m||!m.getLayer('wobld'))return;const set=(id,k,v)=>{try{m.getLayer(id)&&m.setPaintProperty(id,k,v)}catch(_){}};
     ['obld','bld','bldlo'].forEach(id=>set(id,'fill-extrusion-opacity',on?0:.94));set('burj','fill-extrusion-opacity',on?0:.97);['wobld','wbld','wbldlo'].forEach(id=>set(id,'line-opacity',on?.7:0));['minor','r3','r2','r1','r1i','r0'].forEach(id=>set(id,'line-opacity',on?.35:1))}
@@ -4751,15 +4760,17 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   /* real globe camera with the same centre and radius as the drawing */
   /* measure the real globe's visible edge (perspective makes it smaller than the centre scale suggests) */
   const limb=(m,tg)=>{const c=m.project(tg),f1=tg[1]*Math.PI/180;let mx=1;for(let th=40;th<=92;th+=1.5){const t=th*Math.PI/180,la=Math.asin(Math.sin(f1)*Math.cos(t)),lo=tg[0]+Math.atan2(Math.sin(t)*Math.cos(f1),Math.cos(t)-Math.sin(f1)*Math.sin(la))*180/Math.PI,q=m.project([lo,la*180/Math.PI]),d=Math.hypot(q.x-c.x,q.y-c.y);if(d>mx)mx=d}return mx};
-  const globeCam=tg=>{const m=v.map;let z=1;m.jumpTo({center:tg,zoom:z,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});for(let i=0;i<3;i++){z=Math.max(0,z+Math.log2(R/limb(m,tg)));m.jumpTo({zoom:z})}};
+  /* Dec 17 (launch still not smooth): every camera jump here is quiet, so petrol/camera/place markers don't rebuild 4 times in one frame */
+  const qj=o=>{const m=v.map;v.quiet?v.quiet(()=>m.jumpTo(o)):m.jumpTo(o)};
+  const globeCam=tg=>{const m=v.map;let z=1;qj({center:tg,zoom:z,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});for(let i=0;i<3;i++){z=Math.max(0,z+Math.log2(R/limb(m,tg)));qj({zoom:z})}};
   const end=()=>{if(gone)return;gone=1;cancelAnimationFrame(raf);ov.classList.add('out');ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),320);if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
   /* where the fly-in lands. No GPS fix yet (or a junk camera from an empty fit) = still fly down to the last known spot, never stay on the globe */
   const finCam=tg=>(myLive&&myLive.lat)||!fin||!(fin.z>=8)||!fin.c||!isFinite(fin.c[0])||Math.abs(fin.c[1])>85?{center:tg,zoom:15.4,pitch:58,bearing:0}:{center:fin.c,zoom:fin.z,pitch:fin.p,bearing:fin.b};
   /* Ali 10:58Z Dec 17: the zoom must never fade into a grey, half-drawn map. While the drawing plays (it covers the map), the real map
      quietly visits the landing spot, a mid zoom and the globe so their tiles are downloaded and cached. The fly-in then always has
      real ground to show (MapLibre fills any missing zoom level from the cached ones). Each step gives up after a short wait. */
-  const warmUp=async tg=>{const m=v.map;warmT=performance.now();try{const f=finCam(tg);m.jumpTo(f);await lviIdle(m,2400);if(xf||v.dead)return;
-      m.jumpTo({center:f.center,zoom:9.5,pitch:30,bearing:0});await lviIdle(m,900);if(xf||v.dead)return;
+  const warmUp=async tg=>{const m=v.map;warmT=performance.now();try{const f=finCam(tg);qj(f);try{m.fire('moveend')}catch(_){}await lviIdle(m,2400);if(xf||v.dead)return;
+      qj({center:f.center,zoom:9.5,pitch:30,bearing:0});await lviIdle(m,900);if(xf||v.dead)return;
       globeCam(tg);await lviIdle(m,1200);if(xf||v.dead)return}catch(e){console.warn('intro warm',e)}warm=1};
   /* anything goes wrong: put the map on your spot without animation and fade the cover away, so nobody is left on a broken screen */
   const bail=why=>{console.warn('intro bail',why);if(gone)return;xf=1;try{if(v.map&&v.loaded&&!v.dead){v.map.stop();v.map.jumpTo(finCam(lviTgt()))}}catch(_){}try{v.wire&&v.wire(0)}catch(_){}end()};

@@ -101,7 +101,7 @@
       } catch (_) {}
     });
     m.on('moveend', () => dm(m));
-    m.on('zoom', () => { if ((m.getZoom() >= ICON - .2) !== !!m._pldmZ) dm(m); });
+    m.on('zoom', e => { if (!(e && e.originalEvent) && m.isEasing && m.isEasing()) return; if ((m.getZoom() >= ICON - .2) !== !!m._pldmZ) dm(m); });   // a code flight (map launch) waits for its moveend: no 80 new markers mid-flight
     m.on('styledata', () => { if (!m.getSource('plbd')) go(); });
     if (m.isStyleLoaded()) go(); else m.once('load', go);
   }
