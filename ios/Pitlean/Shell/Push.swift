@@ -28,10 +28,24 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
         web?.run("window.__PLN&&__PLN.pushToken(\"\(t)\")")
     }
 
-    // In the app: the page shows its own in-app banner, so no system banner on top.
+    // In the app: the page shows its own in-app banner, so no system banner on top. The page still fetches
+    // the new message straight away, in case its live connection dropped.
     func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification,
                                 withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        arrived(n.request.content.userInfo)
         done([])
+    }
+
+    /// A push reached the phone (app open, or woken in the background by "content-available"), like WhatsApp:
+    /// the page reloads its chats (it runs as soon as iOS lets the page run) and the message is marked
+    /// delivered on the server right away, so the sender sees it reached this phone.
+    func arrived(_ info: [AnyHashable: Any], done: (() -> Void)? = nil) {
+        let pl = info["pl"] as? [String: Any] ?? [:]
+        let s = (try? JSONSerialization.data(withJSONObject: pl)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        DispatchQueue.main.async {
+            self.web?.run("window.__PLN&&__PLN.pushIn&&__PLN.pushIn(\(s))")
+            if (pl["k"] as? String) == "dm" { LiveShare.shared.rpc("dm_mark_delivered") { done?() } } else { done?() }
+        }
     }
 
     // Tapped: open the chat / notifications in the page.
@@ -53,11 +67,16 @@ final class PushDelegate: NSObject, UIApplicationDelegate {
         UNUserNotificationCenter.current().delegate = Push.shared
         // already allowed earlier: refresh the token straight away
         UNUserNotificationCenter.current().getNotificationSettings { s in
-            if s.authorizationStatus == .authorized { DispatchQueue.main.async { app.registerForRemoteNotifications() } }
+            if [.authorized, .provisional, .ephemeral].contains(s.authorizationStatus) { DispatchQueue.main.async { app.registerForRemoteNotifications() } }
         }
         return true
     }
     func applicationWillTerminate(_ app: UIApplication) { NativeGPS.shared.willTerminate() }
     func application(_ app: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken t: Data) { Push.shared.gotToken(t) }
     func application(_ app: UIApplication, didFailToRegisterForRemoteNotificationsWithError e: Error) {}
+    // background push (content-available): iOS gives the app a few seconds to fetch the new message
+    func application(_ app: UIApplication, didReceiveRemoteNotification info: [AnyHashable: Any],
+                     fetchCompletionHandler done: @escaping (UIBackgroundFetchResult) -> Void) {
+        Push.shared.arrived(info) { done(.newData) }
+    }
 }

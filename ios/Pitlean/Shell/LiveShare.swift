@@ -74,6 +74,19 @@ final class LiveShare {
         }.resume()
     }
 
+    /// Calls a database function as the signed-in rider (e.g. dm_mark_delivered when a message push arrives with
+    /// the app closed). Uses the saved sign-in only while it is still valid; never renews it here, because renewing
+    /// while the page is asleep could sign the page out.
+    func rpc(_ name: String, _ done: @escaping () -> Void) {
+        guard !cfg.uid.isEmpty, !cfg.tok.isEmpty, cfg.exp == 0 || Date().timeIntervalSince1970 < cfg.exp - 30,
+              let u = URL(string: cfg.url + "/rest/v1/rpc/" + name) else { done(); return }
+        var r = URLRequest(url: u); r.httpMethod = "POST"; r.httpBody = Data("{}".utf8); r.timeoutInterval = 20
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.setValue(cfg.key, forHTTPHeaderField: "apikey")
+        r.setValue("Bearer " + cfg.tok, forHTTPHeaderField: "Authorization")
+        URLSession.shared.dataTask(with: r) { _, _, _ in DispatchQueue.main.async { done() } }.resume()
+    }
+
     /// Renews the sign-in (only needed when a locked ride outlasts the token, about an hour).
     private func refresh() {
         guard !refreshing, !cfg.rt.isEmpty, let u = URL(string: cfg.url + "/auth/v1/token?grant_type=refresh_token"),
