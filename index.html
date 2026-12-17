@@ -25,8 +25,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/occlude.js?v=3"></script>
 <script src="pl/reports.js?v=20"></script>
 <script src="pl/crash.js?v=5"></script>
-<script src="pl/osmspeed.js?v=9"></script>
-<script src="pl/fuel.js?v=3"></script>
+<script src="pl/osmspeed.js?v=10"></script>
+<script src="pl/fuel.js?v=4"></script>
 <script src="pl/places.js?v=2"></script>
 <script src="pl/chat.js?v=5"></script>
 <script src="pl/social.js?v=7"></script>
@@ -40,7 +40,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/smooth.js?v=4"></script>
 <script src="pl/sfxdata.js?v=1"></script>
 <script src="pl/sfx.js?v=5"></script>
-<script src="pl/ui.js?v=7"></script>
+<script src="pl/ui.js?v=8"></script>
 <script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/pro.js?v=3"></script>
@@ -3347,9 +3347,10 @@ function settings(){/* Ali 03:56Z Dec 16 + mockup 16 Dec: Settings = Privacy and
   const nb=(S.me.blocked||[]).length;
   UI.page(`${UI.backBar('Rider')}<h1 class="t2">Settings</h1>${UI.rows([{id:'stPv',ico:'eye',t:'Privacy',v:''},{id:'stBl',ico:'lock',t:'Blocked riders',v:nb?String(nb):'None'}])}
   <div class="urows"><div class="urow sw-row">${UI.I.bell}<b>Sounds</b><span></span><button class="sw" type="button" role="switch" id="stSfx" aria-checked="${!(window.sfx&&sfx.off())}"></button><p class="unote">Short sounds for saves, medals, notifications and chats. Never during a ride.</p></div></div>
+  <span class="cap secl">Map</span><div class="urows"><div class="urow sw-row">${UI.I.fuel||''}<b>Petrol stations</b><span></span><button class="sw" type="button" role="switch" id="stFuel" aria-checked="${!window.PLFUEL||PLFUEL.on()}"></button><p class="unote">Blue dots for petrol stations on the maps.</p></div><div class="urow sw-row">${UI.I.cam||''}<b>Speed cameras</b><span></span><button class="sw" type="button" role="switch" id="stCam" aria-checked="${!window.PLOSM||PLOSM.camsOn()}"></button><p class="unote">Red and orange camera dots on the maps. Ride alerts stay on.</p></div></div>
   ${window.PRO?PRO.settingsHTML():''}
   <div class="stacc">${window.PL?PL.acctHTML():''}</div>
-  <p class="stcr">Maps: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL), Overture Maps, Natural Earth</p>`,{wire:m=>{$('#stPv',m).onclick=privacyPage;$('#stBl',m).onclick=blockedPage;{const b=$('#stSfx',m);if(b)b.onclick=()=>{const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);window.sfx&&sfx.set(on);on&&window.sfx&&sfx('save')}}window.PL&&PL.acctWire&&PL.acctWire(m);window.PRO&&PRO.settingsWire(m)},onClose:()=>render()})}
+  <p class="stcr">Maps: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL), Overture Maps, Natural Earth</p>`,{wire:m=>{$('#stPv',m).onclick=privacyPage;$('#stBl',m).onclick=blockedPage;{const b=$('#stSfx',m);if(b)b.onclick=()=>{const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);window.sfx&&sfx.set(on);on&&window.sfx&&sfx('save')}}[['#stFuel',v=>window.PLFUEL&&PLFUEL.set(v)],['#stCam',v=>window.PLOSM&&PLOSM.camsSet(v)]].forEach(([q,f])=>{const b=$(q,m);if(b)b.onclick=()=>{const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);f(on)}});window.PL&&PL.acctWire&&PL.acctWire(m);window.PRO&&PRO.settingsWire(m)},onClose:()=>render()})}
 function privacyPage(){const sw=(k,on)=>`<button class="sw" type="button" role="switch" aria-checked="${on}" data-pv="${k}"></button>`;
   UI.page(`${UI.backBar('Settings')}<h1 class="t2">Privacy</h1>
   <span class="cap secl">Rider profile</span><div class="urows"><div class="urow sw-row">${UI.I.rides}<b>Show rides on profile</b><span></span>${sw('rides',rideVis()!=='hidden')}<p class="unote">Let other riders see the rides on your profile.</p></div></div>

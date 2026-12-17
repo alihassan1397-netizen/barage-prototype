@@ -40,6 +40,11 @@
     return g.getImageData(0, 0, S, S);
   }
 
+  // Settings > Map > Petrol stations (Ali 11:43Z Dec 17): on by default, off = localStorage pl:fuel 'off'
+  const on = () => { try { return localStorage.getItem('pl:fuel') !== 'off'; } catch (_) { return true; } };
+  function vis(m) { const v = on() ? 'visible' : 'none'; for (const id of ['plfuelg', 'plfueld', 'plfueli']) try { m.getLayer(id) && m.setLayoutProperty(id, 'visibility', v); } catch (_) {} }
+  function set(v) { try { v ? localStorage.removeItem('pl:fuel') : localStorage.setItem('pl:fuel', 'off'); } catch (_) {} for (const m of maps) vis(m); }
+
   function addTo(m) {
     if (!m || maps.has(m)) return; maps.add(m);
     const go = () => {
@@ -63,6 +68,7 @@
           layout: { 'icon-image': 'plfuel', 'icon-size': ['interpolate', ['linear'], Z, ICON, .2, 16.5, .23, 18.5, .28], 'icon-allow-overlap': true,
             'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' },
           paint: { 'icon-opacity': ['interpolate', ['linear'], Z, ICON - .15, 0, ICON + .15, 1] } }, before);
+        vis(m);
       } catch (_) {}
     };
     m.on('click', e => {
@@ -109,5 +115,5 @@
     };
   }
   hook('plLive'); hook('plRide');
-  window.PLFUEL = { load, get n() { return data ? data.features.length : 0; } };
+  window.PLFUEL = { load, on, set, get n() { return data ? data.features.length : 0; } };
 })();

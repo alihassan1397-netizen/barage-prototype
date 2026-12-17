@@ -23,6 +23,7 @@
     shield: sv('<path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z"/>'),
     rides: sv('<path d="M17 7H8.5a3.5 3.5 0 000 7h7a3.5 3.5 0 010 7H6"/>', 2),
     cam: sv('<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>'),
+    fuel: sv('<path d="M5 20V5.5A1.5 1.5 0 016.5 4h6A1.5 1.5 0 0114 5.5V20M3.5 20h12M5 10h9M14 9l3 2.5V17a1.5 1.5 0 003 0V9l-2.5-2.5"/>'),
     dots: sv('<circle cx="6" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="18" cy="12" r=".9" fill="currentColor"/>', 1.6),
     full: sv('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', 2),
     send: sv('<path d="M5 19L19 5M9 5h10v10"/>', 2),
