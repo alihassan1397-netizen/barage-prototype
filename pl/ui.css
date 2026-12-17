@@ -769,3 +769,26 @@ html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
 .upg.wbar,.upgdim.wbar{bottom:var(--pgb,var(--dockh,84px))!important}
 .dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:0;background:var(--bg);pointer-events:none}
 body:has(.upg.wbar) .dock::before{height:var(--pgband,0px)}
+/* Ali 20:49Z Dec 17: My rides week strip (mockup 2) */
+.wkstrip{padding:18px 12px 14px;margin-top:16px}
+.wkstrip .calh{padding:0 6px 10px}.wkstrip .calh b{font-size:20px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wk button{background:none;border:0;border-radius:16px;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#f1f1f3;transition:background .25s,transform .2s var(--ez)}
+.wk button small{font:500 12px/1 var(--sans);color:#8e8e96}
+.wk button b{font:600 19px/1 var(--sans)}
+.wk button i{display:flex;gap:3px;height:5px}.wk button i s{width:5px;height:5px;border-radius:50%;background:var(--acc)}
+.wk button.td:not(.on){box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}
+.wk button.on{background:var(--acc);color:var(--on-acc,#fff)}.wk button.on small{color:inherit;opacity:.85}.wk button.on i s{background:currentColor}
+.wk button:active{transform:scale(.92)}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;margin:20px 4px 10px}.dayh b{font:700 19px/1.2 var(--sans)}.dayh span{color:#8e8e96;font-size:14px}
+.wkc{display:block;width:100%;text-align:left;background:var(--card,#1a1a1e);border:0;border-radius:22px;overflow:hidden;margin-bottom:10px;padding:0;color:inherit;transition:transform .2s var(--ez)}
+.wkc:active{transform:scale(.98)}
+.wkc .mp{height:104px;position:relative;background:#0d1720}.wkc .mp canvas{position:absolute;inset:0;width:100%;height:100%}
+.wkb{display:flex;align-items:center;gap:10px;padding:11px 16px 13px}.wkb .sp{flex:1;min-width:0}
+.wkb b{display:block;font:600 16px/1.3 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wkb span{color:#8e8e96;font-size:13.5px}
+.wkb .km{color:#8e8e96;font-size:13px;white-space:nowrap}.wkb .km em{font:italic 800 30px/1 var(--cond,'Barlow Condensed');color:#fff;margin-right:3px}
+.wkno{background:var(--card,#1a1a1e);border-radius:22px;padding:26px;text-align:center;color:#8e8e96;font-size:15px}
+.allr{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:#f1f1f3;padding:18px 4px 8px;font:700 19px/1 var(--sans)}
+.allr span{flex:1;text-align:left}.allr em{font:500 14px/1 var(--sans);color:#8e8e96;font-style:normal}
+.allr svg{width:18px;height:18px;stroke:#8e8e96;transition:transform .25s var(--ez)}.allr[aria-expanded="true"] svg{transform:rotate(180deg)}
+.allw .rselbar>.mut{visibility:hidden}
