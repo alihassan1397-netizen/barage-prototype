@@ -18,6 +18,8 @@ final class RideLiveActivity {
     private var stillAt: CLLocation?
     /// runs JS in the page (set by WebVC): start results go back as __PLN.actStatus({...}) so a failure shows up
     var js: ((String) -> Void)?
+    /// a demo ride: the numbers are made up by the page, so the real (standing still) GPS must not overwrite them
+    private var demo = false
 
     /// App launch: keep the activity of a ride that is still going, close any other left over from before.
     func launch(riding: Bool) {
@@ -34,6 +36,7 @@ final class RideLiveActivity {
     func handle(_ b: [String: Any]) {
         let op = b["op"] as? String ?? "update"
         if op == "end" { end(keep: (b["keep"] as? Int ?? 1) > 0, b); return }
+        demo = (b["demo"] as? Int ?? 0) > 0
         apply(b)
         stillAt = nil
         lastLoc = nil   // the page's distance is the truth again; background counting restarts from the next fix
@@ -46,7 +49,7 @@ final class RideLiveActivity {
 
     /// a GPS fix taken while the app is in the background during a ride
     func backgroundFix(_ l: CLLocation) {
-        guard activity != nil, state.endedAt == nil else { return }
+        guard activity != nil, state.endedAt == nil, !demo else { return }
         state.speed = l.speed >= 0 ? Int((l.speed * 3.6).rounded()) : state.speed
         state.lean = nil
         // idle: within 40 m of the same spot for a minute or more (same rule as the page)
