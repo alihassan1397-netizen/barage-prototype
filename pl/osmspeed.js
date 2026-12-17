@@ -161,8 +161,8 @@
   function camCard(c, d) {
     if (!card || !card.isConnected) { card = document.createElement('div'); card.className = 'plca'; card.setAttribute('role', 'status'); document.body.appendChild(card); }
     if (!c) { card.classList.remove('on'); shown = null; return; }
-    const red = c[2] === 1;
-    card.innerHTML = `<img src="pl/ic/${red ? 'red' : 'cam'}.webp" alt=""><div>${red ? 'Red light camera ahead' : c[2] === 2 ? 'Average speed check ahead' : 'Speed camera ahead'}<span>${Math.max(50, Math.round(d / 50) * 50)} m</span></div><i>${c[3] || ''}</i>`;
+    const red = c[2] === 1 || c[2] === 3;
+    card.innerHTML = `<img src="pl/ic/${red ? 'red' : 'cam'}.webp" alt=""><div>${c[2] === 3 ? 'Speed and red light camera ahead' : red ? 'Red light camera ahead' : c[2] === 2 ? 'Average speed check ahead' : 'Speed camera ahead'}<span>${Math.max(50, Math.round(d / 50) * 50)} m</span></div><i>${c[3] || ''}</i>`;
     card.classList.add('on'); shown = c;
   }
   function camsAhead(r, lat, lng, hd, mps) {
@@ -211,7 +211,7 @@
     for (const r of regs.values()) for (const c of r.cams) {
       if (!camsOK(c[0], c[1])) continue;
       const key = camKey(c); if (hidden.has(key)) continue;
-      f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { key, la: c[0], lo: c[1], t: c[2], l: c[3] || 0, k: c[2] === 1 ? 'plred' : 'plcam', c: c[2] === 1 ? '#ff6a00' : '#ff2d3d' } });
+      f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { key, la: c[0], lo: c[1], t: c[2], l: c[3] || 0, k: c[2] === 1 || c[2] === 3 ? 'plred' : 'plcam', c: c[2] === 1 || c[2] === 3 ? '#ff6a00' : '#ff2d3d' } });
     }
     return { type: 'FeatureCollection', features: f };
   }
@@ -296,8 +296,8 @@
   }
   function camPop(m, f) {
     const lib = window.maplibregl || LIB; if (!lib || !lib.Popup) return;
-    const [lng, lat] = f.geometry.coordinates, t = +f.properties.t, red = t === 1;
-    const name = red ? 'Red light camera' : t === 2 ? 'Average speed check' : 'Speed camera';
+    const [lng, lat] = f.geometry.coordinates, t = +f.properties.t, red = t === 1 || t === 3;
+    const name = t === 3 ? 'Speed and red light camera' : red ? 'Red light camera' : t === 2 ? 'Average speed check' : 'Speed camera';
     const el = document.createElement('div'); el.className = 'plcp';
     const paint = lim => { el.innerHTML = `<img src="pl/ic/${red ? 'red' : 'cam'}.webp" alt=""><div><b>${name}</b><span>${lim ? 'Speed limit ' + lim + ' km/h' : 'Speed limit not mapped'}</span></div>${lim ? `<i class="${lim >= 100 ? 'n3' : ''}">${lim}</i>` : ''}`; };
     const key = f.properties.key, R = window.PLR;
