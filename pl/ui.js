@@ -74,10 +74,10 @@
     setTimeout(() => { rec.el.remove(); rec.dim.remove(); }, reduce() ? 0 : 480);
   }
   function closeAll() { [...stack].reverse().forEach(close); }
-  /* swipe right anywhere on the page (Ali 05:05Z; never switches tabs): the page follows the finger, past a third (or a flick) it closes */
+  /* swipe right anywhere on the page (Ali 05:05Z), or only from the left edge when the page has a tab row (Ali Dec 17): the page follows the finger, past a third (or a flick) it closes */
   function edge(rec) {
     const el = rec.el; let st = null;
-    el.addEventListener('touchstart', e => { e.stopPropagation(); st = null; const t = e.touches[0]; if (e.touches.length > 1 || e.target.closest('input,select,textarea,canvas,.mapc,.rmini,.hmap,.admap,.chips,.phrow,[data-noswipe]')) return; st = { x: t.clientX, y: t.clientY, t: performance.now(), on: false, lx: 0, lt: performance.now(), v: 0 }; }, { passive: true });
+    el.addEventListener('touchstart', e => { e.stopPropagation(); st = null; const t = e.touches[0]; if (t.clientX > 28 && window.tabRowIn && tabRowIn(el)) return; /* pages with a tab row: back only from the left edge, side swipes switch tabs */ if (e.touches.length > 1 || e.target.closest('input,select,textarea,canvas,.mapc,.rmini,.hmap,.admap,.chips,.phrow,[data-noswipe]')) return; st = { x: t.clientX, y: t.clientY, t: performance.now(), on: false, lx: 0, lt: performance.now(), v: 0 }; }, { passive: true });
     el.addEventListener('touchmove', e => {
       if (!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
       if (!st.on) { if (dx > 10 && dx > Math.abs(dy) * 1.2) { st.on = true; el.classList.add('drag'); } else if (rec.o.down && dy > 10 && dy > Math.abs(dx) * 1.2 && el.scrollTop <= 0) { st.on = 'y'; el.classList.add('drag'); } else if (Math.abs(dy) > 10) { st = null; return; } else return; }

@@ -43,7 +43,7 @@
     const tg = target(); if (!tg) return;
     const edge = t.clientX <= EDGE;
     /* full-screen pages (not the Garage tab view): start anywhere, like iOS; skip fields, maps, sliders and side-scrolling rows */
-    if (!edge && (tg.view || NOSW(e.target, tg.el))) return;
+    if (!edge && (tg.view || NOSW(e.target, tg.el) || (window.tabRowIn && tabRowIn(tg.el)))) return; /* pages with a tab row: edge only, side swipes switch tabs */
     st = { ...tg, x: t.clientX, y: t.clientY, t: performance.now(), dx: 0, lock: 0 };
     if (edge) e.stopPropagation(); /* the page's own tab swipe and older edge handlers stay out of it */
   }, { capture: true, passive: true });
