@@ -73,7 +73,7 @@
   .cin-g{pointer-events:none}
   .cin-gi{font:700 12px/1 Inter,system-ui,sans-serif;color:#fff;background:rgba(18,18,20,.86);border:1px solid rgba(255,255,255,.16);border-radius:999px;
     padding:6px 10px 6px 6px;display:flex;align-items:center;gap:6px;white-space:nowrap;transform:translateY(-26px);opacity:0;transition:opacity .5s}
-  .cin-g.on .cin-gi{opacity:var(--f,1)}
+  .cin-far .cin-g.on .cin-gi{opacity:var(--f,1)} /* group pills only in the wide views, so they never crowd the close shots */
   .cin-g i{width:8px;height:8px;border-radius:50%;background:#2ecc71;box-shadow:0 0 8px #2ecc71}
   .cin-g span{color:rgba(255,255,255,.6);font-weight:600}
   .cin-crash{width:18px;height:18px;border-radius:50%;background:#e8304a;box-shadow:0 0 0 0 rgba(232,48,74,.7);animation:cinCrash 1s ease-out infinite;pointer-events:none}

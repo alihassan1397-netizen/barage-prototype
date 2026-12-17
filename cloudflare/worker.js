@@ -9,7 +9,9 @@ const TYPES = {
   woff2: "font/woff2", wasm: "application/wasm", webmanifest: "application/manifest+json",
   apk: "application/vnd.android.package-archive",
 };
-const APP_UA = /iPhone|iPod|iPad|Android|Mobile|PitleanApp/i;
+/* only the iPhone app opens straight into the app at "/"; every browser (computer or phone) gets the website there
+   (Ali 08:48Z Dec 17: phones get the website too, the app opens from "Launch web app" = /?app=1) */
+const APP_UA = /PitleanApp/i;
 const BLOCKED = /(^|\/)\.|\.(md|sql)$/i;
 const enc = new TextEncoder();
 
@@ -106,8 +108,8 @@ export default {
     if (url.pathname.startsWith("/__deploy/")) return deploy(request, env, url.pathname.slice(10));
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
     let path = decodeURIComponent(url.pathname), alt = null, vary = false;
-    /* website vs app (Ali 07:57Z Dec 16): computers get the website at "/", phones and the iPhone app (UA "PitleanApp")
-       get the app there as before. On computers the app lives at /map/ (same files, the prefix is dropped). */
+    /* website vs app (Ali 07:57Z Dec 16, phones too since 08:48Z Dec 17): browsers get the website at "/", the iPhone app
+       (UA "PitleanApp") gets the app. The app lives at /map/ (same files, the prefix is dropped) and at /?app=1. */
     if (path === "/" || path === "/index.html") {
       vary = true;
       if (path === "/" && !APP_UA.test(request.headers.get("user-agent") || "") && !url.searchParams.has("app")) { path = "/site/index.html"; alt = "index.html"; }

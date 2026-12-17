@@ -20,8 +20,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/config.js?v=2"></script>
 <script src="pl/supabase.js"></script>
 <script src="pl/helmet.js?v=1"></script>
-<script src="pl/auth.js?v=16"></script>
-<script src="pl/occlude.js?v=2"></script>
+<script src="pl/auth.js?v=17"></script>
+<script src="pl/occlude.js?v=3"></script>
 <script src="pl/reports.js?v=18"></script>
 <script src="pl/crash.js?v=5"></script>
 <script src="pl/osmspeed.js?v=5"></script>
@@ -47,6 +47,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/ridegv.js?v=6"></script>
 <script src="pl/haptic.js?v=1"></script>
 <script src="pl/netsync.js?v=1"></script>
+<script src="pl/desk.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -2211,7 +2212,7 @@ function drawPins(ctx,v){const X=x=>(x-v.cx)*v.k+v.W/2,Y=y=>(y-v.cy)*v.k+v.H/2;f
 /* ---------- navigation ---------- */
 let VIEW='home';
 const VORD=['home','rides','live','chats','riders','garage'];
-function go(v,how){if(window.UI&&UI.open&&how!=='keep')UI.closeAll();const dir=Math.sign(VORD.indexOf(v)-VORD.indexOf(VIEW));{const ov=$('#v-'+VIEW);if(ov&&dir&&v!==VIEW&&!matchMedia('(prefers-reduced-motion: reduce)').matches){$$('.view.vout').forEach(e=>e.classList.remove('vout','out-l','out-r'));{const r=ov.getBoundingClientRect();ov.style.top=Math.round(r.top)+'px';ov.style.left=Math.round(r.left)+'px';ov.style.width=Math.round(r.width)+'px';ov.style.right='auto'}/* Ali 10:51Z: also keep its left edge and width, or on a wide screen the fixed copy stretches to the window edges *//* keep it exactly where it was (body padding/safe area sit above the view), Ali 09:09Z */ov.classList.add('vout',dir>0?'out-l':'out-r');clearTimeout(go.o);go.o=setTimeout(()=>{ov.classList.remove('vout','out-l','out-r');ov.style.top=ov.style.left=ov.style.width=ov.style.right=''},440)}}if(v!=='live')stopLive();closePop();VIEW=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.dock [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='garage'?'home':v)));window.dockLens&&dockLens();go.busy=dir;try{render()}finally{go.busy=0}window.scrollTo(0,0);const nv=$('#v-'+v);if(nv&&dir){nv.classList.remove('in-l','in-r');void nv.offsetWidth;nv.classList.add(dir>0?'in-r':'in-l');clearTimeout(go.t);go.t=setTimeout(()=>nv.classList.remove('in-l','in-r'),450)}try{history.replaceState(null,'','#'+v)}catch(_){}}
+function go(v,how){if(window.UI&&UI.open&&how!=='keep')UI.closeAll();const dir=Math.sign(VORD.indexOf(v)-VORD.indexOf(VIEW));{const ov=$('#v-'+VIEW);if(ov&&dir&&v!==VIEW&&!matchMedia('(prefers-reduced-motion: reduce)').matches){$$('.view.vout').forEach(e=>e.classList.remove('vout','out-l','out-r'));{const r=ov.getBoundingClientRect();ov.style.top=Math.round(r.top)+'px';ov.style.left=Math.round(r.left)+'px';ov.style.width=Math.round(r.width)+'px';ov.style.right='auto'}/* Ali 10:51Z: also keep its left edge and width, or on a wide screen the fixed copy stretches to the window edges *//* keep it exactly where it was (body padding/safe area sit above the view), Ali 09:09Z */ov.classList.add('vout',dir>0?'out-l':'out-r');clearTimeout(go.o);go.o=setTimeout(()=>{ov.classList.remove('vout','out-l','out-r');ov.style.top=ov.style.left=ov.style.width=ov.style.right=''},440)}}if(v!=='live'&&!document.documentElement.classList.contains('desk'))stopLive();/* desktop dashboard keeps the live map running beside other tabs (pl/desk.js) */closePop();VIEW=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.dock [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='garage'?'home':v)));window.dockLens&&dockLens();go.busy=dir;try{render()}finally{go.busy=0}window.scrollTo(0,0);const nv=$('#v-'+v);if(nv&&dir){nv.classList.remove('in-l','in-r');void nv.offsetWidth;nv.classList.add(dir>0?'in-r':'in-l');clearTimeout(go.t);go.t=setTimeout(()=>nv.classList.remove('in-l','in-r'),450)}try{history.replaceState(null,'','#'+v)}catch(_){}}
 $$('.dock [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 const GHOST='<svg viewBox="0 0 24 24"><path d="M6 20V11a6 6 0 0 1 12 0v9l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6Z" fill="#f4f4f5"/><circle cx="10" cy="11" r="1.3" fill="#111"/><circle cx="14" cy="11" r="1.3" fill="#111"/></svg>';
 function liveBadge(){if(!S)return;const on=!!(S.me.live&&S.me.live.on);$$('.lvb').forEach(b=>{if(b.dataset.on===String(on))return;b.dataset.on=String(on);b.className='lvb '+(on?'vis':'gh');b.innerHTML=on?'<i></i>':GHOST;const btn=b.closest('[data-v]');if(btn){btn.setAttribute('aria-label',on?'Live, your location is visible':'Live, ghost mode, your location is hidden');btn.title=on?'You are visible on the live map':'Ghost mode: your location is hidden'}})}
@@ -4511,7 +4512,7 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   const limb=(m,tg)=>{const c=m.project(tg),f1=tg[1]*Math.PI/180;let mx=1;for(let th=40;th<=92;th+=1.5){const t=th*Math.PI/180,la=Math.asin(Math.sin(f1)*Math.cos(t)),lo=tg[0]+Math.atan2(Math.sin(t)*Math.cos(f1),Math.cos(t)-Math.sin(f1)*Math.sin(la))*180/Math.PI,q=m.project([lo,la*180/Math.PI]),d=Math.hypot(q.x-c.x,q.y-c.y);if(d>mx)mx=d}return mx};
   const globeCam=tg=>{const m=v.map;let z=1;m.jumpTo({center:tg,zoom:z,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});for(let i=0;i<3;i++){z=Math.max(0,z+Math.log2(R/limb(m,tg)));m.jumpTo({zoom:z})}};
   const end=()=>{cancelAnimationFrame(raf);ov.remove();if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
-  const frame=now=>{raf=requestAnimationFrame(frame);if(!ov.isConnected||VIEW!=='live'){cancelAnimationFrame(raf);host.classList.remove('lvintro');return}
+  const frame=now=>{raf=requestAnimationFrame(frame);if(!ov.isConnected||VIEW!=='live'){cancelAnimationFrame(raf);host.classList.remove('lvintro');if(ov.isConnected&&document.documentElement.classList.contains('desk'))ov.remove();return}
     if((host.clientWidth&&host.clientWidth!==W)||(host.clientHeight&&host.clientHeight!==H))size();
     /* Ali 12:51Z Dec 15: whole intro 3 s max. The drawing runs at double speed (its 2.75 s script plays in 1.4 s), then a 1.4 s fly-in */
     let t=(now-t0)/1000*LVI_SP;if(skip&&t<2.75){t0-=(2.75-t)/LVI_SP*1000;t=2.75}

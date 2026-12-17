@@ -255,6 +255,7 @@
   .placct{margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
   .placct .pl-who{color:#9b9ba3;font-size:14px;margin:0 0 10px}
   .placct .pl-who b{color:#f4f4f5}
+  .placct .pl-web{display:block;text-align:center;text-decoration:none;margin-bottom:10px;border-radius:14px;padding:15px;background:rgba(255,255,255,.07);color:#fff;font-weight:600}
   .placct .pl-out{display:block;width:100%;border:1px solid rgba(255,90,79,.35);background:rgba(255,90,79,.08);color:#ff6b6b;border-radius:14px;padding:13px;font:inherit;font-weight:600;cursor:pointer}
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -623,9 +624,12 @@
   }
 
   /* ---------- account block for Profile and Settings ---------- */
+  /* "Back to pitlean.com" (Ali 08:46Z Dec 17): in a browser only, never inside the iPhone app or a home-screen app */
+  function webBack() { try { return !/PitleanApp/i.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone; } catch (_) { return false; } }
   function acctHTML() {
     if (!me) return '';
     return `<div class="placct"><p class="pl-sync" data-pl-sync></p><p class="pl-who">Signed in as <b>@${esc(me.username)}</b>${me.email ? ' · ' + esc(me.email) : ''}</p>
+      ${webBack() ? '<a class="pl-web" href="/" target="_top">Back to pitlean.com</a>' : ''}
       <button class="pl-out" type="button" data-pl-out>Sign out</button>
       <button class="pl-del" type="button" data-pl-del>Delete account</button></div>`;
   }
