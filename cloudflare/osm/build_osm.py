@@ -19,6 +19,7 @@ Data (c) OpenStreetMap contributors, ODbL. The output is a derivative database a
 """
 import json, math, os, re, sys, time
 import osmium
+import osmium.filter
 
 MAJOR = {"motorway", "trunk", "primary", "secondary", "tertiary",
          "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
@@ -27,6 +28,9 @@ RED_ENF = {"traffic_signals", "red_light_camera", "red_light", "redlight", "traf
 SPEED_ENF = {"maxspeed", "speed_camera", "speed"}
 AVG_ENF = {"average_speed"}
 # countries where camera warnings are not allowed: cameras inside these boxes are left out of the data
+# OSM_WORLD=1 (the worldwide build, .github/workflows/osm-world.yml): roads, cameras and petrol stations only,
+# no Bored places and no road reach grid (both are Gulf only and need a lot of memory on big extracts)
+WORLD = os.environ.get("OSM_WORLD") == "1"
 NO_CAM_BOXES = [
     (46.55, 28.52, 48.43, 30.11),  # Kuwait
 ]
@@ -141,7 +145,7 @@ class Main(osmium.SimpleHandler):
         t = n.tags
         if t.get("amenity") == "fuel":
             self.add_fuel(("n", n.id), n.location.lat, n.location.lon, t)
-        if "name" in t or t.get("tourism") == "viewpoint":
+        if not WORLD and ("name" in t or t.get("tourism") == "viewpoint"):
             self.add_place(("n", n.id), n.location.lat, n.location.lon, t)
         if t.get("highway") == "traffic_signals":
             self.signals.append((n.location.lat, n.location.lon))
@@ -168,7 +172,7 @@ class Main(osmium.SimpleHandler):
 
     def way(self, w):
         t = w.tags
-        if ("name" in t or t.get("tourism") == "viewpoint") and place_cat(t, 1e12) is not None:
+        if not WORLD and ("name" in t or t.get("tourism") == "viewpoint") and place_cat(t, 1e12) is not None:
             try:
                 ll = [(nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()]
             except osmium.InvalidLocationError:
@@ -184,7 +188,7 @@ class Main(osmium.SimpleHandler):
                 self.add_fuel(("w", w.id), sum(a for a, _ in ll) / len(ll), sum(b for _, b in ll) / len(ll), t)
             return
         hw = t.get("highway")
-        if hw in RIDEABLE and t.get("area") != "yes" and t.get("access") not in ("private", "no"):
+        if not WORLD and hw in RIDEABLE and t.get("area") != "yes" and t.get("access") not in ("private", "no"):
             try:
                 self.road.add([(nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()])
             except osmium.InvalidLocationError:
@@ -483,6 +487,18 @@ def clean_places(items, gap_m=1500, road_gap_m=5000):
     return out
 
 
+def gcc_places(h, base):
+    stamp = time.strftime("%Y-%m-%d", time.gmtime())
+    ok = h.road.reachable()
+    near_road = [p for p in h.places.values() if ok(p[0], p[1])]
+    print("places no road reaches (left out):", len(h.places) - len(near_road))
+    places = clean_places(near_road)
+    with open(os.path.join(base, "places.json"), "w") as f:
+        json.dump({"v": 1, "t": stamp, "c": PLACE_CATS, "p": [[a, b, c, n] for a, b, c, n in places]}, f,
+                  separators=(",", ":"), ensure_ascii=False)
+    print(f"places: {len(places)}", {PLACE_CATS[i]: sum(1 for p in places if p[2] == i) for i in range(len(PLACE_CATS))})
+
+
 def main():
     src, out, region, z = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
     t0 = time.time()
@@ -493,7 +509,8 @@ def main():
     print("enforcement devices:", len(rel.dev))
     h = Main(rel.dev, z)
     for f in files:
-        h.apply_file(f, locations=True, idx="flex_mem")
+        # untagged nodes still go into the location index, but skip the Python callback (much faster on big extracts)
+        h.apply_file(f, locations=True, idx="flex_mem", filters=[osmium.filter.EmptyTagFilter()])
     stamp = time.strftime("%Y-%m-%d", time.gmtime())
     base = os.path.join(out, "osm", region)
     os.makedirs(os.path.join(base, "lim"), exist_ok=True)
@@ -503,22 +520,16 @@ def main():
     with open(os.path.join(base, "cams.json"), "w") as f:
         json.dump({"v": 1, "t": stamp, "c": cams}, f, separators=(",", ":"))
     # Petrol stations: [lat, lng, brand index, name]; brands listed once in "b" to keep the file small.
-    brands, fuel = [], []
+    brands, bi, fuel = [], {}, []
     for lat, lng, brand, name in clean_fuel(h.fuel.values()):
-        if brand not in brands:
-            brands.append(brand)
-        fuel.append([lat, lng, brands.index(brand), name] if name else [lat, lng, brands.index(brand)])
+        if brand not in bi:
+            bi[brand] = len(brands); brands.append(brand)
+        fuel.append([lat, lng, bi[brand], name] if name else [lat, lng, bi[brand]])
     with open(os.path.join(base, "fuel.json"), "w") as f:
         json.dump({"v": 1, "t": stamp, "b": brands, "f": fuel}, f, separators=(",", ":"), ensure_ascii=False)
     print(f"petrol stations: {len(fuel)}, brands: {len(brands)}")
-    ok = h.road.reachable()
-    near_road = [p for p in h.places.values() if ok(p[0], p[1])]
-    print("places no road reaches (left out):", len(h.places) - len(near_road))
-    places = clean_places(near_road)
-    with open(os.path.join(base, "places.json"), "w") as f:
-        json.dump({"v": 1, "t": stamp, "c": PLACE_CATS, "p": [[a, b, c, n] for a, b, c, n in places]}, f,
-                  separators=(",", ":"), ensure_ascii=False)
-    print(f"places: {len(places)}", {PLACE_CATS[i]: sum(1 for p in places if p[2] == i) for i in range(len(PLACE_CATS))})
+    if not WORLD:
+        gcc_places(h, base)
     names, total = [], 0
     for (x, y), ws in sorted(h.tiles.items()):
         name = f"{z}_{x}_{y}"

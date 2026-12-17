@@ -16,7 +16,9 @@
   const SNAP_M = 30, AHEAD_M = 500, CONE = 35, OVER_S = 3;
   const D2R = Math.PI / 180;
   const inBox = (b, lat, lng) => lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3];
-  const camsOK = (lat, lng) => !NO_CAM.some(b => inBox(b, lat, lng));
+  // the world data (osm/w/) already leaves out the countries where camera warnings are not allowed (by country, not by
+  // box, so Barcelona or the Netherlands are not caught by a rough box); the boxes are only for the old Gulf data
+  const camsOK = (lat, lng) => W.ok === true || !NO_CAM.some(b => inBox(b, lat, lng));
   const hav = (a, b, c, d) => { const R = 6371e3, x = (c - a) * D2R, y = (d - b) * D2R, h = Math.sin(x / 2) ** 2 + Math.cos(a * D2R) * Math.cos(c * D2R) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
   const brg = (a, b, c, d) => { const y = Math.sin((d - b) * D2R) * Math.cos(c * D2R), x = Math.cos(a * D2R) * Math.sin(c * D2R) - Math.sin(a * D2R) * Math.cos(c * D2R) * Math.cos((d - b) * D2R); return (Math.atan2(y, x) / D2R + 360) % 360; };
   const adiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
@@ -63,9 +65,21 @@
   /* ---------- data ---------- */
   const regs = new Map();   // id -> {idx, cams, tiles: Map(name -> ways|Promise)}
   const get = u => fetch(u, { cache: 'default' }).then(r => r.ok ? r.json() : Promise.reject(r.status));
-  function regionAt(lat, lng) { return REGIONS.find(r => inBox(r.bbox, lat, lng)); }
+  // Worldwide (Ali 12:54Z Dec 17): osm/w/cams.json = every camera in the world (dots on the whole globe), speed limits in
+  // z11 tiles per Geofabrik region (osm/w/r/<region>/lim/), found through osm/w/tx/<z6 x>_<z6 y>.json. Built by
+  // .github/workflows/osm-world.yml. Until it is published (or if it fails) the Gulf data (osm/gcc/) is used as before.
+  const W = { ok: null, tx: new Map() }, WZ = 11;
+  function world() {
+    if (W.ok !== null || W.busy) return; W.busy = 1;
+    const r = { id: 'w', idx: { z: WZ }, cams: [], tiles: new Map(), names: null, world: true };
+    get('osm/w/cams.json').then(c => { W.ok = true; r.cams = c.c || []; regs.set('w', r); drawCams(); })
+      .catch(() => { W.ok = false; for (const m of maps) try { m.fire('moveend'); } catch (_) {} });
+  }
+  world();
+  function regionAt(lat, lng) { return W.ok === true ? { id: 'w' } : W.ok === false ? REGIONS.find(r => inBox(r.bbox, lat, lng)) : null; }
   function region(id) {
     let r = regs.get(id);
+    if (!r && id === 'w') return { id: 'w', idx: null, cams: [], tiles: new Map() };
     if (!r) {
       r = { id, idx: null, cams: [], tiles: new Map(), names: null };
       regs.set(id, r);
@@ -89,7 +103,30 @@
       return { s: a[0], ow: !!(a[1] & 1), pts: p, bb: [w, s, e, nn] };
     });
   }
+  // world: which regions hold this z11 tile (a tile on a border can be in two), then their ways together
+  function wtile(r, lat, lng) {
+    const [x, y] = tileXY(lat, lng, WZ), name = `${WZ}_${x}_${y}`, sq = `${x >> (WZ - 6)}_${y >> (WZ - 6)}`;
+    let tx = W.tx.get(sq);
+    if (tx === undefined) {
+      W.tx.set(sq, null);
+      get(`osm/w/tx/${sq}.json`).then(j => W.tx.set(sq, j)).catch(e => { if (e === 404) W.tx.set(sq, {}); else W.tx.delete(sq); });
+      return null;
+    }
+    if (tx === null) return null;
+    const ids = tx[name]; if (!ids || !ids.length) return [];
+    let t = r.tiles.get(name);
+    if (t === undefined) {
+      r.tiles.set(name, null);
+      Promise.all(ids.map(id => get(`osm/w/r/${id}/lim/${name}.json`).then(decode))).then(parts => {
+        r.tiles.set(name, [].concat(...parts));
+        if (r.tiles.size > 9) { const k = r.tiles.keys().next().value; if (k !== name) r.tiles.delete(k); }
+      }).catch(() => r.tiles.delete(name));
+      return null;
+    }
+    return t;
+  }
   function tile(r, lat, lng) {
+    if (r.world) return wtile(r, lat, lng);
     if (!r.idx) return null;
     const [x, y] = tileXY(lat, lng, r.idx.z), name = `${r.idx.z}_${x}_${y}`;
     if (!r.names.has(name)) return [];

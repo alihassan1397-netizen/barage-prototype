@@ -5,7 +5,7 @@
    - OpenFreeMap map tiles: kept on the phone (up to MAX_TILES) so places you've seen still draw offline.
    - Supabase (accounts, chats, live map, sync) is never cached: it always goes to the network. */
 const V = 'pl-2';
-const APP = V + '-app', TILES = 'pl-tiles';
+const APP = V + '-app', TILES = 'pl-tiles', OSMW = 'pl-osmw';
 const MAX_TILES = 4000;
 const SHELL = './';
 
@@ -30,7 +30,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== APP && k !== TILES) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== APP && k !== TILES && k !== OSMW) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -44,6 +44,7 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin) {
     if (/\/sw\.js$/.test(url.pathname) || /\.apk$/.test(url.pathname)) return;
     if (isNav(req)) { if (url.pathname === '/' || url.pathname === '/index.html') e.respondWith(page(req)); return; }
+    if (url.pathname.startsWith('/osm/w/') || url.pathname.startsWith('/map/osm/w/')) { e.respondWith(osmw(req)); return; }
     e.respondWith(asset(req, url));
   } else if (url.hostname === 'tiles.openfreemap.org') {
     e.respondWith(tile(req, url));
@@ -96,6 +97,20 @@ async function tile(req, url) {
   const r = await fetch(req);
   if (r.ok) { await c.put(req, r.clone()); if (++tileN % 200 === 0) trim(c); }
   return r;
+}
+/* worldwide map data (speed limits, cameras, petrol stations): the saved copy at once, refreshed in the background,
+   and only the last MAX_OSMW files are kept (riders only need the places they go) */
+const MAX_OSMW = 600;
+let osmN = 0;
+async function osmw(req) {
+  const c = await caches.open(OSMW);
+  const hit = await c.match(req);
+  const net = fetch(req).then(async r => {
+    if (r.ok && r.status === 200) { await c.put(req, r.clone()); if (++osmN % 50 === 0) { const k = await c.keys(); for (let i = 0; i < k.length - MAX_OSMW; i++) await c.delete(k[i]); } }
+    return r;
+  });
+  if (hit) { net.catch(() => {}); return hit; }
+  return net;
 }
 async function trim(c) {
   const keys = await c.keys();
