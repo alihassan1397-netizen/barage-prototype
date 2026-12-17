@@ -3302,7 +3302,7 @@ function recIdle(){$('#rec').classList.remove('rtst');if(!RIDEBIKE||!S.bikes.som
     let st=0;bk.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(pickNear,90)},{passive:true});cards.forEach(c=>c.onclick=()=>bk.scrollTo({left:cen(c),behavior:'smooth'}))}}
   $('#rGo').onclick=()=>recGo(false,false,$('#rGo'));$('#rDemo').onclick=()=>recGo(true,false,$('#rGo'));$('#rTest').onclick=()=>recGo(false,true,$('#rGo'));
   try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='denied'?'Location is blocked. iPhone: Settings > Privacy > Location Services':''}).catch(()=>{})}catch(_){}}
-async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null,free:0/* Ali 15:15Z Dec 16: free roam from an earlier ride stayed on, so the small map never followed the (demo) arrow until full screen reset it */});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;SNS.off=0;SNS.ys=0;HUD.p0=0;
+async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null,free:0/* Ali 15:15Z Dec 16: free roam from an earlier ride stayed on, so the small map never followed the (demo) arrow until full screen reset it */});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;SNS.off=0;SNS.ys=0;HUD.p0=0;HUD.gb=null;HUD.eu=null;
   if(!demo){if(!navigator.geolocation){R.on=false;const m=$('#rMsg');if(m)m.innerHTML='GPS is not available on this device.';return}
     /* nothing here waits any more (Ali 08:03Z): motion permission is asked inside the tap but not awaited, GPS fixes arrive while the ride screen is already up ("Searching GPS") */
     try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().then(q=>{if(q!=='granted')R.motionDenied=true}).catch(()=>{R.motionDenied=true})}catch(_){R.motionDenied=true}
@@ -3437,18 +3437,28 @@ async function mountCal(bid){if(window.PL&&!PL.canRide()){PL.noRide('Calibration
   $('#mcX').onclick=()=>mcEnd();$('#mcOk').onclick=()=>mcEnd();$('#mcRe').onclick=mcReset;
   clearTimeout(MC.nod);MC.nod=setTimeout(()=>{if(MC.on&&!MC.got){const w=$('#mcW');if(w)w.textContent=location.hostname.includes('claude')?'Inside Claude the motion sensors are blocked. Open the test site on your phone.':'No motion sensor data from this device.'}},2500);
   const loop=()=>{if(!MC.on)return;mcDraw();MC.raf=requestAnimationFrame(loop)};loop()}
-function mcReset(){Object.assign(MC,{step:0,buf:[],u:null,gL:null,gR:null,W:[[0,0,0],[0,0,0]],st:0,L:0,m:null,warn:''});MC.ov&&MC.ov.classList.remove('done');mcStepUI()}
+function mcReset(){Object.assign(MC,{step:0,buf:[],gf:null,t0:0,u:null,gL:null,gR:null,W:[[0,0,0],[0,0,0]],st:0,L:0,m:null,warn:''});MC.ov&&MC.ov.classList.remove('done');mcStepUI()}
 function mcStepUI(){const i=Math.min(MC.step,2),d=MC.step>3;$('#mcH').textContent=d?'Mount learned':MCS[i][0];
   $('#mcP').textContent=d?`Saved for this bike. Tilt the bike to check: the gauge follows it right away. Recalibrate if you move the mount.`:MCS[i][1];
   $$('#mCal .mc-dots i').forEach((x,j)=>{x.classList.toggle('on',j<=MC.step);x.classList.toggle('ok',j<MC.step)});{const l=$('#mcLL'),r=$('#mcLR');l&&l.classList.toggle('act',MC.step===1);r&&r.classList.toggle('act',MC.step===2)}MC.ov.classList.toggle('done',d);try{navigator.vibrate&&MC.step&&navigator.vibrate(18)}catch(_){}}
 function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;if(MC.step<=3&&((R.on&&!R.demo?R.speed:MC.spd)>1.5)){MC.st=0;MC.prog=0;if(MC.warn!=='mv'){MC.warn='mv';const el=$('#mcW');if(el)el.textContent='You are moving. Stop the bike to calibrate.'}return}if(MC.warn==='mv'){MC.warn='';const el=$('#mcW');if(el)el.textContent=''}if(!MC.got){MC.got=true;const w=$('#mcW');if(w)w.textContent=''}
   const now=performance.now();let dt=(now-(MC.lt||now))/1000;MC.lt=now;if(!(dt>0&&dt<.2))dt=.016;
-  const gn=norm([g.x,g.y,g.z]),w=e.rotationRate;
+  /* Ali 08:52Z Dec 17: engine vibration made the "hold still" check fail forever. Raw accelerometer samples shake by many
+     degrees on a running bike, so use fused gravity (iOS/Android remove the shake with the gyro, same signal the ride uses),
+     low-pass it again, judge stillness on the smoothed signal over a longer window, and relax the limit if it stays shaky. */
+  const a0=e.acceleration,gq=a0&&a0.x!=null&&isFinite(a0.x)?norm([g.x-a0.x,g.y-a0.y,g.z-a0.z]):norm([g.x,g.y,g.z]);
+  MC.gf=MC.gf?norm(MC.gf.map((x,i)=>x+(gq[i]-x)*Math.min(1,dt/.18))):gq;
+  const gn=MC.gf,w=e.rotationRate;
   if(MC.step>3){const m=MC.m,hw=w&&w.alpha!=null&&m.k;if(hw)MC.L+=(w.beta*m.f[0]+w.gamma*m.f[1]+w.alpha*m.f[2])*m.k*dt;MC.L+=(mcTilt(gn,m)-MC.L)*Math.min(1,dt/(hw?.25:.05));return}
   if(w&&w.alpha!=null&&(MC.step===1||MC.step===2)){const W=MC.W[MC.step-1];W[0]+=w.beta*dt;W[1]+=w.gamma*dt;W[2]+=w.alpha*dt}
-  MC.buf.push([now,gn]);while(MC.buf.length&&now-MC.buf[0][0]>300)MC.buf.shift();
-  const mu=norm(MC.buf.reduce((a,x)=>[a[0]+x[1][0],a[1]+x[1][1],a[2]+x[1][2]],[0,0,0]));let spr=0;for(const x of MC.buf)spr=Math.max(spr,Math.acos(Math.min(1,dot(x[1],mu)))*R2D);
-  let ok=spr<2.5&&MC.buf.length>=4,warn='';
+  /* still = the AVERAGE direction of gravity stays put: compare the mean of the older half of the last second with the newer
+     half. Vibration is quick shaking around the true direction, so it averages away; a bike being moved drifts. */
+  const win=1000;MC.buf.push([now,gn]);while(MC.buf.length&&now-MC.buf[0][0]>win)MC.buf.shift();
+  const sum=xs=>xs.reduce((a,x)=>[a[0]+x[1][0],a[1]+x[1][1],a[2]+x[1][2]],[0,0,0]),mid=now-win/2,B=MC.buf,h1=B.filter(x=>x[0]<mid),h2=B.filter(x=>x[0]>=mid);
+  const mu=norm(sum(B)),full=B.length>=8&&now-B[0][0]>win*.6&&h1.length>=3&&h2.length>=3,spr=full?Math.acos(Math.min(1,dot(norm(sum(h1)),norm(sum(h2)))))*R2D:99;
+  /* a little more allowed once the hold has started, and more again if a step takes over 3 s (big single at idle, loose mount):
+     the average is still accurate */
+  if(!MC.t0)MC.t0=now;const lim=(MC.st?2.6:1.8)+(now-MC.t0>3000?1.6:0);let ok=full&&spr<lim,warn='';
   if(MC.u){const ang=Math.acos(Math.min(1,dot(gn,MC.u)))*R2D;let side=MC.step===1?-1:1;
     if(MC.gL){const k=dot(gn,MC.u),pr=[gn[0]-k*MC.u[0],gn[1]-k*MC.u[1],gn[2]-k*MC.u[2]],k2=dot(MC.gL,MC.u),pl=[MC.gL[0]-k2*MC.u[0],MC.gL[1]-k2*MC.u[1],MC.gL[2]-k2*MC.u[2]];side=dot(pr,pl)>0?-1:1}
     MC.L=MC.L+(side*ang-MC.L)*.35;
@@ -3458,7 +3468,7 @@ function mcMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)ret
   else MC.L*=.8;
   if(warn!==MC.warn){MC.warn=warn;const el=$('#mcW');if(el)el.textContent=warn}
   if(!ok){MC.st=0;return}if(!MC.st)MC.st=now;MC.prog=Math.min(1,(now-MC.st)/MCS[MC.step][2]);if(MC.prog<1)return;
-  MC.st=0;MC.prog=0;if(MC.step===0)MC.u=mu;else if(MC.step===1)MC.gL=mu;else{MC.gR=mu;mcFinish();return}MC.step++;mcStepUI()}
+  MC.st=0;MC.prog=0;MC.t0=0;if(MC.step===0)MC.u=mu;else if(MC.step===1)MC.gL=mu;else{MC.gR=mu;mcFinish();return}MC.step++;mcStepUI()}
 function mcFinish(){const u=MC.u,P=v=>{const k=dot(v,u);return[v[0]-k*u[0],v[1]-k*u[1],v[2]-k*u[2]]},pL=norm(P(MC.gL)),pR=norm(P(MC.gR));
   const s=norm(P([pL[0]-pR[0],pL[1]-pR[1],pL[2]-pR[2]])),f=norm(crs(u,s)),m={u,s,f};const tL=mcTilt(MC.gL,m),tR=mcTilt(MC.gR,m);
   const I1=dot(MC.W[0],f),I2=dot(MC.W[1],f),D1=tL,D2=tR-tL,den=I1*I1+I2*I2;let k=null;
@@ -4919,7 +4929,16 @@ function hudMotion(e){try{if(!R.on||R.demo)return;const now=performance.now(),dt
   else{lat=R.speed>2?Math.tan(Math.min(65,Math.abs(R.lean||0))*D2R)*Math.sign(R.lean||0):0;
     lon=(R.speed>2&&HUD.gat&&Date.now()-HUD.gat<2500)?(HUD.ga||0)/9.81:0}
   lat=Math.max(-2,Math.min(2,lat));lon=Math.max(-2,Math.min(2,lon));
-  const q=Math.min(1,dt/.2);HUD.g[0]+=(lat-HUD.g[0])*q;HUD.g[1]+=(lon-HUD.g[1])*q;HUD.ok=now
+  /* Ali 08:53Z Dec 17: engine vibration made the dot jitter; he wants it quick but a little smooth. Was one 0.2 s filter.
+     Now: average the last 0.12 s (vibration mostly cancels), then an adaptive "1 euro" filter: when the force is steady it
+     smooths hard (dot sits calm), when the force changes fast (braking, flicking into a turn) it opens up and follows at once.
+     Tested with simulated engine buzz: about half the frame-to-frame shake of before and a bit quicker to respond.
+     Stopped at idle it is calmer again, since there is no real G to show. */
+  const GB=HUD.gb||(HUD.gb=[]);GB.push([now,lat,lon]);while(GB.length>1&&now-GB[0][0]>120)GB.shift();
+  let bl=0,bn=0;for(const x of GB){bl+=x[1];bn+=x[2]}bl/=GB.length;bn/=GB.length;
+  const idle=!(R.speed>1.5),eu=HUD.eu||(HUD.eu={x:[bl,bn],d:[0,0]}),al=c=>{const r=2*Math.PI*c*dt;return r/(r+1)},mc=idle?.15:.3,be=idle?.3:.6;
+  [bl,bn].forEach((v,i)=>{const d=(v-eu.x[i])/dt;eu.d[i]+=(d-eu.d[i])*al(1);eu.x[i]+=(v-eu.x[i])*al(mc+be*Math.abs(eu.d[i]))});
+  HUD.g[0]=eu.x[0];HUD.g[1]=eu.x[1];HUD.ok=now
 }catch(_){}}
 window.addEventListener('devicemotion',hudMotion);
 /* tap the pitch gauge = level it (Ali 09:15Z Dec 16): the current nose angle becomes 0 for this ride */
