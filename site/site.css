@@ -148,9 +148,9 @@ body.instant *{transition:none!important}
 /* signed in: building the globe */
 body.building{overflow:hidden}
 body.building .stage,body.building .nav,body.building main>section:not(.hero),body.building footer,body.building .scroll,body.building .hero-media{opacity:0!important;pointer-events:none;transition:opacity .4s}
-.gbuild{position:fixed;inset:0;width:100%;height:100%;z-index:60;transition:opacity .9s}
+.gbuild{position:fixed;inset:0;width:100%;height:100%;z-index:60;transition:opacity .45s}
 .gbuild.out{opacity:0}
-body .gglobe{position:fixed;inset:0;width:100%;height:100%;z-index:59;opacity:0;transition:opacity .9s}
+body .gglobe{position:fixed;inset:0;width:100%;height:100%;z-index:59;opacity:0;transition:opacity .45s}
 body.globe .gglobe.hm-on{opacity:1}
 body.leaving .gglobe{opacity:0;transition:opacity .5s .1s}
 .ghud{position:fixed;left:50%;bottom:7vh;transform:translate(-50%,12px);z-index:61;text-align:center;opacity:0;transition:opacity .5s,transform .6s cubic-bezier(.22,1,.36,1);pointer-events:none}
@@ -206,7 +206,7 @@ body.morphing{overflow:hidden}
 @media (hover:hover){.olm:hover .olmd{pointer-events:auto}.olm:hover .olmd .btn{opacity:1;transform:none}.olm:hover .olmd .btn:nth-child(2){transition-delay:.07s,.07s,0s}.olm:hover .olmb svg{transform:rotate(180deg)}}
 .olmd::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
 /* the live map frame that fades in over the globe */
-.gapp{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:70;opacity:0;pointer-events:none;background:transparent;transition:opacity .7s ease}
+.gapp{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:70;opacity:0;pointer-events:none;background:transparent;transition:opacity .35s ease}
 .gapp.on{opacity:1;pointer-events:auto}
 body.zooming .genter,body.zooming .gback{opacity:0;pointer-events:none;transition:opacity .4s}
 body.inapp{overflow:hidden}body.inapp>*:not(.gapp){visibility:hidden}

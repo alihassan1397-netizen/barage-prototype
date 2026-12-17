@@ -75,7 +75,7 @@
     const L_START = endLng + 85; let L0 = L_START * Math.PI / 180; /* turns west onto Dubai (or onto you) */
     const proj = (lo, la, r, x0, y0) => { const cl2 = Math.cos(la), d = lo - L0, z = sP0 * Math.sin(la) + cP0 * cl2 * Math.cos(d);
       return [x0 + r * cl2 * Math.sin(d), y0 - r * (cP0 * Math.sin(la) - sP0 * cl2 * Math.cos(d)), z]; };
-    const DUR = reduce ? 0.6 : 4.6, t0 = performance.now(); let raf = 0, done = false, hm = null, hmEl = null;
+    const DUR = reduce ? 0.6 : 2.3 /* Ali 10:17Z Dec 17: half as long */, t0 = performance.now(); let raf = 0, done = false, hm = null, hmEl = null;
     /* the real globe loads underneath while the drawing runs */
     hmEl = document.createElement('div'); hmEl.className = 'gglobe'; document.body.insertBefore(hmEl, cv);
     const zFor = r => Math.log2(r * 2 * Math.PI / 512);
@@ -144,12 +144,12 @@
       if (!ready) { if (!hmEl.classList.contains('hm-fail')) { setTimeout(handoff, 200); return; } enter(); return; }
       try { hm.map.jumpTo({ center: [endLng, endLat], zoom: zFor(R) + 0.12 }); } catch (_) {}
       document.body.classList.add('globe');
-      cv.classList.add('out'); setTimeout(() => { cancelAnimationFrame(raf); cv.remove(); }, 900);
+      cv.classList.add('out'); setTimeout(() => { cancelAnimationFrame(raf); cv.remove(); }, 450);
       if (auto) {
         /* slowly zoom into the visitor's spot, then open the live map */
         hm.hold = true;
         hud.innerHTML = `<b>${opt.here ? 'Zooming in on you' : 'Zooming in on Dubai'}</b><span>Opening the live map as a spectator</span>`; hud.classList.add('on', 'tip');
-        setTimeout(enter, 300);
+        setTimeout(enter, 150);
         return;
       }
       hud.innerHTML = '<b>You are a spectator</b><span>Scroll to zoom into the live map</span>'; hud.classList.add('on', 'tip');
@@ -165,8 +165,8 @@
       let landed = false;
       const land = () => { if (landed) return; landed = true; app.show(); };
       if (!m) { app.show(true); return; }
-      try { hm.hold = true; m.stop(); m.flyTo({ center: [endLng, endLat], zoom: 12, pitch: 0, bearing: 0, duration: reduce ? 0 : 2800, curve: 1.3, essential: true }); m.once('moveend', land); } catch (_) { land(); }
-      setTimeout(land, 4200);
+      try { hm.hold = true; m.stop(); m.flyTo({ center: [endLng, endLat], zoom: 12, pitch: 0, bearing: 0, duration: reduce ? 0 : 1400, curve: 1.3, essential: true }); m.once('moveend', land); } catch (_) { land(); }
+      setTimeout(land, 2100);
     }
   }
   /* the app in a hidden frame (Ali 09:38Z: no cut to a loading screen) */
@@ -183,7 +183,7 @@
         try { f.contentWindow.postMessage({ pl: 'reveal' }, location.origin); } catch (_) {}
         try { history.replaceState(null, '', '/map/#live'); document.title = 'Pitlean'; } catch (_) {}
         document.body.classList.add('inapp'); try { f.focus(); } catch (_) {}
-      }, 650);
+      }, 360);
     };
     addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.pl !== 'ready') return; ready = true; if (want) go(); });
     return {
@@ -232,13 +232,13 @@
     if (reduce || !m.animate) { go(); return; }
     const ease = 'cubic-bezier(.65,0,.35,1)';
     /* 1. fly to the middle of the screen */
-    await m.animate([{ left: b.left + 'px', top: b.top + 'px' }, { left: (W - b.width) / 2 + 'px', top: (H - b.height) / 2 + 'px' }], { duration: 750, easing: ease, fill: 'forwards' }).finished;
+    await m.animate([{ left: b.left + 'px', top: b.top + 'px' }, { left: (W - b.width) / 2 + 'px', top: (H - b.height) / 2 + 'px' }], { duration: 375, easing: ease, fill: 'forwards' }).finished;
     /* 2. squeeze into a round circle */
     m.classList.add('round');
     await m.animate([{ left: (W - b.width) / 2 + 'px', top: (H - b.height) / 2 + 'px', width: b.width + 'px', height: b.height + 'px' },
-      { left: (W - D) / 2 + 'px', top: (H - D) / 2 + 'px', width: D + 'px', height: D + 'px' }], { duration: 650, easing: ease, fill: 'forwards' }).finished;
+      { left: (W - D) / 2 + 'px', top: (H - D) / 2 + 'px', width: D + 'px', height: D + 'px' }], { duration: 325, easing: ease, fill: 'forwards' }).finished;
     /* 3. a soft breath, then it becomes the globe */
-    await m.animate([{ transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(255,255,255,.35)' }, { transform: 'scale(1.06)', boxShadow: '0 0 0 22px rgba(255,255,255,0)' }, { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(255,255,255,0)' }], { duration: 700, easing: 'ease-in-out' }).finished;
+    await m.animate([{ transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(255,255,255,.35)' }, { transform: 'scale(1.06)', boxShadow: '0 0 0 22px rgba(255,255,255,0)' }, { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(255,255,255,0)' }], { duration: 350, easing: 'ease-in-out' }).finished;
     go();
   }
   window.PLGlobe = { live };
