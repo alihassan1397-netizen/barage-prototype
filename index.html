@@ -2386,7 +2386,7 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   </div>
   <h2>This week <small>${esc(b.name)}</small></h2>
   <div class="stats"><div><b>${fmt(wk.km)}</b><span>km ridden</span></div><div><b>${wk.rides}</b><span>ride${wk.rides===1?'':'s'}</span></div><div><b>${wk.top?fmt(wk.top):'–'}</b><span>top km/h</span></div></div>
-  <h2 class="lbh t2x">Leaderboard</h2><div id="hBoard">${boardHTML()}</div>`;
+  <h2 class="lbh t2x lbx">Leaderboard</h2><div id="hBoard" class="lbx">${boardHTML()}</div>`;lbxCheck();
   {const hb=$('#hBoard'),hbR=()=>{hb.innerHTML=boardHTML();boardWire(hb,hbR)};boardWire(hb,hbR)}
     $('#hBike').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
     tapMenu([r.left,r.bottom],`<div class="tmh"><span>Main bike</span></div>${S.bikes.map(x=>`<button type="button" class="tmb${x.id===b.id?' on':''}" data-bk="${x.id}"><span class="tbp">${bikePic(x)}</span><span class="tbn">${esc(x.name)}</span>${x.id===b.id?'<i>✓</i>':''}</button>`).join('')}<button type="button" class="tmd" data-bk="+">＋ Add a bike</button><button type="button" class="tmd" data-bk="g">Open garage</button>`,
@@ -4620,6 +4620,13 @@ function rgvInit(){const rc=$('#rec');if(!rc||$('#rgvB'))return;rc.insertAdjacen
 
 /* typing in a number box replaces the value instead of adding to it (Ali's odometer became 1,138,351) */
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[type=number],input[inputmode=numeric],input[inputmode=decimal],#qK'))setTimeout(()=>{try{t.select()}catch(_){}},0)});
+/* Home leaderboard hides at first; the first swipe down makes it rise into the page (Ali 11:59Z Dec 17) */
+function lbxScrolled(){const v=$('#v-home');if(!v)return 0;let y=window.scrollY||document.documentElement.scrollTop||0;for(let e=v;e&&e!==document.body;e=e.parentElement)y=Math.max(y,e.scrollTop||0);return y}
+function lbxShow(){document.querySelectorAll('#v-home .lbx:not(.lbin)').forEach(e=>e.classList.add('lbin'))}
+function lbxCheck(){if(lbxScrolled()>8)lbxShow()}
+document.addEventListener('scroll',()=>{const v=$('#v-home');if(v&&v.classList.contains('on')&&document.querySelector('#v-home .lbx:not(.lbin)'))lbxCheck()},{capture:true,passive:true});
+{let y0=null;document.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});document.addEventListener('touchmove',e=>{if(y0==null)return;const v=$('#v-home');if(v&&v.classList.contains('on')&&y0-e.touches[0].clientY>30&&!e.target.closest('#dock,.dock,#sheet,.sheet,#modal'))lbxShow()},{passive:true})}
+document.addEventListener('wheel',e=>{const v=$('#v-home');if(e.deltaY>4&&v&&v.classList.contains('on'))lbxShow()},{passive:true});
 /* Home: clean first screen; everything under the odometer slides in as you scroll to it (Ali 22:20Z) */
 function homeReveal(){const h=$('#v-home');if(!h||!('IntersectionObserver' in window))return;const els=[...h.children].filter(e=>e.matches('h2,.stats,#hBoard,.card,.list'));
   if(!homeReveal.io)homeReveal.io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('rv-in');homeReveal.ok&&homeReveal.ok.add(+e.target.dataset.rvi);homeReveal.io.unobserve(e.target)}},{rootMargin:'0px 0px -8% 0px',threshold:.12});
@@ -5475,6 +5482,10 @@ body[data-tag="4"] .m3rl .tgk{-webkit-text-stroke:0;color:#e9fff2}
 #v-rides>.grid,#v-rides>.mapc,#v-rides>.list,#v-riders>*:nth-child(n+6),#v-home>div.rv:not(#hBoard){content-visibility:auto;contain-intrinsic-size:auto 520px}
 /* Home leaderboard always paints straight away (iOS left it blank until you swiped, Ali Dec 17) */
 #v-home #hBoard{content-visibility:visible!important;contain-intrinsic-size:none!important}
+#v-home .lbx:not(.lbin){opacity:0!important;transform:translateY(90px) scale(.97)!important;pointer-events:none}
+#v-home .lbx{transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.16,1,.3,1)!important;transform-origin:50% 0}
+#v-home #hBoard.lbx{transition-delay:.1s!important}
+@media (prefers-reduced-motion:reduce){#v-home .lbx{transition:opacity .3s!important;transform:none!important}}
 #modal:not(.on) .mc{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .mcal{opacity:1!important;transition:transform .5s cubic-bezier(.32,.72,0,1)!important;will-change:transform}
 .mcal:not(.on){transform:translateY(100%)!important}
