@@ -42,22 +42,37 @@
   #rLive .plcf.g{background:rgba(34,230,110,.42);box-shadow:inset 0 0 0 4px #22e66e,inset 0 0 40px rgba(34,230,110,.9);animation:plCf .9s ease-out 1}
   #rLive .plcf.r{background:rgba(255,31,45,.45);box-shadow:inset 0 0 0 4px #ff1f2d,inset 0 0 40px rgba(255,31,45,.9);animation:plCf .9s ease-out 1}
   @keyframes plCf{0%{opacity:0}12%{opacity:1}35%{opacity:.35}55%{opacity:1}100%{opacity:0}}
-  @media (prefers-reduced-motion:reduce){#rLive .plcf.g,#rLive .plcf.r{animation:plCfR .9s linear 1}@keyframes plCfR{0%,70%{opacity:.8}100%{opacity:0}}}
-  /* Ali 18:27Z Dec 17: during a ride the cameras on the mini map pulse red with a very bright horizontal red shine (Ali picked A: breathing pulse, 18:43Z) */
+  /* Ali 20:02Z Dec 17: 1-20 km/h over = one light red flash; more than 20 over = keeps flashing red until you slow down or pass the camera */
+  #rLive .plcf.l{background:rgba(255,60,70,.2);box-shadow:inset 0 0 0 3px rgba(255,60,70,.85),inset 0 0 28px rgba(255,40,55,.55);animation:plCf .9s ease-out 1}
+  #rLive .plcf.rr{background:rgba(255,31,45,.5);box-shadow:inset 0 0 0 5px #ff1f2d,inset 0 0 46px rgba(255,31,45,.95);animation:plCfRR .6s ease-in-out infinite}
+  @keyframes plCfRR{0%,100%{opacity:.08}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#rLive .plcf.g,#rLive .plcf.r,#rLive .plcf.l{animation:plCfR .9s linear 1}@keyframes plCfR{0%,70%{opacity:.8}100%{opacity:0}}#rLive .plcf.rr{animation:none;opacity:.7}}
+  /* Ali 18:27Z Dec 17: during a ride the cameras on the mini map pulse red with a very bright horizontal red shine.
+     20:02Z redesign: one flat screen-level beam (no blend modes or scaling), styles x/y/z for Ali's pick */
   .plcfx{width:0;height:0;pointer-events:none}
   .plcfx>*{position:absolute;left:0;top:0;pointer-events:none}
-  .plcfx .d{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ff2d3d;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 14px 4px rgba(255,30,45,.95)}
-  .plcfx .s{width:150px;height:3px;margin:-1.5px 0 0 -75px;border-radius:3px;mix-blend-mode:screen;
-    background:linear-gradient(90deg,rgba(255,20,35,0),rgba(255,20,35,.75) 30%,#ff5a64 44%,#fff 50%,#ff5a64 56%,rgba(255,20,35,.75) 70%,rgba(255,20,35,0));
-    box-shadow:0 0 10px 2px rgba(255,25,40,.85)}
-  .plcfx .h{width:120px;height:18px;margin:-9px 0 0 -60px;border-radius:50%;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(255,30,45,.75),rgba(255,30,45,0));filter:blur(2px)}
-  /* steady breathing pulse, the shine swells with it */
-  .plcfx.a .d{animation:pcxD 1.2s ease-in-out infinite}
-  .plcfx.a .s{animation:pcxS 1.2s ease-in-out infinite}
-  .plcfx.a .h{animation:pcxH 1.2s ease-in-out infinite}
-  @keyframes pcxD{0%,100%{transform:scale(.85);filter:brightness(.9)}50%{transform:scale(1.35);filter:brightness(1.4)}}
-  @keyframes pcxS{0%,100%{transform:scaleX(.7);opacity:.55}50%{transform:scaleX(1.1);opacity:1}}
-  @keyframes pcxH{0%,100%{opacity:.3}50%{opacity:1}}
+  .plcfx .d{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ff2d3d;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 12px 3px rgba(255,30,45,.9)}
+  .plcfx .s{width:170px;height:2px;margin:-1px 0 0 -85px;border-radius:2px;
+    background:linear-gradient(90deg,rgba(255,40,55,0),rgba(255,40,55,.9) 28%,#fff 50%,rgba(255,40,55,.9) 72%,rgba(255,40,55,0))}
+  .plcfx .h{width:150px;height:10px;margin:-5px 0 0 -75px;border-radius:5px;
+    background:linear-gradient(90deg,rgba(255,30,45,0),rgba(255,30,45,.55) 30%,rgba(255,30,45,.8) 50%,rgba(255,30,45,.55) 70%,rgba(255,30,45,0));filter:blur(3px)}
+  .plcfx .k{display:none}
+  /* x: flat beam, beam and dot breathe together (opacity only) */
+  .plcfx.x .d{animation:pcxD 1.2s ease-in-out infinite}
+  .plcfx.x .s,.plcfx.x .h{animation:pcxO 1.2s ease-in-out infinite}
+  @keyframes pcxD{0%,100%{transform:scale(.9)}50%{transform:scale(1.3)}}
+  @keyframes pcxO{0%,100%{opacity:.35}50%{opacity:1}}
+  /* y: light bar, a short glowing red bar like a police light bar with a long thin flare through it */
+  .plcfx.y .d{display:none}
+  .plcfx.y .k{display:block;width:30px;height:8px;margin:-4px 0 0 -15px;border-radius:4px;background:#ff2d3d;box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 0 14px 4px rgba(255,30,45,.95);animation:pcxO 1s ease-in-out infinite}
+  .plcfx.y .s{width:200px;margin-left:-100px;animation:pcxO 1s ease-in-out infinite}
+  .plcfx.y .h{animation:pcxO 1s ease-in-out infinite}
+  /* z: scanner, a bright spot slides left and right along a faint red line */
+  .plcfx.z .s{opacity:.45}
+  .plcfx.z .h{opacity:.35}
+  .plcfx.z .k{display:block;width:34px;height:4px;margin:-2px 0 0 -17px;border-radius:3px;background:linear-gradient(90deg,rgba(255,60,70,0),#fff 50%,rgba(255,60,70,0));box-shadow:0 0 10px 3px rgba(255,30,45,.95);animation:pcxZ 1.4s ease-in-out infinite alternate}
+  .plcfx.z .d{animation:pcxD 1.4s ease-in-out infinite}
+  @keyframes pcxZ{0%{transform:translateX(-62px)}100%{transform:translateX(62px)}}
   @media (prefers-reduced-motion:reduce){.plcfx>*{animation:none!important}}
   .plca{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translate(-50%,-14px);opacity:0;z-index:70;display:flex;align-items:center;gap:10px;
     padding:8px 14px 8px 8px;border-radius:30px;background:rgba(14,14,16,.94);border:1px solid rgba(255,255,255,.14);color:#f4f4f5;
@@ -238,21 +253,37 @@
   }
   // flash the whole mini map once per camera: green = at/under the limit, red = over it.
   // If it flashed green and the rider then goes over before passing the camera, it flashes red once more.
-  let cfT = 0; const camFl = new Map();
-  function camFlash(red) {
-    const m = document.getElementById('rLive'); if (!m) return;
+  let cfT = 0, cfOn = false; const camFl = new Map();
+  function cfEl() {
+    const m = document.getElementById('rLive'); if (!m) return null;
     let f = m.querySelector(':scope > .plcf');
     if (!f) { f = document.createElement('div'); f.className = 'plcf'; f.setAttribute('aria-hidden', 'true'); m.appendChild(f); }
-    f.className = 'plcf'; void f.offsetWidth; f.className = 'plcf ' + (red ? 'r' : 'g');
-    clearTimeout(cfT); cfT = setTimeout(() => { f.className = 'plcf'; }, 950);
+    return f;
   }
+  // one flash: 'g' green (at/under the limit), 'l' light red (1-20 over)
+  function camFlash(kind) {
+    const f = cfEl(); if (!f || cfOn) return;
+    f.className = 'plcf'; void f.offsetWidth; f.className = 'plcf ' + kind;
+    clearTimeout(cfT); cfT = setTimeout(() => { if (!cfOn) f.className = 'plcf'; }, 950);
+  }
+  // nonstop red flashing (more than 20 over at a camera)
+  function camAlarm(on) {
+    if (on === cfOn) return; cfOn = on;
+    const f = cfEl(); if (!f) return;
+    clearTimeout(cfT); f.className = on ? 'plcf rr' : 'plcf';
+    if (on && navigator.vibrate) try { navigator.vibrate([90, 70, 90]); } catch (_) {}
+  }
+  // per camera: green once, light red once (also after a green), nonstop red while more than 20 over
   function camFlashCheck(c, kmh, roadLim) {
-    const lim = c[3] || roadLim; if (!lim) return;          // no known limit: nothing to compare
-    const k = c[0] + ',' + c[1], over = kmh > lim, was = camFl.get(k);
-    if (was === undefined || (was === 'g' && over)) { camFl.set(k, over ? 'r' : 'g'); camFlash(over); }
+    const lim = c[3] || roadLim; if (!lim) { camAlarm(false); return; }   // no known limit: nothing to compare
+    const k = c[0] + ',' + c[1], was = camFl.get(k), v = Math.round(kmh);
+    if (v > lim + 20 || (cfOn && v > lim + 18)) { camFl.set(k, 'rr'); camAlarm(true); return; }
+    camAlarm(false);
+    if (v > lim) { if (was === undefined || was === 'g') { camFl.set(k, 'l'); camFlash('l'); } }
+    else if (was === undefined) { camFl.set(k, 'g'); camFlash('g'); }
   }
   function camsAhead(r, lat, lng, hd, mps, roadLim) {
-    if (!camsOK(lat, lng) || hd == null || mps < 3) { if (shown) camCard(null); return; }
+    if (!camsOK(lat, lng) || hd == null || mps < 3) { camAlarm(false); if (shown) camCard(null); return; }
     let best = null;
     for (const c of r.cams) {
       if (hidden.has(camKey(c))) continue;
@@ -263,7 +294,7 @@
       if (!best || d < best.d) best = { c, d };
     }
     // Ali 18:43Z Dec 17: no "camera ahead" pill any more (it covered the speed); the mini map flash 200 m before the camera is the warning
-    if (best && best.d <= FLASH_M) { const k = best.c[0] + ',' + best.c[1]; if (!alerted.has(k)) { alerted.add(k); if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {} } camFlashCheck(best.c, mps * 3.6, roadLim); }
+    if (best && best.d <= FLASH_M) { const k = best.c[0] + ',' + best.c[1]; if (!alerted.has(k)) { alerted.add(k); if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {} } camFlashCheck(best.c, mps * 3.6, roadLim); } else camAlarm(false);
     if (shown) camCard(null);
   }
   // called from onFix() in index.html on every accepted ride GPS fix
@@ -285,7 +316,7 @@
   // ride ended (no fixes for a while, or the ride screen is gone): clear everything
   setInterval(() => {
     if (!lastFix) return;
-    if (Date.now() - lastFix > 15000 || !document.querySelector('#rec .spd')) { lastFix = 0; cur = null; prevFix = null; farOn = false; alerted.clear(); camFl.clear(); camCard(null); if (sign) sign.hidden = true; }
+    if (Date.now() - lastFix > 15000 || !document.querySelector('#rec .spd')) { lastFix = 0; cur = null; prevFix = null; farOn = false; alerted.clear(); camFl.clear(); camAlarm(false); camCard(null); if (sign) sign.hidden = true; }
   }, 5000);
 
   /* ---------- camera icons on the maps ---------- */
@@ -377,7 +408,9 @@
     };
     m.on('click', e => {
       try {
-        const p = e.point, L = ['plosmcam', 'plosmcamd'].filter(id => m.getLayer(id));
+        // Ali 20:05Z Dec 17: a camera is tappable only when zoomed in far enough to show its camera picture, not as a dot
+        if (m.getZoom() < 15.35) return;
+        const p = e.point, L = ['plosmcam'].filter(id => m.getLayer(id));
         const f = L.length && m.queryRenderedFeatures([[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]], { layers: L })[0];
         if (f && f.properties.rid && window.PLR && PLR.info) PLR.info(f.properties.rid, m); else if (f) camPop(m, f);
       } catch (_) {}
@@ -423,6 +456,7 @@
   }
   /* ---------- pulsing cameras with a horizontal red shine, ride mini map only (Ali 18:27Z Dec 17) ---------- */
   // HTML markers (screen-aligned, so the shine stays horizontal however the map turns) for the cameras near the view.
+  const cfxStyle = () => 'y';   // Ali 20:37Z Dec 17 picked B: light bar (x flat beam / z scanner kept in CSS, unused)
   function rideFx(m) {
     const lib = window.maplibregl || LIB; if (!lib || !lib.Marker || m._plfx) return;
     const mk = new Map(); m._plfx = mk;
@@ -443,8 +477,8 @@
           keep.add(k);
           let e = mk.get(k);
           if (!e) {
-            const el = document.createElement('div'); el.className = 'plcfx a'; el.innerHTML = '<i class="h"></i><i class="s"></i><i class="d"></i>';
-            e = { el, m: new lib.Marker({ element: el, anchor: 'center', subpixelPositioning: true }).setLngLat([lng, lat]).addTo(m) };
+            const el = document.createElement('div'); el.className = 'plcfx ' + cfxStyle(); el.innerHTML = '<i class="h"></i><i class="s"></i><i class="k"></i><i class="d"></i>';
+            e = { el, m: new lib.Marker({ element: el, anchor: 'center', rotationAlignment: 'viewport', pitchAlignment: 'viewport', subpixelPositioning: true }).setLngLat([lng, lat]).addTo(m) };
             mk.set(k, e);
           }
         }
