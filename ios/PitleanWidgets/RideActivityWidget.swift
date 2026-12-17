@@ -60,9 +60,10 @@ private struct LeanBar: View {
 private struct Stat: View {
     let value: String
     let label: String
+    var size: CGFloat = 24
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(num(24)).foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value).font(num(size)).foregroundStyle(.white)
             Text(label).font(.system(size: 11)).foregroundStyle(dim)
         }
     }
@@ -88,11 +89,11 @@ private struct Buttons: View {
     var body: some View {
         HStack(spacing: 10) {
             Link(destination: openURL) {
-                Text("Open ride").font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 9)
+                Text("Open ride").font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
                     .background(btnGrey, in: Capsule()).foregroundStyle(.white)
             }
             Link(destination: endURL) {
-                Text("End ride").font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 9)
+                Text("End ride").font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
                     .background(red, in: Capsule()).foregroundStyle(.white)
             }
         }
@@ -110,18 +111,17 @@ struct RideActivityWidget: Widget {
             let s = ctx.state, t0 = ctx.attributes.startedAt
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 7) {
-                            Logo(size: 20)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
                             Text(s.idleSince == nil ? "Riding" : "Idle").font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(s.idleSince == nil ? .white : amber)
                             Circle().fill(s.idleSince == nil ? red : amber).frame(width: 7, height: 7)
                         }
                         if let since = s.idleSince {
-                            Clock(from: since, size: 56).foregroundStyle(amber).frame(width: 140, alignment: .leading)
+                            Clock(from: since, size: 48).foregroundStyle(amber).frame(width: 124, alignment: .leading)
                         } else {
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                Text("\(s.speed)").font(num(62))
+                                Text("\(s.speed)").font(num(50))
                                 Text("km/h").font(.system(size: 13, weight: .semibold)).foregroundStyle(dim)
                             }
                         }
@@ -129,40 +129,39 @@ struct RideActivityWidget: Widget {
                     .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 6) {
-                        Color.clear.frame(width: 1, height: 20)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Color.clear.frame(width: 1, height: 14)
                         if let l = s.lean {
-                            LeanText(lean: l, size: 40)
+                            LeanText(lean: l, size: 36)
                             LeanBar(lean: l).frame(width: 110)
                         } else {
-                            Text("\(s.maxLean)°").font(num(40)).foregroundStyle(red)
+                            Text("\(s.maxLean)°").font(num(36)).foregroundStyle(red)
                             Text("max lean").font(.system(size: 11)).foregroundStyle(dim)
                         }
                     }
                     .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 8) {
                         HStack {
-                            Stat(value: fmtKm(s.km), label: "km")
+                            Stat(value: fmtKm(s.km), label: "km", size: 20)
                             Spacer()
-                            VStack(alignment: .leading, spacing: 2) {
-                                Clock(from: t0).frame(width: 74, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Clock(from: t0, size: 20).frame(width: 64, alignment: .leading)
                                 Text("ride time").font(.system(size: 11)).foregroundStyle(dim)
                             }
                             Spacer()
-                            Stat(value: "\(s.maxLean)°", label: "max lean")
+                            Stat(value: "\(s.maxLean)°", label: "max lean", size: 20)
                             Spacer()
-                            Stat(value: fmtG(s.g), label: "G")
+                            Stat(value: fmtG(s.g), label: "G", size: 20)
                         }
                         Buttons()
                     }
                     .padding(.horizontal, 4)
-                    .padding(.top, 4)
                 }
             } compactLeading: {
+                // no app icon here: it takes room in the small pill (Ali 12:42Z Dec 17)
                 HStack(spacing: 6) {
-                    Logo(size: 20)
                     if s.idleSince != nil {
                         Text("Idle").font(.system(size: 14, weight: .semibold)).foregroundStyle(amber)
                     } else {
@@ -215,52 +214,59 @@ private struct LockScreenView: View {
         }
     }
 
+    /// The Lock Screen gives a Live Activity about 160 pt: the logo header and the two buttons didn't fit and were cut off
+    /// (Ali's screenshot 12:42Z Dec 17). Now: a small status line, speed + lean, the stats row. Tapping it opens the ride.
     private var riding: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header(s.idleSince == nil ? "Riding" : "Idle", s.idleSince == nil ? red : amber)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Circle().fill(s.idleSince == nil ? red : amber).frame(width: 7, height: 7)
+                Text(s.idleSince == nil ? "Riding" : "Idle").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(s.idleSince == nil ? .white : amber)
+                Spacer()
+            }
             HStack(alignment: .bottom) {
                 if let since = s.idleSince {
                     VStack(alignment: .leading, spacing: 0) {
-                        Clock(from: since, size: 54).foregroundStyle(amber).frame(width: 150, alignment: .leading)
+                        Clock(from: since, size: 46).foregroundStyle(amber).frame(width: 130, alignment: .leading)
                         Text("idle here").font(.system(size: 11)).foregroundStyle(dim)
                     }
                 } else {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text("\(s.speed)").font(num(58))
+                        Text("\(s.speed)").font(num(50))
                         Text("km/h").font(.system(size: 13, weight: .semibold)).foregroundStyle(dim)
                     }
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
                     if let l = s.lean {
-                        LeanText(lean: l, size: 36)
+                        LeanText(lean: l, size: 34)
                         LeanBar(lean: l).frame(width: 110)
                     } else {
-                        Text("\(s.maxLean)°").font(num(36)).foregroundStyle(red)
+                        Text("\(s.maxLean)°").font(num(34)).foregroundStyle(red)
                         Text("max lean").font(.system(size: 11)).foregroundStyle(dim)
                     }
                 }
             }
             HStack {
-                Stat(value: fmtKm(s.km), label: "km")
+                Stat(value: fmtKm(s.km), label: "km", size: 20)
                 Spacer()
-                Stat(value: "\(s.maxLean)°", label: "max lean")
+                Stat(value: "\(s.maxLean)°", label: "max lean", size: 20)
                 Spacer()
-                Stat(value: fmtG(s.g), label: "G")
+                Stat(value: fmtG(s.g), label: "G", size: 20)
                 Spacer()
-                VStack(alignment: .leading, spacing: 2) {
-                    Clock(from: start).frame(width: 74, alignment: .leading)
+                VStack(alignment: .leading, spacing: 1) {
+                    Clock(from: start, size: 20).frame(width: 64, alignment: .leading)
                     Text("ride time").font(.system(size: 11)).foregroundStyle(dim)
                 }
             }
-            Buttons().padding(.top, 2)
         }
         .foregroundStyle(.white)
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 
     private func saved(_ end: Date) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             header("Ride saved", Color(red: 74 / 255, green: 222 / 255, blue: 128 / 255))
             HStack {
                 Stat(value: fmtKm(s.km), label: "km")

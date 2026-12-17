@@ -20,6 +20,9 @@ final class RideLiveActivity {
     var js: ((String) -> Void)?
     /// a demo ride: the numbers are made up by the page, so the real (standing still) GPS must not overwrite them
     private var demo = false
+    /// when the page last sent numbers; when it goes quiet (app in the background, page asleep) a demo ride keeps moving here
+    private var pageAt = Date.distantPast
+    private var demoTimer: Timer?
 
     /// App launch: keep the activity of a ride that is still going, close any other left over from before.
     func launch(riding: Bool) {
@@ -37,6 +40,8 @@ final class RideLiveActivity {
         let op = b["op"] as? String ?? "update"
         if op == "end" { end(keep: (b["keep"] as? Int ?? 1) > 0, b); return }
         demo = (b["demo"] as? Int ?? 0) > 0
+        pageAt = Date()
+        if demo { demoTick() } else { demoTimer?.invalidate(); demoTimer = nil }
         apply(b)
         stillAt = nil
         lastLoc = nil   // the page's distance is the truth again; background counting restarts from the next fix
@@ -65,7 +70,31 @@ final class RideLiveActivity {
             }
             lastLoc = l
         }
-        push(every: 3)
+        push(every: 1)
+    }
+
+    /// Demo rides are made up by the page, which sleeps in the background, so the island froze until the app was opened
+    /// again (Ali 12:42Z Dec 17). While the page is quiet, keep the demo going here: speed swings, lean through corners,
+    /// distance from speed. The page's numbers take over again as soon as it wakes.
+    private func demoTick() {
+        guard demoTimer == nil else { return }
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            guard self.demo, self.activity != nil, self.state.endedAt == nil else { self.demoTimer?.invalidate(); self.demoTimer = nil; return }
+            guard Date().timeIntervalSince(self.pageAt) > 2 else { return }
+            let x = Date().timeIntervalSince1970
+            let v = max(0, 72 + 22 * sin(x / 7) + 6 * sin(x / 2.3))
+            self.state.speed = Int(v.rounded())
+            let l = Int((38 * sin(x / 4.5)).rounded())
+            self.state.lean = l
+            self.state.maxLean = max(self.state.maxLean, abs(l))
+            self.state.g = (abs(sin(x / 4.5)) * 0.8 * 10).rounded() / 10
+            self.state.km += v / 3600
+            self.state.idleSince = nil
+            self.push(every: 1)
+        }
+        RunLoop.main.add(t, forMode: .common)
+        demoTimer = t
     }
 
     private func apply(_ b: [String: Any]) {
@@ -125,6 +154,7 @@ final class RideLiveActivity {
 
     /// Ride over. Saved: the Lock Screen keeps a summary for an hour. Sensor test / discarded: gone at once.
     private func end(keep: Bool, _ b: [String: Any]) {
+        demoTimer?.invalidate(); demoTimer = nil
         guard let a = activity else { return }
         apply(b)
         state.lean = nil
