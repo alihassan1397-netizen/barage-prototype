@@ -23,7 +23,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/kbdismiss.js?v=1"></script>
 <script src="pl/auth.js?v=19"></script>
 <script src="pl/occlude.js?v=3"></script>
-<script src="pl/reports.js?v=22"></script>
+<script src="pl/reports.js?v=23"></script>
 <script src="pl/crash.js?v=5"></script>
 <script src="pl/drive.js?v=1"></script>
 <script src="pl/osmspeed.js?v=18"></script>
@@ -1492,6 +1492,8 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 #rec:not(.mapv) .lean .lcal{position:fixed!important;left:12px!important;bottom:calc(env(safe-area-inset-bottom) + 12px)!important;top:auto!important;width:72px!important;height:72px!important;padding:0!important;border-radius:22px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#141417!important;border:1px solid var(--line2)!important;font:700 11px/1 'Barlow Condensed',sans-serif!important;letter-spacing:.08em!important;text-transform:uppercase;color:#e9e9ec!important;z-index:6}
 #rec:not(.mapv) .lean .lcal svg{width:24px!important;height:24px!important}
 #rec:not(.mapv) .lean .lcal:active{transform:scale(.95)}
+/* Ali 20:38Z Dec 17: Calibrate removed from the ride screen, REPORT sits in its place (pl/reports.js placeRide). Calibrate mount stays on Ride setup. */
+#rec:not(.mapv) .lean .lcal{display:none!important}
 /* Home: one rhythm. 16px page gutter, 12px between blocks, 28px before section titles */
 #v-home .hph{margin:12px 0 0!important}
 #v-home .hpdots{margin-top:12px}
