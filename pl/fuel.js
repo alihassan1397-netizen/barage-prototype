@@ -53,15 +53,15 @@
         if (!m.getSource('plfuel')) m.addSource('plfuel', { type: 'geojson', data: data || { type: 'FeatureCollection', features: [] }, attribution: '© OpenStreetMap contributors' });
         const Z = ['zoom'], before = m.getLayer('plosmcamg') ? 'plosmcamg' : undefined;   // cameras stay on top
         // Ali 11:44Z Dec 17: on the globe (zoomed far out) thousands of dots were far too bright, so below z8.4 they keep
-        // shrinking and fade down to a faint speck (never hidden); from z8.4 up they match the camera dots exactly.
-        const dotOp = ['interpolate', ['linear'], Z, 3, .35, 6, .6, 8.41, 1, ICON - .15, 1, ICON + .15, 0];
-        const glowOp = ['interpolate', ['linear'], Z, 3, .06, 6, .18, 8.41, .4, 11.5, .55, ICON - .15, .55, ICON + .15, 0];
+        // shrinking, never hidden; 11:58Z "Medium" brightness: lighter blue, nearly full opacity; from z8.4 up they match the camera dots exactly.
+        const dotOp = ['interpolate', ['linear'], Z, 3, .9, 6, 1, ICON - .15, 1, ICON + .15, 0];
+        const glowOp = ['interpolate', ['linear'], Z, 3, .2, 6, .3, 8.41, .4, 11.5, .55, ICON - .15, .55, ICON + .15, 0];
         // camera dot sizes from z8.4 (12px * --rz, see index.html cz()), smaller still below that
         const R = (g, a, b) => ['interpolate', ['exponential', 1.464], Z, 3, g, 8.41, a, 11.5, b];
         if (!m.getLayer('plfuelg')) m.addLayer({ id: 'plfuelg', type: 'circle', source: 'plfuel', maxzoom: ICON + .2,
-          paint: { 'circle-color': '#3b82f6', 'circle-radius': R(.6, 2.8, 9.1), 'circle-blur': 1, 'circle-opacity': glowOp, 'circle-pitch-scale': 'viewport' } }, before);
+          paint: { 'circle-color': ['interpolate', ['linear'], Z, 5, '#5b9bff', 8.41, '#3b82f6'], 'circle-radius': R(.6, 2.8, 9.1), 'circle-blur': 1, 'circle-opacity': glowOp, 'circle-pitch-scale': 'viewport' } }, before);
         if (!m.getLayer('plfueld')) m.addLayer({ id: 'plfueld', type: 'circle', source: 'plfuel', maxzoom: ICON + .2,
-          paint: { 'circle-color': ['interpolate', ['linear'], Z, 5, '#2a5fc0', 8.41, '#3b82f6'], 'circle-radius': R(.35, .8, 2.6),
+          paint: { 'circle-color': ['interpolate', ['linear'], Z, 5, '#5b9bff', 8.41, '#3b82f6'], 'circle-radius': R(.35, .8, 2.6),
             'circle-stroke-color': 'rgba(255,255,255,.85)', 'circle-stroke-width': R(0, .4, 1.3),
             'circle-opacity': dotOp, 'circle-stroke-opacity': dotOp, 'circle-pitch-scale': 'viewport' } }, before);
         if (!m.getLayer('plfueli')) m.addLayer({ id: 'plfueli', type: 'symbol', source: 'plfuel', minzoom: ICON - .2,
