@@ -1,5 +1,6 @@
 import CoreLocation
 import UIKit
+import UserNotifications
 
 /// iOS location for the page. Normal: only while the page watches. Ride (page holds a screen wake lock):
 /// best accuracy, keeps running with the screen off or in another app; fixes taken in the background are
@@ -141,7 +142,18 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
 
     /// The app is being closed (swiped away) during a ride: ask iOS to wake it as soon as the rider moves on.
     func willTerminate() {
-        guard riding, always, let l = lastFix ?? mgr.location else { return }
+        guard riding else { return }
+        // iOS 26 no longer relaunches an app the rider swiped away, so say so at once: one tap brings the ride back
+        // (every point up to now is kept in RideLog and the page picks the ride up again).
+        let c = UNMutableNotificationContent()
+        c.title = "Ride paused"
+        c.body = "Pitlean was closed, so your ride stopped recording. Tap to carry on, nothing is lost."
+        c.sound = .default
+        if #available(iOS 15.0, *) { c.interruptionLevel = .timeSensitive }
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "pl.ride.closed", content: c,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)))
+        Thread.sleep(forTimeInterval: 0.3)   // let the request reach the system before the app is gone
+        guard always, let l = lastFix ?? mgr.location else { return }
         let r = CLCircularRegion(center: l.coordinate, radius: 120, identifier: Self.regionId)
         r.notifyOnExit = true; r.notifyOnEntry = false
         mgr.startMonitoring(for: r)
