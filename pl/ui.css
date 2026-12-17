@@ -730,3 +730,11 @@ html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
 #rec:not(.mapv):not(.rtst) .rtop>#sen{grid-column:4;margin-left:8px}
 #rec:not(.mapv):not(.rtst) .rtop>b{grid-column:5;justify-self:end;margin-left:8px;font-variant-numeric:tabular-nums}
 #rec:not(.mapv):not(.rtst) .rtop>.sp,#rec:not(.mapv):not(.rtst) .rtop>.mushow{display:none!important}
+
+/* Ali 11:17Z Dec 17: back button top left of full-screen page maps (Host a ride); search bar moves right of it */
+.mback{display:none}
+.upg .mapc.full .mback{display:grid;place-items:center;position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:5;width:46px;height:46px;border-radius:16px;border:0;background:rgba(14,14,16,.88);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:0;cursor:pointer}
+.upg .mapc.full .mback:active{transform:scale(.92)}
+.upg .mapc.full .msrch{left:64px}
+#hrMap.full .mapctl button:not([data-a=fit]){display:none!important}
+#hrMap.full .mapctl button[data-a=fit]{width:46px!important;height:46px!important}
