@@ -1,10 +1,8 @@
 name: iPhone app
 # Builds the native Pitlean iPhone app (ios/) on a Mac runner.
-# Every push that touches ios/ compiles it. When the App Store Connect secrets are set
+# Runs only when started by hand (Actions tab > Run workflow); builds happen on the Mac. When the App Store Connect secrets are set
 # (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID) it also signs the app and uploads it to TestFlight.
 on:
-  push:
-    paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 concurrency:
   group: ios-${{ github.ref }}
