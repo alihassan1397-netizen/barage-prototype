@@ -27,6 +27,11 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         cfg.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 PitleanApp/" +
             (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")
         cfg.websiteDataStore = .default()
+        // Info.plist lists WKAppBoundDomains (0.2.3, for the service worker). With that key, WebKit only runs our
+        // Bridge.js user script, message handlers and evaluateJavaScript when the web view is limited to those
+        // domains; without this line window.__PLN never existed (no Live Activity, no native GPS bridge) since 0.2.3.
+        // Outside links are still opened in Safari by decidePolicyFor before they would be blocked.
+        cfg.limitsNavigationsToAppBoundDomains = true
         ucc = WKUserContentController()
         if let u = Bundle.main.url(forResource: "Bridge", withExtension: "js"), let js = try? String(contentsOf: u, encoding: .utf8) { bridgeJS = js }
         scripts()
