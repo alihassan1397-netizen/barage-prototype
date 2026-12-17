@@ -33,15 +33,21 @@ jobs:
       - name: Install pyosmium
         run: pip install osmium
       - name: Download the OSM extract
-        # Geofabrik first (all Gulf states); if it is down, openstreetmap.fr's UAE extract so the UAE still updates
+        # Geofabrik first (all Gulf states in one file). If it is down, the six country extracts from openstreetmap.fr,
+        # so a fallback run still covers the whole Gulf (a UAE-only run once replaced the Gulf data, Dec 17).
         run: |
-          for u in "$PBF_URL" https://download.openstreetmap.fr/extracts/asia/united_arab_emirates-latest.osm.pbf; do
-            if curl -fsSL --retry 4 --retry-all-errors --retry-delay 20 -o /tmp/region.osm.pbf "$u"; then echo "from $u"; break; fi
-            rm -f /tmp/region.osm.pbf
+          if curl -fsSL --retry 4 --retry-all-errors --retry-delay 20 -o /tmp/region.osm.pbf "$PBF_URL"; then
+            echo "PBF=/tmp/region.osm.pbf" >> "$GITHUB_ENV"; echo "from $PBF_URL"; exit 0
+          fi
+          F=""
+          for c in united_arab_emirates saudi_arabia oman qatar bahrain kuwait; do
+            u="https://download.openstreetmap.fr/extracts/asia/$c-latest.osm.pbf"
+            if curl -fsSL --retry 3 --retry-all-errors --retry-delay 15 -o "/tmp/$c.osm.pbf" "$u"; then F="$F,/tmp/$c.osm.pbf"; echo "from $u"
+            else echo "::error::could not download $u"; exit 1; fi
           done
-          ls -l /tmp/region.osm.pbf
+          echo "PBF=${F#,}" >> "$GITHUB_ENV"
       - name: Build speed limit tiles and cameras
-        run: python3 cloudflare/osm/build_osm.py /tmp/region.osm.pbf /tmp/out "$REGION" "$ZOOM" | tee /tmp/out-summary.txt
+        run: python3 cloudflare/osm/build_osm.py "$PBF" /tmp/out "$REGION" "$ZOOM" | tee /tmp/out-summary.txt
       - name: Dubai sample (first 40 cameras inside Dubai)
         run: |
           python3 - <<'EOF' | tee -a /tmp/out-summary.txt

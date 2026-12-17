@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds Pitlean's speed limit + camera data from an OpenStreetMap extract.
 
-Usage: python3 build_osm.py <extract.osm.pbf> <out_dir> <region> <tile_zoom>
+Usage: python3 build_osm.py <extract.osm.pbf[,more.osm.pbf...]> <out_dir> <region> <tile_zoom>
 
 Writes
   <out_dir>/osm/<region>/cams.json         cameras: {"v":1,"t":date,"c":[[lat,lng,kind,limit|0,dir|-1], ...]}
@@ -244,10 +244,13 @@ def main():
     src, out, region, z = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
     t0 = time.time()
     rel = Relations()
-    rel.apply_file(src)
+    files = [f for f in src.split(',') if f]   # one extract, or several country extracts (fallback)
+    for f in files:
+        rel.apply_file(f)
     print("enforcement devices:", len(rel.dev))
     h = Main(rel.dev, z)
-    h.apply_file(src, locations=True, idx="flex_mem")
+    for f in files:
+        h.apply_file(f, locations=True, idx="flex_mem")
     stamp = time.strftime("%Y-%m-%d", time.gmtime())
     base = os.path.join(out, "osm", region)
     os.makedirs(os.path.join(base, "lim"), exist_ok=True)
