@@ -738,3 +738,18 @@ html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
 .upg .mapc.full .msrch{left:64px}
 #hrMap.full .mapctl button:not([data-a=fit]){display:none!important}
 #hrMap.full .mapctl button[data-a=fit]{width:46px!important;height:46px!important}
+
+/* Ali 11:28Z Dec 17: Live map meetup pin = light beam (ground ring pulses, beam of light, floating badge with bloom). Ground point = element centre */
+.m3pin.bmp{display:block;position:relative;width:120px;height:200px;pointer-events:none}
+.m3pin.bmp .gl{position:absolute;left:14px;top:84px;width:92px;height:32px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.9),rgba(255,59,73,.55) 30%,rgba(255,59,73,0))}
+.m3pin.bmp .rg{position:absolute;left:50%;top:100px;width:16px;height:6px;border:3px solid #ff3b49;border-radius:50%;transform:translate(-50%,-50%);opacity:0;animation:bmr 2s cubic-bezier(.2,.65,.3,1) infinite}
+.m3pin.bmp .rg.r2{animation-delay:-1s}
+@keyframes bmr{0%{width:16px;height:6px;opacity:.95}100%{width:82px;height:30px;opacity:0}}
+.m3pin.bmp .bm{position:absolute;left:50%;top:36px;width:18px;height:64px;margin-left:-9px;background:linear-gradient(to top,rgba(255,59,73,.7),rgba(255,59,73,0));clip-path:polygon(0 100%,31% 0,69% 0,100% 100%);mix-blend-mode:screen;animation:bmf 1s ease-in-out infinite alternate}
+.m3pin.bmp .bm::after{content:'';position:absolute;left:50%;bottom:0;width:2.6px;margin-left:-1.3px;height:92%;background:linear-gradient(to top,#fff,rgba(255,255,255,0))}
+@keyframes bmf{to{opacity:.7}}
+.m3pin.bmp b{position:absolute;left:46px;top:6px;width:28px;height:28px;box-sizing:border-box;border-radius:9px;background:#ff3b49;border:2px solid #fff;box-shadow:0 0 22px #ff3b49,0 0 8px #ff3b49;display:grid;place-items:center;pointer-events:auto;cursor:pointer;animation:bmb 2s ease-in-out infinite}
+@keyframes bmb{50%{transform:translateY(-3px)}}
+.m3pin.bmp span{position:absolute;top:110px;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(14,14,16,.88);color:#fff;font:600 12px/22px var(--sans,Inter,system-ui);padding:0 10px 0 19px;border-radius:11px;-webkit-text-stroke:0;pointer-events:none}
+.m3pin.bmp span::before{content:'';position:absolute;left:8px;top:7.8px;width:6.4px;height:6.4px;border-radius:50%;background:#ff3b49}
+@media (prefers-reduced-motion:reduce){.m3pin.bmp *{animation:none!important}.m3pin.bmp .rg{opacity:.6;width:40px;height:15px}}
