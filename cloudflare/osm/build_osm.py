@@ -121,11 +121,19 @@ class Main(osmium.SimpleHandler):
         self.tiles = {}
         self.bbox = [999, 999, -999, -999]
         self.signals = []
+        self.fuel = {}
+
+    def add_fuel(self, key, lat, lng, t):
+        brand = t.get("brand") or t.get("operator") or ""
+        name = t.get("name:en") or t.get("name") or ""
+        self.fuel[key] = [round(lat, 6), round(lng, 6), brand.strip(), name.strip()]
 
     def node(self, n):
         if not n.location.valid():
             return
         t = n.tags
+        if t.get("amenity") == "fuel":
+            self.add_fuel(("n", n.id), n.location.lat, n.location.lon, t)
         if t.get("highway") == "traffic_signals":
             self.signals.append((n.location.lat, n.location.lon))
         kind = None
@@ -151,6 +159,14 @@ class Main(osmium.SimpleHandler):
 
     def way(self, w):
         t = w.tags
+        if t.get("amenity") == "fuel":
+            try:
+                ll = [(nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()]
+            except osmium.InvalidLocationError:
+                ll = []
+            if ll:
+                self.add_fuel(("w", w.id), sum(a for a, _ in ll) / len(ll), sum(b for _, b in ll) / len(ll), t)
+            return
         hw = t.get("highway")
         if hw not in DRIVE:
             return
@@ -259,6 +275,15 @@ def main():
     print("traffic lights:", len(h.signals), "| speed cameras at a traffic light:", mark_junction_cams(cams, h.signals))
     with open(os.path.join(base, "cams.json"), "w") as f:
         json.dump({"v": 1, "t": stamp, "c": cams}, f, separators=(",", ":"))
+    # Petrol stations: [lat, lng, brand index, name]; brands listed once in "b" to keep the file small.
+    brands, fuel = [], []
+    for lat, lng, brand, name in sorted(h.fuel.values()):
+        if brand not in brands:
+            brands.append(brand)
+        fuel.append([lat, lng, brands.index(brand), name] if name else [lat, lng, brands.index(brand)])
+    with open(os.path.join(base, "fuel.json"), "w") as f:
+        json.dump({"v": 1, "t": stamp, "b": brands, "f": fuel}, f, separators=(",", ":"), ensure_ascii=False)
+    print(f"petrol stations: {len(fuel)}, brands: {len(brands)}")
     names, total = [], 0
     for (x, y), ws in sorted(h.tiles.items()):
         name = f"{z}_{x}_{y}"

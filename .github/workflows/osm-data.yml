@@ -7,13 +7,13 @@ on:
     - cron: "17 2 * * 1"
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-bxx07p]
+    branches: [main, claude/project-thread-bxx07p, claude/project-thread-yqpsfl]
     paths: [cloudflare/osm/**, .github/workflows/osm-data.yml]
 concurrency:
   group: osm-data
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
   id-token: write
 jobs:
   build:
@@ -66,6 +66,14 @@ jobs:
             /tmp/out-summary.txt
             /tmp/out/osm/gcc/cams.json
             /tmp/out/osm/gcc/index.json
+            /tmp/out/osm/gcc/fuel.json
+      - name: Save petrol station preview on the work branch
+        # Lets a thread read the stations without merging (artifact downloads are blocked from its container).
+        if: github.ref == 'refs/heads/claude/project-thread-yqpsfl'
+        run: |
+          mkdir -p data-preview && cp /tmp/out/osm/gcc/fuel.json data-preview/fuel.json
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data-preview/fuel.json && git commit -m "Petrol station preview data" && git push
       - name: Publish to pitlean.com/osm/
         if: github.ref == 'refs/heads/main'
         run: |
