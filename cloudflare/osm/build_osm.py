@@ -126,7 +126,7 @@ class Main(osmium.SimpleHandler):
 
     def add_place(self, key, lat, lng, t, area=0.0):
         c = place_cat(t, area)
-        if c:
+        if c is not None:   # 0 = viewpoint
             self.places[key] = [round(lat, 5), round(lng, 5), c, place_name(t)]
 
     def add_fuel(self, key, lat, lng, t):
@@ -167,7 +167,7 @@ class Main(osmium.SimpleHandler):
 
     def way(self, w):
         t = w.tags
-        if "name" in t and place_cat(t, 1e12):
+        if ("name" in t or t.get("tourism") == "viewpoint") and place_cat(t, 1e12) is not None:
             try:
                 ll = [(nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()]
             except osmium.InvalidLocationError:
