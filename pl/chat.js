@@ -69,14 +69,34 @@
     if (window.PLCX && PLCX.hidden(row.id)) return null; /* you deleted this message for you */
     if (d.m.some(m => m.id === row.id)) return null;
     const pend = row.client_id && d.m.find(m => m.c === row.client_id && !m.id);
-    if (pend) { pend.id = row.id; pend.t = t; pend.p = 0; pend.f = 0; pend.r = row.read_at ? 1 : 0; d.m.sort((a, b) => a.t - b.t); return { other, mine, ack: 1 }; }
-    const nm = { id: row.id, u: mine ? 'me' : other, t, x: row.body, r: row.read_at ? 1 : 0 }; if (row.att && row.att.k) nm.a = row.att; if (row.focus_at) { nm.fo = Date.parse(row.focus_at); nm.fb = row.focus_by; } if (row.gone_at) nm.g = 1; d.m.push(nm);
+    if (pend) { pend.id = row.id; pend.t = t; pend.p = 0; pend.f = 0; pend.r = row.read_at ? 1 : 0; stamp(pend, row); d.m.sort((a, b) => a.t - b.t); return { other, mine, ack: 1 }; }
+    const nm = { id: row.id, u: mine ? 'me' : other, t, x: row.body, r: row.read_at ? 1 : 0 }; stamp(nm, row); if (row.att && row.att.k) nm.a = row.att; if (row.focus_at) { nm.fo = Date.parse(row.focus_at); nm.fb = row.focus_by; } if (row.gone_at) nm.g = 1; d.m.push(nm);
     d.m.sort((a, b) => a.t - b.t);
     if (!mine) {
+      if (!row.delivered_at) needDlv();
       if (row.read_at || openNow(other)) d.read = Math.max(d.read || 0, t);
       else if (live && (d.read || 0) >= t) d.read = t - 1; /* phone clock ahead of the server: still count it as new */
     }
     return { other, mine };
+  }
+
+  /* sent / delivered / seen times (ms) from a server row; Ali Dec 17 ticks + message info */
+  function stamp(m, row) {
+    if (row.delivered_at) m.dl = Date.parse(row.delivered_at); else if (row.read_at) m.dl = Date.parse(row.read_at);
+    if (row.read_at) { m.r = 1; m.rt = Date.parse(row.read_at); }
+  }
+  /* this phone got messages: tell the sender (two ticks) */
+  let dlvT = 0;
+  function needDlv() {
+    if (dlvT) return; dlvT = setTimeout(() => { dlvT = 0; const c = sb(); if (c) c.rpc('dm_mark_delivered').then(() => {}, () => {}); }, 400);
+  }
+  /* status icon after the time on your own message; a stacked group shows its least advanced status */
+  const RANK = { sending: 0, sent: 1, dlv: 2, seen: 3 };
+  function tickHTML(m, A, i) {
+    if (!window.PLTK || m.u !== 'me' || m.f || m.g) return '';
+    let st = PLTK.state(m);
+    for (let j = i - 1; j >= 0 && A[j].u === 'me' && Math.abs(A[j + 1].t - A[j].t) < 3e5; j--) { if (A[j].f || A[j].g) continue; const s2 = PLTK.state(A[j]); if (RANK[s2] < RANK[st]) st = s2; }
+    return PLTK.svg(st);
   }
 
   let clears = {};
@@ -96,7 +116,7 @@
     const c = sb(), me = uid(); if (!c || !me) return;
     await loadClears();
     if (window.PLCX) await PLCX.loadMarks();
-    const { data, error } = await c.from('dm_messages').select('id,sender,recipient,body,client_id,created_at,read_at,att,focus_at,focus_by,gone_at').order('created_at', { ascending: false }).limit(2000);
+    const { data, error } = await c.from('dm_messages').select('id,sender,recipient,body,client_id,created_at,read_at,delivered_at,att,focus_at,focus_by,gone_at').order('created_at', { ascending: false }).limit(2000);
     if (error) return;
     const keep = {}; /* messages still being sent survive the rebuild */
     for (const k in (X().S.dm || {})) { const p = X().S.dm[k].m.filter(m => !m.id && (m.p || m.f)); if (p.length) keep[k] = p; }
@@ -127,7 +147,7 @@
       }
       row.att = PLCM.att(m);
     }
-    const { data, error } = await c.from('dm_messages').insert(row).select('id,sender,recipient,body,client_id,created_at,read_at,att,focus_at,focus_by,gone_at').single();
+    const { data, error } = await c.from('dm_messages').insert(row).select('id,sender,recipient,body,client_id,created_at,read_at,delivered_at,att,focus_at,focus_by,gone_at').single();
     if (error) {
       m.p = 0; m.f = 1; save(); redraw(id);
       const why = /Chat request pending/.test(error.message) ? 'Chat request sent. You can send more once they accept' : /Slow down/.test(error.message) ? 'Slow down a little, too many messages' : /row-level security/.test(error.message) ? "You can't message this rider" : 'Message not sent. Check your connection and tap it to retry';
@@ -146,10 +166,11 @@
   function markRead(id) {
     const c = sb(); if (!c) return; if (window.PLR && PLR.st(id) === 'in') return; /* a chat request stays unseen until you accept */ clearTimeout(readT[id]);
     readT[id] = setTimeout(() => c.rpc('dm_mark_read', { other: id }).then(() => {}, () => {}), 300);
-    const d = X().S.dm && X().S.dm[id]; if (d) d.m.forEach(m => { if (m.u !== 'me') m.r = 1; });
+    const d = X().S.dm && X().S.dm[id], now = Date.now(); if (d) d.m.forEach(m => { if (m.u !== 'me' && !m.r) { m.r = 1; m.rt = now; m.dl = m.dl || now; } });
   }
   function seenHTML(id) {
     const d = X().S.dm && X().S.dm[id]; if (!d || !d.m.length) return '';
+    if (window.PLTK) return ''; /* the ticks show it now */
     const last = d.m[d.m.length - 1]; return last.u === 'me' && last.r ? '<div class="dmseen">Seen</div>' : '';
   }
 
@@ -219,7 +240,8 @@
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'dm_messages', filter: 'recipient=eq.' + me }, p => { window.PLCX && PLCX.upd(p.new); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'dm_messages', filter: 'sender=eq.' + me }, p => {
         window.PLCX && PLCX.upd(p.new);
-        const r = p.new, d = X().S.dm && X().S.dm[r.recipient]; if (!d || !r.read_at) return; const m = d.m.find(x => x.id === r.id); if (m && !m.r) { m.r = 1; save(); redraw(r.recipient); }
+        const r = p.new, d = X().S.dm && X().S.dm[r.recipient]; if (!d) return; const m = d.m.find(x => x.id === r.id); if (!m) return;
+        const k = m.dl + ':' + m.rt; stamp(m, r); if (k !== m.dl + ':' + m.rt) { save(); redraw(r.recipient); }
       })
       .subscribe(st => {
         if (st === 'SUBSCRIBED') { if (connect.again) loadAll(); connect.again = 1; }
@@ -256,7 +278,7 @@
   }
 
   window.PLC = {
-    start, send, typing, seen: seenHTML,
+    start, send, typing, seen: seenHTML, tick: tickHTML, conv: id => X().S.dm && X().S.dm[id],
     on: id => online.has(id),
     open(id) { cur = id; const d = X().S.dm && X().S.dm[id]; if (d && d.m.some(m => m.u !== 'me' && !m.r)) markRead(id); setTimeout(() => { const C = document.getElementById('dmC'); if (C) { C.classList.add('noan'); wireRetry(id, C); } dots(); }, 400); },
     close(id) { if (cur === id) cur = null; },
