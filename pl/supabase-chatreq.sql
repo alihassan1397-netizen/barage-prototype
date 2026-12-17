@@ -27,7 +27,7 @@ language sql stable security definer set search_path = public as $$
       or exists (select 1 from dm_messages m where m.sender = r and m.recipient = s)
       or not exists (select 1 from dm_messages m where m.sender = s and m.recipient = r)
 $$;
-revoke execute on function public.dm_can_send(uuid, uuid) from public, anon;
+revoke execute on function public.dm_can_send(uuid, uuid) from public, anon, authenticated;
 
 create or replace function public.dm_request_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
