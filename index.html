@@ -4789,13 +4789,13 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
   const bikes=(r.bikes||[]).map((nm,i)=>{const w=String(nm).trim().split(/\s+/),b={make:w[0]||nm,model:w.slice(1).join(' '),color:['#ff2d3d','#2d7dff','#f5b400','#3dd68c'][i%4]};const ph=real&&pics[i];
     return {pic:ph&&ph.p?`<img src="${esc(ph.p)}" alt="${esc(nm)}">`:ph&&ph.hid?'<span style="display:grid;place-items:center;height:100%;font-size:30px">🔒</span>':defArt(b,2),n:nm,attr:real?`data-plbk="${i}" data-rid="${esc(r.id)}"`:''}});
   const ig=String(r.ig||'').replace(/^@/,'').trim(),igOk=ig&&!(!r.real)&&/^[A-Za-z0-9._]{1,30}$/.test(ig);
-  const fbtn=fs==='friend'?'<span class="btn">✓ Friends</span>':fs==='sent'?'<span class="btn">Request sent</span>':`<button class="btn" id="rpgF" type="button">${fs==='in'?'Accept':'+ Add friend'}</button>`;
+  const fbtn=fs==='friend'?'<span class="btn">✓ Friends</span>':fs==='sent'?'<span class="btn">Request sent</span>':`<button class="btn" id="rpgF" type="button">${fs==='in'?'Accept':'Add friend'}</button>`;
   const el=document.createElement('section');el.className='rpg';el.setAttribute('role','dialog');el.setAttribute('aria-label',r.name+"'s profile");
   const ridesTab=()=>`${pfHist(r.rides||0,r.km||0)}${pfStats([[`${fmt(r.wk||0)} km`,'This week'],[(r.lean||0)+'°','Maximum lean']])}<h2>Recent rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:real?PLS.ridesHTML(r):'<div class="empty">No rides to show.</div>'}`;
   el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Rider profile</span></div>
    ${pfHero({cover,av:avatar(r),name:r.name,handle:r.handle,city:r.city,lvl:L.n,live:window.PLL&&PLL.has?PLL.has(id):0})}
    ${npCard(id)}
-   <div class="row pfa3">${fbtn}${isBlk(id)?'':`<button class="btn pri" id="rpgM" type="button">Message</button>`}${igOk?`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">Instagram ↗</a>`:''}</div>
+   <div class="row pfa3">${fbtn}${isBlk(id)?'':`<button class="btn pri" id="rpgM" type="button">Message</button>`}${igOk?`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">${ICO.ig}Instagram</a>`:''}</div>
    ${pfTabs('rides',[['rides','Rides'],['garage','Garage'],...(real?[['friends','Friends']]:[])])}<div class="pfbody">${pfPanes(['rides','garage'],'rides',k=>k==='garage'?pfBikes(bikes):ridesTab())}</div>`;
   {const fb=el.querySelector('[data-pft="friends"]');fb&&(fb.onclick=()=>{window.PLP&&PLP.friendsPage&&PLP.friendsPage(id)});
    const rv=riderPage.seen=riderPage.seen||{};const first=!rv[id];rv[id]=1;requestAnimationFrame(()=>pfAnim(el,first))}
@@ -5753,7 +5753,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=27">
+<link rel="stylesheet" href="pl/ui.css?v=28">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>

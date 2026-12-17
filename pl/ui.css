@@ -753,3 +753,10 @@ html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
 .m3pin.bmp span{position:absolute;top:110px;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(14,14,16,.88);color:#fff;font:600 12px/22px var(--sans,Inter,system-ui);padding:0 10px 0 19px;border-radius:11px;-webkit-text-stroke:0;pointer-events:none}
 .m3pin.bmp span::before{content:'';position:absolute;left:8px;top:7.8px;width:6.4px;height:6.4px;border-radius:50%;background:#ff3b49}
 @media (prefers-reduced-motion:reduce){.m3pin.bmp *{animation:none!important}.m3pin.bmp .rg{opacity:.6;width:40px;height:15px}}
+/* Ali 13:50Z Dec 17: rider profile action buttons overflowed and Instagram showed as an underlined link (website panel and phones).
+   Up to 3 buttons sit in one row; with 4 they wrap into a tidy 2 x 2 grid. Same height, icon + label, no underline. */
+.pfa3{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;gap:8px!important;margin:14px 0 6px!important}
+.pfa3:has(> :nth-child(4)){grid-template-columns:1fr 1fr!important}
+.pfa3 .btn{display:flex!important;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px!important;padding:0 10px!important;border-radius:16px!important;font-size:15px!important;font-weight:620!important;text-decoration:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfa3 .btn svg.i{width:17px!important;height:17px!important;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pfa3 span.btn{pointer-events:auto}
