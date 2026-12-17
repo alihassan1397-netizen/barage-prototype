@@ -52,6 +52,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
         geo.deliver = { [weak self] fixes in self?.send(fixes) }
         geo.bgFix = { [weak self] l in self?.live.fix(l); RideLiveActivity.shared.backgroundFix(l) }
+        RideLiveActivity.shared.js = { [weak self] js in self?.run(js) }
         RideLiveActivity.shared.launch(riding: geo.isRiding || geo.rideInfo != nil)
         NotificationCenter.default.addObserver(self, selector: #selector(openLink(_:)), name: .plOpenURL, object: nil)
         live.js = { [weak self] js in self?.web.evaluateJavaScript(js) }
