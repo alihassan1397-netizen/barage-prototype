@@ -30,25 +30,26 @@
   };
 
   /* the pill itself is pl/notify.js (plNote): small, at the top, temporary, hold / tap to pin / throw up to dismiss */
-  let wasOff = false, wasSyncing = false, last = '';
-  function show(kind, text, sub, ms) {
-    const k = kind + text + (sub || '');
-    if (k === last) return; last = k;
-    if (window.plNote) plNote(text, { kind, sub, ms, sync: 1 });
-  }
-  function hide() { last = ''; }
+  /* Ali 10:55Z Dec 17: the sync pill showed far too often (every routine save flashed Syncing… / All synced).
+     Now pills only appear around a real offline spell: "Offline" once it has lasted 4 s (at most every 3 min),
+     then one "Back online · all synced" (or "Not synced yet") when it is over. Routine syncing shows nothing;
+     Settings still shows the full state. */
+  let offT = 0, shownOff = false, lastOffPill = 0, backT = 0;
+  const say = (kind, text, sub, ms) => { if (window.plNote) plNote(text, { kind, sub, ms, sync: 1 }); };
   function render() {
     const s = info();
     if (!s.online) {
-      wasOff = true;
-      show('', 'Offline', s.unsynced ? 'saved on this phone' : 'rides still record', 4000);
-    } else if (s.syncing || (wasOff && s.unsynced)) {
-      wasSyncing = true; show('sync', 'Syncing…', '', 6000);
-    } else if (wasOff || wasSyncing) {
-      wasOff = wasSyncing = false;
-      if (s.unsynced) show('', 'Not synced yet', 'will retry', 3500);
-      else show('ok', 'All synced', '', 1800);
-    } else if (!s.unsynced) hide();
+      clearTimeout(backT);
+      if (!offT && !shownOff) offT = setTimeout(() => {
+        offT = 0; const n = info();
+        if (n.online) return;
+        if (Date.now() - lastOffPill > 180000) { shownOff = true; lastOffPill = Date.now(); say('', 'Offline', n.unsynced ? 'saved on this phone' : 'rides still record', 3500); }
+      }, 4000);
+    } else {
+      clearTimeout(offT); offT = 0;
+      if (shownOff && !s.syncing && !s.unsynced) { shownOff = false; clearTimeout(backT); say('ok', 'Back online', 'all synced', 2000); }
+      else if (shownOff && !backT) backT = setTimeout(() => { backT = 0; const n = info(); if (shownOff && n.online && n.unsynced) { shownOff = false; say('', 'Not synced yet', 'will retry', 3000); } }, 20000);
+    }
     /* Settings line */
     document.querySelectorAll('[data-pl-sync]').forEach(n => {
       n.className = 'pl-sync' + (!s.online || s.unsynced ? ' off' : '');
