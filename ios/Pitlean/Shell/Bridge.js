@@ -12,6 +12,10 @@
   const errObj = (code, message) => ({ code, message, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
   window.__PLN = {
     native: true,
+    /* a ride the app kept recording while the page was closed: {on, t0, n}. post {t:'rideGet'} -> rideData(points);
+       post {t:'rideDone'} once it is saved */
+    ride: window.__PLN_RIDE || null, _rd: null,
+    rideData(list) { if (this.onRideData) this.onRideData(list); else this._rd = list; },
     fix(list) {
       for (const f of list) {
         last = f; const p = mk(f);

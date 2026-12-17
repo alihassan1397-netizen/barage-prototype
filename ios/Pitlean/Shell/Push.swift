@@ -47,6 +47,9 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
 
 final class PushDelegate: NSObject, UIApplicationDelegate {
     func application(_ app: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // GPS first: when iOS relaunches the app in the background because the rider moved, the kept ride resumes here
+        _ = NativeGPS.shared
+        NativeGPS.shared.bgFix = { l in LiveShare.shared.fix(l) }
         UNUserNotificationCenter.current().delegate = Push.shared
         // already allowed earlier: refresh the token straight away
         UNUserNotificationCenter.current().getNotificationSettings { s in
@@ -54,6 +57,7 @@ final class PushDelegate: NSObject, UIApplicationDelegate {
         }
         return true
     }
+    func applicationWillTerminate(_ app: UIApplication) { NativeGPS.shared.willTerminate() }
     func application(_ app: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken t: Data) { Push.shared.gotToken(t) }
     func application(_ app: UIApplication, didFailToRegisterForRemoteNotificationsWithError e: Error) {}
 }

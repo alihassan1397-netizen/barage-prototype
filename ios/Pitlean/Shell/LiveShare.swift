@@ -6,6 +6,7 @@ import Foundation
 /// only when you are Visible, only your own row, with your own sign-in). When the sign-in token runs out during a long
 /// locked ride, the app renews it and writes the new one into the page's storage, so the page carries on with it.
 final class LiveShare {
+    static let shared = LiveShare()
     struct Cfg { var url = ""; var key = ""; var uid = ""; var tok = ""; var rt = ""; var exp: Double = 0; var sk = ""; var vis = false; var spdHide = false }
     private var cfg = Cfg()
     private var lastSent: CLLocation?
@@ -15,7 +16,15 @@ final class LiveShare {
     /// runs JS in the page (queued by WebKit until the page wakes up)
     var js: ((String) -> Void)?
 
-    func configure(_ b: [String: Any]) {
+    /* kept on the phone so a ride the app resumes after being swiped closed still shows on the Live map */
+    private static let saveKey = "pl.live.cfg"
+    init() { if let b = UserDefaults.standard.dictionary(forKey: Self.saveKey) { configure(b, save: false) } }
+
+    func configure(_ b: [String: Any], save: Bool = true) {
+        if save {
+            let keep = b.filter { ["url", "key", "uid", "tok", "rt", "exp", "sk", "vis", "spdHide"].contains($0.key) }
+            UserDefaults.standard.set(keep, forKey: Self.saveKey)
+        }
         cfg.url = b["url"] as? String ?? ""
         cfg.key = b["key"] as? String ?? ""
         cfg.uid = b["uid"] as? String ?? ""
@@ -34,7 +43,12 @@ final class LiveShare {
         let moved = lastSent.map { l.distance(from: $0) } ?? .infinity
         if now.timeIntervalSince(lastSentAt) < 4 || (now.timeIntervalSince(lastSentAt) < 20 && moved < 15) { return }
         if busy { return }
-        if cfg.exp > 0 && now.timeIntervalSince1970 > cfg.exp - 90 { refresh(); return }
+        if cfg.exp > 0 && now.timeIntervalSince1970 > cfg.exp - 90 {
+            /* renewing rotates the sign-in; only do it while the page exists to take the new one, or the page
+               would be signed out (app relaunched by iOS with no page: just stop sharing until the app is opened) */
+            if js != nil { refresh() }
+            return
+        }
         busy = true; lastSent = l; lastSentAt = now
         var row: [String: Any] = ["user_id": cfg.uid, "lat": (l.coordinate.latitude * 1e6).rounded() / 1e6,
                                   "lng": (l.coordinate.longitude * 1e6).rounded() / 1e6, "riding": true]
@@ -50,7 +64,7 @@ final class LiveShare {
                 guard let self else { return }
                 self.busy = false
                 let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-                if code == 401 { self.lastSentAt = .distantPast; self.refresh() }
+                if code == 401 { self.lastSentAt = .distantPast; if self.js != nil { self.refresh() } }
                 else if !(200..<300).contains(code) { self.lastSentAt = .distantPast }
             }
         }.resume()
@@ -76,6 +90,9 @@ final class LiveShare {
                 if let e = o["expires_at"] as? Double { self.cfg.exp = e }
                 else if let e = o["expires_at"] as? Int { self.cfg.exp = Double(e) }
                 else if let i = o["expires_in"] as? Double { self.cfg.exp = Date().timeIntervalSince1970 + i }
+                if var b = UserDefaults.standard.dictionary(forKey: Self.saveKey) {
+                    b["tok"] = at; b["rt"] = rt; b["exp"] = self.cfg.exp; UserDefaults.standard.set(b, forKey: Self.saveKey)
+                }
                 // Hand the new sign-in to the page before it wakes, so it never reuses the old one.
                 guard !self.cfg.sk.isEmpty, let sd = try? JSONSerialization.data(withJSONObject: o), let s = String(data: sd, encoding: .utf8),
                       let kd = try? JSONSerialization.data(withJSONObject: [self.cfg.sk, old]), let k = String(data: kd, encoding: .utf8) else { return }

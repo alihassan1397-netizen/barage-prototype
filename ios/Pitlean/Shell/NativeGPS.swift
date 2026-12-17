@@ -4,7 +4,16 @@ import UIKit
 /// iOS location for the page. Normal: only while the page watches. Ride (page holds a screen wake lock):
 /// best accuracy, keeps running with the screen off or in another app; fixes taken in the background are
 /// kept and handed to the page, with their real times, as soon as the app is back in front.
+///
+/// Rides survive the app being closed (Ali 09:03Z Dec 17: "life360 records your live location even if the app is
+/// fully closed"): every ride fix is written to RideLog on the phone, the ride state is remembered, and iOS is asked to
+/// relaunch the app when the rider moves (significant-change monitoring + a small geofence around the last point),
+/// which works even after the app is swiped away. On relaunch the ride carries on recording in the background and
+/// the page takes the points back when it opens (rideInfo / RideLog.read).
+/// With "Always" location there is no blue location pill (showsBackgroundLocationIndicator = false).
 final class NativeGPS: NSObject, CLLocationManagerDelegate {
+    static let shared = NativeGPS()
+
     var deliver: (([[String: Double]]) -> Void)?
     var denied: (() -> Void)?
     /// each fix taken while the app is in the background during a ride (live map sharing)
@@ -12,12 +21,26 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
     /// what happened in the background, for checking a ride afterwards (window.__PLN.diag in the page)
     private(set) var bgCount = 0
     private(set) var bgLast: Double = 0
+    /// the app was relaunched (or reopened) with a ride still going that the page has not picked up yet
+    private(set) var resumed = false
+    /// the page asked for the kept points (it is carrying the kept ride on)
+    var taken = false
 
     private let mgr = CLLocationManager()
     private var watching = false
     private var riding = false
+    private var paused = false
     private var pending: [[String: Double]] = []
     private var bgSession: AnyObject?
+    private var lastFix: CLLocation?
+    private var anchor: CLLocation?          // where the rider last was when moving (for the parked check)
+    private var movedAt = Date()
+
+    private let D = UserDefaults.standard
+    private static let kOn = "pl.ride.on", kT0 = "pl.ride.t0", kAck = "pl.ride.ack"
+    private static let regionId = "pl.ride.here"
+    /// parked this long with the app in the background = stop the precise GPS to save battery; moving again wakes it
+    private static let parkAfter: TimeInterval = 20 * 60
 
     override init() {
         super.init()
@@ -26,9 +49,17 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
         mgr.distanceFilter = kCLDistanceFilterNone
         mgr.activityType = .automotiveNavigation
         mgr.pausesLocationUpdatesAutomatically = false
+        for r in mgr.monitoredRegions where r.identifier == Self.regionId { mgr.stopMonitoring(for: r) }
+        // a ride that was going when the app was closed: keep recording it
+        if D.bool(forKey: Self.kOn) {
+            riding = true; resumed = true
+            startRideGPS()
+        }
     }
 
     private var inFront: Bool { UIApplication.shared.applicationState == .active }
+    private var always: Bool { mgr.authorizationStatus == .authorizedAlways }
+    private var allowed: Bool { always || mgr.authorizationStatus == .authorizedWhenInUse }
 
     func setWatching(_ on: Bool) {
         watching = on
@@ -40,23 +71,58 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
         mgr.requestLocation()
     }
 
+    /// the page took (or released) its screen wake lock: ride on / off
     func setRiding(_ on: Bool) {
-        guard on != riding else { return }
-        riding = on
         if on {
-            mgr.desiredAccuracy = kCLLocationAccuracyBestForNavigation
-            if mgr.authorizationStatus == .authorizedAlways || mgr.authorizationStatus == .authorizedWhenInUse {
-                mgr.allowsBackgroundLocationUpdates = true
-                mgr.showsBackgroundLocationIndicator = true
+            let carryOn = resumed && taken          // the page picked up the ride the app kept going
+            if !carryOn && (!riding || resumed) {
+                RideLog.clear()
+                D.set(Date().timeIntervalSince1970 * 1000, forKey: Self.kT0)
             }
-            if #available(iOS 17.0, *) { bgSession = CLBackgroundActivitySession() }
+            D.set(true, forKey: Self.kOn); D.set(false, forKey: Self.kAck)
+            riding = true; resumed = false; taken = false
+            startRideGPS()
         } else {
+            guard riding, !resumed else { return }
+            riding = false; paused = false
+            D.set(false, forKey: Self.kOn)
             mgr.desiredAccuracy = kCLLocationAccuracyBest
             mgr.allowsBackgroundLocationUpdates = false
+            mgr.stopMonitoringSignificantLocationChanges()
             if #available(iOS 17.0, *) { (bgSession as? CLBackgroundActivitySession)?.invalidate() }
             bgSession = nil
         }
         update()
+    }
+
+    /// The page is (re)loading: any ride it had is gone from it, so the app keeps it and the page picks it up
+    /// again (Ali's ride Dec 17: a reload mid-ride wiped the page's points while the app still thought it was riding).
+    func pageReloading() {
+        if riding { resumed = true; taken = false }
+    }
+
+    /// the page ended the kept ride without carrying it on (saved or discarded it)
+    func endKeptRide() {
+        guard resumed else { return }
+        resumed = false
+        setRidingOffNow()
+    }
+    private func setRidingOffNow() {
+        riding = true
+        setRiding(false)
+    }
+
+    private func startRideGPS() {
+        mgr.desiredAccuracy = kCLLocationAccuracyBestForNavigation
+        if allowed {
+            mgr.allowsBackgroundLocationUpdates = true
+            // with Always, iOS lets the app run in the background without the blue pill; with While Using it insists on it
+            mgr.showsBackgroundLocationIndicator = !always
+        }
+        if !always, bgSession == nil, #available(iOS 17.0, *) { bgSession = CLBackgroundActivitySession() }
+        if always { mgr.startMonitoringSignificantLocationChanges() }   // lets iOS relaunch the app if it gets closed
+        paused = false; movedAt = Date()
+        mgr.startUpdatingLocation()
     }
 
     private func ask() {
@@ -64,17 +130,35 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
     }
 
     private func update() {
-        if watching || riding { ask(); mgr.startUpdatingLocation() } else { mgr.stopUpdatingLocation() }
+        if watching || (riding && !paused) { ask(); mgr.startUpdatingLocation() } else { mgr.stopUpdatingLocation() }
     }
 
     /// The app went to the background: make sure a ride keeps its GPS (iOS needs these set while still allowed).
     func enteredBackground() {
-        guard riding else { return }
-        if mgr.authorizationStatus == .authorizedAlways || mgr.authorizationStatus == .authorizedWhenInUse {
-            mgr.allowsBackgroundLocationUpdates = true
-            mgr.showsBackgroundLocationIndicator = true
-        }
-        mgr.startUpdatingLocation()
+        guard riding, !paused else { return }
+        startRideGPS()
+    }
+
+    /// The app is being closed (swiped away) during a ride: ask iOS to wake it as soon as the rider moves on.
+    func willTerminate() {
+        guard riding, always, let l = lastFix ?? mgr.location else { return }
+        let r = CLCircularRegion(center: l.coordinate, radius: 120, identifier: Self.regionId)
+        r.notifyOnExit = true; r.notifyOnEntry = false
+        mgr.startMonitoring(for: r)
+        mgr.startMonitoringSignificantLocationChanges()
+    }
+
+    /// what the page needs to know at load: a ride the app kept (or is still keeping) that has not been saved yet
+    var rideInfo: [String: Any]? {
+        guard RideLog.count > 0, !D.bool(forKey: Self.kAck), !riding || resumed else { return nil }
+        return ["on": riding, "t0": D.double(forKey: Self.kT0), "n": RideLog.count]
+    }
+
+    /// the page saved the kept ride: the points are no longer needed
+    func rideDone() {
+        D.set(true, forKey: Self.kAck)
+        if resumed { endKeptRide() }
+        if !riding { RideLog.clear() }
     }
 
     var authText: String {
@@ -98,14 +182,20 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
         switch m.authorizationStatus {
         case .denied, .restricted: denied?()
         case .authorizedWhenInUse, .authorizedAlways:
-            if riding { m.allowsBackgroundLocationUpdates = true; m.showsBackgroundLocationIndicator = true }
+            if riding && !paused { startRideGPS() }
             update()
         default: break
         }
     }
 
+    func locationManager(_ m: CLLocationManager, didExitRegion r: CLRegion) {
+        m.stopMonitoring(for: r)
+        if riding { startRideGPS() }
+    }
+
     func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {
-        let fixes = locs.filter { $0.horizontalAccuracy >= 0 }.map { l -> [String: Double] in
+        let good = locs.filter { $0.horizontalAccuracy >= 0 }
+        let fixes = good.map { l -> [String: Double] in
             var f: [String: Double] = ["lat": l.coordinate.latitude, "lng": l.coordinate.longitude, "acc": l.horizontalAccuracy,
                                        "ts": (l.timestamp.timeIntervalSince1970 * 1000).rounded()]
             if l.verticalAccuracy >= 0 { f["alt"] = l.altitude; f["altAcc"] = l.verticalAccuracy }
@@ -113,14 +203,34 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
             if l.speed >= 0 { f["spd"] = l.speed }
             return f
         }
+        if let l = good.last { lastFix = l }
+        if riding {
+            RideLog.append(fixes)
+            parkCheck(good)
+        }
         if inFront {
             flush()
             deliver?(fixes)
         } else if riding {
             bgCount += fixes.count
-            if let l = locs.last { bgLast = l.timestamp.timeIntervalSince1970 * 1000; bgFix?(l) }
+            if let l = good.last { bgLast = l.timestamp.timeIntervalSince1970 * 1000; bgFix?(l) }
             pending.append(contentsOf: fixes)
             if pending.count > 20000 { pending.removeFirst(pending.count - 20000) }
+        }
+    }
+
+    /// App in the background and not moving for a long time (bike parked, app forgotten): stop the precise GPS to save
+    /// the battery. Significant-change monitoring keeps watching, and the first move starts the precise GPS again.
+    private func parkCheck(_ good: [CLLocation]) {
+        guard let l = good.last else { return }
+        let moving = l.speed > 2 || (anchor.map { l.distance(from: $0) > 150 } ?? true)
+        if moving {
+            anchor = l; movedAt = Date()
+            if paused { startRideGPS() }
+        } else if !paused, !inFront, always, Date().timeIntervalSince(movedAt) > Self.parkAfter {
+            paused = true
+            mgr.stopUpdatingLocation()
+            mgr.startMonitoringSignificantLocationChanges()
         }
     }
 

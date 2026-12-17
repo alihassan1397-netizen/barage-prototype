@@ -7,8 +7,10 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     static let home = URL(string: "https://pitlean.com/")!
 
     private var web: WKWebView!
-    private let geo = NativeGPS()
-    private let live = LiveShare()
+    private let geo = NativeGPS.shared
+    private let live = LiveShare.shared
+    private var bridgeJS = ""
+    private var ucc: WKUserContentController!
     private let offline = UIView()
     private var loadedOnce = false
 
@@ -25,10 +27,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         cfg.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 PitleanApp/" +
             (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")
         cfg.websiteDataStore = .default()
-        let ucc = WKUserContentController()
-        if let u = Bundle.main.url(forResource: "Bridge", withExtension: "js"), let js = try? String(contentsOf: u, encoding: .utf8) {
-            ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        }
+        ucc = WKUserContentController()
+        if let u = Bundle.main.url(forResource: "Bridge", withExtension: "js"), let js = try? String(contentsOf: u, encoding: .utf8) { bridgeJS = js }
+        scripts()
         ucc.add(WeakHandler(self), name: "pl")
         cfg.userContentController = ucc
 
@@ -57,6 +58,15 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         NotificationCenter.default.addObserver(self, selector: #selector(background), name: UIApplication.didEnterBackgroundNotification, object: nil)
         web.load(URLRequest(url: Self.home))
         Push.shared.web = self
+    }
+
+    /// The bridge, plus what the page must know before its own scripts run: a ride the app kept recording
+    /// (window.__PLN_RIDE -> __PLN.ride). Refreshed before every page load.
+    private func scripts() {
+        ucc.removeAllUserScripts()
+        var pre = "window.__PLN_RIDE=null;"
+        if let r = geo.rideInfo, let d = try? JSONSerialization.data(withJSONObject: r), let s = String(data: d, encoding: .utf8) { pre = "window.__PLN_RIDE=\(s);" }
+        ucc.addUserScript(WKUserScript(source: pre + bridgeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
     private var permsStarted = false
@@ -108,6 +118,13 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         case "geo1": geo.oneShot()
         case "flush": flushGPS()
         case "live": live.configure(b)
+        case "rideGet":
+            geo.taken = true
+            RideLog.read { [weak self] list in
+                guard let self, let d = try? JSONSerialization.data(withJSONObject: list), let s = String(data: d, encoding: .utf8) else { return }
+                self.web.evaluateJavaScript("window.__PLN&&__PLN.rideData(\(s))")
+            }
+        case "rideDone": geo.rideDone()
         case "pushAsk": if Permissions.shared.alreadyAsked { Push.shared.ask() } // first launch: asked in the launch sequence
         case "pushClear": Push.shared.clearBadge()
         case "wake":
@@ -122,6 +139,10 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let u = a.request.url else { return decisionHandler(.allow) }
+        if a.targetFrame?.isMainFrame == true, (u.host ?? "").hasSuffix("pitlean.com") {
+            geo.pageReloading()
+            scripts()
+        }
         let host = u.host ?? ""
         let ours = host == "pitlean.com" || host.hasSuffix(".pitlean.com") || host.hasSuffix("supabase.co")
         if u.scheme == "http" || u.scheme == "https" {
