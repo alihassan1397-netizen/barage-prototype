@@ -2725,7 +2725,8 @@ function riderAtTap(v,lat,lng){const L=liveRiders();if(v._rh&&v._tapS){const[tx,
 /* live speed sharing (Ali 16:04Z Dec 14) */
 const SPD_HIDE_SAMPLE=new Set(['r4']);
 function spdHid(id){return id==='me'?!!(S.me&&S.me.spdHide):(window.PLL&&PLL.hid(id))||SPD_HIDE_SAMPLE.has(id)}
-function spdTag(id,v){return spdHid(id)||v==null||!isFinite(v)?'':Math.max(0,Math.round(v))+' km/h'}
+/* Ali 13:56Z Dec 17: speed on a rider's tag only above 1 km/h; idle riders show just their username */
+function spdTag(id,v){return spdHid(id)||v==null||!isFinite(v)||v<=1?'':Math.max(0,Math.round(v))+' km/h'}
 function spdSet(hide){S.me.spdHide=!!hide;save();toast(hide?'Your live speed is hidden':'Visible riders can see your live speed');try{lrSync()}catch(_){}const t=$('#spdT');if(t)t.checked=!hide}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='spdT')spdSet(!e.target.checked)});
 /* selected rider: camera locks on them in 3D and follows until the card closes (Ali 05:31Z Dec 15) */
