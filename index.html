@@ -2174,6 +2174,9 @@ class MapView{
     const step=n=>{const q=Math.min(1,(n-t0)/ms),e=1-Math.pow(1-q,3);if(to.k)this.k=f.k*Math.pow(to.k/f.k,e);this.view(f.b+db*e,f.t+((to.t??f.t)-f.t)*e);this.lim();this.req();if(q<1)this.araf=requestAnimationFrame(step)};this.araf=requestAnimationFrame(step)}
   s2c(sx,sy){const hw=this.hw||this.W,hh=this.hh||this.H;if(!this.bear&&!this.tilt)return[sx+(this.W-hw)/2,sy+(this.H-hh)/2];const u=sx-hw/2,v=sy-hh/2,t=this.tilt*Math.PI/180,P=MAP_P;
     const y=v*P/(P*Math.cos(t)+v*Math.sin(t)),x=u*(P-y*Math.sin(t))/P,b=this.bear*Math.PI/180;return[x*Math.cos(b)+y*Math.sin(b)+this.W/2,-x*Math.sin(b)+y*Math.cos(b)+this.H/2]}
+  /* world (MX/MY) -> host px, through the canvas bear/tilt transform (inverse of s2c); null when behind the horizon (Ali 20:41Z Dec 17: replay dot floated off the route on a tilted/turned map) */
+  w2s(wx,wy){const hw=this.hw||this.W,hh=this.hh||this.H,x0=(wx-this.cx)*this.k,y0=(wy-this.cy)*this.k;if(!this.bear&&!this.tilt)return[x0+hw/2,y0+hh/2];
+    const b=this.bear*Math.PI/180,t=this.tilt*Math.PI/180,P=MAP_P,x=x0*Math.cos(b)-y0*Math.sin(b),y=x0*Math.sin(b)+y0*Math.cos(b),d=P-y*Math.sin(t);if(d<=1)return null;return[x*P/d+hw/2,y*P*Math.cos(t)/d+hh/2]}
   zoomAt(f,sx,sy){const wx=this.cx+(sx-this.W/2)/this.k,wy=this.cy+(sy-this.H/2)/this.k;this.k*=f;this.lim();this.cx=wx-(sx-this.W/2)/this.k;this.cy=wy-(sy-this.H/2)/this.k;this.lim();this.req()}
   bind(){const c=this.cv,host=this.host;const scr=e=>{const r=host.getBoundingClientRect(),z=(r.width/(this.hw||r.width))||1;return[(e.clientX-r.left)/z,(e.clientY-r.top)/z]};const pos=e=>{const q=scr(e);return this.s2c(q[0],q[1])};
     /* Google Maps style: 1 finger pan with fling; 2 fingers pinch zoom + twist rotate; 2 fingers dragged up/down together = tilt (3D);
@@ -5360,15 +5363,15 @@ function gZoom(r,D){const old=document.getElementById('gzv');old&&old.remove();c
    ov.addEventListener('pointerup',se);ov.addEventListener('pointercancel',se);ov.style.touchAction='none'}
   /* Ali 12:30Z Dec 17: the route on a map above the graph, with a dot at the moment under your finger */
   let mv=null;const mh=q('.gzm'),dot=q('.gzd');const posAt=t=>{const a=r.track.filter(p=>p[2]!=null);let lo=0,hi=a.length-1;if(t<=a[0][2])return a[0];if(t>=a[hi][2])return a[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(a[m][2]<t)lo=m;else hi=m}const k=(t-a[lo][2])/((a[hi][2]-a[lo][2])||1);return[a[lo][0]+(a[hi][0]-a[lo][0])*k,a[lo][1]+(a[hi][1]-a[lo][1])*k]};
-  const mdot=()=>{if(!mv||!dot||mv.dead)return;const t=ct!=null?ct:D.tr[cur!=null?cur:D.im][2],p=posAt(t),x=(MX(p[1])-mv.cx)*mv.k+mv.hw/2,y=(MY(p[0])-mv.cy)*mv.k+mv.hh/2;dot.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`};
+  const mdot=()=>{if(!mv||!dot||mv.dead)return;const t=ct!=null?ct:D.tr[cur!=null?cur:D.im][2],p=posAt(t),q=mv.w2s(MX(p[1]),MY(p[0]));dot.style.visibility=q?'':'hidden';if(q)dot.style.transform=`translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`};
   if(mh){try{mv=new MapView(mh);mv.set({hi:[r],marks:0});mv.o.fit=()=>mv.fit(boundsOf([r]),28);setTimeout(()=>{if(mv.dead)return;mv.resize();mv.o.fit();mdot()},60);const od=mv.draw.bind(mv);mv.draw=function(){od();mdot()}}catch(_){}}
   /* Ali 18:32Z Dec 17: grab the white dot on the map and drag it along the route; the graph, numbers and gauge follow (the rest of the map still pans) */
   if(mh&&dot){const tk=r.track.filter(p=>p[2]!=null);let dg=null;
-    const sxy=p=>[(MX(p[1])-mv.cx)*mv.k+mv.hw/2,(MY(p[0])-mv.cy)*mv.k+mv.hh/2];
+    const sxy=p=>mv.w2s(MX(p[1]),MY(p[0]))||[1e9,1e9];
     const near=(x,y)=>{let bd=1e18,bi=-1;const ds=new Float64Array(tk.length);for(let i=0;i<tk.length;i++){const q=sxy(tk[i]),d=(q[0]-x)**2+(q[1]-y)**2;ds[i]=d;if(d<bd){bd=d;bi=i}}
       /* where the route crosses itself, stay on the pass closest in time to where the dot already is */
-      const lim=(Math.sqrt(bd)+14)**2,t0=ct!=null?ct:tk[bi][2];let best=bi,bt=1e18;for(let i=0;i<tk.length;i++)if(ds[i]<=lim){const dt=Math.abs(tk[i][2]-t0);if(dt<bt){bt=dt;best=i}}return tk[best][2]};
-    const loc=e=>{const b=mh.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+      const lim=(Math.sqrt(bd)+16)**2,t0=ct!=null?ct:tk[bi][2];let best=bi,bt=1e18,gb=-1,gd=1e18,last=-9;const fin=()=>{if(gb<0)return;const dt=Math.abs(tk[gb][2]-t0);if(dt<bt){bt=dt;best=gb}};for(let i=0;i<tk.length;i++)if(ds[i]<=lim){if(i-last>5){fin();gb=-1;gd=1e18}last=i;if(ds[i]<gd){gd=ds[i];gb=i}}fin();return tk[best][2]};
+    const loc=e=>{const b=mh.getBoundingClientRect(),z=(b.width/(mv.hw||b.width))||1;return[(e.clientX-b.left)/z,(e.clientY-b.top)/z]};
     mh.addEventListener('pointerdown',e=>{if(!mv||mv.dead||!tk.length)return;const[x,y]=loc(e),t=ct!=null?ct:D.tr[cur!=null?cur:D.im][2],q=sxy(posAt(t));if(Math.hypot(q[0]-x,q[1]-y)>30)return;
       e.stopPropagation();e.preventDefault();try{mh.setPointerCapture(e.pointerId)}catch(_){}dg=e.pointerId;ov._stopPlay&&ov._stopPlay();dot.classList.add('drag');try{window.plHaptic&&plHaptic('light')}catch(_){}},true);
     mh.addEventListener('pointermove',e=>{if(dg!==e.pointerId)return;e.stopPropagation();e.preventDefault();const[x,y]=loc(e);ct=near(x,y);cur=gIdx(D,ct);if(ct<v0||ct>v1){const s=v1-v0;v0=ct-s/2;v1=v0+s;clamp()}draw()},true);
