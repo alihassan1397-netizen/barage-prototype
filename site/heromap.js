@@ -157,7 +157,7 @@
         center: G ? G.center : st.c, zoom: G ? G.zoom : st.z, pitch: G ? 0 : st.p, bearing: G ? 0 : -20,
         interactive: !!G, attributionControl: false, fadeDuration: 450, maxPitch: 75, renderWorldCopies: false,
         /* Ali 16:00Z: lighter on cheap PCs: no high-DPI rendering for the background map */
-        pixelRatio: G ? Math.min(2, devicePixelRatio || 1) : Math.min(1, devicePixelRatio || 1), maxTileCacheSize: 120 });
+        pixelRatio: G ? Math.min(2, devicePixelRatio || 1) : Math.min(1.5, devicePixelRatio || 1), /* Ali 10:23Z Dec 17: 1x looked blurred on a Retina Mac in Safari */ maxTileCacheSize: 120 });
       if (G) { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disable();
         ['mousedown', 'touchstart', 'wheel'].forEach(ev => el.addEventListener(ev, () => { user = true; clearTimeout(tt); tt = setTimeout(() => { user = false; }, 6000); }, { passive: true })); }
       map.on('error', () => {});
@@ -183,7 +183,8 @@
         if (!G && o.tour !== false && window.PLCinema && PLCinema.world) { api.cine = PLCinema.world(map, ml);
           /* if the machine can't keep up (under ~40 fps over the first seconds), render the map at lower resolution */
           let n = 0, t1 = 0; const probe = t => { if (dead) return; if (!t1) t1 = t; n++; if (t - t1 < 3000) return requestAnimationFrame(probe);
-            const fps = n * 1000 / (t - t1); if (fps < 40) { try { map.setPixelRatio(fps < 25 ? .6 : .75); } catch (_) {} el.classList.add('hm-lite'); } };
+            const fps = n * 1000 / (t - t1); /* Safari often caps animations at 30 fps: only a truly slow machine (under 24) drops to 1x, never below */
+            if (fps < 24 && (devicePixelRatio || 1) > 1) { try { map.setPixelRatio(1); } catch (_) {} el.classList.add('hm-lite'); } };
           setTimeout(() => requestAnimationFrame(probe), 4000); return; }
         if (!G && o.tour !== false) {
           let hops = 0;
