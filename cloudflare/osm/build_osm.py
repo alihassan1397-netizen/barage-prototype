@@ -5,7 +5,8 @@ Usage: python3 build_osm.py <extract.osm.pbf> <out_dir> <region> <tile_zoom>
 
 Writes
   <out_dir>/osm/<region>/cams.json         cameras: {"v":1,"t":date,"c":[[lat,lng,kind,limit|0,dir|-1], ...]}
-                                           kind 0 = speed camera, 1 = red light camera, 2 = average speed section point
+                                           kind 0 = speed camera, 1 = red light camera, 2 = average speed section point,
+                                           3 = speed camera at a traffic light (speed + red light)
   <out_dir>/osm/<region>/lim/<z>_<x>_<y>.json   roads in one map tile:
                                            {"w":[[limit|0, flags, x0, y0, dx1, dy1, ...], ...]}
                                            coords are lng/lat * 1e5 as integers, first absolute then deltas.
@@ -119,11 +120,14 @@ class Main(osmium.SimpleHandler):
         self.cams = {}
         self.tiles = {}
         self.bbox = [999, 999, -999, -999]
+        self.signals = []
 
     def node(self, n):
         if not n.location.valid():
             return
         t = n.tags
+        if t.get("highway") == "traffic_signals":
+            self.signals.append((n.location.lat, n.location.lon))
         kind = None
         lim = limit_of(t.get("maxspeed"))
         if n.id in self.dev:
@@ -209,6 +213,33 @@ def fill_cam_limits(cams, tiles, z, max_m=30.0):
     return filled
 
 
+def mark_junction_cams(cams, signals, max_m=45.0):
+    """Ali 08:57Z Dec 17: most UAE junction cameras catch speed AND red lights but are mapped as plain speed cameras.
+    A speed camera within max_m of a traffic light becomes kind 3 (speed + red light). Returns how many changed."""
+    grid = {}
+    for la, lo in signals:
+        grid.setdefault((int(la * 1000), int(lo * 1000)), []).append((la, lo))
+    n = 0
+    for c in cams:
+        if c[2] != 0:
+            continue
+        gx, gy = int(c[0] * 1000), int(c[1] * 1000)
+        kx = 111320 * math.cos(math.radians(c[0]))
+        near = False
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for la, lo in grid.get((gx + dx, gy + dy), ()):
+                    if math.hypot((la - c[0]) * 110540, (lo - c[1]) * kx) <= max_m:
+                        near = True
+                        break
+                if near: break
+            if near: break
+        if near:
+            c[2] = 3
+            n += 1
+    return n
+
+
 def main():
     src, out, region, z = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
     t0 = time.time()
@@ -222,6 +253,7 @@ def main():
     os.makedirs(os.path.join(base, "lim"), exist_ok=True)
     cams = sorted(h.cams.values())
     print("camera limits filled from nearest road:", fill_cam_limits(cams, h.tiles, z))
+    print("traffic lights:", len(h.signals), "| speed cameras at a traffic light:", mark_junction_cams(cams, h.signals))
     with open(os.path.join(base, "cams.json"), "w") as f:
         json.dump({"v": 1, "t": stamp, "c": cams}, f, separators=(",", ":"))
     names, total = [], 0
@@ -235,8 +267,8 @@ def main():
     with open(os.path.join(base, "index.json"), "w") as f:
         json.dump({"v": 1, "t": stamp, "z": z, "bbox": [round(v, 4) for v in h.bbox], "tiles": names,
                    "credit": "© OpenStreetMap contributors (ODbL)"}, f, separators=(",", ":"))
-    kinds = [sum(1 for c in cams if c[2] == k) for k in range(3)]
-    print(f"cameras: {len(cams)} (speed {kinds[0]}, red light {kinds[1]}, average {kinds[2]})")
+    kinds = [sum(1 for c in cams if c[2] == k) for k in range(4)]
+    print(f"cameras: {len(cams)} (speed {kinds[0]}, red light {kinds[1]}, average {kinds[2]}, speed + red light {kinds[3]})")
     print(f"tiles: {len(names)}, {total / 1e6:.1f} MB, {time.time() - t0:.0f} s")
 
 
