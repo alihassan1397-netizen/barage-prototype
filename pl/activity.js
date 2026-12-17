@@ -4,6 +4,10 @@
    speed and km going itself while the phone is locked. Sensor tests don't show it; demo rides do (not kept on the Lock Screen afterwards). Nothing runs in a browser. */
 (function () {
   'use strict';
+  /* TEMP (Ali 11:58Z Dec 17): the island never starts on his phone and the page never asked for it. Record once per launch
+     what this script sees, and the ride state the first time a ride is on, so the broken step shows up in public.app_diag. */
+  const dlog = d => { try { const go = () => window.PL && PL.client && PL.client.from('app_diag').insert({ d: { kind: 'liveact-dbg', ua: (navigator.userAgent.match(/PitleanApp\/([\w.]+)/) || [])[1] || 'web', ...d } }).then(() => {}, () => {}); if (window.PL && PL.ready && PL.ready.then) PL.ready.then(() => setTimeout(go, 3000)); else setTimeout(go, 5000); } catch (_) {} };
+  if (/PitleanApp/.test(navigator.userAgent)) dlog({ at: 'load', pln: typeof window.__PLN, native: !!(window.__PLN && window.__PLN.native), wk: !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.pl) });
   const N = window.__PLN; if (!N || !N.native) return;
   const X = () => window.PLX || {};
   const post = m => { try { webkit.messageHandlers.pl.postMessage(m); } catch (_) {} };
@@ -19,6 +23,7 @@
     let R = null; try { R = X().R; } catch (_) {}
     /* demo rides show it too (Ali tests at his desk with the demo ride, Dec 17); sensor tests don't */
     const live = !!(R && R.on && !R.test);
+    if (R && R.on && !tick.seen) { tick.seen = 1; dlog({ at: 'ride', on: !!R.on, demo: !!R.demo, test: !!R.test, plx: typeof window.PLX }); }
     if (live) {
       let idle = 0; try { idle = X().rideIdleNow ? X().rideIdleNow() : 0; } catch (_) {}
       last = { keep: R.demo ? 0 : 1, demo: R.demo ? 1 : 0, ...nums(R), idle };
