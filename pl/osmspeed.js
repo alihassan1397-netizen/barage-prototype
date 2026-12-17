@@ -46,14 +46,14 @@
   .plca i:empty{display:none}
   .plcpw .maplibregl-popup-content{background:rgba(14,14,16,.96);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:8px 10px 8px 8px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
   .plcpw .maplibregl-popup-tip{display:none}
-  .plcp{display:flex;align-items:center;gap:10px;color:#f4f4f5;font:600 13px/1.2 Inter,-apple-system,system-ui,sans-serif;white-space:nowrap}
-  .plcp img{width:34px;height:34px;border-radius:50%}
-  .plcp b{display:block;font-size:14px;font-weight:700}
-  .plcp span{display:block;color:#a1a1aa;margin-top:2px}
-  .plcp i{font-style:normal;width:40px;height:40px;border-radius:50%;background:#fff;border:5px solid #e3141c;box-sizing:border-box;color:#111;
+  .plosc{display:flex;align-items:center;gap:10px;color:#f4f4f5;font:600 13px/1.2 Inter,-apple-system,system-ui,sans-serif;white-space:nowrap}
+  .plosc img{width:34px;height:34px;border-radius:50%}
+  .plosc b{display:block;font-size:14px;font-weight:700}
+  .plosc span{display:block;color:#a1a1aa;margin-top:2px}
+  .plosc i{font-style:normal;width:40px;height:40px;border-radius:50%;background:#fff;border:5px solid #e3141c;box-sizing:border-box;color:#111;
     display:flex;align-items:center;justify-content:center;font:800 17px/1 var(--cond,Barlow),sans-serif;flex:none}
-  .plcp i.n3{font-size:14px}
-  .plcp{flex-wrap:wrap}.plcpb{flex-basis:100%;display:flex;align-items:center;justify-content:flex-end;gap:8px}.plcpb:empty{display:none}
+  .plosc i.n3{font-size:14px}
+  .plosc{flex-wrap:wrap}.plcpb{flex-basis:100%;display:flex;align-items:center;justify-content:flex-end;gap:8px}.plcpb:empty{display:none}
   .plcpb span{flex:1;color:#f2b705;font-size:12px;white-space:normal}
   .plcpb button{border:0;border-radius:999px;padding:7px 12px;font:700 12px/1 Inter,-apple-system,system-ui,sans-serif;cursor:pointer;color:#fff;background:#2c2c32;outline:0}
   .plcpb button.adm{background:#f2b705;color:#111}.plcpb button:disabled{opacity:.55}
@@ -310,7 +310,7 @@
     const lib = window.maplibregl || LIB; if (!lib || !lib.Popup) return;
     const [lng, lat] = f.geometry.coordinates, t = +f.properties.t, red = t === 1 || t === 3;
     const name = t === 3 ? 'Speed and red light camera' : red ? 'Red light camera' : t === 2 ? 'Average speed check' : 'Speed camera';
-    const el = document.createElement('div'); el.className = 'plcp';
+    const el = document.createElement('div'); el.className = 'plosc';
     const paint = lim => { el.innerHTML = `<img src="pl/ic/${red ? 'red' : 'cam'}.webp" alt=""><div><b>${name}</b><span>${lim ? 'Speed limit ' + lim + ' km/h' : 'Speed limit not mapped'}</span></div>${lim ? `<i class="${lim >= 100 ? 'n3' : ''}">${lim}</i>` : ''}`; };
     const key = f.properties.key, R = window.PLR;
     const bar = document.createElement('div'); bar.className = 'plcpb';
