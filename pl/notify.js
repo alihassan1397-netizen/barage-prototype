@@ -2,7 +2,7 @@
    (toasts, the old bottom pill, Offline / Syncing / All synced).
    - Floats over the app: it never pushes the screen down. A small, temporary dark shade sits
      behind it so it is easy to read on any background (style: html[data-pn] a | b | c).
-   - Sync pills (Offline / Syncing / All synced) go by themselves; every other pill stays until thrown away.
+   - Sync pills (Offline / Back online) are short; other pills stay about 5 s, then go by themselves.
    - Touch and hold: it stays put while your finger is on it.
    - Tap: pins it (stays until you tap again or throw it away).
    - Grab and throw it up: dismissed.
@@ -15,7 +15,7 @@
   const css = document.createElement('style');
   css.textContent = `
 #plNs{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:2147483000;width:max-content;max-width:calc(100vw - 32px);
-  touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+  touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;outline:none;-webkit-user-select:none;cursor:grab;
   transform:translate(-50%,calc(-100% - 30px)) scale(.94);opacity:0;pointer-events:none;
   transition:transform .5s cubic-bezier(.2,1.1,.3,1),opacity .28s}
 #plNs .pb{position:relative;display:flex;align-items:center;gap:8px;min-height:34px;padding:8px 15px 8px 12px;box-sizing:border-box;border-radius:18px;
@@ -25,7 +25,6 @@
 #plNs.pn-drag{transition:none}
 #plNs.pn-held{transform:translate(-50%,var(--dy,0px)) scale(1.04)}
 #plNs.pn-pin .pb{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
-#plNs.pn-pin .pb::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(20,20,23,.95)}
 #plNs.pn-out{transition:transform .32s cubic-bezier(.4,0,1,1),opacity .32s;transform:translate(-50%,calc(-100% - 140px)) scale(.9);opacity:0}
 #plNs .t{min-width:0;white-space:normal;overflow-wrap:anywhere}
 #plNs small{font-weight:500;opacity:.6;font-size:12.5px}
@@ -102,7 +101,9 @@ html[data-pn=c] #plNs .pb{box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 10p
     if (pinned && !riding()) return;
     clearTimeout(shT); shT = setTimeout(() => sh.classList.remove('pn-on'), 3000); /* the dark band is always brief */
     /* Ali 10:37Z Dec 17: only sync pills go by themselves; every other pill stays until you throw it away (3 s during a ride) */
-    const ms = riding() ? 3000 : o.sync ? (o.ms || 2800) : 0;
+    /* Ali 11:55Z Dec 17: pills must not get stuck. Sync pills are short; every other pill stays longer (5 s, a bit more
+       for longer text) and then goes by itself. Hold keeps it, tap pins it, throw up dismisses. 3 s during a ride. */
+    const ms = riding() ? 3000 : o.sync ? (o.ms || 2800) : Math.min(8000, 5000 + Math.max(0, text.length - 30) * 60);
     clearTimeout(hideT); until = ms ? Date.now() + ms : 0; if (ms) hideT = setTimeout(hide, ms);
   }
   plNote.hide = hide;

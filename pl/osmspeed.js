@@ -233,8 +233,9 @@
   function setK(m, k) {
     m._plk = k;
     try {
-      if (m.getLayer('plosmcamg')) m.setPaintProperty('plosmcamg', 'circle-opacity', ['interpolate', ['linear'], Zx, 15.35, .55 * k, 15.65, 0]);
-      const d = ['interpolate', ['linear'], Zx, 15.35, k, 15.65, 0];
+      // Ali 11:53Z Dec 17: same as the petrol dots, on the globe (below z8.4) the dots shrink, never hidden; "Medium" brightness (11:58Z): lighter red, nearly full opacity
+      if (m.getLayer('plosmcamg')) m.setPaintProperty('plosmcamg', 'circle-opacity', ['interpolate', ['linear'], Zx, 3, .2 * k, 6, .3 * k, 8.41, .4 * k, 11.5, .55 * k, 15.35, .55 * k, 15.65, 0]);
+      const d = ['interpolate', ['linear'], Zx, 3, .9 * k, 6, k, 15.35, k, 15.65, 0];
       if (m.getLayer('plosmcamd')) { m.setPaintProperty('plosmcamd', 'circle-opacity', d); m.setPaintProperty('plosmcamd', 'circle-stroke-opacity', d); }
       if (m.getLayer('plosmcam')) m.setPaintProperty('plosmcam', 'icon-opacity', ['interpolate', ['linear'], Zx, 15.35, 0, 15.65, k]);
     } catch (_) {}
@@ -278,12 +279,12 @@
         // Same look as rider-reported cameras (Ali 09:22Z Dec 16): below z11.5 a small glowing dot that keeps
         // shrinking as you zoom out (12px * --rz, see index.html cz()); only at street level (z15.5, Ali 09:23Z)
         // it turns into a small camera icon. Never cut off. Tap = road speed limit card.
-        const Z = ['zoom'], RZ = (a, b) => ['interpolate', ['exponential', 1.464], Z, 8.41, a, 11.5, b];
+        const Z = ['zoom'], RZ = (g, a, b) => ['interpolate', ['exponential', 1.464], Z, 3, g, 8.41, a, 11.5, b];   // g = globe size (z3)
         const dotOp = ['interpolate', ['linear'], Z, 15.35, 1, 15.65, 0], icOp = ['interpolate', ['linear'], Z, 15.35, 0, 15.65, 1];
         if (!m.getLayer('plosmcamg')) m.addLayer({ id: 'plosmcamg', type: 'circle', source: 'plosmcam', maxzoom: 15.7,
-          paint: { 'circle-color': ['get', 'c'], 'circle-radius': RZ(2.8, 9.1), 'circle-blur': 1, 'circle-opacity': ['interpolate', ['linear'], Z, 15.35, .55, 15.65, 0], 'circle-pitch-scale': 'viewport' } });
+          paint: { 'circle-color': ['get', 'c'], 'circle-radius': RZ(.6, 2.8, 9.1), 'circle-blur': 1, 'circle-opacity': ['interpolate', ['linear'], Z, 15.35, .55, 15.65, 0], 'circle-pitch-scale': 'viewport' } });
         if (!m.getLayer('plosmcamd')) m.addLayer({ id: 'plosmcamd', type: 'circle', source: 'plosmcam', maxzoom: 15.7,
-          paint: { 'circle-color': ['get', 'c'], 'circle-radius': RZ(.8, 2.6), 'circle-stroke-color': 'rgba(255,255,255,.85)', 'circle-stroke-width': RZ(.4, 1.3),
+          paint: { 'circle-color': ['interpolate', ['linear'], Z, 5, ['case', ['==', ['get', 'c'], '#ff6a00'], '#ff8a3d', '#ff4b58'], 8.41, ['get', 'c']], 'circle-radius': RZ(.35, .8, 2.6), 'circle-stroke-color': 'rgba(255,255,255,.85)', 'circle-stroke-width': RZ(0, .4, 1.3),
             'circle-opacity': dotOp, 'circle-stroke-opacity': dotOp, 'circle-pitch-scale': 'viewport' } });
         if (!m.getLayer('plosmcam')) m.addLayer({ id: 'plosmcam', type: 'symbol', source: 'plosmcam', minzoom: 15.3,
           layout: { 'icon-image': ['get', 'k'], 'icon-size': ['interpolate', ['linear'], Z, 15.5, 0.08, 16.5, 0.094, 18.5, 0.115], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' },
