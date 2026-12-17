@@ -37,21 +37,44 @@
   #lvMap .top5.away:not(.mini){transform:scale(.3)!important;opacity:0}
   .lvintro .plpills{opacity:0!important;pointer-events:none!important}
   .lvintro-out .plpills{animation:lviIn .4s cubic-bezier(.22,1,.36,1) both}
-  .plspl{display:flex;flex-direction:column;gap:2px;margin-top:6px}
-  .plspr{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
-  .plspr .av{position:relative;width:46px;height:46px;flex:none}
-  .plspr .av img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#222}
-  .plspr .av i{position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#3ad46a;box-shadow:0 0 0 2.5px #1a1a1e}
-  .plspr .nm{flex:1;min-width:0}.plspr .nm b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plspr .nm span{color:var(--mut,#9a9aa2);font-size:13px}
-  .plspr .bt{display:flex;gap:6px}
-  .plsph{display:flex;align-items:center;gap:10px;margin:0 0 4px}.plsph h3{text-transform:none!important;letter-spacing:-.02em!important;font-size:22px!important}.plsph svg{width:24px;height:24px}
-  .plspe{color:var(--mut,#9a9aa2);padding:26px 4px;text-align:center}
+  /* Ali 14:10Z Dec 17: the Watching / Riding lists are a sleek, calm panel: one card of tidy rows, round icon
+     buttons, tap a row for the profile, rows ease in one after another */
+  .plsph{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+  .plsph .ic{width:42px;height:42px;border-radius:14px;flex:none;display:grid;place-items:center;background:rgba(var(--c),.14);color:rgb(var(--c))}
+  .plsph .ic svg{width:21px;height:21px}
+  .plsph .tt{flex:1;min-width:0}
+  .plsph h3{margin:0!important;text-transform:none!important;letter-spacing:-.02em!important;font-size:21px!important;line-height:1.15}
+  .plsph .tt span{display:block;color:var(--mut,#9a9aa2);font-size:13px;margin-top:2px}
+  .plsph .ct{display:flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:14px;background:rgba(var(--c),.12);color:rgb(var(--c));font:700 13px "Inter",system-ui,sans-serif;flex:none}
+  .plsph .ct i{width:7px;height:7px;border-radius:50%;background:rgb(var(--c));animation:plLd 1.8s infinite}
+  .plsp-w{--c:58,212,106}.plsp-r{--c:232,48,74}
+  .plspl{border-radius:20px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);overflow:hidden}
+  .plspr{position:relative;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;min-height:64px;cursor:pointer;transition:background .18s;animation:plRow .42s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 45ms)}
+  .plspr+.plspr::before{content:"";position:absolute;left:68px;right:0;top:0;height:1px;background:rgba(255,255,255,.06)}
+  .plspr:hover{background:rgba(255,255,255,.035)}.plspr:active{background:rgba(255,255,255,.06)}
+  .plspr.me{cursor:default}.plspr.me:hover,.plspr.me:active{background:none}
+  @keyframes plRow{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .plspr .av{position:relative;width:44px;height:44px;flex:none;display:block;overflow:visible!important;border:0!important;background:none!important;box-shadow:none!important;margin:0!important;border-radius:50%}
+  .plspr .av img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#222;display:block}
+  .plspr .av i{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:rgb(var(--c,58,212,106));box-shadow:0 0 0 2.5px #1a1a1e}
+  .plspr .nm{flex:1;min-width:0;line-height:1.25}
+  .plspr .nm b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plspr .nm span{display:block;color:var(--mut,#9a9aa2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .plspr .bt{display:flex;align-items:center;gap:6px;flex:none}
+  .plspr .ib{width:38px;height:38px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#fff;cursor:pointer;transition:background .18s,transform .18s}
+  .plspr .ib:hover{background:rgba(255,255,255,.13)}.plspr .ib:active{transform:scale(.92)}
+  .plspr .ib svg{width:18px;height:18px}
+  .plspr .plcv{display:flex;align-items:center;flex:none;color:#5c5c64;margin-left:2px}.plspr .plcv svg{position:static!important;width:16px!important;height:16px!important}
+  .plspr .you{height:26px;padding:0 11px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#c9c9cf;font:600 12.5px "Inter",system-ui,sans-serif;flex:none}
+  .plspe{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--mut,#9a9aa2);padding:30px 12px;text-align:center;font-size:14px}
+  .plspe svg{width:28px;height:28px;opacity:.5}
+  .plspme{display:flex;gap:9px;align-items:flex-start;margin:12px 2px 0;color:#8e8e96;font-size:12.5px;line-height:1.45}
+  .plspme svg{width:15px;height:15px;flex:none;margin-top:1px}
   .plweb{position:fixed;left:22px;bottom:24px;z-index:40;display:flex;align-items:center;gap:8px;height:42px;padding:0 17px 0 12px;border-radius:999px;background:#28282d;color:#fff;font:600 14px "Inter",system-ui,sans-serif;text-decoration:none}
-  .plweb:hover{background:#323238}.plweb svg{width:17px;height:17px}
-  .plspme{margin:10px 0 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);color:#c9c9cf;font-size:14px}`;
+  .plweb:hover{background:#323238}.plweb svg{width:17px;height:17px}`;
   { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).append(st); }
 
-  let ch = null, ids = [], started = false, tracked = false;
+  let ch = null, ids = [], since = {}, started = false, tracked = false;
   const blocked = id => { try { return typeof isBlk === 'function' && isBlk(id); } catch (_) { return false; } };
   const rider = id => (X().RIDERS || []).find(r => r.id === id);
   function list() { return ids.filter(id => !blocked(id)); }
@@ -60,7 +83,8 @@
     const c = sb(), me = uid(); if (!c || !me || ch) return;
     const C = c.channel('spectators', { config: { presence: { key: me } } }); ch = C;
     C.on('presence', { event: 'sync' }, () => {
-      ids = Object.keys(C.presenceState());
+      const ps = C.presenceState(); ids = Object.keys(ps);
+      since = {}; ids.forEach(id => { const t = Math.min(...(ps[id] || []).map(m => +m.at || Infinity)); if (isFinite(t)) since[id] = t; });
       if (ids.some(id => id !== me && !rider(id)) && window.PLC) PLC.refreshRiders().then(paint, paint);
       paint();
     }).subscribe(st => {
@@ -137,35 +161,50 @@
     if (p._lbl !== lbl || !msg.textContent) { p._lbl = lbl; msg.textContent = lbl; }
   }
 
+  const IC = {
+    msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.1A8.5 8.5 0 1 1 21 11.5z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    cv: '<span class="plcv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg>',
+    bike: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h4l3-6h4l1 6M10 11h3M15 7h3l2 4"/></svg>'
+  };
+  const ago = t => { if (!t) return ''; const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+  /* one tidy line for the name: the display name, or @handle when the name is just the handle again */
+  const title = r => { const h = r && r.handle ? '@' + r.handle : ''; const n = r && r.name ? String(r.name).trim() : ''; return n && n.replace(/^@/, '').toLowerCase() !== String(r.handle || '').toLowerCase() ? n : (h || 'Pitlean rider'); };
+  function head(kind, icon, ttl, sub, n) {
+    return `<div class="plsph ${kind}"><span class="ic">${icon}</span><span class="tt"><h3>${ttl}</h3><span>${sub}</span></span>${n ? `<span class="ct"><i></i>${n} live</span>` : ''}</div>`;
+  }
   function openRiders() {
     if (typeof sheet !== 'function') return;
-    const R = riding(), S = X(), img = r => window.avFor(r);
-    const rows = R.map(l => {
-      const r = rider(l.id) || { handle: l.h }, name = r.name || '@' + (r.handle || l.h || 'rider');
-      return `<div class="plspr"><span class="av"><img src="${esc(img(r))}" alt=""><i title="Riding" style="background:#e8304a"></i></span><span class="nm"><b>${esc(name)}</b><span>${r.handle ? '@' + esc(r.handle) + ' · ' : ''}riding now</span></span><span class="bt"><button class="btn sm" type="button" data-spmap="${esc(l.id)}">Map</button><button class="btn sm" type="button" data-spm="${esc(l.id)}">Message</button><button class="btn sm" type="button" data-spp="${esc(l.id)}">Profile</button></span></div>`;
+    const R = riding(), img = r => window.avFor(r);
+    const rows = R.map((l, i) => {
+      const r = rider(l.id) || { handle: l.h }, nm = title(r), sub = (nm.charAt(0) !== '@' && r.handle ? '@' + r.handle + ' · ' : '') + 'riding now';
+      return `<div class="plspr" style="--i:${i}" data-spp="${esc(l.id)}"><span class="av"><img src="${esc(img(r))}" alt=""><i></i></span><span class="nm"><b>${esc(nm)}</b><span>${esc(sub)}</span></span><span class="bt"><button class="ib" type="button" data-spmap="${esc(l.id)}" aria-label="Show on map" title="Show on map">${IC.pin}</button><button class="ib" type="button" data-spm="${esc(l.id)}" aria-label="Message" title="Message">${IC.msg}</button></span>${IC.cv}</div>`;
     }).join('');
-    const html = `<div class="plsph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h4l3-6h4l1 6M10 11h3M15 7h3l2 4"/></svg><h3 style="margin:0">Riding now</h3></div><div class="mut small">${R.length === 1 ? '1 rider is' : R.length + ' riders are'} on the live map right now.</div>
-      ${R.length ? `<div class="plspl">${rows}</div>` : '<div class="plspe">Nobody is riding right now.</div>'}`;
+    const html = head('plsp-r', IC.bike, 'Riding now', 'Riders on the live map', R.length) +
+      (R.length ? `<div class="plspl plsp-r">${rows}</div>` : `<div class="plspe">${IC.bike}Nobody is riding right now.</div>`);
     sheet(html, el => wire(el));
   }
   function wire(el) {
-    el.querySelectorAll('[data-spm]').forEach(x => x.onclick = () => { const id = x.dataset.spm; closeSheet(); setTimeout(() => { try { dmOpen(id); } catch (_) {} }, 80); });
-    el.querySelectorAll('[data-spp]').forEach(x => x.onclick = () => { const id = x.dataset.spp; closeSheet(); setTimeout(() => { try { riderSheet(id); } catch (_) {} }, 80); });
-    el.querySelectorAll('[data-spmap]').forEach(x => x.onclick = () => { const id = x.dataset.spmap; closeSheet(); setTimeout(() => { try { riderPop(id); } catch (_) {} }, 120); });
+    const go = (fn, id, ms) => { closeSheet(); setTimeout(() => { try { fn(id); } catch (_) {} }, ms); };
+    el.querySelectorAll('[data-spm]').forEach(x => x.onclick = e => { e.stopPropagation(); go(dmOpen, x.dataset.spm, 80); });
+    el.querySelectorAll('[data-spmap]').forEach(x => x.onclick = e => { e.stopPropagation(); go(riderPop, x.dataset.spmap, 120); });
+    el.querySelectorAll('.plspr[data-spp]').forEach(x => x.onclick = () => go(riderSheet, x.dataset.spp, 80));
   }
 
   function openList() {
     if (typeof sheet !== 'function') return;
-    const me = uid(), L = list();
-    const S = X(), img = r => window.avFor(r);
-    const rows = L.map(id => {
+    const me = uid(), L = list().slice().sort((a, b) => (a === me) - (b === me) || (since[a] || 0) - (since[b] || 0));
+    const img = r => window.avFor(r);
+    const rows = L.map((id, i) => {
       const mine = id === me, r = rider(id) || (mine && PL.user && PL.user.username ? { handle: PL.user.username, avatar: X().S && X().S.me && X().S.me.avatar } : null);
-      const name = r ? (r.name || '@' + r.handle) : 'Pitlean rider', h = r && r.handle ? '@' + r.handle + ' · ' : '';
-      return `<div class="plspr"><span class="av"><img src="${esc(img(r))}" alt=""><i title="Online"></i></span><span class="nm"><b>${esc(name)}${mine ? ' (you)' : ''}</b><span>${esc(h)}watching now</span></span>${mine ? '' : `<span class="bt"><button class="btn sm" type="button" data-spm="${esc(id)}">Message</button><button class="btn sm" type="button" data-spp="${esc(id)}">View profile</button></span>`}</div>`;
+      const nm = title(r), t = ago(since[id]);
+      const sub = (nm.charAt(0) !== '@' && r && r.handle ? '@' + r.handle + ' · ' : '') + (t === 'just now' ? 'joined just now' : t ? 'watching for ' + t : 'watching now');
+      return `<div class="plspr${mine ? ' me' : ''}" style="--i:${i}"${mine ? '' : ` data-spp="${esc(id)}"`}><span class="av"><img src="${esc(img(r))}" alt=""><i></i></span><span class="nm"><b>${esc(nm)}</b><span>${esc(sub)}</span></span>${mine ? '<span class="you">You</span>' : `<span class="bt"><button class="ib" type="button" data-spm="${esc(id)}" aria-label="Message" title="Message">${IC.msg}</button></span>${IC.cv}`}</div>`;
     }).join('');
-    const html = `<div class="plsph">${EYE}<h3 style="margin:0">Watching</h3></div><div class="mut small">${L.length === 1 ? '1 person is' : L.length + ' people are'} watching the live map from a computer.</div>
-      ${L.length ? `<div class="plspl">${rows}</div>` : '<div class="plspe">Nobody is watching right now.</div>'}
-      ${desk() ? '<div class="plspme">You\'re watching from a computer, so riders see you here as a spectator. Riding and Ghost mode are on the phone app.</div>' : ''}`;
+    const html = head('plsp-w', EYE, 'Watching', 'Spectators on a computer', L.length) +
+      (L.length ? `<div class="plspl plsp-w">${rows}</div>` : `<div class="plspe">${EYE}Nobody is watching right now.</div>`) +
+      (desk() ? `<div class="plspme">${IC.info}<span>Riders see you here as a spectator. Riding and Ghost mode are on the phone app.</span></div>` : '');
     sheet(html, el => wire(el));
   }
 
