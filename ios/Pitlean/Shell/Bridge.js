@@ -23,6 +23,9 @@
         while (once.length) { const o = once.shift(); try { o.ok(p); } catch (e) {} }
       }
     },
+    /* taps on the ride Live Activity (Dynamic Island / Lock Screen): 'ride' or 'end' (pl/activity.js) */
+    _act: [],
+    open(what) { if (this.onOpen) this.onOpen(what); else this._act.push(what); },
     /* push notifications: the native app hands over its device token and taps on notifications (pl/push.js) */
     _tok: null, _open: [],
     pushToken(t) { this._tok = t; if (this.onPushToken) this.onPushToken(t); },

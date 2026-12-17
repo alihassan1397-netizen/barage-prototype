@@ -12,6 +12,7 @@ struct PitleanApp: App {
                 .ignoresSafeArea()
                 .background(Color(red: 0.02, green: 0.02, blue: 0.024))
                 .preferredColorScheme(.dark)
+                .onOpenURL { NotificationCenter.default.post(name: .plOpenURL, object: $0) }
         }
     }
 }
@@ -19,4 +20,9 @@ struct PitleanApp: App {
 struct WebShell: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> WebVC { WebVC() }
     func updateUIViewController(_ vc: WebVC, context: Context) {}
+}
+
+extension Notification.Name {
+    /// a pitlean:// link opened the app (taps on the ride Live Activity)
+    static let plOpenURL = Notification.Name("plOpenURL")
 }

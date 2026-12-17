@@ -51,7 +51,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         buildOffline()
 
         geo.deliver = { [weak self] fixes in self?.send(fixes) }
-        geo.bgFix = { [weak self] l in self?.live.fix(l) }
+        geo.bgFix = { [weak self] l in self?.live.fix(l); RideLiveActivity.shared.backgroundFix(l) }
+        RideLiveActivity.shared.launch(riding: geo.isRiding || geo.rideInfo != nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(openLink(_:)), name: .plOpenURL, object: nil)
         live.js = { [weak self] js in self?.web.evaluateJavaScript(js) }
         geo.denied = { [weak self] in self?.web.evaluateJavaScript("window.__PLN&&__PLN.err(1,'Location is off for Pitlean')") }
 
@@ -110,6 +112,14 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         }
     }
 
+    /// a tap on the ride Live Activity (pitlean://ride or pitlean://end): the page shows the ride screen, and for
+    /// "End ride" points at the slide-to-stop (a ride is never ended by one tap from the Lock Screen)
+    @objc private func openLink(_ n: Notification) {
+        guard let u = n.object as? URL, u.scheme == "pitlean" else { return }
+        let what = u.host ?? "ride"
+        run("window.__PLN&&__PLN.open(\"\(what == "end" ? "end" : "ride")\")")
+    }
+
     // MARK: messages from the page
 
     func userContentController(_ ucc: WKUserContentController, didReceive m: WKScriptMessage) {
@@ -126,6 +136,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
                 self.web.evaluateJavaScript("window.__PLN&&__PLN.rideData(\(s))")
             }
         case "rideDone": geo.rideDone()
+        case "activity": RideLiveActivity.shared.handle(b)
         case "pushAsk": if Permissions.shared.alreadyAsked { Push.shared.ask() } // first launch: asked in the launch sequence
         case "pushClear": Push.shared.clearBadge()
         case "wake":

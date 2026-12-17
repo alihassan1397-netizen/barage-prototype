@@ -8,7 +8,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.2.5"
+    MARKETING_VERSION: "0.2.6"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Pitlean:
@@ -16,6 +16,9 @@ targets:
     platform: iOS
     sources:
       - path: Pitlean
+      - path: Shared
+    dependencies:
+      - target: PitleanWidgets
     scheme: {}
     settings:
       base:
@@ -45,6 +48,11 @@ targets:
         UIUserInterfaceStyle: Dark
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UIBackgroundModes: [location, remote-notification]
+        # ride Live Activity in the Dynamic Island + Lock Screen (Ali, Dec 17, Option A); taps open pitlean://ride|end
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.pitlean.app
+            CFBundleURLSchemes: [pitlean]
         # Offline launch (Ali 16:02Z Dec 16): WKWebView only runs pitlean.com's service worker (sw.js, which keeps
         # the app on the phone) when the site is an app-bound domain. Navigation to other sites still opens Safari.
         WKAppBoundDomains: [pitlean.com, www.pitlean.com, qqylrwhldagfibiongkf.supabase.co, tiles.openfreemap.org]
@@ -54,3 +62,26 @@ targets:
         NSCameraUsageDescription: Pitlean uses the camera for your profile, bike and ride photos.
         NSPhotoLibraryUsageDescription: Pitlean lets you pick photos for your profile, bikes and rides.
         NSMicrophoneUsageDescription: Pitlean uses the microphone for voice notes in chats.
+  PitleanWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PitleanWidgets
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pitlean.app.widgets
+        PRODUCT_NAME: PitleanWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+    info:
+      path: PitleanWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Pitlean
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        UIAppFonts: [BarlowCondensed-BoldItalic.ttf]
