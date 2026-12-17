@@ -25,7 +25,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/occlude.js?v=3"></script>
 <script src="pl/reports.js?v=21"></script>
 <script src="pl/crash.js?v=5"></script>
-<script src="pl/osmspeed.js?v=16"></script>
+<script src="pl/drive.js?v=1"></script>
+<script src="pl/osmspeed.js?v=17"></script>
 <script src="pl/fuel.js?v=5"></script>
 <script src="pl/bored.js?v=1"></script>
 <script src="pl/places.js?v=2"></script>
@@ -4239,9 +4240,31 @@ class Map3D{
     const last=T[T.length-1],mp=this._mp;if(!last||!mp)return;const k=mp[0].toFixed(7)+mp[1].toFixed(7)+T.length;if(k===this._trK)return;this._trK=k;m.getSource('trkH').setData(ln([last,mp]))}
   snap(p,hd){const D=this.D;if(!D)return p;const cs=.004;if(M3.SI){this._si=M3.SI}else if(!this._si||this._siN!==(M3.minor?2:1)){const idx=new Map(),add=f=>{const c=f.geometry&&f.geometry.coordinates;if(!c)return;for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],x0=Math.floor(Math.min(a[0],b[0])/cs),x1=Math.floor(Math.max(a[0],b[0])/cs),y0=Math.floor(Math.min(a[1],b[1])/cs),y1=Math.floor(Math.max(a[1],b[1])/cs);if((x1-x0+1)*(y1-y0+1)>40)continue;for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+','+y;let l=idx.get(k);if(!l)idx.set(k,l=[]);l.push(a[0],a[1],b[0],b[1])}}};
       D.roads.features.forEach(add);if(M3.minor)M3.minor.features.forEach(add);this._si=idx;this._siN=M3.minor?2:1}
-    const kx=Math.cos(p[1]*Math.PI/180)*111320,ky=111320,cx=Math.floor(p[0]/cs),cy=Math.floor(p[1]/cs);const lim=this._off>=2?7:12;let best=null,bd=lim*lim;
-    for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++){const l=this._si.get(x+','+y);if(!l)continue;for(let i=0;i<l.length;i+=4){const ax=(l[i]-p[0])*kx,ay=(l[i+1]-p[1])*ky,bx=(l[i+2]-p[0])*kx,by=(l[i+3]-p[1])*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=t<0?0:t>1?1:t;const qx=ax+dx*t,qy=ay+dy*t,d=qx*qx+qy*qy;if(d<bd){if(hd!=null&&L>1){const sh=(Math.atan2(dx,dy)*180/Math.PI+360)%360;let da=Math.abs(((hd-sh)%360+540)%360-180);da=Math.min(da,180-da);if(da>35)continue}bd=d;best=[p[0]+qx/kx,p[1]+qy/ky]}}}
-    this._off=best?0:(this._off||0)+1;return best||p}
+    /* Ali 18:38Z Dec 17: the arrow and its red line kept jumping onto service roads and the opposite carriageway. Now, while
+       moving: 1) the OpenStreetMap roads with their one-way direction (pl/osmspeed.js PLOSM.ways) come first, a one-way road
+       going against you is never used and a main road beats a side road it runs beside; 2) the map's own roads (no
+       direction in them) only win when clearly closer, never on top of a one-way road going the other way, and a road on
+       the wrong side for this country (PLDRV.side: right in the Gulf, left in the UK/India/Japan/...) counts as farther;
+       3) the road you were already on is kept unless another is clearly better; 4) on a two-way road the arrow rides in
+       the lane on this country's side, not on the centre line. */
+    const kx=Math.cos(p[1]*Math.PI/180)*111320,ky=111320,cx=Math.floor(p[0]/cs),cy=Math.floor(p[1]/cs);const lim=this._off>=2?7:12;
+    const mv=hd!=null&&isFinite(hd),kmh=this._kmh||0,ds=mv&&window.PLDRV?PLDRV.side(p[1],p[0]):1,hx=mv?Math.sin(hd*Math.PI/180):0,hy=mv?Math.cos(hd*Math.PI/180):0;
+    let ob=null;const bad=[],W=mv&&window.PLOSM&&PLOSM.ways?PLOSM.ways(p[1],p[0]):null;
+    if(W){const pad=26/111320,OL=22;for(const w of W){const b=w.bb;if(p[0]<b[0]-pad*1.3||p[0]>b[2]+pad*1.3||p[1]<b[1]-pad||p[1]>b[3]+pad)continue;const q=w.pts;
+      for(let i=0;i+3<q.length;i+=2){const ax=(q[i]-p[0])*kx,ay=(q[i+1]-p[1])*ky,bx=(q[i+2]-p[0])*kx,by=(q[i+3]-p[1])*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;if(L<1)continue;
+        let t=-(ax*dx+ay*dy)/L;t=t<0?0:t>1?1:t;const qx=ax+dx*t,qy=ay+dy*t,d=Math.hypot(qx,qy);if(d>26)continue;const l=Math.sqrt(L),ux=dx/l,uy=dy/l,dot=ux*hx+uy*hy;
+        if(w.ow){if(dot<-.5){bad.push(ax,ay,bx,by);continue}if(dot<.64)continue}else if(Math.abs(dot)<.7)continue;
+        if(d>OL)continue;const sg=w.ow||dot>=0?1:-1,sc=d+Math.acos(Math.min(1,Math.abs(dot)))*180/Math.PI/4+(!w.mj&&kmh>40?6:0)-(w===this._ow?3:0);
+        if(!ob||sc<ob.sc)ob={w,sc,d,x:qx,y:qy,ux:ux*sg,uy:uy*sg}}}}
+    const nearBad=(x,y)=>{for(let i=0;i<bad.length;i+=4){const ax=bad[i]-x,ay=bad[i+1]-y,dx=bad[i+2]-bad[i],dy=bad[i+3]-bad[i+1],L=dx*dx+dy*dy||1e-9;let t=-(ax*dx+ay*dy)/L;t=t<0?0:t>1?1:t;if(Math.hypot(ax+dx*t,ay+dy*t)<4)return true}return false};
+    let best=null,bc=1e9,bd0=0,bk=null;
+    for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++){const l=this._si.get(x+','+y);if(!l)continue;for(let i=0;i<l.length;i+=4){const ax=(l[i]-p[0])*kx,ay=(l[i+1]-p[1])*ky,bx=(l[i+2]-p[0])*kx,by=(l[i+3]-p[1])*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=t<0?0:t>1?1:t;const qx=ax+dx*t,qy=ay+dy*t,d=Math.hypot(qx,qy);if(d>lim)continue;
+      let c=d;if(mv){if(L>1){const sh=(Math.atan2(dx,dy)*180/Math.PI+360)%360;let da=Math.abs(((hd-sh)%360+540)%360-180);da=Math.min(da,180-da);if(da>35)continue}
+        if(bad.length&&nearBad(qx,qy))continue;const s=qx*ds*hy-qy*ds*hx;if(s<-1)c+=.6*(-s-1)}
+      const k=l[i]+','+l[i+1];if(k===this._sk)c-=2;if(c<bc){bc=c;bd0=d;bk=k;best=[p[0]+qx/kx,p[1]+qy/ky]}}}
+    if(ob&&(!best||ob.d<=bd0+(kmh>50?10:6))){this._ow=ob.w;this._sk=null;this._off=0;let x=ob.x,y=ob.y;
+      if(!ob.w.ow){x+=ds*ob.uy*1.7;y-=ds*ob.ux*1.7}return[p[0]+x/kx,p[1]+y/ky]}
+    this._ow=null;this._sk=bk;this._off=best?0:(this._off||0)+1;return best||p}
   meGo(to,hd){const now=performance.now();try{to=this.snap(to,this._mv?hd:null)}catch(_){}if(this._pq){this.meQ([to]);return}if(this._mp){const q=this._mt||this._mp;if(Math.hypot((to[0]-q[0])*Math.cos(to[1]*Math.PI/180),to[1]-q[1])*111320<3){if(hd!=null)this._hdT=hd;return}}if(this._tr){const q0=this._mt||this._mp;if(q0){this._tr.push(q0.slice());this._trDirty=1}}if(!this._mp)this._mp=to;const f=this._mp,dm=Math.hypot((to[0]-f[0])*Math.cos(to[1]*Math.PI/180),to[1]-f[1])*111320;
     if(dm>2000){this._mp=to;this._mf=null}else{this._mf=f.slice();this._mt=to;this._m0=now;this._md=Math.max(250,Math.min(2000,now-(this._mlu||now-1000)))}this._mlu=now;
     if(hd!=null)this._hdT=hd;if(this._hdC==null)this._hdC=this._hdT!=null?this._hdT:0;
@@ -4250,7 +4273,9 @@ class Map3D{
      hadn't been recorded. The iPhone app keeps every GPS fix in the background and hands them all over at once when the app is
      back, so now the arrow (and the red line behind it) rides quickly along the real recorded road from where it stopped to
      where you are, instead of standing still and then hopping across. */
-  meReplay(c){let P=[];for(const p of c){let q=p;try{q=this.snap(p,null)}catch(_){}P.push(q)}
+  meReplay(c){let P=[],pv=null;for(const p of c){let q=p,h=null;/* heading from the recorded path itself, so the replay also keeps to the right carriageway */
+      if(pv){const ex=(p[0]-pv[0])*Math.cos(p[1]*Math.PI/180)*111320,ny=(p[1]-pv[1])*111320;if(Math.hypot(ex,ny)>=5){h=(Math.atan2(ex,ny)*180/Math.PI+360)%360;pv=p}else h=this._rh??null}else pv=p;if(h!=null)this._rh=h;
+      try{q=this.snap(p,h)}catch(_){}P.push(q)}this._rh=null
     if(P.length>400){const k=(P.length-1)/399,o=[];for(let i=0;i<400;i++)o.push(P[Math.round(i*k)]);P=o}
     const from=this._mp||P[0];this._mf=null;this._pq={path:[from.slice()],cum:[0],i:0,t0:performance.now(),D:0};this.meQ(P);this._mlu=performance.now();this.meLoop()}
   meQ(P){const q=this._pq,M=(a,b)=>Math.hypot((b[0]-a[0])*Math.cos(b[1]*Math.PI/180),b[1]-a[1])*111320;
@@ -4317,7 +4342,7 @@ class Map3D{
           m._lb=new ml.Marker({element:lb,anchor:'bottom',offset:[0,-16]}).setLngLat([r.lng,r.lat]).addTo(this.map);this.mk.set(r.id,m);if(window.PLGX&&Date.now()-(this._gx0||Date.now())>4000)PLGX.inM(m)}else this.glide(r.id,m,[r.lng,r.lat],r.spd,r.real?!!r.riding:r.riding)}
       for(const[id,m]of this.mk)if(!seen.has(id)){if(window.PLGX&&id!=='me')PLGX.out(m,m._lb);else{m.remove();m._lb&&m._lb.remove()}this.mk.delete(id);const w=this.wk&&this.wk.get(id);if(w){w.remove();this.wk.delete(id)}}}
     if(d.track){const tr=d.track,c=tr.map(q=>[q[1],q[0]]);let pN=this._trN||0;if(!this._tr||c.length<=1||c.length<pN){this._tr=[];this._trDirty=1;pN=0}this._trN=c.length;
-      const l=c[c.length-1];if(l){if(!this.meMk){const el=m3Cursor();this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat(this._mp||l).addTo(this.map)}this._mv=(d.kmh||0)>8;if(this._mp&&pN>1&&c.length-pN>=3)this.meReplay(c.slice(pN-1));else this.meGo(l,d.hd);m3Move(this.meMk.getElement(),d.kmh);}}
+      const l=c[c.length-1];if(l){if(!this.meMk){const el=m3Cursor();this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat(this._mp||l).addTo(this.map)}this._mv=(d.kmh||0)>8;this._kmh=d.kmh||0;if(this._mp&&pN>1&&c.length-pN>=3)this.meReplay(c.slice(pN-1));else this.meGo(l,d.hd);m3Move(this.meMk.getElement(),d.kmh);}}
     const pin=d.pins&&d.pins[0];if(pin){if(!this.pinMk){const el=document.createElement('div');el.className='m3pin bmp';/* light beam pin (Ali 11:28Z Dec 17) */el.innerHTML='<i class="gl"></i><i class="rg"></i><i class="rg r2"></i><i class="bm"></i><b><svg viewBox="-8 -7 16 13" width="17" height="14" fill="#fff"><circle cx="-4.2" cy="-3.4" r="2.5"/><circle cx="4.2" cy="-3.4" r="2.5"/><path d="M-8.2 5.5Q-8.2 .2-4.2 .2T-.2 5.5ZM.2 5.5Q.2 .2 4.2 .2T8.2 5.5Z"/></svg></b><span>Meetup pin</span>';el.onclick=e=>{e.stopPropagation();window.pinPop&&pinPop()};this.pinMk=new ml.Marker({element:el,anchor:'center'}).setLngLat([pin.lng,pin.lat]).addTo(this.map)}else this.pinMk.setLngLat([pin.lng,pin.lat])}
     else if(this.pinMk){this.pinMk.remove();this.pinMk=null}}
   lmDraw(){const ml=M3.lib;for(const l of lmAll()){const el=document.createElement('div');el.className='m3lm';el.innerHTML=`<svg viewBox="0 0 24 30" width="22" height="28"><path d="M12 29s10-10.4 10-17.5A10 10 0 0 0 2 11.5C2 18.6 12 29 12 29z" fill="#ff2d3d"/><circle cx="12" cy="11.5" r="6.2" fill="#141416"/><path d="M12 15.2s-3.4-2.1-3.4-4.4a1.9 1.9 0 0 1 3.4-1.1 1.9 1.9 0 0 1 3.4 1.1c0 2.3-3.4 4.4-3.4 4.4z" fill="#ff2d3d"/></svg><span>${esc(l.n)}</span>`;
