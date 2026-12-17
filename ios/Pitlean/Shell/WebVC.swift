@@ -42,6 +42,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         web.allowsBackForwardNavigationGestures = false
         web.navigationDelegate = self
         web.uiDelegate = self
+        web.hideKeyboardAccessoryBar()
         #if DEBUG
         if #available(iOS 16.4, *) { web.isInspectable = true }
         #endif
@@ -229,4 +230,28 @@ final class WeakHandler: NSObject, WKScriptMessageHandler {
     weak var target: WKScriptMessageHandler?
     init(_ t: WKScriptMessageHandler) { target = t }
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { target?.userContentController(c, didReceive: m) }
+}
+
+// Hides the grey "up / down / tick" bar iOS puts above the keyboard in web views.
+// WKContentView supplies it through inputAccessoryView; we swap in a subclass that returns nil.
+private final class NoAccessoryBar: NSObject {
+    @objc var inputAccessoryView: AnyObject? { nil }
+}
+
+extension WKWebView {
+    func hideKeyboardAccessoryBar() {
+        guard let content = scrollView.subviews.first(where: { String(describing: type(of: $0)).hasPrefix("WKContent") }),
+              let base: AnyClass = object_getClass(content) else { return }
+        let name = "\(NSStringFromClass(base))_PLNoBar"
+        var cls: AnyClass? = NSClassFromString(name)
+        if cls == nil, let made = objc_allocateClassPair(base, name, 0) {
+            let sel = #selector(getter: NoAccessoryBar.inputAccessoryView)
+            if let m = class_getInstanceMethod(NoAccessoryBar.self, sel) {
+                class_addMethod(made, sel, method_getImplementation(m), method_getTypeEncoding(m))
+            }
+            objc_registerClassPair(made)
+            cls = made
+        }
+        if let cls = cls { object_setClass(content, cls) }
+    }
 }
