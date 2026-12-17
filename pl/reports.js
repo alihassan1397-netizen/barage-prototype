@@ -508,7 +508,7 @@
     a.style.top = 'auto'; a.style.bottom = (wb + 52 + 12) + 'px'; a.style.left = Math.round(lr && lr.height ? lr.left - hr.left : 22) + 'px';
   }
   // Ride screen only: a rounded square the size of STOP, mirrored on the left, dimming with it.
-  // Full-screen ride map: mirror of STOP. Normal ride screen (CALIBRATE sits there): bottom-left of the map preview.
+  // Full-screen ride map and normal ride screen: mirror of STOP, bottom-left (CALIBRATE button removed from the ride screen Dec 17).
   let rideW = null, rideRc = null;
   function placeRide() {
     const rec = document.getElementById('rec'), st = document.getElementById('stop'), rl = document.getElementById('rLive');
@@ -519,15 +519,18 @@
     if (!rideW) { rideW = warnBtn('ride'); ['touchstart', 'mousedown', 'wheel'].forEach(t => rideW.addEventListener(t, e => e.stopPropagation(), { passive: true })); rideW.innerHTML = '<span class="kn">' + WARN + '<em>Report</em></span>'; document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(placeRide).observe(rec, { attributes: true, attributeFilter: ['class'] }); }
     /* Ali 10:40Z Dec 17: REPORT / CENTER live INSIDE the map box (absolute), so they move with the map in the same frame
        when the ride screen is swiped or dismissed, instead of floating behind as separate fixed layers */
-    if (rideW.parentNode !== rl) rl.appendChild(rideW);
+    const full = rec.classList.contains('mapv');
+    /* Ali 20:38Z Dec 17: normal ride screen = REPORT takes CALIBRATE's old spot, mirror of STOP bottom-left, and fades
+       with STOP when you stop touching (same as full screen). Lives in #rec (not the clipped map box) so swipes move it too. */
+    const par = full ? rl : rec;
+    if (rideW.parentNode !== par) par.appendChild(rideW);
     rideW.classList.toggle('sdim', st.classList.contains('sdim'));
     const sr = st.getBoundingClientRect(), W = Math.min(90, Math.round(sr.width)), H = Math.min(72, Math.round(sr.height));
     const hr = rl.getBoundingClientRect(), ox = hr.left + rl.clientLeft, oy = hr.top + rl.clientTop;
     rideW.style.zIndex = '60';
     rideW.style.display = 'flex'; rideW.style.width = W + 'px'; rideW.style.height = H + 'px';
-    const full = rec.classList.contains('mapv');
     if (full) { rideW.style.left = Math.round(innerWidth - sr.right - ox) + 'px'; rideW.style.top = Math.round(sr.top - oy) + 'px'; }
-    else { rideW.style.left = '10px'; rideW.style.top = Math.round(rl.clientHeight - H - 10) + 'px'; }
+    else { const rr = rec.getBoundingClientRect(); rideW.style.left = Math.round(rr.right - sr.right) + 'px'; rideW.style.top = Math.round(sr.top - rr.top) + 'px'; }
     // Recenter: same look as STOP, just above the yellow button (full-screen ride map); shows while you roam the map
     const re = document.getElementById('rmRe');
     if (!rideRc) {
