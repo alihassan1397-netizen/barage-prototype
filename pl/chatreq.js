@@ -140,5 +140,5 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
   }
 
-  window.PLR = { start, st, hide, incoming, drawRow, mount, sync, list, css };
+  window.PLR = { load, start, st, hide, incoming, drawRow, mount, sync, list, css };
 })();
