@@ -9,7 +9,7 @@
    0.971), so nothing crowds or wraps on small phones. Big phones (Plus/Pro Max 430-440 pt) stop at 100% and get a little more room. */
 (function(){try{var w=Math.min(screen.width,screen.height);if(!w||!matchMedia('(pointer:coarse)').matches)return;var k=Math.max(0.75,Math.min(1,w/414));
 document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+',initial-scale='+k+',maximum-scale='+k+',minimum-scale='+k+',user-scalable=no,viewport-fit=cover');document.documentElement.classList.add('vp95')}catch(e){}})();</script>
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#0b0b0d">
 <title>Pitlean</title><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon.png?v=3"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1822,6 +1822,14 @@ function rideIdle(r){const tr=r.track||[],n=tr.length,stops=[];let i=0;
 function rideIdleNow(){if(!R.on||!R.pts||!R.pts.length||R.speed*3.6>5)return 0;const tr=R.pts,last=tr[tr.length-1];let k=tr.length-1;while(k>0&&hav(tr[k-1],last)<IDLE_R)k--;
   const now=R.demo?R.demoT:(Date.now()-R.t0)/1000,s=now-tr[k][2];return s>=IDLE_MIN?Math.round(s):0}
 const idleTxt=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+pad(m)+'m':m?m+' min':s+' s'};
+/* Ali 11:33Z Dec 17: the status pill says "Walking" when you're on foot. Net distance over the last ~20 s of good GPS fixes
+   (so standing-still GPS drift doesn't count) at walking pace, 2.2-8 km/h, with a little hysteresis so it doesn't flicker. */
+function walkFix(pt,t,acc){if(R.demo||R.test)return;const w=R.wk||(R.wk=[]);if(acc!=null&&acc>25)return;w.push([pt[0],pt[1],t]);while(w.length&&t-w[0][2]>30000)w.shift()}
+function rideWalking(){if(!R.on||R.demo||R.test)return R.walk=false;const w=R.wk||[],n=w.length;if(n<3||Date.now()-w[n-1][2]>12000)return R.walk=false;
+  const b=w[n-1];let a=null;for(let i=0;i<n;i++){if(b[2]-w[i][2]<=25000){a=w[i];break}}if(!a||b[2]-a[2]<15000)return R.walk=false;
+  const d=hav(a,b),v=d/((b[2]-a[2])/1000);if(R.speed*3.6>10)return R.walk=false;
+  /* stopped walking: clear within a few seconds, not after the whole window */let c=null;for(let i=n-1;i>=0;i--){if(b[2]-w[i][2]>=6000){c=w[i];break}}if(c&&hav(c,b)/((b[2]-c[2])/1000)<.35)return R.walk=false;
+  return R.walk=R.walk?(v>=.4&&v<=2.6):(d>=12&&v>=.6&&v<=2.2)}
 const idleClock=s=>{s=Math.round(s);const m=Math.floor(s/60);return m+':'+pad(s%60)};
 const PLACES0=[{id:'pl-qudra',name:'Al Qudra Lakes',lat:P.qudra[0],lng:P.qudra[1]},{id:'pl-marina',name:'Dubai Marina',lat:P.marina[0],lng:P.marina[1]},{id:'pl-hatta',name:'Hatta Dam',lat:P.hatta[0],lng:P.hatta[1]},{id:'pl-kite',name:'Kite Beach',lat:P.kite[0],lng:P.kite[1]}];
 function seedRides(){const today=new Date();const rand=mulberry(551);
@@ -3409,7 +3417,7 @@ function recIdle(){$('#rec').classList.remove('rtst');if(!RIDEBIKE||!S.bikes.som
     let st=0;bk.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(pickNear,90)},{passive:true});cards.forEach(c=>c.onclick=()=>bk.scrollTo({left:cen(c),behavior:'smooth'}))}}
   $('#rGo').onclick=()=>recGo(false,false,$('#rGo'));$('#rDemo').onclick=()=>recGo(true,false,$('#rGo'));$('#rTest').onclick=()=>recGo(false,true,$('#rGo'));
   try{navigator.permissions?.query({name:'geolocation'}).then(q=>{const m=$('#rPerm');if(m)m.textContent=q.state==='denied'?'Location is blocked. iPhone: Settings > Privacy > Location Services':''}).catch(()=>{})}catch(_){}}
-async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null,restoreBike:null,gapNext:false,free:0/* Ali 15:15Z Dec 16: free roam from an earlier ride stayed on, so the small map never followed the (demo) arrow until full screen reset it */});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;SNS.off=0;SNS.ys=0;HUD.p0=0;HUD.gb=null;HUD.eu=null;
+async function recStart(demo,test){if(window.PL&&!PL.canRide()){PL.noRide();return}Object.assign(R,{mode:S.me.rideMode==='track'?'track':'street',laps:[],lapT0:0,sf:null,away:false,gs:0,gMax:0,on:true,demo,test:!!test,senOK:false,still:false,gpsAcc:null,pts:[],t0:Date.now(),dist:0,top:0,lean:0,maxL:0,maxR:0,speed:0,u:null,cal:[],f:[0,0,0],fn:0,lastT:0,last:null,speeds:[],accel:0,gyro:false,watch:null,timer:null,hold:null,lastHead:null,calBest:null,mc:null,mcChk:null,restoreBike:null,gapNext:false,wk:[],walk:false,free:0/* Ali 15:15Z Dec 16: free roam from an earlier ride stayed on, so the small map never followed the (demo) arrow until full screen reset it */});{const mb=bike(RIDEBIKE);if(!demo&&mb&&mb.mount&&mb.mount.s)R.mc=mb.mount}leanSm.v=null;leanSm.n=null;leanSm.o=0;SNS.off=0;SNS.ys=0;HUD.p0=0;HUD.gb=null;HUD.eu=null;
   if(!demo){if(!navigator.geolocation){R.on=false;const m=$('#rMsg');if(m)m.innerHTML='GPS is not available on this device.';return}
     /* nothing here waits any more (Ali 08:03Z): motion permission is asked inside the tap but not awaited, GPS fixes arrive while the ride screen is already up ("Searching GPS") */
     try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().then(q=>{if(q!=='granted')R.motionDenied=true}).catch(()=>{R.motionDenied=true})}catch(_){R.motionDenied=true}
@@ -3634,7 +3642,7 @@ function netChip(){const c=$('#net');if(!c)return;const ok=R.demo?1:netState(),n
   c.className='gps net '+(ok?'ok':'bad');c.title=ok?'Online · live feed connected':navigator.onLine===false?'No internet connection':'Live feed lost · reconnecting';c.setAttribute('aria-label',c.title);
   const p=$('#netRc');if(p)p.classList.toggle('on',!ok&&now-netChip.bad>1500)}
 setInterval(netChip,1000);addEventListener('online',()=>setTimeout(netChip,50));addEventListener('offline',()=>setTimeout(netChip,50));
-function senChip(){const c=$('#sen');if(!c)return;const ok=R.senOK;c.className='gps sen'+(ok?' ok':' bad');c.querySelector('span').textContent=R.test?(ok?'Tilt phone':'No motion sensor'):ok?(R.still?(rideIdleNow()?'Idle '+idleClock(rideIdleNow()):'Stopped'):'Lean live'):(R.motionDenied?'Motion blocked':'GPS lean only')}
+function senChip(){const c=$('#sen');if(!c)return;const ok=R.senOK;c.className='gps sen'+(ok?' ok':' bad');c.querySelector('span').textContent=R.test?(ok?'Tilt phone':'No motion sensor'):rideWalking()?'Walking':ok?(R.still?(rideIdleNow()?'Idle '+idleClock(rideIdleNow()):'Stopped'):'Lean live'):(R.motionDenied?'Motion blocked':'GPS lean only')}
 function leanMax(){if(!R.still&&R.speed*3.6>15&&(R.gpsAcc==null||R.gpsAcc<=30)){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}}
 function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];const g=$('#gps');if(g){R.gpsAcc=c.accuracy;const a=Math.round(c.accuracy),q=a<=10?'Strong':a<=25?'Good':a<=50?'Fair':'Weak';g.className='gps'+(a<=25?' ok':a<=50?'':' bad');g.querySelector('span').textContent='GPS ±'+a+' m';g.title='Accuracy from the phone. Satellite count is not available to web apps.'}
   if(c.accuracy>50)return;
@@ -3649,7 +3657,7 @@ function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];con
     else{if(spd==null)spd=imp;if(Math.abs(spd-R.speed)>12*dt+6&&Math.abs(spd-imp)>Math.max(5,imp*.3))spd=R.speed;R.accel=(spd-R.speed)/dt;
       if(!R.gyro&&c.heading!=null&&R.lastHead!=null&&spd>3){const w=angd(R.lastHead,c.heading)*D2R/dt;R.lean=.6*R.lean+.4*(Math.atan(spd*w/9.81)*R2D);leanMax()}
       if(d>3&&d<3000&&imp<90){R.dist+=d}}}
-  R.here=pt;R.lastHead=c.heading;R.speed=Math.max(0,spd||0);try{window.plFix&&window.plFix(pt[0],pt[1],R.speed,c.heading,c.accuracy,R.demo)}catch(_){}
+  R.here=pt;R.lastHead=c.heading;R.speed=Math.max(0,spd||0);walkFix(pt,t,c.accuracy);try{window.plFix&&window.plFix(pt[0],pt[1],R.speed,c.heading,c.accuracy,R.demo)}catch(_){}
   if(gap)R.speeds=[];else{R.speeds.push(R.speed);if(R.speeds.length>3)R.speeds.shift()}
   if(R.speeds.length>=3&&c.accuracy<=20){const q=[...R.speeds].sort((a,b)=>a-b),med=q[1];if(q[2]-q[0]<Math.max(4,med*.15)&&med*3.6<330)R.top=Math.max(R.top,med*3.6)}
   if(c.accuracy<=30)lapPt(pt[0],pt[1],(t-R.t0)/1000);
@@ -3672,7 +3680,7 @@ function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(
       else if(tr.length>1){R.map.set({hi:[{id:'lv',track:tr.slice()}],riders});const l=tr[tr.length-1];const follow=!R.free;
         if(follow){const b=$('#rmRe');if(b&&R.free)b.hidden=true;R.free=0;R.map.cx=MX(l[1]);R.map.cy=MY(l[0]);
           if(mv){let k=tr.length-1,j=k;while(j>0&&Math.hypot(MX(tr[j][1])-MX(l[1]),MY(tr[j][0])-MY(l[0]))*R.map.k<18)j--;if(j<k){const hd=Math.atan2(MX(l[1])-MX(tr[j][1]),-(MY(l[0])-MY(tr[j][0])))*180/Math.PI;let cur=R.map.bear||0,want=-hd,d=((want-cur)%360+540)%360-180;R.map.view(cur+d*.5,48);const off=(R.map.hh||400)*.22/R.map.k,hr=-(R.map.bear||0)*Math.PI/180;R.map.cx+=Math.sin(hr)*off;R.map.cy-=Math.cos(hr)*off}else if(!R.map.tilt)R.map.view(R.map.bear||0,48)}}
-        R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';{const g=$('#kG');if(g){g.textContent=(R.gs||0).toFixed(1);$('#kGm').textContent=(R.gMax||0).toFixed(1)}const lp=$('#kLap');if(lp){lp.textContent=R.laps.length+1;$('#kLT').textContent=lapF(Math.max(0,lapClock()-R.lapT0));$('#kBest').textContent=R.laps.length?lapF(Math.min(...R.laps)):'–'}}$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);const lk=Math.round(leanSm()*10)+'|'+leanSm.n+'|'+Math.round(R.maxL)+'|'+Math.round(R.maxR);if(lk!==R._lk){R._lk=lk;drawLean()}try{hudTick()}catch(_){}if(R.still&&!R.test&&(R.idleT|0)!==Math.floor(Date.now()/1000)){R.idleT=Math.floor(Date.now()/1000);senChip()}}R.raf=requestAnimationFrame(tick)}
+        R.map.req()}else if(riders.length)R.map.set({riders})}const s=$('#kS');if(s){s.textContent=Math.round(R.speed*3.6);$('#kTop').textContent=Math.round(R.top);$('#kD').textContent=(R.dist/1000).toFixed(1);$('#kMax').textContent=Math.round(Math.max(R.maxL,R.maxR))+'°';{const g=$('#kG');if(g){g.textContent=(R.gs||0).toFixed(1);$('#kGm').textContent=(R.gMax||0).toFixed(1)}const lp=$('#kLap');if(lp){lp.textContent=R.laps.length+1;$('#kLT').textContent=lapF(Math.max(0,lapClock()-R.lapT0));$('#kBest').textContent=R.laps.length?lapF(Math.min(...R.laps)):'–'}}$('#kT').textContent=clock(R.demo?R.demoT:(Date.now()-R.t0)/1000);const lk=Math.round(leanSm()*10)+'|'+leanSm.n+'|'+Math.round(R.maxL)+'|'+Math.round(R.maxR);if(lk!==R._lk){R._lk=lk;drawLean()}try{hudTick()}catch(_){}if(!R.test&&(R.idleT|0)!==Math.floor(Date.now()/1000)){R.idleT=Math.floor(Date.now()/1000);senChip()}}R.raf=requestAnimationFrame(tick)}
 function leanCy(el,W,H,r){const k=W+'x'+H+'x'+r.toFixed(1);if(el._cyK===k)return el._cy;let cl=H+40;
   try{const st=document.getElementById('stop'),a=st&&st.getBoundingClientRect(),b=el.getBoundingClientRect();if(a&&a.height&&a.bottom>b.top&&a.top<b.bottom)cl=a.top-b.top-12}catch(_){}
   let cy=Math.min(H-6,cl+Math.cos(65*Math.PI/180)*r-8);const rg=Math.max(26,Math.min(50,W*.13)),fs=Math.round(Math.min(66,rg*1.45)),gap=cy-r-36-fs*.34-rg-26;
@@ -5518,7 +5526,9 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 
 /* ui15 */
 #v-home>h1:first-child::after{content:var(--appv,"0.0.1");margin-left:9px;font:600 12px/1 Barlow,system-ui,sans-serif;letter-spacing:.04em;color:#6b6b72;vertical-align:middle;text-transform:none}
-#sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#050506;z-index:45;pointer-events:none}
+#sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:rgba(11,11,13,.8);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);z-index:45;pointer-events:none}
+/* the hidden toast pill peeked out under the Dynamic Island (Ali 11:37Z Dec 17): fully hidden unless showing */
+.toast{visibility:hidden;transition:translate .45s var(--spring),visibility 0s .45s}.toast.on{visibility:visible;transition:translate .45s var(--spring),visibility 0s}.toast:empty{display:none}
 .dock{padding-bottom:max(12px,calc(env(safe-area-inset-bottom) - 4px))!important}
 .rstart::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:0 auto 6px}
 .m3.m3dots .m3oth svg{visibility:hidden}
