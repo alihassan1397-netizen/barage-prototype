@@ -5282,7 +5282,9 @@ body[data-tag="4"] .m3rl .tgk{-webkit-text-stroke:0;color:#e9fff2}
 /* anim + perf (Ali 04:19Z Dec 15) */
 #dock,.dock,#sheet,.sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* below-the-fold blocks skip layout/paint until you scroll near them (faster tab switches on old phones) */
-#v-rides>.grid,#v-rides>.mapc,#v-rides>.list,#v-riders>*:nth-child(n+6),#v-home>div.rv{content-visibility:auto;contain-intrinsic-size:auto 520px}
+#v-rides>.grid,#v-rides>.mapc,#v-rides>.list,#v-riders>*:nth-child(n+6),#v-home>div.rv:not(#hBoard){content-visibility:auto;contain-intrinsic-size:auto 520px}
+/* Home leaderboard always paints straight away (iOS left it blank until you swiped, Ali Dec 17) */
+#v-home #hBoard{content-visibility:visible!important;contain-intrinsic-size:none!important}
 #modal:not(.on) .mc{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .mcal{opacity:1!important;transition:transform .5s cubic-bezier(.32,.72,0,1)!important;will-change:transform}
 .mcal:not(.on){transform:translateY(100%)!important}
@@ -5475,7 +5477,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=23">
+<link rel="stylesheet" href="pl/ui.css?v=24">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
