@@ -764,8 +764,8 @@ html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
 /* Ali 15:48Z Dec 17: pages that keep the bottom bar (Notifications, Settings...) covered the top of the LIVE MAP box when it pops out
    with live riders (it sits 40px above the bar). The page now stops above the popped box, and a strip in the page colour fills the
    space beside the box and the small gap above the bar, so the edge reads as one clean line on every iPhone. */
-.upg.wbar,.upgdim.wbar{transition:transform .46s var(--ez2),opacity .46s var(--ez2),bottom .55s cubic-bezier(.22,1,.36,1)}
-body:has(.dock .drow .dlv:not(.solo)) .upg.wbar,body:has(.dock .drow .dlv:not(.solo)) .upgdim.wbar{bottom:calc(var(--dockh,84px) + 21px)}
-.dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:0;background:var(--bg);pointer-events:none;transition:height .55s cubic-bezier(.22,1,.36,1)}
-body:has(.upg.wbar) .dock::before{height:12px}
-body:has(.upg.wbar):has(.dock .drow .dlv:not(.solo)) .dock::before{height:33px}
+/* Ali 18:47Z Dec 17: still cut on his iPhone, so the edge is now MEASURED (pl/ui.js docktop): --pgb = distance from the screen bottom to
+   the highest point of the bar or the popped LIVE MAP box, --pgband = how far the box sticks up above the bar. Follows the box while it animates. */
+.upg.wbar,.upgdim.wbar{bottom:var(--pgb,var(--dockh,84px))!important}
+.dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:0;background:var(--bg);pointer-events:none}
+body:has(.upg.wbar) .dock::before{height:var(--pgband,0px)}
