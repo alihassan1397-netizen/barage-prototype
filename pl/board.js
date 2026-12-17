@@ -56,16 +56,22 @@
     if (meRowL) rows.push({ id: me, username: S.me.handle, pub: { bikes: meRowL.bikes }, val: +meRowL[metric] || 0, is_me: true });
     return rows.sort((a, b) => b.val - a.val);
   }
+  /* Ali 11:39Z Dec 17: the four boards sit side by side and follow the finger (pfPager in index.html) */
   function html() {
-    let list;
     const seg = `<div class="utabs">${Object.entries(M).map(([id, m]) => `<button class="${metric === id ? 'on' : ''}" data-m="${id}" type="button">${m[0]}</button>`).join('')}</div><div class="b2row"><button class="btn${scope === 'all' ? ' wh' : ''}" data-s="all" type="button">Everyone</button><button class="btn${scope === 'follow' ? ' wh' : ''}" data-s="follow" type="button">Friends</button></div>`;
+    if (!window.pfPanes) return `<div class="plb">${seg}${pane(metric)}</div>`;
+    return `<div class="plb">${seg}<div class="lbpg">${pfPanes(Object.keys(M), metric, pane)}</div></div>`;
+  }
+  function pane(m) { const keep = metric; metric = m; try { return paneHTML(); } finally { metric = keep; } }
+  function paneHTML() {
+    let list;
     if (scope === 'follow') {
       const rows = friendsRows(); let rank = 0, prev = null;
       list = rows.length > 1 ? rows.map((r, i) => { if (r.val !== prev) { rank = i + 1; prev = r.val; } return (r.is_me ? '<div class="lbmk"></div>' : '') + rowHTML(r, rank); }).join('') : '<div class="lbld">Add friends to see how you compare.</div>';
     } else {
       const c = cache[metric];
       if (!c || Date.now() - c.t > 60000) fetchBoard(metric);
-      const c2 = cache[metric]; if (!c && c2) return html();
+      const c2 = cache[metric]; if (!c && c2) return paneHTML();
       if (!c) list = '<div class="lbld">Loading the leaderboard…</div>';
       else {
         /* Pitlean Pro (Ali 07:54Z Dec 16): everyone sees the board, only the fam is ranked. A rider who isn't Pro comes back
@@ -81,15 +87,18 @@
     }
     const cap = { km: 'Distance ridden', wk: 'Distance this week', rides: 'Rides recorded', lean: 'Max lean' }[metric];
     const foot = { km: 'Distances', wk: 'Weekly distances', rides: 'Ride counts', lean: 'Lean angles' }[metric];
-    return `<div class="plb">${seg}<div class="ucard lbcard"><span class="cap">${cap}</span><div class="lb lbl">${list}</div></div><p class="lbft">${foot} reflect the selected leaderboard filter.</p></div>`;
+    return `<div class="ucard lbcard"><span class="cap">${cap}</span><div class="lb lbl">${list}</div></div><p class="lbft">${foot} reflect the selected leaderboard filter.</p>`;
   }
   function wire(el, rr) {
-    rerender = () => { if (el.isConnected) { el.innerHTML = html(); wire(el, rr); } };
+    /* never redraw under a finger that is sliding the boards: try again once it lets go */
+    rerender = () => { if (!el.isConnected) return; if (el.classList.contains('pfdrag') || el.classList.contains('pfmv')) { clearTimeout(rerender.t); rerender.t = setTimeout(() => rerender && rerender(), 450); return; } el.innerHTML = html(); wire(el, rr); };
     /* stick above the tab bar and the RIDE button, whichever is higher */
     let topMost = innerHeight; ['.dock', '#recBtn'].forEach(q => { const d = document.querySelector(q); if (d) { const r = d.getBoundingClientRect(); if (r.height && r.top > innerHeight * .5) topMost = Math.min(topMost, r.top); } });
     el.style.setProperty('--lbB', Math.round(innerHeight - topMost + 8) + 'px');
     if (window.PRO) PRO.wire(el);
-    el.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { metric = x.dataset.m; rerender(); });
+    const row = el.querySelector('.plb>.utabs'), bd = el.querySelector('.lbpg');
+    if (row && bd && window.pfPager) pfPager(el, { row, body: bd, attr: 'm', keys: Object.keys(M), cur: metric, onSet: k => { metric = k; const c = cache[k]; if (!c || Date.now() - c.t > 60000) fetchBoard(k); } });
+    else el.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { metric = x.dataset.m; rerender(); });
     el.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { scope = x.dataset.s; rerender(); });
     el.querySelectorAll('[data-u]').forEach(x => x.onclick = () => {
       if (x.classList.contains('lbme')) {
