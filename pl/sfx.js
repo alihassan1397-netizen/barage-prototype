@@ -1,5 +1,5 @@
 /* Pitlean sound effects (Ali 05:32Z Dec 16 picked from the sound board):
-   save = 4A wrench clink, medal = 5B rising three, notif = 5A rumble chime, chat = 6A radio blip, intro = recorded 7C whoosh/click/ding file (Dec 17), pass = 9A doppler pass (07:14Z).
+   save = 4A wrench clink, medal = 5B rising three, notif = 5A rumble chime, chat = M1A helmet intercom chime (recorded, Dec 17 18:21Z), intro = recorded 7C whoosh/click/ding file (Dec 17), pass = P1A real fly-by (recorded, Dec 17 18:21Z).
    Made in code with Web Audio (no files). Never plays during a ride. Mute: Settings > Sounds (localStorage pl:sfx = 'off'). */
 (function () {
   let A = null;
@@ -28,9 +28,10 @@
     intro: (c, t) => playFile(c, t, 'intro', 0.9),
     /* Going Visible on the map (Ali 14:17Z Dec 17): sonar ding, ElevenLabs SFX. Only the rider who switched hears it */
     visible: (c, t) => playFile(c, t, 'visible', 0.8),
-    /* 9A doppler pass (Ali 07:14Z): a bike sweeps left to right, pitch drops as it goes */
-    pass: (c, t) => { const o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null; o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.setValueAtTime(150, t + 0.45); o.frequency.exponentialRampToValueAtTime(95, t + 0.75); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1500, t + 0.5); lp.frequency.exponentialRampToValueAtTime(350, t + 1.2); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.25); let n = o.connect(lp).connect(g); if (pn) { pn.pan.setValueAtTime(-0.9, t); pn.pan.linearRampToValueAtTime(0.9, t + 1.1); n = n.connect(pn); } n.connect(c.destination); o.start(t); o.stop(t + 1.3); noise(c, t + 0.3, 0.6, { v: 0.1, f: 900, f2: 400, q: 0.6, a: 0.2 }); },
-    chat: (c, t) => { tone(c, 1400, t, 0.06, { type: 'square', v: 0.06 }); tone(c, 1400, t + 0.1, 0.06, { type: 'square', v: 0.06 }); noise(c, t + 0.17, 0.08, { v: 0.08, f: 2500, q: 0.5 }); }
+    /* Passing another Visible rider (Ali 18:21Z Dec 17 picked P1A): a real sportbike fly-by, ElevenLabs SFX */
+    pass: (c, t) => playFile(c, t, 'pass', 0.9),
+    /* New chat message (Ali 18:21Z Dec 17 picked M1A): helmet intercom chime, ElevenLabs SFX. Same sound as the iPhone push (pl_msg.caf) */
+    chat: (c, t) => playFile(c, t, 'msg', 0.9)
   };
   const riding = () => { try { const R = window.PLX && PLX.R; return !!(R && R.on); } catch (_) { return false; } };
   let last = 0;
