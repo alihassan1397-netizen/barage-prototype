@@ -313,7 +313,9 @@ def clean_fuel(items):
 # Categories (index into PLACE_CATS): what the map icon shows. Private ground (access=private/no, palaces, villas,
 # farms, compounds, hotels/resorts, clubs that need a membership) is never kept.
 PLACE_CATS = ["view", "beach", "water", "park", "landmark", "heritage", "desert", "mountain"]
-NOT_PUBLIC = re.compile(r"palace|qasr\b|villa|residence|residential|compound|farm|\bclub\b|hotel|resort|private|camp\b|majlis|"
+NOT_PUBLIC = re.compile(r"palace|qasr\b|villa|residenc|residential|compound|farm|\bclub\b|hotel|resort|private|camp\b|majlis|rental|charter|"
+                        r"guard|terminal|office|tower [a-z]\b|\b(one|five|trident|rufi) waterfront|oriental|ritz|hilton|marriott|sofitel|hyatt|"
+                        r"sheraton|westin|rotana|kempinski|four seasons|shangri|fairmont|intercontinental|radisson|novotel|"
                         r"قصر|فيلا|مزرعة|سكن|نادي|فندق|منتجع|خاص", re.I)
 PARK_MIN_M2 = 60000   # small neighbourhood parks are left out (unless famous: wikidata)
 GENERIC = re.compile(r"^(ruins?|lake|park|beach|viewpoint|آثار.*|بئر.*|قلبان.*|سد ماء)$", re.I)
@@ -321,6 +323,8 @@ GENERIC = re.compile(r"^(ruins?|lake|park|beach|viewpoint|آثار.*|بئر.*|ق
 
 def place_name(t):
     n = (t.get("name:en") or t.get("name") or "").strip()
+    if re.search(r"[\u0400-\u04ff]", n):   # e.g. Russian-only names
+        n = (t.get("name:ar") or "").strip()
     return n or ("Viewpoint" if t.get("tourism") == "viewpoint" else "")
 
 
@@ -333,6 +337,13 @@ def area_m2(ll):
     for (a1, b1), (a2, b2) in zip(ll, ll[1:]):
         s += (b1 * kx) * (a2 * ky) - (b2 * kx) * (a1 * ky)
     return abs(s) / 2
+
+
+def to_m(v):
+    try:
+        return float(str(v).split()[0].replace(",", ""))
+    except (ValueError, IndexError):
+        return 0.0
 
 
 def place_cat(t, area=0.0):
@@ -359,8 +370,12 @@ def place_cat(t, area=0.0):
         return None
     if nat == "beach":
         return 1
-    if leis == "marina" or t.get("waterway") == "dam" or (t.get("water") in ("reservoir", "lake") and tour == "attraction") \
-            or (re.search(r"corniche|waterfront|promenade|kornish|كورنيش|الواجهة البحرية", low) and t.get("highway") not in ("footway", "path", "service", "residential")):
+    if t.get("building") or t.get("landuse") in ("commercial", "retail", "industrial", "construction"):
+        if tour not in ("attraction", "museum") and hist not in ("fort", "castle"):
+            return None
+    if leis == "marina" or ((t.get("waterway") == "dam" or t.get("water") in ("reservoir", "lake")) and (famous or tour == "attraction")) \
+            or (re.search(r"corniche|waterfront|promenade|kornish|كورنيش|الواجهة البحرية", low)
+                and (t.get("highway") in ("primary", "secondary", "tertiary", "unclassified", "pedestrian", "trunk") or leis in ("park", "promenade") or tour == "attraction")):
         return 2
     if leis in ("park", "nature_reserve") or t.get("boundary") == "protected_area":
         return 3 if (area >= PARK_MIN_M2 or leis == "nature_reserve" or famous) else None
@@ -370,7 +385,9 @@ def place_cat(t, area=0.0):
         return 5
     if nat in ("sand", "dune") and (tour == "attraction" or famous):
         return 6
-    if nat in ("peak", "valley", "cliff", "gorge", "volcano", "cave_entrance", "arch") and (tour == "attraction" or famous):
+    if nat in ("cliff", "gorge", "volcano", "cave_entrance", "arch") and (tour == "attraction" or famous):
+        return 7
+    if nat == "peak" and (tour == "attraction" or (famous and (to_m(t.get("ele")) >= 1500))):
         return 7
     if (tour in ("attraction", "museum") or hist in ("monument", "memorial") or t.get("man_made") == "lighthouse") and famous \
             and t.get("building") not in ("mosque", "church") and t.get("amenity") != "place_of_worship":
@@ -378,17 +395,17 @@ def place_cat(t, area=0.0):
     return None
 
 
-def clean_places(items, gap_m=1500):
+def clean_places(items, gap_m=1500, road_gap_m=5000):
     """Drops the same place mapped twice (node + area, or several nodes) within gap_m; keeps the first."""
     out, grid = [], {}
     for p in sorted(items, key=lambda q: (q[2], q[3])):
         lat, lng, c, n = p
-        k = (round(lat * 100), round(lng * 100))
+        k = (round(lat * 20), round(lng * 20))
         dup = False
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 for q in grid.get((k[0] + dx, k[1] + dy), ()):
-                    if q[3].lower() == n.lower() and math.hypot((q[0] - lat) * 110540, (q[1] - lng) * 111320 * math.cos(math.radians(lat))) < gap_m:
+                    if q[3].lower() == n.lower() and math.hypot((q[0] - lat) * 110540, (q[1] - lng) * 111320 * math.cos(math.radians(lat))) < (road_gap_m if c == 2 else gap_m):
                         dup = True
         if not dup:
             grid.setdefault(k, []).append(p)
