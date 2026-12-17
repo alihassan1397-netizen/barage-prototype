@@ -93,7 +93,7 @@
     display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;touch-action:none}
   .plwarn svg{width:28px;height:28px}
   .plwarn:active{transform:scale(.94)}
-  .plwarn.ride,.plrc{position:fixed;z-index:60;border-radius:22px;padding:3px;background:rgba(20,8,10,.94);border:1px solid rgba(242,183,5,.55);box-shadow:none;
+  .plwarn.ride,.plrc{position:absolute;z-index:60;border-radius:22px;padding:3px;background:rgba(20,8,10,.94);border:1px solid rgba(242,183,5,.55);box-shadow:none;
     transition:opacity .6s ease,transform .15s;flex-direction:column}
   .plwarn.ride .kn,.plrc .kn{flex:1;width:100%;border-radius:19px;background:#f2b705;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
   .plwarn.ride svg,.plrc svg{width:24px;height:24px}
@@ -511,15 +511,18 @@
     /* STOP grows into a wide slide-to-stop track when pressed (Ali 15:46Z): hide REPORT and CENTER then so they never cover it */
     const on = rec && st && rl && rec.getClientRects().length > 0 && getComputedStyle(rec).visibility !== 'hidden' && sw > 0 && sw < 110 && !rec.classList.contains('stopon') && !document.querySelector('.mcal'); /* never over the calibrate screen (Ali 18:46Z Dec 15) */
     if (!on) { if (rideW) rideW.style.display = 'none'; if (rideRc) rideRc.style.display = 'none'; return; }
-    if (!rideW) { rideW = warnBtn('ride'); rideW.innerHTML = '<span class="kn">' + WARN + '<em>Report</em></span>'; document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(placeRide).observe(rec, { attributes: true, attributeFilter: ['class'] }); }
-    if (!rideW.isConnected) document.body.appendChild(rideW);
+    if (!rideW) { rideW = warnBtn('ride'); ['touchstart', 'mousedown', 'wheel'].forEach(t => rideW.addEventListener(t, e => e.stopPropagation(), { passive: true })); rideW.innerHTML = '<span class="kn">' + WARN + '<em>Report</em></span>'; document.body.appendChild(rideW); new MutationObserver(() => rideW.classList.toggle('sdim', st.classList.contains('sdim'))).observe(st, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(placeRide).observe(rec, { attributes: true, attributeFilter: ['class'] }); }
+    /* Ali 10:40Z Dec 17: REPORT / CENTER live INSIDE the map box (absolute), so they move with the map in the same frame
+       when the ride screen is swiped or dismissed, instead of floating behind as separate fixed layers */
+    if (rideW.parentNode !== rl) rl.appendChild(rideW);
     rideW.classList.toggle('sdim', st.classList.contains('sdim'));
     const sr = st.getBoundingClientRect(), W = Math.min(90, Math.round(sr.width)), H = Math.min(72, Math.round(sr.height));
-    { const z = parseInt(getComputedStyle(st).zIndex, 10), rz = parseInt(getComputedStyle(rec).zIndex, 10); rideW.style.zIndex = String(Math.max(isNaN(z) ? 0 : z, isNaN(rz) ? 0 : rz) + 1); }
+    const hr = rl.getBoundingClientRect(), ox = hr.left + rl.clientLeft, oy = hr.top + rl.clientTop;
+    rideW.style.zIndex = '60';
     rideW.style.display = 'flex'; rideW.style.width = W + 'px'; rideW.style.height = H + 'px';
     const full = rec.classList.contains('mapv');
-    if (full) { rideW.style.left = Math.round(innerWidth - sr.right) + 'px'; rideW.style.top = Math.round(sr.top) + 'px'; }
-    else { const r = rl.getBoundingClientRect(); rideW.style.left = Math.round(r.left + 10) + 'px'; rideW.style.top = Math.round(r.bottom - H - 10) + 'px'; }
+    if (full) { rideW.style.left = Math.round(innerWidth - sr.right - ox) + 'px'; rideW.style.top = Math.round(sr.top - oy) + 'px'; }
+    else { rideW.style.left = '10px'; rideW.style.top = Math.round(rl.clientHeight - H - 10) + 'px'; }
     // Recenter: same look as STOP, just above the yellow button (full-screen ride map); shows while you roam the map
     const re = document.getElementById('rmRe');
     if (!rideRc) {
@@ -527,11 +530,11 @@
       rideRc.innerHTML = '<span class="kn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><em>Center</em></span>';
       rideRc.addEventListener('click', e => { e.stopPropagation(); const r2 = document.getElementById('rmRe'); if (r2) r2.click(); placeRide(); });
       rideRc.addEventListener('pointerdown', e => e.stopPropagation());
-      document.body.appendChild(rideRc);
     }
+    if (rideRc.parentNode !== rl) rl.appendChild(rideRc);
     const showRc = full && re && !re.hidden;
     rideRc.style.display = showRc ? 'flex' : 'none';
-    if (showRc) { rideRc.style.width = W + 'px'; rideRc.style.height = H + 'px'; rideRc.style.left = rideW.style.left; rideRc.style.top = Math.round(sr.top - H - 14) + 'px'; rideRc.style.zIndex = rideW.style.zIndex; rideRc.classList.toggle('sdim', st.classList.contains('sdim')); }
+    if (showRc) { rideRc.style.width = W + 'px'; rideRc.style.height = H + 'px'; rideRc.style.left = rideW.style.left; rideRc.style.top = Math.round(sr.top - H - 14 - oy) + 'px'; rideRc.style.zIndex = rideW.style.zIndex; rideRc.classList.toggle('sdim', st.classList.contains('sdim')); }
   }
   setInterval(placeRide, 250);
   setInterval(() => { if (host && host.isConnected) placeLive(); }, 1000);
