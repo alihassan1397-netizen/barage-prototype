@@ -236,7 +236,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         offline.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         offline.backgroundColor = view.backgroundColor
         let l = UILabel()
-        l.text = "No connection.\nOpen Pitlean once with internet,\nthen it works offline too."
+        l.text = "Internet required during testing phase"  // Ali 09:13Z Dec 17
         l.numberOfLines = 0; l.textAlignment = .center; l.textColor = UIColor(white: 0.85, alpha: 1)
         l.font = .systemFont(ofSize: 17, weight: .medium)
         let b = UIButton(type: .system)
