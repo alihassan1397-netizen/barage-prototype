@@ -30,6 +30,7 @@ final class RideLiveActivity {
         if riding, let a = list.first(where: { $0.activityState == .active }) {
             activity = a; state = a.content.state; sent = state
         }
+        // anything else (an ended ride's summary included) is cleared when the app opens outside a ride
         for a in list where a.id != activity?.id {
             Task { await a.end(nil, dismissalPolicy: .immediate) }
         }
@@ -165,6 +166,9 @@ final class RideLiveActivity {
         state.endedAt = Date()
         let s = state
         activity = nil; sent = nil; lastLoc = nil; reported = 0
-        Task { await a.end(ActivityContent(state: s, staleDate: nil), dismissalPolicy: keep ? .after(Date().addingTimeInterval(3600)) : .immediate) }
+        // Ali 14:13Z Dec 17: a "Ride saved 0.0 km" card stayed on the Lock Screen long after a desk test. The summary now
+        // only shows for a ride that actually went somewhere (0.1 km+), and only for 15 minutes.
+        let show = keep && s.km >= 0.1
+        Task { await a.end(ActivityContent(state: s, staleDate: nil), dismissalPolicy: show ? .after(Date().addingTimeInterval(900)) : .immediate) }
     }
 }
