@@ -213,6 +213,7 @@
   // cameras the admin removed (Supabase cam_hidden, Ali 08:44Z Dec 17)
   const camKey = c => 'o:' + c[0].toFixed(5) + ',' + c[1].toFixed(5);
   const hidden = new Set();
+  let rcams = [];   // live rider-reported cameras, set by reports.js (PLOSM.setRep)
   function loadHidden() {
     const c = window.PL && PL.client; if (!c) return;
     c.from('cam_hidden').select('cam').limit(5000).then(({ data }) => { if (!data) return; hidden.clear(); data.forEach(x => hidden.add(x.cam)); drawCams(); }).catch(() => {});
@@ -224,6 +225,13 @@
       if (!camsOK(c[0], c[1])) continue;
       const key = camKey(c); if (hidden.has(key)) continue;
       f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { key, la: c[0], lo: c[1], t: c[2], l: c[3] || 0, k: c[2] === 1 || c[2] === 3 ? 'plred' : 'plcam', c: c[2] === 1 || c[2] === 3 ? '#ff6a00' : '#ff2d3d' } });
+    }
+    // Ali 12:54Z Dec 17: approved rider-reported cameras are drawn by these same layers, so they look and behave
+    // exactly like the map-data ones (same glow dot, shrink, street-level icon); tapping one opens the report card.
+    for (const r of rcams) {
+      if (!camsOK(r.lat, r.lng)) continue;
+      const red = r.kind === 'red';
+      f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [r.lng, r.lat] }, properties: { key: 'r:' + r.id, rid: r.id, la: r.lat, lo: r.lng, t: red ? 1 : 0, l: 0, k: red ? 'plred' : 'plcam', c: red ? '#ff6a00' : '#ff2d3d' } });
     }
     return { type: 'FeatureCollection', features: f };
   }
@@ -291,7 +299,7 @@
       try {
         const p = e.point, L = ['plosmcam', 'plosmcamd'].filter(id => m.getLayer(id));
         const f = L.length && m.queryRenderedFeatures([[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]], { layers: L })[0];
-        if (f) camPop(m, f);
+        if (f && f.properties.rid && window.PLR && PLR.info) PLR.info(f.properties.rid, m); else if (f) camPop(m, f);
       } catch (_) {}
     });
     // the style can be swapped (2D/3D, day/night): put the layer back each time
@@ -352,5 +360,5 @@
     };
   }
   hook('plLive'); hook('plRide');
-  window.PLOSM = { camsOn, camsSet, regionAt, camsOK, hide: k => { hidden.add(k); drawCams(); }, limitAt: (lat, lng, cb) => { const rg = regionAt(lat, lng); if (!rg) return cb(0); region(rg.id); limitAt(lat, lng, cb); } };
+  window.PLOSM = { camsOn, camsSet, regionAt, camsOK, hide: k => { hidden.add(k); drawCams(); }, setRep: l => { rcams = l || []; drawCams(); }, limitAt: (lat, lng, cb) => { const rg = regionAt(lat, lng); if (!rg) return cb(0); region(rg.id); limitAt(lat, lng, cb); } };
 })();

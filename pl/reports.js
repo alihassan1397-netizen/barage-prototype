@@ -13,6 +13,8 @@
   const HOLD = ['cam', 'tap', 'crash'];   // Ali 09:41Z Dec 16: press-and-hold menu has no Red light cam (yellow button keeps it)
   // cameras (speed + red light) wait for admin approval, never expire, no votes, only the admin deletes them
   const CAM = k => k === 'cam' || k === 'red';
+  /* approved camera reports use the map-data camera dots (Ali 12:54Z Dec 17); pending ones keep the dashed marker for the admin */
+  const glCam = r => CAM(r.kind) && r.status === 'live';
   const HOLD_MS = 450, MOVE_TOL = 10, PASS_M = 180, ASK_SECS = 15;
   const sb = () => window.PL && PL.client;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -172,6 +174,8 @@
   let rmap = null; const rmarks = new Map();
   function draw() {
     if (rmap && !rmap.getContainer().isConnected) { rmarks.forEach(m => m.remove()); rmarks.clear(); rmap = null; }
+    const gl = window.PLOSM && PLOSM.setRep;
+    if (gl) PLOSM.setRep(reports.filter(glCam));
     if (map && ml) drawOn(map, marks);
     if (rmap && ml) drawOn(rmap, rmarks);
     nearMarks();
@@ -179,6 +183,7 @@
   function drawOn(map, marks) {
     const seen = new Set();
     for (const r of reports) {
+      if (window.PLOSM && PLOSM.setRep && glCam(r)) continue;   // drawn by osmspeed.js map layers instead
       seen.add(r.id);
       let m = marks.get(r.id);
       if (!m) {
@@ -562,7 +567,7 @@
     if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
   };
 
-  window.PLR = { adminBtn: () => adminBtn(), admin: () => admin, flagN, flaggedByMe, flagCam, removeCam, signedIn: () => !!(window.PL && PL.user) };
+  window.PLR = { info: (id, m) => info(id, m), adminBtn: () => adminBtn(), admin: () => admin, flagN, flaggedByMe, flagCam, removeCam, signedIn: () => !!(window.PL && PL.user) };
 
   /* ---------- start once signed in ---------- */
   if (window.PL && PL.ready) PL.ready.then(async () => {
