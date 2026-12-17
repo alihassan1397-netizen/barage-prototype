@@ -44,8 +44,9 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/invites.js?v=2"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=4"></script>
-<script src="pl/sfxdata.js?v=1"></script>
-<script src="pl/sfx.js?v=5"></script>
+<script src="pl/sfxdata.js?v=2"></script>
+<script src="pl/sfx.js?v=6"></script>
+<script src="pl/ghostfx.js?v=1"></script>
 <script src="pl/ui.js?v=8"></script>
 <script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
@@ -4284,16 +4285,16 @@ class Map3D{
     for(const o of L)if(o.mk._stk&&!(st.length>1&&st.includes(o))){o.mk._stk=0;o.mk._lb.setOffset([0,-16]);o.el.classList.remove('stk')}
     if(sv._l!==ln){sv.innerHTML=ln;sv._l=ln}}
   fly(lat,lng,z){this.map&&this.map.easeTo({center:[lng,lat],zoom:z||14.5,duration:900})}
-  set(d){if(!this.map||!this.loaded){this._q=d;return}const ml=M3.lib;
+  set(d){if(!this.map||!this.loaded){this._q=d;return}const ml=M3.lib;if(!this._gx0)this._gx0=Date.now();
     if(d.riders){this.tagReq();const seen=new Set();for(const r of d.riders){seen.add(r.id);let m=this.mk.get(r.id);
-        if(!m&&r.me){const el=m3Cursor();m=ownReg(new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat([r.lng,r.lat]).addTo(this.map));this.mk.set(r.id,m);if(this._locMk){this._locMk.remove();this._locMk=null}}else if(m&&r.me)m.setLngLat([r.lng,r.lat]);if(r.me){m._gHd=r.hd!=null?r.hd:m._gHd;m._spd=r.kmh??r.spd;ownLoop();m3Move(m.getElement(),r.kmh??r.spd);continue}
+        if(!m&&r.me){const el=m3Cursor();m=ownReg(new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat([r.lng,r.lat]).addTo(this.map));this.mk.set(r.id,m);if(window.PLGX&&PLGX.armed())PLGX.inM(m);if(this._locMk){this._locMk.remove();this._locMk=null}}else if(m&&r.me)m.setLngLat([r.lng,r.lat]);if(r.me){m._gHd=r.hd!=null?r.hd:m._gHd;m._spd=r.kmh??r.spd;ownLoop();m3Move(m.getElement(),r.kmh??r.spd);continue}
         if(!m){const el=document.createElement('div');el.className='m3cur m3oth';el.innerHTML=`<svg viewBox="0 0 50 56" width="40" height="45" aria-label="@${esc(r.h||'')}"><path d="M25 3L4 50 25 41z" fill="#ffffff"/><path d="M25 3L46 50 25 41z" fill="#b9bcc3"/><path d="M25 3L46 50 25 41 4 50z" fill="none" stroke="#0b0b0d" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
           const lb=document.createElement('div');lb.className='m3rl';lb.innerHTML=`<span class="tga">${avR(r)}</span><b>@${esc(r.h||'')}</b><i class="tgk">${spdTag(r.id,r.spd)}</i>`;lb._k=lb.querySelector('.tgk');
           const tap=e=>{e.stopPropagation();window.TAPC=[e.clientX,e.clientY];document.querySelectorAll('.m3wk.sel,.m3oth.sel,.m3rl.sel').forEach(x=>x.classList.remove('sel'));const wk=this.wk&&this.wk.get(r.id),we=wk&&wk.getElement();we&&we.classList.add('sel');el.classList.add('sel');lb.classList.add('sel');clearTimeout(lb._lt);riderPop(r.id)};
           el.addEventListener('click',tap);lb.addEventListener('click',tap);
           m=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat([r.lng,r.lat]).addTo(this.map);m._p=[r.lng,r.lat];
-          m._lb=new ml.Marker({element:lb,anchor:'bottom',offset:[0,-16]}).setLngLat([r.lng,r.lat]).addTo(this.map);this.mk.set(r.id,m)}else this.glide(r.id,m,[r.lng,r.lat],r.spd,r.real?!!r.riding:r.riding)}
-      for(const[id,m]of this.mk)if(!seen.has(id)){m.remove();m._lb&&m._lb.remove();this.mk.delete(id);const w=this.wk&&this.wk.get(id);if(w){w.remove();this.wk.delete(id)}}}
+          m._lb=new ml.Marker({element:lb,anchor:'bottom',offset:[0,-16]}).setLngLat([r.lng,r.lat]).addTo(this.map);this.mk.set(r.id,m);if(window.PLGX&&Date.now()-(this._gx0||Date.now())>4000)PLGX.inM(m)}else this.glide(r.id,m,[r.lng,r.lat],r.spd,r.real?!!r.riding:r.riding)}
+      for(const[id,m]of this.mk)if(!seen.has(id)){if(window.PLGX&&id!=='me')PLGX.out(m,m._lb);else{m.remove();m._lb&&m._lb.remove()}this.mk.delete(id);const w=this.wk&&this.wk.get(id);if(w){w.remove();this.wk.delete(id)}}}
     if(d.track){const tr=d.track,c=tr.map(q=>[q[1],q[0]]);if(!this._tr||c.length<=1||c.length<(this._trN||0)){this._tr=[];this._trDirty=1}this._trN=c.length;
       const l=c[c.length-1];if(l){if(!this.meMk){const el=m3Cursor();this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat(this._mp||l).addTo(this.map)}this._mv=(d.kmh||0)>8;this.meGo(l,d.hd);m3Move(this.meMk.getElement(),d.kmh);}}
     const pin=d.pins&&d.pins[0];if(pin){if(!this.pinMk){const el=document.createElement('div');el.className='m3pin bmp';/* light beam pin (Ali 11:28Z Dec 17) */el.innerHTML='<i class="gl"></i><i class="rg"></i><i class="rg r2"></i><i class="bm"></i><b><svg viewBox="-8 -7 16 13" width="17" height="14" fill="#fff"><circle cx="-4.2" cy="-3.4" r="2.5"/><circle cx="4.2" cy="-3.4" r="2.5"/><path d="M-8.2 5.5Q-8.2 .2-4.2 .2T-.2 5.5ZM.2 5.5Q.2 .2 4.2 .2T8.2 5.5Z"/></svg></b><span>Meetup pin</span>';el.onclick=e=>{e.stopPropagation();window.pinPop&&pinPop()};this.pinMk=new ml.Marker({element:el,anchor:'center'}).setLngLat([pin.lng,pin.lat]).addTo(this.map)}else this.pinMk.setLngLat([pin.lng,pin.lat])}
@@ -4574,7 +4575,7 @@ function routeDraw(mv,r){if(!mv||!r.track||r.track.length<3||matchMedia('(prefer
 function gvsOn(){return !!(S.me.live&&S.me.live.on)}
 function gvsHTML(cls){const on=gvsOn();return `<button type="button" class="gvs ${cls}${on?' on':''}" role="switch" aria-checked="${on}" aria-label="Location: ${on?'Visible to everyone':'Ghost, hidden'}" data-keep-pop><i class="gk"></i><span class="g0">${GHOST}Ghost</span><span class="g1"><b></b>Visible</span></button>`}
 function gvsSync(){const on=gvsOn();$$('.gvb').forEach(b=>b._sync&&b._sync());$$('.gvs').forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.setAttribute('aria-label','Location: '+(on?'Visible to everyone':'Ghost, hidden'))})}
-function gvsSet(want){const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';if(!!L.on===want)return;L.on=want;save();toast(want?'You are visible to everyone on Pitlean':'Ghost mode on. Nobody can see you. You still see riders who share');if(want)passDemo();gvsSync();liveBadge();LV.upd&&LV.upd()}
+function gvsSet(want){const L=S.me.live||(S.me.live={on:false,who:'all'});L.who='all';if(!!L.on===want)return;L.on=want;save();if(want){try{window.PLGX&&PLGX.arm();window.sfx&&sfx('visible')}catch(_){}}try{lvGhostApply.g=lvGhost();lvGhostApply()}catch(_){}toast(want?'You are visible to everyone on Pitlean':'Ghost mode on. Nobody can see you. You still see riders who share');if(want)passDemo();gvsSync();liveBadge();LV.upd&&LV.upd()}
 function gvsWire(root){$$('.gvs',root).forEach(b=>{if(b._w)return;b._w=1;let x0=null,mv=0;
   b.addEventListener('pointerdown',e=>{e.stopPropagation();x0=e.clientX;mv=0});
   b.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0;if(Math.abs(dx)>18&&!mv){mv=1;gvsSet(dx>0)}});
@@ -4651,10 +4652,10 @@ setInterval(()=>{const h=$('#v-home');if(h&&h.classList.contains('on'))homeRevea
 /* Ali 11:15Z Dec 17: Ghost mode = invisible, so you don't see your own arrow on the Live map either, and the app
    reads no GPS for it (no location icon on iPhone). A ride still shows and records your position. */
 function lvGhost(){try{return !gvsOn()&&!(R&&R.on)}catch(_){return false}}
-function lvGhostApply(){const v=liveMap;if(lvGhost()){if(LV.wp!=null){try{navigator.geolocation.clearWatch(LV.wp)}catch(_){}LV.wp=null}if(v&&v._locMk){try{v._locMk.remove()}catch(_){}v._locMk=null}const m=v&&v.mk&&v.mk.get('me');if(m){try{m.remove()}catch(_){}v.mk.delete('me')}}else if(LV.wp==null&&S.me.locOK)lvMeWatch()}
+function lvGhostApply(){const v=liveMap;if(lvGhost()){if(LV.wp!=null){try{navigator.geolocation.clearWatch(LV.wp)}catch(_){}LV.wp=null}const gx=!!window.PLGX;if(v&&v._locMk){try{gx?PLGX.out(v._locMk):v._locMk.remove()}catch(_){}v._locMk=null}const m=v&&v.mk&&v.mk.get('me');if(m){try{gx?PLGX.out(m):m.remove()}catch(_){}v.mk.delete('me')}}else if(LV.wp==null&&S.me.locOK)lvMeWatch()}
 setInterval(()=>{try{const g=lvGhost();if(g!==lvGhostApply.g){lvGhostApply.g=g;lvGhostApply()}}catch(_){}},1000);
 function lvMePut(lat,lng,hd,spd){const v=liveMap,ml=M3.lib;if(!v||!v.map||!ml)return;if(v.mk&&v.mk.get('me'))return;if(lvGhost()){lvGhostApply();return}
-  if(!v._locMk||!v._locMk.getElement().isConnected)v._locMk=ownReg(new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat([lng,lat]).addTo(v.map));else v._locMk.setLngLat([lng,lat]);
+  if(!v._locMk||!v._locMk.getElement().isConnected){v._locMk=ownReg(new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat([lng,lat]).addTo(v.map));if(window.PLGX&&PLGX.armed())PLGX.inM(v._locMk)}else v._locMk.setLngLat([lng,lat]);
   const mk=v._locMk;if(hd!=null&&!isNaN(hd))mk._gHd=hd;mk._spd=spd||0;ownLoop()}
 function lvMeWatch(force){if(!navigator.geolocation)return;if(lvGhost())return;if(LV.wp!=null&&!force)return;
   const go=()=>{if(LV.wp!=null){if(!force)return;try{navigator.geolocation.clearWatch(LV.wp)}catch(_){}LV.wp=null}

@@ -26,6 +26,8 @@
     /* 10C ending only (Ali 08:09Z): lens focus click-click + soft ding, with a short room echo. Plays as the red target locks onto your spot on the Live intro globe (Ali 08:40Z Dec 17) */
     /* Map opening (Ali 08:56Z Dec 17 picked 7C from the realistic sound board: whoosh, click, ding, made with ElevenLabs). Recorded file, not synthesized */
     intro: (c, t) => playFile(c, t, 'intro', 0.9),
+    /* Going Visible on the map (Ali 14:17Z Dec 17): sonar ding, ElevenLabs SFX. Only the rider who switched hears it */
+    visible: (c, t) => playFile(c, t, 'visible', 0.8),
     /* 9A doppler pass (Ali 07:14Z): a bike sweeps left to right, pitch drops as it goes */
     pass: (c, t) => { const o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null; o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.setValueAtTime(150, t + 0.45); o.frequency.exponentialRampToValueAtTime(95, t + 0.75); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1500, t + 0.5); lp.frequency.exponentialRampToValueAtTime(350, t + 1.2); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.25); let n = o.connect(lp).connect(g); if (pn) { pn.pan.setValueAtTime(-0.9, t); pn.pan.linearRampToValueAtTime(0.9, t + 1.1); n = n.connect(pn); } n.connect(c.destination); o.start(t); o.stop(t + 1.3); noise(c, t + 0.3, 0.6, { v: 0.1, f: 900, f2: 400, q: 0.6, a: 0.2 }); },
     chat: (c, t) => { tone(c, 1400, t, 0.06, { type: 'square', v: 0.06 }); tone(c, 1400, t + 0.1, 0.06, { type: 'square', v: 0.06 }); noise(c, t + 0.17, 0.08, { v: 0.08, f: 2500, q: 0.5 }); }
@@ -34,7 +36,7 @@
   let last = 0;
   window.sfx = function (name) {
     try {
-      const f = SND[name]; if (!f || sfx.off() || riding() || document.hidden) return;
+      const f = SND[name]; if (!f || sfx.off() || (riding() && name !== 'visible') || document.hidden) return; /* the Visible ding answers your own tap, so it also plays on the ride screen */
       const now = Date.now(); if (now - last < 250) return; last = now; /* never stack two sounds */
       const c = ctx(); if (!c || c.state !== 'running') return;
       f(c, c.currentTime + 0.02);
