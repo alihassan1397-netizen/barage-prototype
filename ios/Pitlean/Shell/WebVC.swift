@@ -143,8 +143,25 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             let on = (b["n"] as? Int ?? 0) > 0
             UIApplication.shared.isIdleTimerDisabled = on
             geo.setRiding(on)
+            if on { adviseAlways() }
         default: break
         }
+    }
+
+    /// Ali 10:29Z Dec 17: riders must be told to set Location to Always. With "While Using" iOS shows the blue
+    /// location pill instead of the ride Live Activity, and the ride can't carry on in the background properly.
+    private var advisedAt = Date.distantPast
+    private func adviseAlways() {
+        guard geo.authText == "whenInUse", Date().timeIntervalSince(advisedAt) > 600, presentedViewController == nil else { return }
+        advisedAt = Date()
+        let a = UIAlertController(title: "Set location to Always",
+            message: "So Pitlean keeps recording your ride with the screen off or another app open, and shows your ride on the Lock Screen instead of the blue location bubble.\n\nSettings › Location › Always",
+            preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Not now", style: .cancel))
+        a.addAction(UIAlertAction(title: "Open Settings", style: .default) { _ in
+            if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+        })
+        present(a, animated: true)
     }
 
     // MARK: navigation
