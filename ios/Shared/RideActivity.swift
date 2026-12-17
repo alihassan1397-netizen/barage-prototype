@@ -14,6 +14,9 @@ struct RideActivityAttributes: ActivityAttributes {
         var km: Double
         /// G-force now
         var g: Double
+        /// set while you've been standing still for a minute or more (Ali: no Pause, show "Idle" instead); the island
+        /// counts the idle time up from here by itself
+        var idleSince: Date?
         /// set once the ride is over: the Lock Screen then shows the ride summary
         var endedAt: Date?
     }

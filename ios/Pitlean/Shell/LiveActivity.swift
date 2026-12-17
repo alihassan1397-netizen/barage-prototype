@@ -10,10 +10,12 @@ final class RideLiveActivity {
     typealias State = RideActivityAttributes.ContentState
 
     private var activity: Activity<RideActivityAttributes>?
-    private var state = State(speed: 0, lean: nil, maxLean: 0, km: 0, g: 0, endedAt: nil)
+    private var state = State(speed: 0, lean: nil, maxLean: 0, km: 0, g: 0, idleSince: nil, endedAt: nil)
     private var sent: State?
     private var sentAt = Date.distantPast
     private var lastLoc: CLLocation?
+    /// background: where and since when you've been standing still
+    private var stillAt: CLLocation?
 
     /// App launch: keep the activity of a ride that is still going, close any other left over from before.
     func launch(riding: Bool) {
@@ -31,6 +33,7 @@ final class RideLiveActivity {
         let op = b["op"] as? String ?? "update"
         if op == "end" { end(keep: (b["keep"] as? Int ?? 1) > 0, b); return }
         apply(b)
+        stillAt = nil
         lastLoc = nil   // the page's distance is the truth again; background counting restarts from the next fix
         if activity == nil {
             start(t0: (b["t0"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } ?? Date())
@@ -44,6 +47,12 @@ final class RideLiveActivity {
         guard activity != nil, state.endedAt == nil else { return }
         state.speed = l.speed >= 0 ? Int((l.speed * 3.6).rounded()) : state.speed
         state.lean = nil
+        // idle: within 40 m of the same spot for a minute or more (same rule as the page)
+        if let a = stillAt, l.distance(from: a) < 40 {
+            if state.idleSince == nil, l.timestamp.timeIntervalSince(a.timestamp) >= 60 { state.idleSince = a.timestamp }
+        } else {
+            stillAt = l; state.idleSince = nil
+        }
         if l.horizontalAccuracy >= 0, l.horizontalAccuracy <= 40 {
             if let p = lastLoc {
                 let d = l.distance(from: p)
@@ -60,6 +69,13 @@ final class RideLiveActivity {
         if let v = b["max"] as? Double { state.maxLean = Int(v.rounded()) }
         if let v = b["km"] as? Double { state.km = v }
         if let v = b["g"] as? Double { state.g = v }
+        if let v = b["idle"] as? Double {
+            if v >= 60 {
+                // keep the same start while idle, so the island's clock doesn't jump
+                let since = Date().addingTimeInterval(-v)
+                if state.idleSince.map({ abs($0.timeIntervalSince(since)) > 5 }) ?? true { state.idleSince = since }
+            } else { state.idleSince = nil }
+        }
         state.endedAt = nil
     }
 
@@ -88,6 +104,7 @@ final class RideLiveActivity {
         guard let a = activity else { return }
         apply(b)
         state.lean = nil
+        state.idleSince = nil
         state.endedAt = Date()
         let s = state
         activity = nil; sent = nil; lastLoc = nil

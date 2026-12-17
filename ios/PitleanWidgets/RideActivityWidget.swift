@@ -7,6 +7,7 @@ import WidgetKit
 
 private let red = Color(red: 232 / 255, green: 48 / 255, blue: 74 / 255)
 private let dim = Color(red: 142 / 255, green: 142 / 255, blue: 150 / 255)
+private let amber = Color(red: 1, green: 204 / 255, blue: 0)
 private let btnGrey = Color(red: 40 / 255, green: 40 / 255, blue: 45 / 255)
 private let openURL = URL(string: "pitlean://ride")!
 private let endURL = URL(string: "pitlean://end")!
@@ -112,12 +113,17 @@ struct RideActivityWidget: Widget {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 7) {
                             Logo(size: 20)
-                            Text("Riding").font(.system(size: 13, weight: .semibold))
-                            Circle().fill(red).frame(width: 7, height: 7)
+                            Text(s.idleSince == nil ? "Riding" : "Idle").font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(s.idleSince == nil ? .white : amber)
+                            Circle().fill(s.idleSince == nil ? red : amber).frame(width: 7, height: 7)
                         }
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text("\(s.speed)").font(num(62))
-                            Text("km/h").font(.system(size: 13, weight: .semibold)).foregroundStyle(dim)
+                        if let since = s.idleSince {
+                            Clock(from: since, size: 56).foregroundStyle(amber).frame(width: 140, alignment: .leading)
+                        } else {
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                Text("\(s.speed)").font(num(62))
+                                Text("km/h").font(.system(size: 13, weight: .semibold)).foregroundStyle(dim)
+                            }
                         }
                     }
                     .padding(.leading, 4)
@@ -157,21 +163,31 @@ struct RideActivityWidget: Widget {
             } compactLeading: {
                 HStack(spacing: 6) {
                     Logo(size: 20)
-                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text("\(s.speed)").font(num(22))
-                        Text("km/h").font(.system(size: 10, weight: .semibold)).foregroundStyle(dim)
+                    if s.idleSince != nil {
+                        Text("Idle").font(.system(size: 14, weight: .semibold)).foregroundStyle(amber)
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 2) {
+                            Text("\(s.speed)").font(num(22))
+                            Text("km/h").font(.system(size: 10, weight: .semibold)).foregroundStyle(dim)
+                        }
                     }
                 }
             } compactTrailing: {
-                if let l = s.lean {
+                if let since = s.idleSince {
+                    Clock(from: since, size: 20).foregroundStyle(amber).frame(maxWidth: 52)
+                } else if let l = s.lean {
                     LeanText(lean: l, size: 21)
                 } else {
                     Clock(from: t0, size: 18).foregroundStyle(dim).frame(maxWidth: 48)
                 }
             } minimal: {
                 ZStack {
-                    Circle().stroke(red, lineWidth: 2.5)
-                    Text("\(s.speed)").font(num(15)).minimumScaleFactor(0.6)
+                    Circle().stroke(s.idleSince == nil ? red : amber, lineWidth: 2.5)
+                    if s.idleSince != nil {
+                        Text("Idle").font(.system(size: 9, weight: .bold)).foregroundStyle(amber)
+                    } else {
+                        Text("\(s.speed)").font(num(15)).minimumScaleFactor(0.6)
+                    }
                 }
                 .padding(2)
             }
@@ -201,11 +217,18 @@ private struct LockScreenView: View {
 
     private var riding: some View {
         VStack(alignment: .leading, spacing: 8) {
-            header("Riding", red)
+            header(s.idleSince == nil ? "Riding" : "Idle", s.idleSince == nil ? red : amber)
             HStack(alignment: .bottom) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text("\(s.speed)").font(num(58))
-                    Text("km/h").font(.system(size: 13, weight: .semibold)).foregroundStyle(dim)
+                if let since = s.idleSince {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Clock(from: since, size: 54).foregroundStyle(amber).frame(width: 150, alignment: .leading)
+                        Text("idle here").font(.system(size: 11)).foregroundStyle(dim)
+                    }
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(s.speed)").font(num(58))
+                        Text("km/h").font(.system(size: 13, weight: .semibold)).foregroundStyle(dim)
+                    }
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
