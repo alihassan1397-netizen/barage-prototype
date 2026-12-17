@@ -49,6 +49,10 @@
   .plcp i{font-style:normal;width:40px;height:40px;border-radius:50%;background:#fff;border:5px solid #e3141c;box-sizing:border-box;color:#111;
     display:flex;align-items:center;justify-content:center;font:800 17px/1 var(--cond,Barlow),sans-serif;flex:none}
   .plcp i.n3{font-size:14px}
+  .plcp{flex-wrap:wrap}.plcpb{flex-basis:100%;display:flex;align-items:center;justify-content:flex-end;gap:8px}.plcpb:empty{display:none}
+  .plcpb span{flex:1;color:#f2b705;font-size:12px;white-space:normal}
+  .plcpb button{border:0;border-radius:999px;padding:7px 12px;font:700 12px/1 Inter,-apple-system,system-ui,sans-serif;cursor:pointer;color:#fff;background:#2c2c32;outline:0}
+  .plcpb button.adm{background:#f2b705;color:#111}.plcpb button:disabled{opacity:.55}
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -165,6 +169,7 @@
     if (!camsOK(lat, lng) || hd == null || mps < 3) { if (shown) camCard(null); return; }
     let best = null;
     for (const c of r.cams) {
+      if (hidden.has(camKey(c))) continue;
       if (Math.abs(c[0] - lat) > 0.006 || Math.abs(c[1] - lng) > 0.007) continue;
       const d = hav(lat, lng, c[0], c[1]);
       if (d > AHEAD_M) continue;
@@ -193,11 +198,20 @@
 
   /* ---------- camera icons on the maps ---------- */
   const maps = new Set(); let LIB = null;
+  // cameras the admin removed (Supabase cam_hidden, Ali 08:44Z Dec 17)
+  const camKey = c => 'o:' + c[0].toFixed(5) + ',' + c[1].toFixed(5);
+  const hidden = new Set();
+  function loadHidden() {
+    const c = window.PL && PL.client; if (!c) return;
+    c.from('cam_hidden').select('cam').limit(5000).then(({ data }) => { if (!data) return; hidden.clear(); data.forEach(x => hidden.add(x.cam)); drawCams(); }).catch(() => {});
+  }
+  if (window.PL && PL.ready && PL.ready.then) PL.ready.then(loadHidden); else setTimeout(loadHidden, 3000);
   function camsGeo() {
     const f = [];
     for (const r of regs.values()) for (const c of r.cams) {
       if (!camsOK(c[0], c[1])) continue;
-      f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { t: c[2], l: c[3] || 0, k: c[2] === 1 ? 'plred' : 'plcam', c: c[2] === 1 ? '#ff6a00' : '#ff2d3d' } });
+      const key = camKey(c); if (hidden.has(key)) continue;
+      f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { key, la: c[0], lo: c[1], t: c[2], l: c[3] || 0, k: c[2] === 1 ? 'plred' : 'plcam', c: c[2] === 1 ? '#ff6a00' : '#ff2d3d' } });
     }
     return { type: 'FeatureCollection', features: f };
   }
@@ -286,7 +300,20 @@
     const name = red ? 'Red light camera' : t === 2 ? 'Average speed check' : 'Speed camera';
     const el = document.createElement('div'); el.className = 'plcp';
     const paint = lim => { el.innerHTML = `<img src="pl/ic/${red ? 'red' : 'cam'}.webp" alt=""><div><b>${name}</b><span>${lim ? 'Speed limit ' + lim + ' km/h' : 'Speed limit not mapped'}</span></div>${lim ? `<i class="${lim >= 100 ? 'n3' : ''}">${lim}</i>` : ''}`; };
-    paint(+f.properties.l); if (!+f.properties.l) { el.querySelector('span').textContent = 'Checking speed limit…'; limitAt(lat, lng, l => paint(l)); }
+    const key = f.properties.key, R = window.PLR;
+    const bar = document.createElement('div'); bar.className = 'plcpb';
+    const fillBar = () => {
+      if (!R || !key) { bar.innerHTML = ''; return; }
+      const n = R.flagN(key);
+      if (R.admin()) bar.innerHTML = `${n ? `<span>${n} ${n === 1 ? 'rider says' : 'riders say'} it's not there</span>` : ''}<button class="adm" data-rmc>Remove camera</button>`;
+      else if (R.signedIn()) bar.innerHTML = R.flaggedByMe(key) ? '<button disabled>Reported</button>' : '<button data-nt>Not there</button>';
+      else bar.innerHTML = '';
+      const b1 = bar.querySelector('[data-rmc]'), b2 = bar.querySelector('[data-nt]');
+      if (b1) b1.onclick = async e => { e.stopPropagation(); if (await R.removeCam(key, +f.properties.la, +f.properties.lo)) pop && pop.remove(); };
+      if (b2) b2.onclick = async e => { e.stopPropagation(); if (await R.flagCam(key, +f.properties.la, +f.properties.lo)) pop && pop.remove(); };
+    };
+    const paint0 = paint; const paintAll = l => { paint0(l); el.appendChild(bar); fillBar(); };
+    paintAll(+f.properties.l); if (!+f.properties.l) { el.querySelector('span').textContent = 'Checking speed limit…'; limitAt(lat, lng, l => paintAll(l)); }
     try { pop && pop.remove(); } catch (_) {}
     pop = new lib.Popup({ closeButton: false, closeOnClick: true, closeOnMove: true, offset: 16, className: 'plcpw', maxWidth: '260px' }).setLngLat([lng, lat]).setDOMContent(el).addTo(m);
   }
@@ -313,5 +340,5 @@
     };
   }
   hook('plLive'); hook('plRide');
-  window.PLOSM = { regionAt, camsOK, limitAt: (lat, lng, cb) => { const rg = regionAt(lat, lng); if (!rg) return cb(0); region(rg.id); limitAt(lat, lng, cb); } };
+  window.PLOSM = { regionAt, camsOK, hide: k => { hidden.add(k); drawCams(); }, limitAt: (lat, lng, cb) => { const rg = regionAt(lat, lng); if (!rg) return cb(0); region(rg.id); limitAt(lat, lng, cb); } };
 })();
