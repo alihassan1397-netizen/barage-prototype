@@ -162,7 +162,7 @@
     }
     const row = el.querySelector('#rpgM')?.parentElement || el.querySelector('#rpgF')?.parentElement;
     if (row && live(id) && !isBlk(id)) {
-      const m = document.createElement('button'); m.type = 'button'; m.className = 'btn'; m.textContent = 'Show on map';
+      const m = document.createElement('button'); m.type = 'button'; m.className = 'btn'; m.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Show on map';
       m.onclick = () => { close(); showOnMap(id); }; row.append(m);
     }
     const msg = el.querySelector('#rpgM'); if (msg) msg.onclick = () => { close(); setTimeout(() => dmOpen(id), 60); };
