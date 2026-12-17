@@ -253,16 +253,10 @@
     requestAnimationFrame(step);
   }
   const hasCams = () => { for (const r of regs.values()) if (r.cams.length) return true; return false; };
-  function watchIntro(m) {
-    const host = m.getContainer().closest('#lvMap');
-    const intro = () => !!host && host.classList.contains('lvintro');
-    m._plhold = intro(); m._plk = 0;
-    if (host) new MutationObserver(() => {
-      const was = m._plhold; m._plhold = intro();
-      if (m._plhold && !was) setK(m, 0);
-      else if (!m._plhold && was && hasCams()) fadeIn(m, 1600);   // the intro just handed over: fade in with the fly-in
-    }).observe(host, { attributes: true, attributeFilter: ['class'] });
-  }
+  // Ali 12:37Z Dec 17: the camera dots show during the Live intro zoom too, like the petrol dots (no hold while #lvMap.lvintro);
+  // they just fade in once the camera data has loaded.
+  function watchIntro(m) { m._plhold = false; m._plk = 0; }
+
   // Settings > Map > Speed cameras (Ali 11:43Z Dec 17): shows/hides the camera dots and icons on the maps only;
   // ride alerts (camera ahead, speed limit sign) are unchanged. On by default, off = localStorage pl:cams 'off'
   const camsOn = () => { try { return localStorage.getItem('pl:cams') !== 'off'; } catch (_) { return true; } };
