@@ -22,6 +22,8 @@
       let idle = 0; try { idle = X().rideIdleNow ? X().rideIdleNow() : 0; } catch (_) {}
       last = { keep: 1, ...nums(R), idle };
       post({ t: 'activity', op: on ? 'update' : 'start', t0: R.t0 || Date.now(), ...last });
+      /* TEMP (Ali 10:54Z Dec 17, island blank on 0.2.6): record that the page did ask the app to start it */
+      if (!on) { try { const ver = (navigator.userAgent.match(/PitleanApp\/([\w.]+)/) || [])[1] || '?'; PL.client && PL.client.from('app_diag').insert({ d: { kind: 'liveact-js', ver, op: 'start', hasAct: typeof N.actStatus } }).then(() => {}, () => {}); } catch (_) {} }
       on = true;
     } else if (on) {
       on = false; told = 0; logged = 0;
