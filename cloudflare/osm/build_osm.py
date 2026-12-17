@@ -140,7 +140,7 @@ class Main(osmium.SimpleHandler):
         t = n.tags
         if t.get("amenity") == "fuel":
             self.add_fuel(("n", n.id), n.location.lat, n.location.lon, t)
-        if "name" in t:
+        if "name" in t or t.get("tourism") == "viewpoint":
             self.add_place(("n", n.id), n.location.lat, n.location.lon, t)
         if t.get("highway") == "traffic_signals":
             self.signals.append((n.location.lat, n.location.lon))
@@ -315,11 +315,13 @@ def clean_fuel(items):
 PLACE_CATS = ["view", "beach", "water", "park", "landmark", "heritage", "desert", "mountain"]
 NOT_PUBLIC = re.compile(r"palace|qasr\b|villa|residence|residential|compound|farm|\bclub\b|hotel|resort|private|camp\b|majlis|"
                         r"قصر|فيلا|مزرعة|سكن|نادي|فندق|منتجع|خاص", re.I)
-PARK_MIN_M2 = 25000   # small neighbourhood parks are left out
+PARK_MIN_M2 = 60000   # small neighbourhood parks are left out (unless famous: wikidata)
+GENERIC = re.compile(r"^(ruins?|lake|park|beach|viewpoint|آثار.*|بئر.*|قلبان.*|سد ماء)$", re.I)
 
 
 def place_name(t):
-    return (t.get("name:en") or t.get("name") or "").strip()
+    n = (t.get("name:en") or t.get("name") or "").strip()
+    return n or ("Viewpoint" if t.get("tourism") == "viewpoint" else "")
 
 
 def area_m2(ll):
@@ -348,22 +350,30 @@ def place_cat(t, area=0.0):
         return None
     tour, nat, hist, leis = t.get("tourism"), t.get("natural"), t.get("historic"), t.get("leisure")
     low = name.lower()
+    famous = bool(t.get("wikidata") or t.get("wikipedia"))
+    if t.get("amenity") or t.get("shop") or t.get("office") or t.get("craft") or t.get("historic") == "well":
+        return None
     if tour == "viewpoint":
         return 0
+    if GENERIC.match(name) and not famous:
+        return None
     if nat == "beach":
         return 1
     if leis == "marina" or t.get("waterway") == "dam" or (t.get("water") in ("reservoir", "lake") and tour == "attraction") \
-            or re.search(r"corniche|waterfront|promenade|kornish|كورنيش|الواجهة البحرية", low):
+            or (re.search(r"corniche|waterfront|promenade|kornish|كورنيش|الواجهة البحرية", low) and t.get("highway") not in ("footway", "path", "service", "residential")):
         return 2
     if leis in ("park", "nature_reserve") or t.get("boundary") == "protected_area":
-        return 3 if (area >= PARK_MIN_M2 or leis == "nature_reserve" or t.get("boundary") == "protected_area" or tour == "attraction") else None
-    if hist in ("fort", "castle", "archaeological_site", "ruins", "city_gate", "tower") or t.get("castle_type"):
+        return 3 if (area >= PARK_MIN_M2 or leis == "nature_reserve" or famous) else None
+    if hist in ("fort", "castle", "city_gate") or t.get("castle_type"):
         return 5
-    if nat in ("sand", "dune") and tour == "attraction":
+    if hist in ("archaeological_site", "ruins", "tower") and (famous or tour == "attraction"):
+        return 5
+    if nat in ("sand", "dune") and (tour == "attraction" or famous):
         return 6
-    if nat in ("peak", "valley", "cliff", "gorge") and tour == "attraction":
+    if nat in ("peak", "valley", "cliff", "gorge", "volcano", "cave_entrance", "arch") and (tour == "attraction" or famous):
         return 7
-    if tour in ("attraction", "museum") or hist in ("monument", "memorial") or t.get("man_made") == "lighthouse":
+    if (tour in ("attraction", "museum") or hist in ("monument", "memorial") or t.get("man_made") == "lighthouse") and famous \
+            and t.get("building") not in ("mosque", "church") and t.get("amenity") != "place_of_worship":
         return 4
     return None
 
