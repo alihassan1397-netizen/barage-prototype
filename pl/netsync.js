@@ -1,6 +1,6 @@
 /* Online/offline + synced/unsynced indicator, and offline launch (Ali 16:02-16:03Z Dec 16).
    - Registers sw.js so the app opens with no connection (phones and the iPhone app only).
-   - A small pill drops in under the status bar while offline ("Offline · saved on this phone"),
+   - A small pill drops in under the status bar (the app moves down to make room, so it covers nothing) while offline ("Offline · saved on this phone"),
      turns into "Syncing…" when the connection is back, then "All synced" and slides away.
    - Settings (account box) always shows the state: Online/Offline · All synced / Not synced yet · last sync time.
    State comes from PL.syncInfo() and the 'pl:sync' event (pl/auth.js). */
@@ -13,11 +13,20 @@
 
   const css = document.createElement('style');
   css.textContent = `
-#plNs{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);z-index:2147483000;display:flex;align-items:center;gap:7px;
+#plNs{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:2147483000;display:flex;align-items:center;gap:7px;
   height:30px;padding:0 13px 0 10px;border-radius:15px;background:rgba(22,22,25,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.07);color:#fff;font:600 12.5px/1 Inter,system-ui,sans-serif;white-space:nowrap;
-  transform:translate(-50%,24px) scale(.96);opacity:0;pointer-events:none;transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .3s}
+  transform:translate(-50%,-44px) scale(.96);opacity:0;pointer-events:none;transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .3s}
 #plNs.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+/* Ali 10:06Z Dec 17: the pill must never cover anything. It drops in at the top and the app moves down
+   to make room for it (page content, sub pages and the full-screen Live map), then moves back up. */
+html{--plns:0px}
+html.plns{--plns:42px}
+html.plns body.recup{--plns:0px}
+body{overflow-anchor:none;padding-top:var(--plns);transition:padding-top .42s cubic-bezier(.2,.9,.25,1)}
+html body .upg{top:var(--plns)!important}
+html body .mapc.lvmap.lvfs,html body .lvfs{top:var(--plns)!important;transition:top .42s cubic-bezier(.2,.9,.25,1)}
+html body .mapc.full:not(.lvfs){top:var(--plns)!important}
 #plNs i{width:8px;height:8px;border-radius:50%;flex:none;background:#f5a524;box-shadow:0 0 0 3px rgba(245,165,36,.18)}
 #plNs.ok i{background:#1fae55;box-shadow:0 0 0 3px rgba(31,174,85,.2)}
 #plNs.sy i{background:transparent;box-shadow:none;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;width:11px;height:11px;animation:plNsR .8s linear infinite}
@@ -44,22 +53,19 @@ body.recup #plNs{display:none}
   function el() {
     if (pill) return pill;
     pill = document.createElement('div'); pill.id = 'plNs'; pill.setAttribute('role', 'status'); pill.setAttribute('aria-live', 'polite');
-    pill.onclick = () => { if (pill.classList.contains('ok')) pill.classList.remove('on'); };
+    pill.onclick = () => { if (pill.classList.contains('ok')) hide(); };
     document.body.appendChild(pill);
     return pill;
   }
-  /* sits just above the bottom bar, like the app's other small notices */
-  function place(p) {
-    const d = document.getElementById('dock'), r = d && d.getBoundingClientRect();
-    p.style.bottom = r && r.height && getComputedStyle(d).display !== 'none' && r.top < innerHeight ? (innerHeight - r.top + 12) + 'px' : '';
-  }
+  /* the pill sits at the top; html.plns makes the app step down so nothing is under it */
+  const room = on => document.documentElement.classList.toggle('plns', on);
   function show(kind, html, ms) {
-    const p = el(); clearTimeout(hideT); place(p);
-    p.className = kind; p.innerHTML = html;
+    const p = el(); clearTimeout(hideT);
+    p.className = kind; p.innerHTML = html; room(true);
     requestAnimationFrame(() => p.classList.add('on'));
-    if (ms) hideT = setTimeout(() => p.classList.remove('on'), ms);
+    if (ms) hideT = setTimeout(() => { p.classList.remove('on'); room(false); }, ms);
   }
-  function hide() { if (pill) { clearTimeout(hideT); pill.classList.remove('on'); } }
+  function hide() { if (pill) { clearTimeout(hideT); pill.classList.remove('on'); room(false); } }
 
   function render() {
     const s = info();
