@@ -190,7 +190,8 @@
   #plg .pl-f>span{display:block;font-size:14px;color:#9a9aa2;margin:0 0 7px}
   #plg input.pl-i{width:100%;box-sizing:border-box;background:#1a1a1e;border:1.5px solid transparent;color:#fff;border-radius:16px;
     padding:16px 16px;font:inherit;font-size:17px;outline:none;transition:border-color .2s,background .2s;-webkit-appearance:none}
-  #plg input.pl-i:focus{border-color:#e8304a;background:#1e1e22}
+  #plg input.pl-i:focus{border-color:rgba(255,255,255,.22);background:#1e1e22}
+  #plg input.pl-i.pl-bad{border-color:#e8304a}
   #plg input.pl-i::placeholder{color:#5e5e66}
   #plg .pl-rev{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1),opacity .3s}
   #plg .pl-rev>div{overflow:hidden}
@@ -247,7 +248,7 @@
   #plm button{width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-weight:600;font-size:16px;background:#ff2d3d;color:#fff;cursor:pointer}
   #plm .pl-ic{font-size:40px;line-height:1}
   #plm input{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:14px;padding:12px 8px;font:inherit;font-size:26px;font-weight:600;letter-spacing:.5em;text-align:center;outline:none;margin:0 0 6px}
-  #plm input:focus{border-color:#ff2d3d}
+  #plm input:focus{border-color:rgba(255,255,255,.3)}
   #plm .pl-er{color:#ff6b6b;font-size:14px;min-height:20px;margin:0 0 8px}
   #plm button.pl-g{background:rgba(255,255,255,.07);color:#f4f4f5;margin-top:8px}
   #plm button[disabled]{opacity:.5;pointer-events:none}
@@ -317,7 +318,15 @@
     return gate;
   }
   const $ = s => gate.querySelector(s);
-  const err = t => { const e = $('.pl-er'); if (e) e.textContent = t || ''; };
+  const err = t => {
+    const e = $('.pl-er'); if (e) e.textContent = t || '';
+    /* fields only turn red when the details were wrong (not for a lost connection); typing clears it */
+    if (t && /connection|internet|server|too many|try again later/i.test(t)) t = '';
+    gate.querySelectorAll('input.pl-i').forEach(i => {
+      i.classList.toggle('pl-bad', !!t && i.offsetParent !== null && i.tabIndex >= 0);
+      if (!i._plBad) { i._plBad = 1; i.addEventListener('input', () => gate.querySelectorAll('input.pl-bad').forEach(x => x.classList.remove('pl-bad'))); }
+    });
+  };
   async function busy(btn, fn) {
     const t = btn.innerHTML; btn.disabled = true; btn.textContent = 'Please wait…'; err('');
     try { await fn(); } catch (e) { err(niceErr(e)); } finally { if (btn.isConnected) { btn.disabled = false; btn.innerHTML = t; } }

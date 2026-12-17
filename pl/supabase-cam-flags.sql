@@ -1,0 +1,4 @@
+-- Applied live Dec 17 as migration cam_flags_and_hidden (see that migration for the full text).
+-- cam_flags: riders say a camera is not there; key 'o:<lat>,<lng>' (OpenStreetMap, 5 decimals) or 'r:<report id>'.
+--   insert own (max 30/day), select/delete own, admin (is_admin()) selects/deletes all.
+-- cam_hidden: OpenStreetMap cameras the admin removed; everyone reads, only admin inserts/deletes.
