@@ -1,19 +1,19 @@
 name: OSM speed limits and cameras
 # Weekly: download the Gulf states OpenStreetMap extract from Geofabrik, keep roads with speed limits,
-# camera points and petrol stations (fuel.json), and publish them to pitlean.com/osm/gcc/ (kept across site deploys as "extra" files).
+# camera points, petrol stations (fuel.json) and public places for the Bored button (places.json), and publish them to pitlean.com/osm/gcc/ (kept across site deploys as "extra" files).
 # Data (c) OpenStreetMap contributors, ODbL.
 on:
   schedule:
     - cron: "17 2 * * 1"
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-bxx07p, claude/project-thread-nkcx2c]
+    branches: [main, claude/project-thread-bxx07p]
     paths: [cloudflare/osm/**, .github/workflows/osm-data.yml]
 concurrency:
   group: osm-data
   cancel-in-progress: true
 permissions:
-  contents: write  # TEMP (places preview), back to read before merge
+  contents: read
   id-token: write
 jobs:
   build:
@@ -68,12 +68,6 @@ jobs:
             /tmp/out/osm/gcc/index.json
             /tmp/out/osm/gcc/fuel.json
             /tmp/out/osm/gcc/places.json
-      - name: TEMP places preview commit (removed before merge)
-        if: github.ref == 'refs/heads/claude/project-thread-nkcx2c'
-        run: |
-          mkdir -p data-preview && cp /tmp/out/osm/gcc/places.json /tmp/out-summary.txt data-preview/
-          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add data-preview && git commit -m "places preview" && git push
       - name: Publish to pitlean.com/osm/
         if: github.ref == 'refs/heads/main'
         run: |

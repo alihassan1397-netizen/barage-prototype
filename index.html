@@ -27,6 +27,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/crash.js?v=5"></script>
 <script src="pl/osmspeed.js?v=11"></script>
 <script src="pl/fuel.js?v=4"></script>
+<script src="pl/bored.js?v=1"></script>
 <script src="pl/places.js?v=2"></script>
 <script src="pl/chat.js?v=5"></script>
 <script src="pl/social.js?v=7"></script>
@@ -2076,7 +2077,7 @@ function drawMap0(ctx,W,H,v,o={}){
   if(!o.thumb&&!o.pins)for(const p of S.places){if(!p.name)continue;const x=X(MX(p.lng)),y=Y(MY(p.lat));if(x<-40||x>W+40||y<-20||y>H+20)continue;ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle=acc;ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);ctx.restore();ctx.font='800 14px "Barlow Condensed",sans-serif';lab(p.name.toUpperCase(),x+10,y,'#fff')}
   /* landmarks */
   ctx._lml=[];
-  if(!o.thumb&&z>=9)for(const l of lmAll()){const x=X(MX(l.lng)),y=Y(MY(l.lat));if(x<-40||x>W+40||y<-40||y>H+40)continue;
+  if(!o.thumb&&z>=9&&window.PLBORED&&PLBORED.on())for(const l of lmAll()){const x=X(MX(l.lng)),y=Y(MY(l.lat));if(x<-40||x>W+40||y<-40||y>H+40)continue;
     /* modern flat 2D pin (Ali): red teardrop, dark disc, heart; billboarded so pin + label stay upright together on rotate/tilt */
     const hot=l.kind==='Landmark',lc=hot?'#ff3b47':'#4fc3f7',tl=(v.tilt||0)*Math.PI/180;
     ctx.beginPath();ctx.ellipse(x,y+1,7,2.6,0,0,7);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();
@@ -2690,6 +2691,7 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
     ${bellBtn().replace('class="ibtn glass bell"','class="rb bell"').replace('</button>','<small>Alerts</small></button>')}
     <button type="button" class="rb${pbOn?' on':''}" id="lrPb" aria-label="Pass-by alerts ${pbOn?'on':'off'}"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M3 19a4 4 0 0 1 8 0M13 19a4 4 0 0 1 8 0"/>${pbOn?'<path d="M10.5 4.5 12 3l1.5 1.5"/>':'<path d="M3 3l18 18"/>'}</svg><small>Pass-by</small></button>
     <button type="button" class="rb${S.me.spdHide?'':' on'}" id="lrSp" aria-label="Live speed ${S.me.spdHide?'hidden':'shared'}"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>${S.me.spdHide?'<path d="M3 3l18 18"/>':''}</svg><small>Speed</small></button>
+    <button type="button" class="rb" id="lrBd" aria-pressed="false" aria-label="Bored: places to ride to"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor"/></svg><small>Bored</small></button>
    </div>${gvsHTML('lvgv')}${gvbHTML('lgvb lgvbl')}<button type="button" class="lvloc" id="lvLoc" data-keep-pop aria-label="Go to my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
   ${LM_SUGGEST?`<button class="btn wide" id="lmAdd" type="button" style="margin-top:10px">${ICO.pin} Suggest a place</button>`:''}`;
   $('#lvSr').onclick=e=>{e.stopPropagation();window.PLFind?PLFind.open(e.currentTarget):findRidersSheet()};
@@ -3015,12 +3017,12 @@ const LMK_BASE=[{id:'lm-le-qudra',n:'Last Exit Al Qudra',kind:'Landmark',lat:24.
  {id:"lm-rak-dhayah",n:"Dhayah Fort",kind:"Landmark",lat:25.8835,lng:56.061,note:"Hilltop fort north of RAK city."},
  {id:"lm-ajm-corniche",n:"Ajman Corniche",kind:"Meet spot",lat:25.4049,lng:55.4303,note:"Beachfront road with cafes."},
  {id:"lm-uaq-corniche",n:"Umm Al Quwain Corniche",kind:"Scenic road",lat:25.564,lng:55.553,note:"Quiet seafront of the old town."}];
-const LMK_KINDS=['Landmark','Ride destination','Meet spot','Cafe stop','Scenic road'];
+const LMK_KINDS=['Landmark','Ride destination','Meet spot','Cafe stop','Scenic road'];window.LMK_BASE=LMK_BASE;/* pl/bored.js shows these with the GCC places */
 function lmAll(){return [...LMK_BASE,...(S.lmk||[])]}
 const LM_SUGGEST=false; /* Ali 2026-12-11: 'Suggest a place' removed for now; flip to true to bring it back */
 function isAdmin(){return LM_SUGGEST&&S.me.admin!==false} /* prototype: you are the admin. Native: admin role on the server */
 function lmPending(){return (S.lmReq||[]).filter(r=>r.st==='pending')}
-function lmPick(v,p){if(Math.log2(v.k)<9)return false;let best=null,bd=30;for(const l of lmAll()){const x=(MX(l.lng)-v.cx)*v.k+v.W/2,y=(MY(l.lat)-v.cy)*v.k+v.H/2-12,d=Math.hypot(x-p[0],y-p[1]);if(d<bd){bd=d;best=l}}if(!best)return false;lmPop(best,TAPC);return true}
+function lmPick(v,p){if(Math.log2(v.k)<9||!(window.PLBORED&&PLBORED.on()))return false;let best=null,bd=30;for(const l of lmAll()){const x=(MX(l.lng)-v.cx)*v.k+v.W/2,y=(MY(l.lat)-v.cy)*v.k+v.H/2-12,d=Math.hypot(x-p[0],y-p[1]);if(d<bd){bd=d;best=l}}if(!best)return false;lmPop(best,TAPC);return true}
 /* Ali: tapping a place on the map opens a small menu right next to it (not a big sheet). Details (photo/note) one tap further. */
 let TAPC=null,TMENU=null;
 function closeTMenu(){const m=TMENU;if(!m)return;TMENU=null;document.removeEventListener('pointerdown',m._out,true);m.classList.remove('on');setTimeout(()=>m.remove(),180)}

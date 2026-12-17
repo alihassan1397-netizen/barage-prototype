@@ -315,6 +315,9 @@ def clean_fuel(items):
 PLACE_CATS = ["view", "beach", "water", "park", "landmark", "heritage", "desert", "mountain"]
 NOT_PUBLIC = re.compile(r"palace|qasr\b|villa|residenc|residential|compound|farm|\bclub\b|hotel|resort|private|camp\b|majlis|rental|charter|"
                         r"guard|terminal|office|tower [a-z]\b|\b(one|five|trident|rufi) waterfront|oriental|ritz|hilton|marriott|sofitel|hyatt|"
+                        r"منزل|بيت|جوازات|كامب|مكتب|شركة|hydraulic|pump|substation|\bicad\b|^ip\b|^road-?\w?$|^[a-z]+-[a-z]$|"
+                        r"\bhome\b|workers|sports complex|chalet|"
+                        r"mosque|masjid|مسجد|جامع|engineering|\bllc\b|trading|company|contracting|"
                         r"sheraton|westin|rotana|kempinski|four seasons|shangri|fairmont|intercontinental|radisson|novotel|"
                         r"قصر|فيلا|مزرعة|سكن|نادي|فندق|منتجع|خاص", re.I)
 PARK_MIN_M2 = 60000   # small neighbourhood parks are left out (unless famous: wikidata)
@@ -362,6 +365,9 @@ def place_cat(t, area=0.0):
     tour, nat, hist, leis = t.get("tourism"), t.get("natural"), t.get("historic"), t.get("leisure")
     low = name.lower()
     famous = bool(t.get("wikidata") or t.get("wikipedia"))
+    # codes and numbers, not place names (oil well pads "AAN2037", "Ufuq WSW-4", phone numbers, "1484m")
+    if not famous and (sum(ch.isdigit() for ch in name) >= 3 or re.search(r"\b[A-Z]{2,}[- ]?\d", name) or re.match(r"^[\d\s+m.-]+$", name)):
+        return None
     if t.get("amenity") or t.get("shop") or t.get("office") or t.get("craft") or t.get("historic") == "well":
         return None
     if tour == "viewpoint":
