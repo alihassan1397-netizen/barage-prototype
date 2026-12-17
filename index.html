@@ -37,7 +37,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/invites.js?v=2"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=3"></script>
-<script src="pl/sfx.js?v=4"></script>
+<script src="pl/sfxdata.js?v=1"></script>
+<script src="pl/sfx.js?v=5"></script>
 <script src="pl/ui.js?v=4"></script>
 <script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
@@ -4529,8 +4530,6 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
     const e=eio(k(t,0,2.6)),l0=(tg[0]-115*(1-e))*Math.PI/180,p0=(tg[1]*e)*Math.PI/180,sp0=Math.sin(p0),cp0=Math.cos(p0);
     const pr=(lo,sla,cla)=>{const dl=lo-l0,cd=Math.cos(dl);return[cla*Math.sin(dl),cp0*sla-sp0*cla*cd,sp0*sla+cp0*cla*cd]};
     /* layers growing out of the core */
-    /* Ali 17:18Z Dec 16: the click-click + ding plays with the globe turning red: clicks as the red core and dark red ring grow out, the ding as the red globe reaches full size (t .64) */
-    if(t>=.44&&!snd){snd=1;try{window.sfx&&sfx('intro')}catch(_){}}
     const Ls=[[1,'#18191b',.38,1.05],[.8,'#2a2a2d',.24,.86],[.5,'#6e0c15',.11,.64],[.24,acc,0,.46]],fade=1-k(t,1.0,1.55);
     for(let i=0;i<Ls.length;i++){const[f,c,a,b]=Ls[i],r=R*f*eo(k(t,a,b));if(r<.5)continue;g.globalAlpha=i?fade:1;if(i&&fade<=0)continue;g.fillStyle=c;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();
       if(i){g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1;g.stroke()}}
@@ -4547,6 +4546,8 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
       for(let i=0;i<D.length;i+=4){const q=pr(D[i],D[i+1],D[i+2]);if(q[2]<=.02)continue;const X=q[0]*R,Y=q[1]*R,d=Math.hypot(X,Y);if(d>rr)continue;const s=z*Math.min(1,(rr-d)/(R*.12))*(.45+.55*q[2]);g.fillRect(cx+X-s/2,cy-Y-s/2,s,s)}}
     /* your spot */
     const mk=k(t,2.05,2.6);
+    /* Ali 08:40Z Dec 17: map opening sound lands on the red target lock. Sound 7C (whoosh, click, ding) peaks 0.35 s in, so it starts 0.25 s before the target appears (t 1.55) and peaks as the ring snaps shut */
+    if(t>=1.55&&!snd){snd=1;try{window.sfx&&sfx('intro')}catch(_){}}
 if(mk>0){const q=pr(tg[0]*Math.PI/180,Math.sin(tg[1]*Math.PI/180),Math.cos(tg[1]*Math.PI/180));if(q[2]>0){const X=cx+q[0]*R,Y=cy-q[1]*R,rm=6+14*(1-eo(mk));
       g.strokeStyle=acc;g.lineWidth=2;g.beginPath();g.arc(X,Y,rm,0,7);g.stroke();g.fillStyle=acc;g.beginPath();g.arc(X,Y,3,0,7);g.fill();g.lineWidth=1.5;g.beginPath();
       for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(X+a*(rm+4),Y+b*(rm+4));g.lineTo(X+a*(rm+11),Y+b*(rm+11))}g.stroke();
