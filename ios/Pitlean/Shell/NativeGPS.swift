@@ -127,6 +127,8 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
             mgr.showsBackgroundLocationIndicator = !always
         }
         if !always, bgSession == nil, #available(iOS 17.0, *) { bgSession = CLBackgroundActivitySession() }
+        // switched to Always: the While Using session (which forces the blue bubble) is no longer needed
+        if always, bgSession != nil, #available(iOS 17.0, *) { (bgSession as? CLBackgroundActivitySession)?.invalidate(); bgSession = nil }
         paused = false; movedAt = Date()
         mgr.startUpdatingLocation()
     }
