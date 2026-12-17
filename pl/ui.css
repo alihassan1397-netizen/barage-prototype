@@ -721,3 +721,12 @@ html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
 
 /* Photo avatars: keep the picture square inside the circle (a tall photo used to spill past the grid cell and get cut, Dec 17) */
 .av>img{width:100%;height:auto!important;aspect-ratio:1/1;min-width:0;min-height:0;object-fit:cover}
+
+/* Ride screen top row (Ali 11:04Z Dec 17): collapse button left, timer pinned to the right edge, status pills centered on screen */
+#rec:not(.mapv):not(.rtst) .rtop{display:grid!important;grid-template-columns:1fr auto auto auto 1fr;align-items:center;column-gap:0}
+#rec:not(.mapv):not(.rtst) .rtop>#rMin{grid-column:1;justify-self:start}
+#rec:not(.mapv):not(.rtst) .rtop>#gps{grid-column:2}
+#rec:not(.mapv):not(.rtst) .rtop>#net{grid-column:3;margin-left:8px}
+#rec:not(.mapv):not(.rtst) .rtop>#sen{grid-column:4;margin-left:8px}
+#rec:not(.mapv):not(.rtst) .rtop>b{grid-column:5;justify-self:end;margin-left:8px;font-variant-numeric:tabular-nums}
+#rec:not(.mapv):not(.rtst) .rtop>.sp,#rec:not(.mapv):not(.rtst) .rtop>.mushow{display:none!important}
