@@ -84,7 +84,7 @@
     const pv = el.cloneNode(true); pv.classList.remove('gn', 'gc', 'miSw', 'miBack', 'held', 'lift'); pv.style.transform = '';
     pv.querySelectorAll('.miHint').forEach(x => x.remove());
     const p = document.createElement('div'); p.className = 'plmi'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Message info'); p.dataset.scroll = '1';
-    p.innerHTML = `<div class="mih"><button type="button" aria-label="Back">${icBack}</button><b>Message info</b></div><div class="mib" data-scroll><div class="mipv"></div><div class="mic"></div>${m.u === 'me' ? `<div class="minote">Delivered means it reached ${esc(name)}'s phone. Seen means they opened the chat.</div>` : ''}</div>`;
+    p.innerHTML = `<div class="mih"><button type="button" aria-label="Back">${icBack}</button><b>Message info</b></div><div class="mib" data-scroll><div class="mipv"></div><div class="mic"></div>${m.u === 'me' ? `<div class="minote">${window.PLR && PLR.st(peerId) === 'out' ? `This is a chat request. Seen shows once ${esc(name)} accepts it. ` : ''}Delivered means it reached ${esc(name)}'s phone. Seen means they opened the chat.</div>` : ''}</div>`;
     p.querySelector('.mipv').append(pv);
     const draw = () => { const k = [m.p, m.f, m.id, m.dl, m.rt].join(); if (k === p._k) return; p._k = k; p.querySelector('.mic').innerHTML = rows(m, name);
       const em = pv.querySelector('.cbub em'); if (em && m.u === 'me' && window.PLTK && !m.f) { const old = em.querySelector('.pltk'); old && old.remove(); em.insertAdjacentHTML('beforeend', PLTK.svg(PLTK.state(m))); } };
