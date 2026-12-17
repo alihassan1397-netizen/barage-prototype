@@ -4,7 +4,7 @@
      refreshed in the background, so launches are fast and work offline.
    - OpenFreeMap map tiles: kept on the phone (up to MAX_TILES) so places you've seen still draw offline.
    - Supabase (accounts, chats, live map, sync) is never cached: it always goes to the network. */
-const V = 'pl-1';
+const V = 'pl-2';
 const APP = V + '-app', TILES = 'pl-tiles';
 const MAX_TILES = 4000;
 const SHELL = './';
@@ -54,9 +54,12 @@ self.addEventListener('fetch', e => {
 /* the app page: fresh when the network answers within 3 s, else the saved copy */
 async function page(req) {
   const c = await caches.open(APP);
-  const net = fetch(req).then(r => { if (r.ok && r.type === 'basic') c.put(SHELL, r.clone()); return r; });
+  /* "/" is the website in a browser and the app with ?app=1 (or in the iPhone app): only the app page is kept for offline */
+  const app = new URL(req.url).searchParams.has('app') || /PitleanApp/i.test(navigator.userAgent);
+  const net = fetch(req).then(r => { if (app && r.ok && r.type === 'basic') c.put(SHELL, r.clone()); return r; });
   const saved = await c.match(SHELL);
   if (!saved) return net;
+  if (!app) return net.catch(() => saved);   /* the website: always the network; the saved app only when offline */
   return Promise.race([
     net.catch(() => saved),
     new Promise(res => setTimeout(() => res(saved), 3000))
