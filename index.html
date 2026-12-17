@@ -5102,18 +5102,70 @@ function nrdTick(dt){const box=$('#rLive');if(!box)return;let d=box.querySelecto
   d.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;d.classList.add('on')}
 window.BRG_HUD=()=>HUD;
 
-/* G-force history graph (Ali 10:55Z Dec 14): total G over the ride, faint 0.5 / 1.0 G lines, red line, top G marked */
-function gChart(m,r){const box=m.querySelector('.gch');if(!box)return;const cv=box.querySelector('canvas'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;const dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
-  const tr=r.track.filter(p=>p[5]!=null);if(tr.length<2)return;const t0=tr[0][2],t1=Math.max(t0+1,tr[tr.length-1][2]);let gm=0,im=0;tr.forEach((p,i)=>{if(p[5]>gm){gm=p[5];im=i}});
-  const top=Math.max(1,Math.ceil(gm/100*2)/2),pl=34,pr=8,pt=10,pb=18,X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr),Y=g=>pt+(1-g/top)*(H-pt-pb);
-  c.font='600 10px "Barlow Condensed",sans-serif';c.fillStyle='rgba(255,255,255,.45)';c.strokeStyle='rgba(255,255,255,.1)';c.lineWidth=1;c.textAlign='right';
-  for(let g=0;g<=top+1e-6;g+=.5){const y=Math.round(Y(g))+.5;c.beginPath();c.moveTo(pl,y);c.lineTo(W-pr,y);c.stroke();c.fillText(g.toFixed(1)+' G',pl-5,y+3)}
-  c.textAlign='left';c.fillText('0:00',pl,H-4);c.textAlign='right';c.fillText(clock(t1-t0),W-pr,H-4);
-  const sm=tr.map((p,i)=>{let a=0,n=0;for(let k=Math.max(0,i-1);k<=Math.min(tr.length-1,i+1);k++){a+=tr[k][5];n++}return a/n/100});
+/* G-force history graph (Ali 10:55Z Dec 14): total G over the ride, faint G lines, red line, top G marked.
+   Ali 11:02Z Dec 17: labels stay inside the card (no text in the rounded corner); drag a finger across = time, G, speed, lean
+   at that moment; tap = full screen chart with pinch / double tap zoom. gDraw is shared by the card and the zoom view. */
+function gData(r){const tr=(r.track||[]).filter(p=>p[5]!=null);if(tr.length<2)return null;const t0=tr[0][2],t1=Math.max(t0+1,tr[tr.length-1][2]);let gm=0,im=0;tr.forEach((p,i)=>{if(p[5]>gm){gm=p[5];im=i}});
+  const sm=tr.map((p,i)=>{let a=0,n=0;for(let k=Math.max(0,i-1);k<=Math.min(tr.length-1,i+1);k++){a+=tr[k][5];n++}return a/n/100});return{tr,t0,t1,gm,im,sm}}
+function gIdx(D,t){const a=D.tr;let lo=0,hi=a.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m][2]<t)lo=m;else hi=m}return Math.abs(a[lo][2]-t)<=Math.abs(a[hi][2]-t)?lo:hi}
+function gDraw(cv,D,o){o=o||{};const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return null;const dpr=Math.min(3,devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const c=cv.getContext('2d');c.setTransform(dpr,dpr*0,0,dpr,0,0);c.clearRect(0,0,W,H);const big=!!o.big,v0=o.v0!=null?o.v0:D.t0,v1=o.v1!=null?o.v1:D.t1,tr=D.tr;
+  const i0=Math.max(0,gIdx(D,v0)-1),i1=Math.min(tr.length-1,gIdx(D,v1)+1),raw=big&&(i1-i0)<W/5;const val=i=>tr[i][5]/100;let vm=0;for(let i=i0;i<=i1;i++)vm=Math.max(vm,val(i));
+  const st=big?(vm>1.2?.5:.25):.5,top=Math.max(big?.5:1,Math.ceil((big?vm*1.08:D.gm/100)/st)*st);
+  const bare=!!o.bare,fs=big?12:11,pl=bare?0:big?44:38,pr=bare?0:big?10:6,pt=bare?4:big?14:8,pb=bare?2:big?22:20,X=t=>pl+(t-v0)/(v1-v0)*(W-pl-pr),Y=g=>pt+(1-g/top)*(H-pt-pb),acc=getComputedStyle(document.body).getPropertyValue('--acc').trim()||'#ff2d3d';
+  c.font=`600 ${fs}px "Barlow Condensed",sans-serif`;c.fillStyle='rgba(255,255,255,.45)';c.strokeStyle='rgba(255,255,255,.1)';c.lineWidth=1;c.textAlign='right';c.textBaseline='middle';
+  if(!bare)for(let g=0;g<=top+1e-6;g+=st){const y=Math.round(Y(g))+.5;c.beginPath();c.moveTo(pl,y);c.lineTo(W-pr,y);c.stroke();c.fillText((st<.5?g.toFixed(2):g.toFixed(1))+' G',pl-6,y)}
+  c.textBaseline='alphabetic';const ty=H-5;
+  if(big){const span=v1-v0,steps=[5,10,15,30,60,120,300,600,900,1800,3600],sp=steps.find(s=>span/s<=Math.max(2,Math.floor((W-pl-pr)/56)))||7200;c.textAlign='center';for(let t=Math.ceil((v0-D.t0)/sp)*sp+D.t0;t<=v1;t+=sp){const x=X(t);if(x<pl+14||x>W-pr-14)continue;c.fillText(clock(t-D.t0),x,ty)}}
+  else if(!bare){c.textAlign='left';c.fillText('0:00',pl,ty);c.textAlign='right';c.fillText(clock(D.t1-D.t0),W-pr,ty)}
+  c.save();c.beginPath();c.rect(pl,0,W-pl-pr,H);c.clip();
   const gr=c.createLinearGradient(0,pt,0,H-pb);gr.addColorStop(0,'rgba(255,45,61,.35)');gr.addColorStop(1,'rgba(255,45,61,0)');
-  c.beginPath();c.moveTo(X(tr[0][2]),Y(0));tr.forEach((p,i)=>c.lineTo(X(p[2]),Y(sm[i])));c.lineTo(X(tr[tr.length-1][2]),Y(0));c.closePath();c.fillStyle=gr;c.fill();
-  c.beginPath();tr.forEach((p,i)=>i?c.lineTo(X(p[2]),Y(sm[i])):c.moveTo(X(p[2]),Y(sm[i])));c.strokeStyle=getComputedStyle(document.body).getPropertyValue('--acc').trim()||'#ff2d3d';c.lineWidth=2;c.lineJoin='round';c.stroke();
-  const mx=X(tr[im][2]),my=Y(gm/100);c.fillStyle='#fff';c.beginPath();c.arc(mx,my,3.5,0,7);c.fill();c.font='800 12px "Barlow Condensed",sans-serif';c.textAlign=mx>W-60?'right':'left';c.fillText((gm/100).toFixed(2)+' G',mx+(mx>W-60?-7:7),Math.max(12,my-4))}
+  c.beginPath();c.moveTo(X(tr[i0][2]),Y(0));for(let i=i0;i<=i1;i++)c.lineTo(X(tr[i][2]),Y(val(i)));c.lineTo(X(tr[i1][2]),Y(0));c.closePath();c.fillStyle=gr;c.fill();
+  c.beginPath();for(let i=i0;i<=i1;i++)i>i0?c.lineTo(X(tr[i][2]),Y(val(i))):c.moveTo(X(tr[i][2]),Y(val(i)));c.strokeStyle=acc;c.lineWidth=big?2.2:2;c.lineJoin='round';c.stroke();
+  if(raw&&(i1-i0)<W/12){c.fillStyle=acc;for(let i=i0;i<=i1;i++){c.beginPath();c.arc(X(tr[i][2]),Y(val(i)),2.6,0,7);c.fill()}}
+  const im=D.im,mt=tr[im][2];if(!bare&&o.cur==null&&mt>=v0&&mt<=v1){const mx=X(mt),my=Y(val(im));c.fillStyle='#fff';c.beginPath();c.arc(mx,my,3.5,0,7);c.fill();c.font=`800 ${big?13:12}px "Barlow Condensed",sans-serif`;const rt=mx>W-70;c.textAlign=rt?'right':'left';c.fillText('Top '+(D.gm/100).toFixed(2)+' G',mx+(rt?-7:7),Math.max(pt+10,my-5))}
+  c.restore();
+  if(o.cur!=null){const i=o.cur,p=tr[i],x=X(p[2]),y=Y(val(i));c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1;c.beginPath();c.moveTo(Math.round(x)+.5,pt);c.lineTo(Math.round(x)+.5,H-pb);c.stroke();
+    c.fillStyle=acc;c.beginPath();c.arc(x,y,6,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x,y,3,0,7);c.fill();
+    if(!big){const txt=`${clock(p[2]-D.t0)}  ·  ${(p[5]/100).toFixed(2)} G  ·  ${p[3]|0} km/h  ·  ${Math.abs(p[4]|0)}° lean`;c.font='700 12px "Barlow Condensed",sans-serif';const tw=c.measureText(txt).width+16,bx=Math.max(pl,Math.min(W-pr-tw,x-tw/2));
+      c.fillStyle='rgba(12,12,14,.92)';c.beginPath();c.roundRect?c.roundRect(bx,1,tw,20,10):c.rect(bx,1,tw,20);c.fill();c.fillStyle='#fff';c.textAlign='left';c.textBaseline='middle';c.fillText(txt,bx+8,11.5);c.textBaseline='alphabetic'}}
+  return{X,pl,pr,W,v0,v1,tAt:x=>v0+(x-pl)/(W-pl-pr)*(v1-v0)}}
+/* scrub on any chart canvas: horizontal drag shows the moment under the finger (vertical drags still scroll the page) */
+function gScrub(cv,D,get,set,onTap){let st=null;const idx=e=>{const b=cv.getBoundingClientRect(),g=get();if(!g)return null;return gIdx(D,Math.max(g.v0,Math.min(g.v1,g.tAt(e.clientX-b.left))))};let last=-1;
+  const show=i=>{if(i==null||i===last)return;last=i;set(i);try{window.plHaptic&&plHaptic('selection')}catch(_){}};
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;st={x:e.clientX,y:e.clientY,t:performance.now(),on:e.pointerType==='mouse'?0:0,id:e.pointerId}});
+  cv.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;const dx=Math.abs(e.clientX-st.x),dy=Math.abs(e.clientY-st.y);if(!st.on){if(dx>6&&dx>dy){st.on=1;try{cv.setPointerCapture(e.pointerId)}catch(_){}}else if(dy>8){st=null;return}else return}e.preventDefault();show(idx(e))},{passive:false});
+  const end=e=>{if(!st||e.pointerId!==st.id)return;const tap=!st.on&&performance.now()-st.t<350&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<8;const was=st.on;st=null;last=-1;if(was)set(null);else if(tap&&e.type==='pointerup')onTap&&onTap(e)};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end)}
+function gChart(m,r){const box=m.querySelector('.gch');if(!box)return;const cv=box.querySelector('canvas'),D=gData(r);if(!D)return;let geo=null,cur=null;const draw=()=>{geo=gDraw(cv,D,{cur})||geo};draw();
+  if(box._gw)return;box._gw=1;gScrub(cv,D,()=>geo,i=>{cur=i;draw()},()=>gZoom(r,D));
+  if(!box.querySelector('.gzh')){const h=document.createElement('span');h.className='gzh';h.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.6-4.6M10.5 7.8v5.4M7.8 10.5h5.4"/></svg>';box.appendChild(h)}}
+/* full screen G chart: pinch or double tap to zoom in time, two fingers / drag on the overview strip to move, one finger = details */
+function gZoom(r,D){const old=document.getElementById('gzv');old&&old.remove();const ov=document.createElement('div');ov.id='gzv';
+  ov.innerHTML=`<div class="gzt"><div><b>G-force</b><span>Pinch or double tap to zoom · drag to see details</span></div><button class="gzx" aria-label="Close">✕</button></div>
+  <div class="gzr"><div><b class="gzT">–</b><span>Time</span></div><div><b class="gzG">–</b><span>G-force</span></div><div><b class="gzS">–</b><span>Speed</span></div><div><b class="gzL">–</b><span>Lean</span></div></div>
+  <div class="gzc"><canvas></canvas></div><div class="gzo"><canvas></canvas><i></i></div>
+  <div class="gzb"><button data-z="-1" aria-label="Zoom out">−</button><button data-z="0">Reset</button><button data-z="1" aria-label="Zoom in">+</button></div>`;
+  document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));const cv=ov.querySelector('.gzc canvas'),oc=ov.querySelector('.gzo canvas'),win=ov.querySelector('.gzo i');
+  const full=D.t1-D.t0,minSpan=Math.min(full,Math.max(8,full/400));let v0=D.t0,v1=D.t1,cur=null,geo=null;
+  const clamp=()=>{let s=Math.max(minSpan,Math.min(full,v1-v0));if(v0<D.t0)v0=D.t0;v1=v0+s;if(v1>D.t1){v1=D.t1;v0=v1-s}};
+  const rd=()=>{const i=cur!=null?cur:D.im,p=D.tr[i];ov.querySelector('.gzT').textContent=clock(p[2]-D.t0);ov.querySelector('.gzG').textContent=(p[5]/100).toFixed(2)+' G';ov.querySelector('.gzS').textContent=(p[3]|0)+' km/h';ov.querySelector('.gzL').textContent=Math.abs(p[4]|0)+'°'+(p[4]?(p[4]<0?' L':' R'):'');ov.querySelector('.gzr').classList.toggle('top',cur==null)};
+  const draw=()=>{geo=gDraw(cv,D,{big:1,v0,v1,cur})||geo;const W=oc.parentNode.clientWidth;win.style.left=((v0-D.t0)/full*100)+'%';win.style.width=Math.max(1.5,(v1-v0)/full*100)+'%';rd()};
+  const zoom=(f,at)=>{at=at!=null?at:(v0+v1)/2;const s=Math.max(minSpan,Math.min(full,(v1-v0)/f));const k=(at-v0)/(v1-v0||1);v0=at-k*s;v1=v0+s;clamp();draw()};
+  const close=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),220);removeEventListener('resize',rs)};const rs=()=>{draw();gDraw(oc,D,{bare:1})};addEventListener('resize',rs);
+  ov.querySelector('.gzx').onclick=close;ov.querySelectorAll('.gzb button').forEach(b=>b.onclick=()=>{const z=+b.dataset.z;if(!z){v0=D.t0;v1=D.t1;draw()}else zoom(z>0?2:.5)});
+  /* gestures on the big chart: 1 finger = scrub, 2 fingers = pinch zoom + pan, double tap = 2.5x at the finger */
+  const P=new Map();let pin=null,lastTap=0;cv.style.touchAction='none';const tx=x=>geo?geo.tAt(x-cv.getBoundingClientRect().left):v0;
+  const pick=x=>{cur=gIdx(D,Math.max(v0,Math.min(v1,tx(x))));draw()};
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,e.clientX);if(P.size===2){const[a,b]=[...P.values()];pin={d:Math.abs(a-b)||1,s:v1-v0,c:tx((a+b)/2),k:((a+b)/2-cv.getBoundingClientRect().left-geo.pl)/(geo.W-geo.pl-geo.pr)};cur=null;draw()}else{const n=performance.now();if(n-lastTap<300){zoom(2.5,tx(e.clientX));lastTap=0}else{lastTap=n;pick(e.clientX)}}});
+  cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,e.clientX);if(P.size>=2&&pin){const[a,b]=[...P.values()];const s=Math.max(minSpan,Math.min(full,pin.s*pin.d/(Math.abs(a-b)||1)));const mx=((a+b)/2-cv.getBoundingClientRect().left-geo.pl)/(geo.W-geo.pl-geo.pr);v0=pin.c-mx*s;v1=v0+s;clamp();draw()}else if(P.size===1&&!pin)pick(e.clientX)});
+  const up=e=>{P.delete(e.pointerId);if(P.size<2&&pin){if(!P.size)pin=null}if(!P.size)pin=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||Math.abs(e.deltaY)>Math.abs(e.deltaX))zoom(Math.exp(-e.deltaY*.004),tx(e.clientX));else{const d=e.deltaX/(geo?geo.W:300)*(v1-v0);v0+=d;v1+=d;clamp();draw()}},{passive:false});
+  /* overview strip: drag the window to move along the ride, tap to jump */
+  const ob=ov.querySelector('.gzo');ob.style.touchAction='none';let od=null;const ot=x=>{const b=ob.getBoundingClientRect();return D.t0+(x-b.left)/b.width*full};
+  ob.addEventListener('pointerdown',e=>{ob.setPointerCapture(e.pointerId);const t=ot(e.clientX);if(t<v0||t>v1){const s=v1-v0;v0=t-s/2;v1=v0+s;clamp();draw()}od={x:e.clientX,v0}});
+  ob.addEventListener('pointermove',e=>{if(!od)return;const b=ob.getBoundingClientRect(),s=v1-v0;v0=od.v0+(e.clientX-od.x)/b.width*full;v1=v0+s;clamp();draw()});ob.addEventListener('pointerup',()=>od=null);ob.addEventListener('pointercancel',()=>od=null);
+  requestAnimationFrame(()=>{gDraw(oc,D,{bare:1});draw()})}
 
 /* Favourite spot (Ali 11:05Z Dec 14): your chosen spot (S.me.favSpot {n,lat,lng,pid}), else your most visited ride place */
 function favSpot(fav){const f=S.me.favSpot;if(f&&isFinite(f.lat))return f;if(!fav)return null;const p=S.places.find(x=>x.id===fav.id);return p?{n:p.name||'Unnamed place',lat:p.lat,lng:p.lng,pid:p.id}:null}
@@ -5249,8 +5301,28 @@ body[data-tag="5"] .m3rl b{-webkit-text-stroke:0;color:#0b0b0d;font-style:italic
 @media (prefers-reduced-motion:reduce){.mapc .nrd{animation:none}}
 
 /* G-force history on the ride page (Ali 10:55Z) */
-.gch{position:relative;height:120px;margin:6px 0 4px}
-.gch canvas{position:absolute;inset:0;width:100%;height:100%}
+.gch{position:relative;height:150px;margin:6px 0 4px;cursor:zoom-in;overflow:hidden}
+.gch canvas{position:absolute;inset:14px 14px 10px 10px;width:calc(100% - 24px);height:calc(100% - 24px);touch-action:pan-y}
+.gch .gzh{position:absolute;right:10px;bottom:28px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);pointer-events:none}
+#gzv{position:fixed;inset:0;z-index:100000;background:#0b0b0d;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px);opacity:0;transform:scale(.97);transition:opacity .2s,transform .2s;font-family:var(--sans,system-ui)}
+#gzv.on{opacity:1;transform:none}
+#gzv .gzt{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:4px 2px 14px}
+#gzv .gzt b{display:block;font:650 22px/1.1 var(--sans,system-ui);color:#fff}
+#gzv .gzt span{display:block;font-size:12.5px;color:rgba(255,255,255,.5);margin-top:4px}
+#gzv .gzx{width:38px;height:38px;border-radius:50%;border:0;background:#1d1d20;color:#fff;font-size:16px;flex:none}
+#gzv .gzr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+#gzv .gzr>div{background:#18181b;border-radius:14px;padding:10px 8px;text-align:center}
+#gzv .gzr b{display:block;font:800 19px/1 "Barlow Condensed",sans-serif;color:#fff;white-space:nowrap}
+#gzv .gzr span{display:block;font-size:11px;color:rgba(255,255,255,.5);margin-top:5px}
+#gzv .gzr.top>div:nth-child(2) b{color:var(--acc,#ff2d3d)}
+#gzv .gzc{position:relative;flex:1;min-height:200px;background:#141416;border-radius:20px;padding:14px 12px 8px 6px}
+#gzv .gzc canvas{width:100%;height:100%;display:block}
+#gzv .gzo{position:relative;height:44px;margin-top:10px;background:#141416;border-radius:12px;overflow:hidden}
+#gzv .gzo canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+#gzv .gzo i{position:absolute;top:0;bottom:0;border:2px solid rgba(255,255,255,.85);border-radius:10px;background:rgba(255,255,255,.08);box-sizing:border-box}
+#gzv .gzb{display:flex;gap:8px;margin-top:10px}
+#gzv .gzb button{flex:1;height:44px;border:0;border-radius:14px;background:#1d1d20;color:#fff;font:600 15px/1 var(--sans,system-ui)}
+#gzv .gzb button[data-z="0"]{flex:1.4}
 
 /* favourite spot tile (Ali 11:05Z) */
 .favt{cursor:pointer;position:relative}
@@ -5301,7 +5373,9 @@ body[data-tag="4"] .m3rl .tgk{-webkit-text-stroke:0;color:#e9fff2}
 /* anim + perf (Ali 04:19Z Dec 15) */
 #dock,.dock,#sheet,.sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* below-the-fold blocks skip layout/paint until you scroll near them (faster tab switches on old phones) */
-#v-rides>.grid,#v-rides>.mapc,#v-rides>.list,#v-riders>*:nth-child(n+6),#v-home>div.rv{content-visibility:auto;contain-intrinsic-size:auto 520px}
+#v-rides>.grid,#v-rides>.mapc,#v-rides>.list,#v-riders>*:nth-child(n+6),#v-home>div.rv:not(#hBoard){content-visibility:auto;contain-intrinsic-size:auto 520px}
+/* Home leaderboard always paints straight away (iOS left it blank until you swiped, Ali Dec 17) */
+#v-home #hBoard{content-visibility:visible!important;contain-intrinsic-size:none!important}
 #modal:not(.on) .mc{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .mcal{opacity:1!important;transition:transform .5s cubic-bezier(.32,.72,0,1)!important;will-change:transform}
 .mcal:not(.on){transform:translateY(100%)!important}
@@ -5494,7 +5568,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=23">
+<link rel="stylesheet" href="pl/ui.css?v=24">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
