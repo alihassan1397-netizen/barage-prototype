@@ -69,7 +69,7 @@
     if (d.m.some(m => m.id === row.id)) return null;
     const pend = row.client_id && d.m.find(m => m.c === row.client_id && !m.id);
     if (pend) { pend.id = row.id; pend.t = t; pend.p = 0; pend.f = 0; pend.r = row.read_at ? 1 : 0; d.m.sort((a, b) => a.t - b.t); return { other, mine, ack: 1 }; }
-    d.m.push({ id: row.id, u: mine ? 'me' : other, t, x: row.body, r: row.read_at ? 1 : 0 });
+    const nm = { id: row.id, u: mine ? 'me' : other, t, x: row.body, r: row.read_at ? 1 : 0 }; if (row.att && row.att.k) nm.a = row.att; d.m.push(nm);
     d.m.sort((a, b) => a.t - b.t);
     if (!mine) {
       if (row.read_at || openNow(other)) d.read = Math.max(d.read || 0, t);
@@ -94,7 +94,7 @@
   async function loadAll() {
     const c = sb(), me = uid(); if (!c || !me) return;
     await loadClears();
-    const { data, error } = await c.from('dm_messages').select('id,sender,recipient,body,client_id,created_at,read_at').order('created_at', { ascending: false }).limit(2000);
+    const { data, error } = await c.from('dm_messages').select('id,sender,recipient,body,client_id,created_at,read_at,att').order('created_at', { ascending: false }).limit(2000);
     if (error) return;
     const keep = {}; /* messages still being sent survive the rebuild */
     for (const k in (X().S.dm || {})) { const p = X().S.dm[k].m.filter(m => !m.id && (m.p || m.f)); if (p.length) keep[k] = p; }
@@ -114,7 +114,18 @@
   /* ---------- sending ---------- */
   async function post(id, m) {
     const c = sb(); if (!c) return;
-    const { data, error } = await c.from('dm_messages').insert({ recipient: id, body: m.x, client_id: m.c }).select('id,sender,recipient,body,client_id,created_at,read_at').single();
+    const row = { recipient: id, body: m.x, client_id: m.c };
+    if (m.a) { /* photo / video: upload the file first (pl/chatmedia.js), then write the row */
+      try { await PLCM.upload(id, m); }
+      catch (e) {
+        if (e && e.gone) { /* the file was from an earlier session: can't resend it */
+          const d = conv(id); d.m = d.m.filter(x => x !== m); save(); redraw(id); toast('That photo or video is no longer on this phone. Pick it again'); return; }
+        m.p = 0; m.f = 1; save(); redraw(id);
+        toast(/exceed|too large|size/i.test((e && e.message) || '') ? 'File too big to send' : 'Upload failed. Check your connection and tap it to retry'); return;
+      }
+      row.att = PLCM.att(m);
+    }
+    const { data, error } = await c.from('dm_messages').insert(row).select('id,sender,recipient,body,client_id,created_at,read_at,att').single();
     if (error) {
       m.p = 0; m.f = 1; save(); redraw(id);
       const why = /Slow down/.test(error.message) ? 'Slow down a little, too many messages' : /row-level security/.test(error.message) ? "You can't message this rider" : 'Message not sent. Check your connection and tap it to retry';
@@ -124,7 +135,7 @@
   }
   function send(id, m) {
     if (!uid()) { toast('Sign in to send messages'); return; }
-    m.c = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); m.p = 1;
+    m.c = m.c || Math.random().toString(36).slice(2, 12) + Date.now().toString(36); m.p = 1;
     redraw(id, true); post(id, m);
   }
 
