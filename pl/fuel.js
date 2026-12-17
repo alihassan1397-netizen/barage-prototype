@@ -1,7 +1,8 @@
 /* Pitlean petrol stations on the Live and ride maps (Ali 10:49Z Dec 17: design 1, glow dot with a pump; BLUE since Ali 11:44Z, green is for riders).
    Behaves like the OpenStreetMap speed cameras (pl/osmspeed.js): a glowing blue dot that keeps shrinking as you zoom out
    but never disappears (Ali 11:11Z Dec 17), and at street level (z15.5+) each dot turns into a blue pump icon. Tap = name + directions.
-   Data: pitlean.com/osm/gcc/fuel.json, built weekly by .github/workflows/osm-data.yml (c) OpenStreetMap contributors, ODbL. */
+   Data: pitlean.com/osm/w/ (whole world, .github/workflows/osm-world.yml), else pitlean.com/osm/gcc/fuel.json (osm-data.yml).
+   (c) OpenStreetMap contributors, ODbL. */
 (function () {
   'use strict';
   const URL = 'osm/gcc/fuel.json', GCC = [34.0, 12.0, 60.5, 32.5];
@@ -9,14 +10,65 @@
   const maps = new Set();
   let data = null, loading = false, LIB = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const pt = (lng, lat, b, n) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { b: b || '', n: n || '' } });
+  const push = () => { for (const m of maps) { try { const s = m.getSource('plfuel'); s && s.setData(data); } catch (_) { maps.delete(m); } } };
+
+  // Worldwide (Ali 12:54Z Dec 17, "dots for the whole world"): osm/w/fuel0.json = one dot per 0.1 degree for the whole
+  // globe (loaded at any zoom), and once you zoom in (z7+) the full stations of the 10 degree squares in view
+  // (osm/w/fuel/<cx>_<cy>.json, with brand + name) replace those dots. Built by .github/workflows/osm-world.yml.
+  // Until that data is there (or if it fails) the Gulf file is used as before.
+  const W = { ok: null, cells: null, ov: new Map(), full: new Map(), want: new Set() };
+  const cellOf = (lng, lat) => Math.floor((lng + 180) / 10) + '_' + Math.floor((lat + 90) / 10);
+  function world() {
+    if (W.ok !== null || W.busy) return; W.busy = 1;
+    fetch('osm/w/fuel0.json', { cache: 'default' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
+      const p = j.p || [];
+      for (let i = 0; i + 1 < p.length; i += 2) {
+        const lat = p[i] / 100, lng = p[i + 1] / 100, k = cellOf(lng, lat);
+        let a = W.ov.get(k); if (!a) W.ov.set(k, a = []);
+        a.push(pt(lng, lat));
+      }
+      W.cells = new Set(j.cells || []); W.ok = true; rebuild();
+      for (const m of maps) try { look(m); } catch (_) {}
+    }).catch(() => { W.ok = false; for (const m of maps) try { look(m); } catch (_) {} });
+  }
+  function rebuild() {
+    const f = [];
+    for (const [k, a] of W.ov) if (!W.full.has(k) || !Array.isArray(W.full.get(k))) for (const x of a) f.push(x);
+    for (const a of W.full.values()) if (Array.isArray(a)) for (const x of a) f.push(x);
+    data = { type: 'FeatureCollection', features: f }; push();
+  }
+  function cell(k) {
+    if (W.full.has(k) || !W.cells.has(k)) return;
+    W.full.set(k, null);
+    fetch('osm/w/fuel/' + k + '.json', { cache: 'default' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
+      const B = j.b || [];
+      W.full.set(k, (j.f || []).map(x => pt(x[1], x[0], B[x[2]], x[3])));
+      // keep at most 12 squares in memory: drop the oldest ones that are not in view
+      for (const o of W.full.keys()) { if (W.full.size <= 12) break; if (!W.want.has(o) && o !== k) W.full.delete(o); }
+      rebuild();
+    }).catch(() => W.full.delete(k));
+  }
+  function look(m) {
+    if (W.ok === null) return world();
+    if (W.ok === false) {   // Gulf only (old data): fetch the stations once the map is over the Gulf
+      const c = m.getCenter(); if (m.getZoom() >= 4 && c.lng >= GCC[0] && c.lng <= GCC[2] && c.lat >= GCC[1] && c.lat <= GCC[3]) load();
+      return;
+    }
+    if (m.getZoom() < 7) return;
+    const b = m.getBounds(), w = Math.max(-180, b.getWest()), e = Math.min(179.99, b.getEast()), s = Math.max(-89.9, b.getSouth()), n = Math.min(89.9, b.getNorth());
+    W.want = new Set();
+    for (let x = Math.floor((w + 180) / 10); x <= Math.floor((e + 180) / 10) && W.want.size < 9; x++)
+      for (let y = Math.floor((s + 90) / 10); y <= Math.floor((n + 90) / 10) && W.want.size < 9; y++) W.want.add(x + '_' + y);
+    for (const k of W.want) cell(k);
+  }
 
   function load() {
     if (data || loading) return; loading = true;
     fetch(URL, { cache: 'default' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
       const B = j.b || [];
-      data = { type: 'FeatureCollection', features: (j.f || []).map(x => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [x[1], x[0]] },
-        properties: { b: B[x[2]] || '', n: x[3] || '' } })) };
-      for (const m of maps) { try { const s = m.getSource('plfuel'); s && s.setData(data); } catch (_) { maps.delete(m); } }
+      data = { type: 'FeatureCollection', features: (j.f || []).map(x => pt(x[1], x[0], B[x[2]], x[3])) };
+      push();
     }).catch(() => { loading = false; });
   }
 
@@ -105,10 +157,9 @@
       const ready = () => {
         try {
           const m = m3.map; if (!m || !m.addLayer) return;
-          // fetch the stations once the map is over the Gulf (saves data for riders elsewhere)
-          const look = () => { try { const c = m.getCenter(); if (m.getZoom() >= 4 && c.lng >= GCC[0] && c.lng <= GCC[2] && c.lat >= GCC[1] && c.lat <= GCC[3]) load(); } catch (_) {} };
-          if (!m._plfuel) { m._plfuel = 1; m.on('moveend', look); }
-          look(); addTo(m);
+          const lk = () => { try { look(m); } catch (_) {} };
+          if (!m._plfuel) { m._plfuel = 1; m.on('moveend', lk); }
+          addTo(m); lk();
         } catch (_) {}
       };
       if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);

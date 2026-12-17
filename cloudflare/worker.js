@@ -70,6 +70,18 @@ async function deploy(request, env, path) {
     await KV.put("x", JSON.stringify(x));
     return json({ ok: true, files: Object.keys(x).length });
   }
+  // World OpenStreetMap data (speed limits, cameras, petrol stations; Ali 12:54Z Dec 17): far too many files for the
+  // manifest, so each file is its own KV key "w:<path>" and each region keeps a hash index "wi:<region>" so a weekly
+  // rebuild only writes what changed. Served at /osm/w/<path>.
+  m = path.match(/^w\/o\/(osm\/w\/[A-Za-z0-9_\-\/.]+\.json)$/);
+  if (m && request.method === "PUT") {
+    if (m[1].includes("..")) return json({ error: "bad path" }, 400);
+    await KV.put("w:" + m[1], await request.arrayBuffer());
+    return json({ ok: true });
+  }
+  m = path.match(/^w\/idx\/([A-Za-z0-9_\-]+)$/);
+  if (m && request.method === "GET") return json((await KV.get("wi:" + m[1], "json")) || {});
+  if (m && request.method === "POST") { await KV.put("wi:" + m[1], await request.text()); return json({ ok: true }); }
   return json({ error: "unknown" }, 404);
 }
 
@@ -122,6 +134,13 @@ export default {
     if (!TYPES[ext]) {
       if (!path.includes(".")) return Response.redirect(url.origin + "/" + path + "/", 301);
       return new Response("Not found", { status: 404 });
+    }
+    if (path.startsWith("osm/w/") && ext === "json") {
+      // stored gzipped by cloudflare/osm/upload_world.mjs; KV's own edge cache (cacheTtl) keeps repeat reads cheap
+      const b = await env.SITE.get("w:" + path, { type: "arrayBuffer", cacheTtl: 3600 });
+      if (!b) return new Response("Not found", { status: 404, headers: { "content-type": "text/plain", "cache-control": "public, max-age=600", "access-control-allow-origin": "*" } });
+      const h = { "content-type": TYPES.json, "content-encoding": "gzip", "cache-control": "public, max-age=3600", "access-control-allow-origin": "*", "x-content-type-options": "nosniff", "vary": "accept-encoding" };
+      return new Response(request.method === "HEAD" ? null : b, { headers: h, encodeBody: "manual" });
     }
     const cur = await env.SITE.get("cur", { cacheTtl: 60 });
     if (!cur) return fromGitHub(request, ctx, url, path, ext);
