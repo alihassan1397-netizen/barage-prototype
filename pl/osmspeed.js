@@ -13,7 +13,7 @@
   // Germany, France, Cyprus, North Macedonia
   const NO_CAM = [[46.55, 28.52, 48.43, 30.11], [5.9, 45.8, 10.5, 47.85], [9.47, 47.04, 9.64, 47.28], [5.85, 47.27, 15.05, 55.06],
     [-5.15, 41.33, 9.56, 51.09], [32.25, 34.55, 34.6, 35.72], [20.45, 40.85, 23.04, 42.37]];
-  const SNAP_M = 30, AHEAD_M = 500, CONE = 35, OVER_S = 3;
+  const SNAP_M = 30, AHEAD_M = 500, CONE = 35, OVER_S = 3, FLASH_M = 200;
   const D2R = Math.PI / 180;
   const inBox = (b, lat, lng) => lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3];
   // the world data (osm/w/) already leaves out the countries where camera warnings are not allowed (by country, not by
@@ -262,8 +262,9 @@
       if (adiff(brg(lat, lng, c[0], c[1]), hd) > CONE && d > 25) continue;
       if (!best || d < best.d) best = { c, d };
     }
-    if (best) { const k = best.c[0] + ',' + best.c[1]; if (!alerted.has(k)) { alerted.add(k); if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {} } camCard(best.c, best.d); camFlashCheck(best.c, mps * 3.6, roadLim); }
-    else if (shown) camCard(null);
+    // Ali 18:43Z Dec 17: no "camera ahead" pill any more (it covered the speed); the mini map flash 200 m before the camera is the warning
+    if (best && best.d <= FLASH_M) { const k = best.c[0] + ',' + best.c[1]; if (!alerted.has(k)) { alerted.add(k); if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {} } camFlashCheck(best.c, mps * 3.6, roadLim); }
+    if (shown) camCard(null);
   }
   // called from onFix() in index.html on every accepted ride GPS fix
   let prevFix = null;
