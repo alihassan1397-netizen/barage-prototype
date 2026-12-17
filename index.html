@@ -50,8 +50,9 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/ridegv.js?v=6"></script>
 <script src="pl/livegv.js?v=1"></script>
 <script src="pl/haptic.js?v=1"></script>
-<script src="pl/netsync.js?v=2"></script>
-<script src="pl/desk.js?v=2"></script>
+<script src="pl/notify.js?v=2"></script>
+<script src="pl/netsync.js?v=3"></script>
+<script src="pl/desk.js?v=3"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -1894,12 +1895,9 @@ function theme(hex){hex=(window.PRO&&PRO.accent())||'#e8304a';/* Ali 16 Dec mock
 
 /* ---------- toast, sheet, modal ---------- */
 /* Ali 12:02Z Dec 16: small notices (e.g. ride too short) = a pill that rises from the bottom, goes away by itself, or swipe it down */
-function pill(t,ms=3200){const e=$('#bpill');if(!e)return toast(t);e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span></span>';e.querySelector('span').textContent=t;{const d=$('#dock'),r=d&&d.getBoundingClientRect();e.style.bottom=r&&r.height&&getComputedStyle(d).display!=='none'?(innerHeight-r.top+12)+'px':''}e.classList.remove('drag');e.style.translate='';e.style.opacity='';void e.offsetWidth;e.classList.add('on');clearTimeout(pill.t);pill.t=setTimeout(pill.hide,ms);
-  if(!e._w){e._w=1;let y0=null,dy=0;e.addEventListener('pointerdown',v=>{y0=v.clientY;dy=0;e.classList.add('drag');clearTimeout(pill.t);try{e.setPointerCapture(v.pointerId)}catch(_){}});
-   e.addEventListener('pointermove',v=>{if(y0==null)return;dy=v.clientY-y0;const d=dy>0?dy:dy/5;e.style.translate=`-50% ${d}px`;e.style.opacity=dy>0?Math.max(0,1-dy/120):1});
-   const up=()=>{if(y0==null)return;y0=null;e.classList.remove('drag');if(dy>28)pill.hide();else{e.style.translate='';e.style.opacity='';pill.t=setTimeout(pill.hide,1800)}};e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up)}}
-pill.hide=()=>{const e=$('#bpill');if(!e)return;clearTimeout(pill.t);e.style.translate='';e.style.opacity='';e.classList.remove('on')};
-function toast(t){try{/\bsaved\b/i.test(t)&&!/^(Nothing|Ride saved)/i.test(t)&&!/Nothing saved/.test(t)&&window.sfx&&sfx('save')}catch(_){}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+function pill(t,ms=3200){if(window.plNote)return plNote(t,{kind:'info',ms});toast(t)}
+pill.hide=()=>{window.plNote&&plNote.hide()};
+function toast(t){try{/\bsaved\b/i.test(t)&&!/^(Nothing|Ride saved)/i.test(t)&&!/Nothing saved/.test(t)&&window.sfx&&sfx('save')}catch(_){}if(window.plNote)return plNote(t,{kind:'plain',ms:2600});const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 let sheetClose=null;
 function sheet(html,onMount,onClose){window.PLP&&PLP.sheetOpen(html);SHEET_DOWN=null;$('#sbd').innerHTML=html;$('#sbd').scrollTop=0;{const sh=$('#sheet');const was=sh.classList.contains('on');sh.classList.add('on');if(was&&!sheet.noAnim){try{const b=$('#sbd');b.getAnimations&&b.getAnimations().forEach(x=>x.cancel());b.animate([{opacity:0,transform:'translateX(28px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'})}catch(_){}}if(!was){sh.classList.remove('fresh');void sh.offsetWidth;sh.classList.add('fresh');clearTimeout(sheet.t);sheet.t=setTimeout(()=>sh.classList.remove('fresh'),800)}}$('#scrim').classList.add('on');sheetClose=onClose||null;onMount&&onMount($('#sbd'))}
 let SHEET_DOWN=null;function closeSheet(how){window.PLP&&PLP.sheetClosed();const sd=SHEET_DOWN;SHEET_DOWN=null;if(how==='d'&&sd)setTimeout(sd,0);$('#sheet').style.transform='';$('#sheet').classList.remove('on');setTimeout(()=>{if(!$('#sheet').classList.contains('on'))$('#sbd').innerHTML=''},450);$('#scrim').classList.remove('on');const f=sheetClose;sheetClose=null;f&&f()}
