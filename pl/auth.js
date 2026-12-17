@@ -142,6 +142,17 @@
       const { data, error } = await sb.from('app_state').select('data,updated_at').eq('user_id', uid).maybeSingle();
       if (error) throw error; return data ? { data: data.data, ts: Date.parse(data.updated_at) || 0 } : null;
     },
+    /* cheap check: when did any phone last save this account? (Ali 18:29Z Dec 17 ride lost between two phones) */
+    async cloudTs(uid) {
+      if (!LIVE) return 0;
+      const { data, error } = await sb.from('app_state').select('updated_at').eq('user_id', uid).maybeSingle();
+      if (error) throw error; return data ? Date.parse(data.updated_at) || 0 : 0;
+    },
+    async cloudRides(uid) {
+      if (!LIVE) return null;
+      const { data, error } = await sb.from('app_state').select('rides:data->rides,ridesGone:data->ridesGone,updated_at').eq('user_id', uid).maybeSingle();
+      if (error) throw error; return data ? { rides: data.rides || [], ridesGone: data.ridesGone || [], ts: Date.parse(data.updated_at) || 0 } : null;
+    },
     async push(uid, state, ts) {
       if (!LIVE) { ls.set('pl:pv:data:' + uid, JSON.stringify({ data: state, ts })); return; }
       const { error } = await sb.from('app_state').upsert({ user_id: uid, data: state, updated_at: new Date(ts).toISOString() });
@@ -531,7 +542,10 @@
     const localOwner = ls.get(K_UID), localTs = +(ls.get(K_TS) || 0), hasLocal = !!ls.get(KEY);
     let cloud = null; try { cloud = await within(API.pull(user.id), navigator.onLine === false ? 1 : 6000); } catch (_) {}
     if (cloud && cloud.data && (localOwner !== user.id || !hasLocal || cloud.ts > localTs)) {
-      ls.set(KEY, JSON.stringify(cloud.data)); ls.set(K_TS, String(cloud.ts));
+      /* another phone saved later: take its copy, but keep every ride only this phone has (never lose a ride) */
+      let add = 0;
+      if (localOwner === user.id && hasLocal) try { add = mergeRides(cloud.data, JSON.parse(ls.get(KEY) || 'null')); } catch (_) {}
+      ls.set(KEY, JSON.stringify(cloud.data)); ls.set(K_TS, String(add ? Date.now() : cloud.ts));
     } else if (!cloud && (localOwner !== user.id || !hasLocal)) {
       ls.del(KEY); ls.set(K_FRESH, username);
     }
@@ -540,6 +554,7 @@
     if (gate) { gate.classList.add('pl-hide'); setTimeout(() => { gate && gate.remove(); gate = null; }, 380); }
     deskBgOff();
     /* the cloud copy is newer or equal: nothing on this phone is waiting */
+    if (cloud) cloudSeen = cloud.ts;
     if (cloud && cloud.ts >= +(ls.get(K_TS) || 0)) ls.set(K_SYNCED, String(cloud.ts));
     resolveReady(me);
     setTimeout(resumeUnsynced, 1500);
@@ -550,7 +565,40 @@
      the server has. Anything newer waits and is sent as soon as the connection is back. PL.syncInfo() and the
      'pl:sync' event drive the online/offline + synced/unsynced indicator (pl/netsync.js). */
   const K_SYNCED = 'pl:synced';
-  let syncT = 0, pending = null, syncing = false, netFail = false;
+  let syncT = 0, pending = null, syncing = false, netFail = false, cloudSeen = 0;
+  /* Rides from every phone are kept (Ali 18:29Z Dec 17: a long ride vanished because his second phone uploaded
+     its older copy over it). Each phone uploads its whole copy, so before uploading we fetch the rides the server
+     has and add any this phone is missing. A ride deleted on purpose is remembered in S.ridesGone so it stays gone.
+     Returns how many rides changed in `into`. */
+  function mergeRides(into, from) {
+    if (!into || !from || !Array.isArray(from.rides)) return 0;
+    const gone = new Set([...(Array.isArray(into.ridesGone) ? into.ridesGone : []), ...(Array.isArray(from.ridesGone) ? from.ridesGone : [])]);
+    const goneN = Array.isArray(into.ridesGone) ? into.ridesGone.length : 0;
+    if (gone.size) into.ridesGone = [...gone].slice(-1000);
+    const mine = Array.isArray(into.rides) ? into.rides.slice() : [];
+    const at = new Map(mine.map((r, i) => [r && r.id, i]));
+    let n = 0;
+    for (const r of from.rides) {
+      if (!r || !r.id || r.demo === 1 || r.sample || gone.has(r.id)) continue;
+      if (!at.has(r.id)) { at.set(r.id, mine.length); mine.push(r); n++; }
+      else { const i = at.get(r.id), h = mine[i]; if ((+r.secs || 0) > (+(h && h.secs) || 0)) { mine[i] = r; n++; } }
+    }
+    const kept = mine.filter(r => !(r && gone.has(r.id)));
+    n += mine.length - kept.length;
+    if (n) { kept.sort((a, b) => (+(a && a.t0) || 0) - (+(b && b.t0) || 0)); into.rides = kept; }
+    return n || (into.ridesGone && into.ridesGone.length !== goneN ? 1 : 0);
+  }
+  /* fetch the server's rides when another phone saved since we last looked; merge them into S */
+  async function pullRides(S) {
+    if (!me || !LIVE || !S) return 0;
+    const ts = await within(API.cloudTs(me.id), 6000);
+    if (!ts || ts === cloudSeen) return 0;
+    const c = await within(API.cloudRides(me.id), 15000);
+    if (!c) return 0;
+    const n = mergeRides(S, c); cloudSeen = c.ts;
+    if (n) try { window.dispatchEvent(new CustomEvent('pl:merged', { detail: { n } })); } catch (_) {}
+    return n;
+  }
   const online = () => navigator.onLine !== false && !netFail;
   function syncInfo() {
     const local = +(ls.get(K_TS) || 0), done = +(ls.get(K_SYNCED) || 0);
@@ -605,13 +653,17 @@
     if (navigator.onLine === false) { syncEmit(); return; }       /* waits for the 'online' event */
     const p = pending; pending = null; syncing = true; syncEmit();
     let ok = false;
-    try { await API.push(me.id, p.S, p.ts); ok = true; netFail = false; if (p.ts > +(ls.get(K_SYNCED) || 0)) ls.set(K_SYNCED, String(p.ts)); }
+    try { await pullRides(p.S); await API.push(me.id, p.S, p.ts); cloudSeen = Date.parse(new Date(p.ts).toISOString()); ok = true; netFail = false; if (p.ts > +(ls.get(K_SYNCED) || 0)) ls.set(K_SYNCED, String(p.ts)); }
     catch (e) { pending = pending || p; netFail = /fetch|network|load failed|timed? ?out/i.test(String(e && (e.message || e))); syncT = setTimeout(flush, 15000); }
     syncing = false; syncEmit();
     if (ok) try { const pub = pubOf(p.S), k = JSON.stringify(pub); if (k !== lastPub) { await API.pushPub(me.id, pub); lastPub = k; } } catch (_) {}
     if (pending && ok) { clearTimeout(syncT); syncT = setTimeout(flush, 800); }
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush();
+    /* back on screen: pick up rides another phone saved meanwhile */
+    else if (me && LIVE && online()) try { window.dispatchEvent(new CustomEvent('pl:pullrides')); } catch (_) {}
+  });
   window.addEventListener('pagehide', flush);
 
   async function signOut() {
@@ -740,7 +792,7 @@
     if (!dbg) return; const d = dbg; dbg = null; d.classList.add('pl-hide');
     setTimeout(() => { try { d._m && d._m.stop(); } catch (_) {} d.remove(); document.documentElement.classList.remove('pl-desk'); }, 420);
   }
-  window.PL = { client: LIVE ? sb : null, ready, riders, canRide, noRide, sync, flush, syncInfo, signOut, acctHTML, takeFresh, live: LIVE, unameInfo, changeUsername, usernameFree: n => API.usernameFree(normUser(n)), get user() { return me; } };
+  window.PL = { client: LIVE ? sb : null, ready, pullRides, mergeRides, riders, canRide, noRide, sync, flush, syncInfo, signOut, acctHTML, takeFresh, live: LIVE, unameInfo, changeUsername, usernameFree: n => API.usernameFree(normUser(n)), get user() { return me; } };
 
   /* ---------- start ---------- */
   async function start() {
