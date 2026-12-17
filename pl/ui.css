@@ -718,3 +718,6 @@ html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
 /* idle time under Ride time + Idle stops list (Ali 10:10Z Dec 17) */
 .st3>div .idl,.st2>div .idl{display:block;margin-top:4px;font-style:normal;font-size:13px;color:#ffcc00}
 .idll>div em{color:#ffcc00}
+
+/* Photo avatars: keep the picture square inside the circle (a tall photo used to spill past the grid cell and get cut, Dec 17) */
+.av>img{width:100%;height:auto!important;aspect-ratio:1/1;min-width:0;min-height:0;object-fit:cover}
