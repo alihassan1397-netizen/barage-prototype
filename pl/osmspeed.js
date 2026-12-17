@@ -456,7 +456,7 @@
   }
   /* ---------- pulsing cameras with a horizontal red shine, ride mini map only (Ali 18:27Z Dec 17) ---------- */
   // HTML markers (screen-aligned, so the shine stays horizontal however the map turns) for the cameras near the view.
-  const cfxStyle = () => { try { const v = localStorage.getItem('pl:cfx'); return v === 'y' || v === 'z' ? v : 'x'; } catch (_) { return 'x'; } };
+  const cfxStyle = () => 'y';   // Ali 20:37Z Dec 17 picked B: light bar (x flat beam / z scanner kept in CSS, unused)
   function rideFx(m) {
     const lib = window.maplibregl || LIB; if (!lib || !lib.Marker || m._plfx) return;
     const mk = new Map(); m._plfx = mk;
