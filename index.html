@@ -41,7 +41,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/kbsearch.js?v=4"></script>
 <script src="pl/friends.js?v=3"></script>
 <script src="pl/board.js?v=4"></script>
-<script src="pl/profile.js?v=4"></script>
+<script src="pl/profile.js?v=5"></script>
 <script src="pl/invites.js?v=2"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=4"></script>
@@ -4853,10 +4853,14 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
    ${pfHero({cover,av:avatar(r),name:r.name,handle:r.handle,city:r.city,lvl:L.n,live:window.PLL&&PLL.has?PLL.has(id):0})}
    ${npCard(id)}
    <div class="row pfa3">${fbtn}${isBlk(id)?'':`<button class="btn pri" id="rpgM" type="button">Message</button>`}${igOk?`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">${ICO.ig}Instagram</a>`:''}</div>
-   ${pfTabs('rides',[['rides','Rides'],['garage','Garage'],...(real?[['friends','Friends']]:[])])}<div class="pfbody">${pfPanes(['rides','garage'],'rides',k=>k==='garage'?pfBikes(bikes):ridesTab())}</div>`;
-  {const fb=el.querySelector('[data-pft="friends"]');fb&&(fb.onclick=()=>{window.PLP&&PLP.friendsPage&&PLP.friendsPage(id)});
+   ${pfTabs('rides',[['rides','Rides'],['garage','Garage'],...(real?[['friends','Friends']]:[])])}<div class="pfbody">${pfPanes(real?['rides','garage','friends']:['rides','garage'],'rides',k=>k==='garage'?pfBikes(bikes):k==='friends'?'<div class="empty">Loading…</div>':ridesTab())}</div>`;
+  {/* Ali 18:49Z Dec 17: Friends is a normal tab here too (slides in like Rides/Garage), not a separate full screen page */
+   const fp=el.querySelector('.pfpn[data-k="friends"]');if(fp&&window.PLP&&PLP.friends)PLP.friends(id,1).then(l=>{if(!el.isConnected)return;const me=window.PL&&PL.user&&PL.user.id;
+     const L=(l||[]).filter(x=>x.id!==me).map(x=>({...x,name:x.name||x.username,handle:x.username}));
+     fp.innerHTML=l==null?'<div class="empty">Could not load friends.</div>':L.length?pfPeople(L):'<div class="empty">No friends yet.</div>';
+     fp.querySelectorAll('[data-pfu]').forEach(b=>b.onclick=()=>{const f=b.dataset.pfu;if(RIDERS.find(x=>x.id===f))riderPage(f);else toast('This rider is not loaded yet')})});
    const rv=riderPage.seen=riderPage.seen||{};const first=!rv[id];rv[id]=1;requestAnimationFrame(()=>pfAnim(el,first))}
-  document.body.appendChild(el);document.body.style.overflow='hidden';pfPager(el,{keys:['rides','garage'],cur:'rides'});
+  document.body.appendChild(el);document.body.style.overflow='hidden';el._pg=pfPager(el,{keys:real?['rides','garage','friends']:['rides','garage'],cur:'rides'});
   const close=()=>{if(el._c)return;el._c=1;el.classList.add('out');setTimeout(()=>{el.remove();if(!document.querySelector('.rpg'))document.body.style.overflow=''},260)};
   el.querySelector('#rpgX').onclick=close;el.querySelector('#rpgF')&&(el.querySelector('#rpgF').onclick=()=>{addFriend(id);riderPage(id)});el.querySelector('#rpgM')&&(el.querySelector('#rpgM').onclick=()=>dmOpen(id));el.setAttribute('data-scroll','');window.PLP&&PLP.page(el,id,close);
   let x0=null,y0=0,dx=0;el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=(t.clientX<=28||!tabRowIn(el))?t.clientX:null;y0=t.clientY;dx=0},{passive:true});

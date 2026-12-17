@@ -147,7 +147,7 @@
     const h = el.querySelector('.rpgh');
     if (h && r.real && sb()) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'plfr'; b.innerHTML = `<b>…</b><span>Friends</span>${CHEV}`;
-      h.after(b); b.onclick = () => friendsPage(id);
+      h.after(b); b.onclick = () => { if (el._pg && el._pg.go) el._pg.go('friends'); else friendsPage(id); };
       friends(id).then(l => { if (l) b.innerHTML = friendsBtn(l); });
     }
     const fs = (X().S.me.friends || {})[id];
@@ -252,5 +252,5 @@
     document.addEventListener('click', off, true);
   }
 
-  window.PLP = { sheetOpen, sheetClosed, card, closeCard, page, chatMenu, friendsPage, muted, BACK, CHEV };
+  window.PLP = { sheetOpen, sheetClosed, card, closeCard, page, chatMenu, friendsPage, friends, muted, BACK, CHEV };
 })();
