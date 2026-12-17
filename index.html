@@ -21,7 +21,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/supabase.js"></script>
 <script src="pl/helmet.js?v=2"></script>
 <script src="pl/kbdismiss.js?v=1"></script>
-<script src="pl/auth.js?v=18"></script>
+<script src="pl/auth.js?v=19"></script>
 <script src="pl/occlude.js?v=3"></script>
 <script src="pl/reports.js?v=21"></script>
 <script src="pl/crash.js?v=5"></script>
@@ -1793,6 +1793,9 @@ const KEY='barage:v2';
 let S;
 function blank(){return{v:2,events:[],me:{name:'Ali',handle:'ali',city:'Dubai',instagram:'',avatar:'',cur:'',currency:'AED',follow:[]},bikes:[],parts:[],odo:[],svc:[],log:[],rides:[],places:[]}}
 function load(){try{const t=localStorage.getItem(KEY);if(t){const d=JSON.parse(t);if(d&&d.v===2)return d}}catch(_){}return null}
+/* rides from another phone (Ali 18:29Z Dec 17): PL merges them into S; keep them on this phone and show them */
+window.addEventListener('pl:merged',()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}try{if(!document.body.classList.contains('recup'))render()}catch(_){}});
+window.addEventListener('pl:pullrides',()=>{window.PL&&PL.pullRides&&S&&PL.pullRides(S).catch(()=>{})});
 let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));window.PL&&PL.sync(S)}catch(e){toast('Storage is full. Remove some photos.')}},250)}
 const bike=(id=S.me.cur)=>S.bikes.find(b=>b.id===id)||S.bikes[0]||null;
 const bikeName=id=>bike(id)?.name||'Bike';
@@ -2788,7 +2791,7 @@ function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab===
   $$('[data-bk]',mn).forEach(x=>x.onclick=()=>{shut();if(rideF!==x.dataset.bk){rideF=x.dataset.bk;rRides()}})}}if(!rRides.cu){rRides.cu=1;UI.countUp($('#v-rides .rsum'))}$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides .pfpn[data-k="mine"] [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
   const q=k=>$('#'+k,$('#v-rides'));q('rsOn')&&(q('rsOn').onclick=()=>{rideSel=new Set();rRides()});q('rsX')&&(q('rsX').onclick=()=>{rideSel=null;rRides()});
   q('rsAll')&&(q('rsAll').onclick=()=>{rideSel=rideSel.size===rs.length?new Set():new Set(rs.map(r=>r.id));rRides()});
-  q('rsDel')&&(q('rsDel').onclick=()=>{const n=rideSel.size;if(!n)return;ask(`Delete ${n} ride${n>1?'s':''}? This can't be undone.`,'Delete',()=>{S.rides=S.rides.filter(r=>!rideSel.has(r.id));rideSel=null;save();toast(`${n} ride${n>1?'s':''} deleted`);rRides()})})}
+  q('rsDel')&&(q('rsDel').onclick=()=>{const n=rideSel.size;if(!n)return;ask(`Delete ${n} ride${n>1?'s':''}? This can't be undone.`,'Delete',()=>{S.ridesGone=(S.ridesGone||[]).concat([...rideSel]);S.rides=S.rides.filter(r=>!rideSel.has(r.id));rideSel=null;save();toast(`${n} ride${n>1?'s':''} deleted`);rRides()})})}
 /* ---------- ride photos ---------- */
 function allPhotos(rs){const out=[];[...rs].sort((a,b)=>b.t0-a.t0).forEach(r=>(r.photos||[]).forEach(ph=>out.push({r,ph})));return out}
 function phTile(x,i){return `<button class="pht" data-ph="${i}" type="button" aria-label="Open photo"><img src="${safeImg(x.ph.src)}" alt="" loading="lazy"><span>${esc(rideTitle(x.r))}</span></button>`}
@@ -2840,7 +2843,7 @@ function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&ri
    $$('[data-rl]',mn).forEach(b=>b.onclick=()=>{mn.classList.remove('on');const k=b.dataset.rl;
      if(k==='name'){const v=prompt('Name this place',pl.name||'');if(v!=null&&v.trim()){pl.name=v.trim();save();$('.rlh',m).textContent=pl.name;toast('Place renamed')}}
      else if(k==='photo'){const a=$('.phs [data-phadd]',m)||$('.phs button',m);a&&a.click()}
-     else if(k==='del')ask('Delete this ride? It is removed from your account.','Delete',()=>{S.rides=S.rides.filter(x=>x.id!==id);save();UI.close()})})},
+     else if(k==='del')ask('Delete this ride? It is removed from your account.','Delete',()=>{S.ridesGone=(S.ridesGone||[]).concat([id]);S.rides=S.rides.filter(x=>x.id!==id);save();UI.close()})})},
    onClose:()=>{rideMap&&rideMap.destroy();rideMap=null;render()}})}
 
 /* ---------- wheel medals: a tyre with a metal hub, drag to spin like a coin ---------- */
