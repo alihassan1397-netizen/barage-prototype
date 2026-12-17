@@ -43,7 +43,7 @@
   #rLive .plcf.r{background:rgba(255,31,45,.45);box-shadow:inset 0 0 0 4px #ff1f2d,inset 0 0 40px rgba(255,31,45,.9);animation:plCf .9s ease-out 1}
   @keyframes plCf{0%{opacity:0}12%{opacity:1}35%{opacity:.35}55%{opacity:1}100%{opacity:0}}
   @media (prefers-reduced-motion:reduce){#rLive .plcf.g,#rLive .plcf.r{animation:plCfR .9s linear 1}@keyframes plCfR{0%,70%{opacity:.8}100%{opacity:0}}}
-  /* Ali 18:27Z Dec 17: during a ride the cameras on the mini map pulse red with a very bright horizontal red shine (styles a/b/c, preview) */
+  /* Ali 18:27Z Dec 17: during a ride the cameras on the mini map pulse red with a very bright horizontal red shine (Ali picked A: breathing pulse, 18:43Z) */
   .plcfx{width:0;height:0;pointer-events:none}
   .plcfx>*{position:absolute;left:0;top:0;pointer-events:none}
   .plcfx .d{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ff2d3d;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 14px 4px rgba(255,30,45,.95)}
@@ -51,28 +51,13 @@
     background:linear-gradient(90deg,rgba(255,20,35,0),rgba(255,20,35,.75) 30%,#ff5a64 44%,#fff 50%,#ff5a64 56%,rgba(255,20,35,.75) 70%,rgba(255,20,35,0));
     box-shadow:0 0 10px 2px rgba(255,25,40,.85)}
   .plcfx .h{width:120px;height:18px;margin:-9px 0 0 -60px;border-radius:50%;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(255,30,45,.75),rgba(255,30,45,0));filter:blur(2px)}
-  .plcfx .r{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #ff2d3d;box-sizing:border-box;opacity:0}
-  /* a: steady breathing pulse, the shine swells with it */
+  /* steady breathing pulse, the shine swells with it */
   .plcfx.a .d{animation:pcxD 1.2s ease-in-out infinite}
   .plcfx.a .s{animation:pcxS 1.2s ease-in-out infinite}
   .plcfx.a .h{animation:pcxH 1.2s ease-in-out infinite}
   @keyframes pcxD{0%,100%{transform:scale(.85);filter:brightness(.9)}50%{transform:scale(1.35);filter:brightness(1.4)}}
   @keyframes pcxS{0%,100%{transform:scaleX(.7);opacity:.55}50%{transform:scaleX(1.1);opacity:1}}
   @keyframes pcxH{0%,100%{opacity:.3}50%{opacity:1}}
-  /* b: lens flare, long thin streak that double-flashes like an emergency light */
-  .plcfx.b .s{width:230px;height:2px;margin:-1px 0 0 -115px;animation:pcxB 1.1s linear infinite}
-  .plcfx.b .h{animation:pcxB 1.1s linear infinite}
-  .plcfx.b .d{animation:pcxBd 1.1s linear infinite}
-  @keyframes pcxB{0%,40%,100%{opacity:.35}6%{opacity:1}12%{opacity:.4}18%{opacity:1}26%{opacity:.35}}
-  @keyframes pcxBd{0%,40%,100%{transform:scale(.9)}6%,18%{transform:scale(1.4);filter:brightness(1.6)}12%{transform:scale(1)}}
-  /* c: the shine shoots out sideways from the camera and a ring ripples out */
-  .plcfx.c .s{width:200px;margin-left:-100px;animation:pcxC 1.4s cubic-bezier(.2,.7,.2,1) infinite}
-  .plcfx.c .h{animation:pcxCh 1.4s ease-out infinite}
-  .plcfx.c .r{animation:pcxR 1.4s ease-out infinite}
-  .plcfx.c .d{animation:pcxD 1.4s ease-in-out infinite}
-  @keyframes pcxC{0%{transform:scaleX(.05);opacity:1}55%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1.15);opacity:0}}
-  @keyframes pcxCh{0%{opacity:1}100%{opacity:.15}}
-  @keyframes pcxR{0%{transform:scale(1);opacity:.9}100%{transform:scale(4.2);opacity:0}}
   @media (prefers-reduced-motion:reduce){.plcfx>*{animation:none!important}}
   .plca{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translate(-50%,-14px);opacity:0;z-index:70;display:flex;align-items:center;gap:10px;
     padding:8px 14px 8px 8px;border-radius:30px;background:rgba(14,14,16,.94);border:1px solid rgba(255,255,255,.14);color:#f4f4f5;
@@ -437,7 +422,6 @@
   }
   /* ---------- pulsing cameras with a horizontal red shine, ride mini map only (Ali 18:27Z Dec 17) ---------- */
   // HTML markers (screen-aligned, so the shine stays horizontal however the map turns) for the cameras near the view.
-  const cfxStyle = () => { try { return localStorage.getItem('pl:cfx') || 'a'; } catch (_) { return 'a'; } };
   function rideFx(m) {
     const lib = window.maplibregl || LIB; if (!lib || !lib.Marker || m._plfx) return;
     const mk = new Map(); m._plfx = mk;
@@ -452,17 +436,16 @@
     const sync = () => {
       try {
         if (!document.body.contains(m.getContainer())) { clearInterval(iv); for (const e of mk.values()) e.m.remove(); mk.clear(); m._plfx = null; return; }
-        const st = cfxStyle(), keep = new Set();
+        const keep = new Set();
         if (camsOn()) for (const [lat, lng, k] of near(m.getBounds(), .004)) {
           if (keep.size >= 40) break;
           keep.add(k);
           let e = mk.get(k);
           if (!e) {
-            const el = document.createElement('div'); el.innerHTML = '<i class="h"></i><i class="s"></i><i class="r"></i><i class="d"></i>';
+            const el = document.createElement('div'); el.className = 'plcfx a'; el.innerHTML = '<i class="h"></i><i class="s"></i><i class="d"></i>';
             e = { el, m: new lib.Marker({ element: el, anchor: 'center', subpixelPositioning: true }).setLngLat([lng, lat]).addTo(m) };
             mk.set(k, e);
           }
-          if (e.el.className !== 'plcfx ' + st) e.el.className = 'plcfx ' + st;
         }
         for (const [k, e] of mk) if (!keep.has(k)) { e.m.remove(); mk.delete(k); }
       } catch (_) {}
