@@ -25,7 +25,8 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 PitleanApp/" +
-            (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")
+            (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0") +
+            "." + (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0")
         cfg.websiteDataStore = .default()
         // Info.plist lists WKAppBoundDomains (0.2.3, for the service worker). With that key, WebKit only runs our
         // Bridge.js user script, message handlers and evaluateJavaScript when the web view is limited to those
