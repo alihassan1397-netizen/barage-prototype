@@ -23,7 +23,7 @@
 
   const css = `
   #rec .spd{position:relative}
-  .plsl{position:absolute;right:-6px;top:-8px;width:64px;height:64px;border-radius:50%;background:#fff;border:7px solid #e3141c;box-sizing:border-box;
+  .plsl{position:absolute;right:4px;top:2px;width:64px;height:64px;border-radius:50%;background:#fff;border:7px solid #e3141c;box-sizing:border-box;
     display:flex;align-items:center;justify-content:center;color:#111;font:800 26px/1 var(--cond,Barlow),-apple-system,system-ui,sans-serif;letter-spacing:-.02em;
     box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .2s,background .2s,color .2s;pointer-events:none}
   .plsl[hidden]{display:none}
@@ -31,6 +31,10 @@
   .plsl.over{background:#e3141c;color:#fff;border-color:#fff;animation:plslP 1s ease-in-out infinite}
   @keyframes plslP{50%{transform:scale(1.1)}}
   @media (prefers-reduced-motion:reduce){.plsl.over{animation:none}}
+  /* Ali 09:57Z Dec 17: more than 20 km/h over the limit = the mini map border pulses and flashes quickly for 1 s */
+  #rLive.plfar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:6;
+    border:4px solid #ff1f2d;box-shadow:inset 0 0 22px rgba(255,31,45,.75),0 0 18px rgba(255,31,45,.8);animation:plFar .25s ease-in-out 4}
+  @keyframes plFar{0%,100%{opacity:0;border-width:2px}45%{opacity:1;border-width:6px}}
   .plca{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translate(-50%,-14px);opacity:0;z-index:70;display:flex;align-items:center;gap:10px;
     padding:8px 14px 8px 8px;border-radius:30px;background:rgba(14,14,16,.94);border:1px solid rgba(255,255,255,.14);color:#f4f4f5;
     font:700 15px/1.15 Barlow,-apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.55);transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
@@ -140,6 +144,12 @@
   }
 
   /* ---------- ride screen ---------- */
+  let farOn = false, farT = 0;
+  function farFlash() {
+    const m = document.getElementById('rLive'); if (!m) return;
+    m.classList.remove('plfar'); void m.offsetWidth; m.classList.add('plfar');
+    clearTimeout(farT); farT = setTimeout(() => m.classList.remove('plfar'), 1050);
+  }
   let sign = null, card = null, overT = 0, alerted = new Set(), shown = null, lastFix = 0;
   function signEl() {
     if (sign && sign.isConnected) return sign;
@@ -150,7 +160,9 @@
   }
   function showLimit(lim, kmh) {
     const el = signEl(); if (!el) return;
-    if (!lim) { el.hidden = true; el.classList.remove('over'); overT = 0; return; }
+    if (!lim) { el.hidden = true; el.classList.remove('over'); overT = 0; farOn = false; return; }
+    // flash once each time the speed goes more than 20 over; re-arms after dropping back to 17 over or less
+    if (kmh > lim + 20) { if (!farOn) { farOn = true; farFlash(); } } else if (kmh <= lim + 17) farOn = false;
     if (el.textContent !== String(lim)) { el.textContent = lim; el.classList.toggle('n3', lim >= 100); el.setAttribute('aria-label', 'Speed limit ' + lim + ' km/h'); }
     el.hidden = false;
     if (kmh > lim + 1) { if (!overT) overT = Date.now(); } else overT = 0;
@@ -193,7 +205,7 @@
   // ride ended (no fixes for a while, or the ride screen is gone): clear everything
   setInterval(() => {
     if (!lastFix) return;
-    if (Date.now() - lastFix > 15000 || !document.querySelector('#rec .spd')) { lastFix = 0; cur = null; alerted.clear(); camCard(null); if (sign) sign.hidden = true; }
+    if (Date.now() - lastFix > 15000 || !document.querySelector('#rec .spd')) { lastFix = 0; cur = null; farOn = false; alerted.clear(); camCard(null); if (sign) sign.hidden = true; }
   }, 5000);
 
   /* ---------- camera icons on the maps ---------- */
