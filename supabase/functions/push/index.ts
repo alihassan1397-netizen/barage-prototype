@@ -77,6 +77,13 @@ Deno.serve(async (req) => {
     if (!m) return Response.json({ skipped: "gone" });
     body = String(m.body || "").slice(0, 180) || "New message";
     thread = "dm-" + from;
+  } else if (k === "focus") { // a friend focused a message in your chat (press and hold > Focus)
+    const { data: st } = await db.from("app_state").select("data").eq("user_id", to).maybeSingle();
+    const mute = st?.data?.me?.dmMute;
+    if (Array.isArray(mute) && mute.includes(from)) return Response.json({ skipped: "muted" });
+    const { data: m } = await db.from("dm_messages").select("body,focus_at").eq("id", ev.id).maybeSingle();
+    if (!m || !m.focus_at) return Response.json({ skipped: "gone" });
+    title = `${who} focused a message`; body = String(m.body || "").slice(0, 180); thread = "dm-" + from;
   } else if (k === "fr") { title = "Friend request"; body = `${who} wants to be friends`; }
   else if (k === "fra") { title = "Friend request accepted"; body = `${who} accepted your friend request`; }
   else if (k === "inv") { title = "Ride invite"; body = `${who} invited you to ride`; }
