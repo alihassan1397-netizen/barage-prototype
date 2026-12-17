@@ -142,6 +142,8 @@
   };
   document.addEventListener('touchstart', e => { if (e.touches.length === 1) dbl(e.touches[0].clientX, e.touches[0].clientY, e); else lastTap = null; }, { capture: true, passive: false });
   document.addEventListener('mousedown', e => { if (!('ontouchstart' in window)) dbl(e.clientX, e.clientY, e); }, true);
+  /* a drag or swipe on the mini map is not a tap: no double-tap hint for it */
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if (lastTap && t && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) > 10) { lastTap = null; clearTimeout(hintT); } }, { capture: true, passive: true });
   document.addEventListener('dblclick', e => { const rl = document.getElementById('rLive'), rec = document.getElementById('rec'); if (rl && rec && !rec.classList.contains('mapv') && rl.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
   setInterval(place, 250);
 })();
