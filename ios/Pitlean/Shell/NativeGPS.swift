@@ -74,8 +74,22 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
     }
 
     func oneShot() {
+        if ghostIdle { giveLastKnown(); return }
         ask()
         mgr.requestLocation()
+    }
+
+    /// Ali 11:13Z Dec 17: in Ghost mode the iPhone must not show the location icon at all. Outside a ride the app then
+    /// never turns the GPS on; the page gets the last position iOS already knows (no icon for that). A ride still
+    /// needs the GPS to record, Ghost or not.
+    private var ghostIdle: Bool { !riding && !LiveShare.shared.visible }
+    func ghostChanged() { update() }
+    private func giveLastKnown() {
+        guard let l = mgr.location, l.horizontalAccuracy >= 0 else { return }
+        var f: [String: Double] = ["lat": l.coordinate.latitude, "lng": l.coordinate.longitude, "acc": max(l.horizontalAccuracy, 50),
+                                   "ts": (l.timestamp.timeIntervalSince1970 * 1000).rounded()]
+        if l.course >= 0 { f["hdg"] = l.course }
+        deliver?([f])
     }
 
     /// the page took (or released) its screen wake lock: ride on / off
@@ -138,7 +152,12 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
     }
 
     private func update() {
-        if watching || (riding && !paused) { ask(); mgr.startUpdatingLocation() } else { mgr.stopUpdatingLocation() }
+        if riding && !paused { ask(); mgr.startUpdatingLocation() }
+        else if watching && !ghostIdle { ask(); mgr.startUpdatingLocation() }
+        else {
+            mgr.stopUpdatingLocation()
+            if watching { giveLastKnown() }
+        }
     }
 
     /// The app went to the background: make sure a ride keeps its GPS (iOS needs these set while still allowed).

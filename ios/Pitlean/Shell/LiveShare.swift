@@ -20,7 +20,11 @@ final class LiveShare {
     private static let saveKey = "pl.live.cfg"
     init() { if let b = UserDefaults.standard.dictionary(forKey: Self.saveKey) { configure(b, save: false) } }
 
+    /// Visible on the Live map (false = Ghost mode or signed out)
+    var visible: Bool { cfg.vis && !cfg.uid.isEmpty }
+
     func configure(_ b: [String: Any], save: Bool = true) {
+        defer { if save { NativeGPS.shared.ghostChanged() } }
         if save {
             let keep = b.filter { ["url", "key", "uid", "tok", "rt", "exp", "sk", "vis", "spdHide"].contains($0.key) }
             UserDefaults.standard.set(keep, forKey: Self.saveKey)
