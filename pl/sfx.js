@@ -1,5 +1,5 @@
 /* Pitlean sound effects (Ali 05:32Z Dec 16 picked from the sound board):
-   save = 4A wrench clink, medal = 5B rising three, notif = 5A rumble chime, chat = M1A helmet intercom chime (recorded, Dec 17 18:21Z), intro = recorded 7C whoosh/click/ding file (Dec 17), pass = P1A real fly-by (recorded, Dec 17 18:21Z).
+   save = 4A wrench clink, medal = 5B rising three, notif = I4A horn double beep (recorded, Dec 17 18:41Z), chat = M1A helmet intercom chime (recorded, Dec 17 18:21Z), intro = recorded 7C whoosh/click/ding file (Dec 17), pass = P1A real fly-by (recorded, Dec 17 18:21Z).
    Made in code with Web Audio (no files). Never plays during a ride. Mute: Settings > Sounds (localStorage pl:sfx = 'off'). */
 (function () {
   let A = null;
@@ -22,7 +22,8 @@
   const SND = {
     save: (c, t) => [0, 0.11].forEach((d, i) => { tone(c, 2400 - i * 300, t + d, 0.25, { type: 'triangle', v: 0.12 }); tone(c, 3700 - i * 400, t + d, 0.18, { v: 0.06 }); }),
     medal: (c, t) => [523, 659, 784, 1047].forEach((f, i) => tone(c, f, t + i * 0.07, 0.3, { type: 'triangle', v: 0.15 })),
-    notif: (c, t) => { tone(c, 70, t, 0.6, { v: 0.3, a: 0.05 }); [784, 988, 1319].forEach((f, i) => tone(c, f, t + i * 0.08, 0.6, { v: 0.12 })); },
+    /* Ride invites + friend requests (Ali 18:41Z Dec 17 picked I4A): friendly horn double beep, ElevenLabs SFX. Same sound as the iPhone push (pl_inv.caf) */
+    notif: (c, t) => playFile(c, t, 'inv', 0.9),
     /* 10C ending only (Ali 08:09Z): lens focus click-click + soft ding, with a short room echo. Plays as the red target locks onto your spot on the Live intro globe (Ali 08:40Z Dec 17) */
     /* Map opening (Ali 08:56Z Dec 17 picked 7C from the realistic sound board: whoosh, click, ding, made with ElevenLabs). Recorded file, not synthesized */
     intro: (c, t) => playFile(c, t, 'intro', 0.9),
