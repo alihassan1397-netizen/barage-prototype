@@ -140,5 +140,6 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
   }
 
-  window.PLR = { load, start, st, hide, incoming, drawRow, mount, sync, list, css };
+  // shares window.PLR with pl/reports.js (camera/report taps): add to it, never replace it (Dec 17 bug: camera taps did nothing)
+  window.PLR = Object.assign(window.PLR || {}, { load, start, st, hide, incoming, drawRow, mount, sync, list, css });
 })();

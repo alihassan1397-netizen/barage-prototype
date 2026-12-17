@@ -567,7 +567,7 @@
     if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
   };
 
-  window.PLR = { info: (id, m) => info(id, m), adminBtn: () => adminBtn(), admin: () => admin, flagN, flaggedByMe, flagCam, removeCam, signedIn: () => !!(window.PL && PL.user) };
+  window.PLR = Object.assign(window.PLR || {}, { info: (id, m) => info(id, m), adminBtn: () => adminBtn(), admin: () => admin, flagN, flaggedByMe, flagCam, removeCam, signedIn: () => !!(window.PL && PL.user) });
 
   /* ---------- start once signed in ---------- */
   if (window.PL && PL.ready) PL.ready.then(async () => {
