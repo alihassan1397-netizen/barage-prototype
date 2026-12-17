@@ -9,7 +9,7 @@
    0.971), so nothing crowds or wraps on small phones. Big phones (Plus/Pro Max 430-440 pt) stop at 100% and get a little more room. */
 (function(){try{var w=Math.min(screen.width,screen.height);if(!w||!matchMedia('(pointer:coarse)').matches)return;var k=Math.max(0.75,Math.min(1,w/414));
 document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+',initial-scale='+k+',maximum-scale='+k+',minimum-scale='+k+',user-scalable=no,viewport-fit=cover');document.documentElement.classList.add('vp95')}catch(e){}})();</script>
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#0b0b0d">
 <title>Pitlean</title><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon.png?v=3"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5510,7 +5510,9 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 
 /* ui15 */
 #v-home>h1:first-child::after{content:var(--appv,"0.0.1");margin-left:9px;font:600 12px/1 Barlow,system-ui,sans-serif;letter-spacing:.04em;color:#6b6b72;vertical-align:middle;text-transform:none}
-#sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#050506;z-index:45;pointer-events:none}
+#sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:rgba(11,11,13,.8);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);z-index:45;pointer-events:none}
+/* the hidden toast pill peeked out under the Dynamic Island (Ali 11:37Z Dec 17): fully hidden unless showing */
+.toast{visibility:hidden;transition:translate .45s var(--spring),visibility 0s .45s}.toast.on{visibility:visible;transition:translate .45s var(--spring),visibility 0s}.toast:empty{display:none}
 .dock{padding-bottom:max(12px,calc(env(safe-area-inset-bottom) - 4px))!important}
 .rstart::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:0 auto 6px}
 .m3.m3dots .m3oth svg{visibility:hidden}
