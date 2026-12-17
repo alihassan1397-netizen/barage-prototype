@@ -1,0 +1,49 @@
+/* Pitlean iPhone app only: the ride Live Activity in the Dynamic Island and on the Lock Screen (Ali, Dec 17, Option A
+   "Race dash": speed, lean, km, ride time, max lean, G, with Open ride / End ride buttons).
+   While a ride is on, this hands the app the live numbers once a second; the app draws them (ios/PitleanWidgets) and keeps
+   speed and km going itself while the phone is locked. Demo rides and sensor tests don't show it. Nothing runs in a browser. */
+(function () {
+  'use strict';
+  const N = window.__PLN; if (!N || !N.native) return;
+  const X = () => window.PLX || {};
+  const post = m => { try { webkit.messageHandlers.pl.postMessage(m); } catch (_) {} };
+  let on = false, last = null;
+  const nums = R => ({
+    spd: Math.max(0, (R.speed || 0) * 3.6),
+    lean: R.still ? 0 : (R.lean || 0),
+    max: Math.max(R.maxL || 0, R.maxR || 0),
+    km: (R.dist || 0) / 1000,
+    g: Math.round((R.gs || 0) * 10) / 10
+  });
+  function tick() {
+    let R = null; try { R = X().R; } catch (_) {}
+    const live = !!(R && R.on && !R.demo && !R.test);
+    if (live) {
+      last = { keep: 1, ...nums(R) };
+      post({ t: 'activity', op: on ? 'update' : 'start', t0: R.t0 || Date.now(), ...last });
+      on = true;
+    } else if (on) {
+      on = false;
+      /* sensor tests never reach here (not live); a ride that ended is kept on the Lock Screen as a summary */
+      post({ t: 'activity', op: 'end', ...(last || {}), keep: 1 });
+    }
+  }
+  /* taps on the Live Activity: open the ride screen; "End ride" also points at the slide-to-stop (never ends a ride by itself) */
+  N.onOpen = what => {
+    const P = X(); let R = null; try { R = P.R; } catch (_) {}
+    if (!R || !R.on) return;
+    try { if (R.min && P.recRestore) P.recRestore(); } catch (_) {}
+    if (what === 'end') {
+      const rec = document.getElementById('rec');
+      setTimeout(() => {
+        if (rec && !rec.classList.contains('stopon')) { rec.classList.add('stopon'); setTimeout(() => rec.classList.remove('stopon'), 5000); }
+        try { (P.toast || window.toast)('Slide left to end your ride'); } catch (_) {}
+      }, 400);
+    }
+  };
+  const start = () => {
+    setInterval(tick, 1000);
+    while (N._act && N._act.length) N.onOpen(N._act.shift());
+  };
+  if (window.PL && PL.ready && PL.ready.then) PL.ready.then(() => setTimeout(start, 800), start); else setTimeout(start, 1500);
+})();
