@@ -96,3 +96,8 @@ begin
   return null;
 end $$;
 create trigger push_report after insert on public.reports for each row execute function public.push_on_report();
+
+-- Dec 17 2026 fix: the push function reads these tables with the service key, but service_role had no SELECT on
+-- them, so every message push stopped with {"skipped":"gone"}. Applied live 09:07Z.
+grant select on public.dm_messages, public.profiles, public.app_state, public.blocks, public.friend_requests, public.ride_invites, public.push_tokens to service_role;
+grant delete on public.push_tokens to service_role;
