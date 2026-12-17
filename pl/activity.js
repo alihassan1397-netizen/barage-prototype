@@ -19,13 +19,14 @@
     let R = null; try { R = X().R; } catch (_) {}
     const live = !!(R && R.on && !R.demo && !R.test);
     if (live) {
-      last = { keep: 1, ...nums(R) };
+      let idle = 0; try { idle = X().rideIdleNow ? X().rideIdleNow() : 0; } catch (_) {}
+      last = { keep: 1, ...nums(R), idle };
       post({ t: 'activity', op: on ? 'update' : 'start', t0: R.t0 || Date.now(), ...last });
       on = true;
     } else if (on) {
       on = false;
       /* sensor tests never reach here (not live); a ride that ended is kept on the Lock Screen as a summary */
-      post({ t: 'activity', op: 'end', ...(last || {}), keep: 1 });
+      post({ t: 'activity', op: 'end', ...(last || {}), idle: 0, keep: 1 });
     }
   }
   /* taps on the Live Activity: open the ride screen; "End ride" also points at the slide-to-stop (never ends a ride by itself) */
