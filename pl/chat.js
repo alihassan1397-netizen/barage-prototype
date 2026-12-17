@@ -282,6 +282,8 @@
     on: id => online.has(id),
     open(id) { cur = id; const d = X().S.dm && X().S.dm[id]; if (d && d.m.some(m => m.u !== 'me' && !m.r)) markRead(id); setTimeout(() => { const C = document.getElementById('dmC'); if (C) { C.classList.add('noan'); wireRetry(id, C); } dots(); }, 400); },
     close(id) { if (cur === id) cur = null; },
-    refreshRiders, clear, redraw
+    refreshRiders, clear, redraw,
+    /* pull to refresh on the Chats tab (Ali Dec 17): reload every chat, riders and online dots */
+    reload: () => Promise.allSettled([loadAll(), refreshRiders(), presence()])
   };
 })();
