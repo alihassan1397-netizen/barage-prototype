@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [cloudflare/osm/world_plan.py, cloudflare/osm/build_world_dots.py, cloudflare/osm/upload_world.mjs, .github/workflows/osm-world.yml]
+    paths: [cloudflare/osm/world_plan.py, cloudflare/osm/build_world_dots.py, cloudflare/osm/upload_world.mjs]
 concurrency:
   group: osm-world
   cancel-in-progress: false
@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 12   # Geofabrik refused some runners at 20 at once (Dec 17)
       matrix:
         job: ${{ fromJson(needs.plan.outputs.jobs) }}
     steps:
@@ -55,22 +55,34 @@ jobs:
           OSM_WORLD: "1"
         run: |
           mkdir -p /tmp/art
-          fail=0
+          one() {
+            local rid="$1" url="$2" country="$3"
+            rm -rf /tmp/out /tmp/r.osm.pbf
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 45 -o /tmp/r.osm.pbf "$url" \
+              && python3 cloudflare/osm/build_osm.py /tmp/r.osm.pbf /tmp/out "w/r/$rid" 11 \
+              && node cloudflare/osm/upload_world.mjs "/tmp/out/osm/w/r/$rid/lim" "osm/w/r/$rid/lim" "$rid" \
+              && mkdir -p "/tmp/art/$rid" \
+              && cp /tmp/out/osm/w/r/$rid/{index,cams,fuel}.json "/tmp/art/$rid/" \
+              && echo "$country" > "/tmp/art/$rid/country.txt"
+          }
+          left=""
           for it in $REGIONS; do
             IFS='|' read -r rid url country <<< "$it"
             echo "::group::$rid"
-            rm -rf /tmp/out /tmp/r.osm.pbf
-            if curl -fsSL --retry 5 --retry-all-errors --retry-delay 30 -o /tmp/r.osm.pbf "$url" \
-               && python3 cloudflare/osm/build_osm.py /tmp/r.osm.pbf /tmp/out "w/r/$rid" 11 \
-               && node cloudflare/osm/upload_world.mjs "/tmp/out/osm/w/r/$rid/lim" "osm/w/r/$rid/lim" "$rid"; then
-              mkdir -p "/tmp/art/$rid"
-              cp /tmp/out/osm/w/r/$rid/{index,cams,fuel}.json "/tmp/art/$rid/"
-              echo "$country" > "/tmp/art/$rid/country.txt"
-            else
-              echo "::error::region $rid failed"; fail=1
-            fi
+            one "$rid" "$url" "$country" || left="$left $it"
             echo "::endgroup::"
           done
+          # Geofabrik sometimes refuses a runner for a while: wait, then try the ones that failed once more
+          fail=0
+          if [ -n "$left" ]; then
+            sleep 600
+            for it in $left; do
+              IFS='|' read -r rid url country <<< "$it"
+              echo "::group::$rid (second try)"
+              one "$rid" "$url" "$country" || { echo "::error::region $rid failed"; fail=1; }
+              echo "::endgroup::"
+            done
+          fi
           df -h /tmp | tail -1
           exit $fail
       - uses: actions/upload-artifact@v4
