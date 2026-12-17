@@ -2090,7 +2090,7 @@ function drawMap0(ctx,W,H,v,o={}){
   ctx._lml=[];
   if(!o.thumb&&z>=9&&window.PLBORED&&PLBORED.on())for(const l of lmAll()){const x=X(MX(l.lng)),y=Y(MY(l.lat));if(x<-40||x>W+40||y<-40||y>H+40)continue;
     /* modern flat 2D pin (Ali): red teardrop, dark disc, heart; billboarded so pin + label stay upright together on rotate/tilt */
-    const hot=l.kind==='Landmark',lc=hot?'#ff3b47':'#4fc3f7',tl=(v.tilt||0)*Math.PI/180;
+    const hot=l.kind==='Landmark',lc='#ff8a1f',tl=(v.tilt||0)*Math.PI/180;
     ctx.beginPath();ctx.ellipse(x,y+1,7,2.6,0,0,7);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();
     ctx.save();ctx._noUp=true;ctx.translate(x,y);ctx.rotate(-(v.bear||0)*Math.PI/180);ctx.scale(1,1/Math.max(.45,Math.cos(tl)));
     const R=11,cy=-R-11;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-3,-5,-R,cy+R*.62,-R,cy);ctx.arc(0,cy,R,Math.PI,0,false);ctx.bezierCurveTo(R,cy+R*.62,3,-5,0,0);ctx.closePath();

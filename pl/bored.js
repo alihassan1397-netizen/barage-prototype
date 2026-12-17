@@ -8,6 +8,7 @@
 (function () {
   'use strict';
   const URL = 'osm/gcc/places.json', ICON = 15.5, KEY = 'pl:bored';
+  const OR = '#ff8a1f';   // Ali 18:46Z Dec 17: the Bored button when on and every place dot/diamond are orange
   // category id -> colour, label, 24-unit icon (index = position in places.json "c"; "road" is for built-in scenic roads)
   const CAT = {
     view: ['#ffb020', 'Viewpoint', '<circle cx="7" cy="14" r="3.5"/><circle cx="17" cy="14" r="3.5"/><path d="M10.5 14h3M5 11l2-6h2l1 6M19 11l-2-6h-2l-1 6"/>'],
@@ -30,7 +31,7 @@
   const css = document.createElement('style');
   css.textContent = `
 .m3lm:not(.plpl){display:none!important}
-.lrail .rb.bd{background:linear-gradient(145deg,rgba(176,124,255,.38),rgba(56,182,255,.3),rgba(255,176,32,.32))!important;box-shadow:0 0 18px rgba(176,124,255,.45),0 8px 22px rgba(0,0,0,.35)!important;color:#fff!important}
+.lrail .rb.bd{background:linear-gradient(145deg,rgba(255,138,31,.55),rgba(255,98,0,.38))!important;box-shadow:0 0 18px rgba(255,138,31,.55),0 8px 22px rgba(0,0,0,.35)!important;color:#fff!important}
 .lrail .rb.bd small{color:#fff!important}
 .pldm{position:relative;width:0;height:0;cursor:pointer;opacity:0;transition:opacity .25s}.pldm.in{opacity:1}
 .pldm .d{position:absolute;left:-9px;top:-23px;width:18px;height:18px;transform:rotate(45deg);border-radius:5px 5px 1.5px 5px;background:var(--c);box-shadow:0 0 10px var(--c),0 2px 5px rgba(0,0,0,.6);display:grid;place-items:center}
@@ -74,7 +75,7 @@
       try {
         if (!m.getSource('plbd')) m.addSource('plbd', { type: 'geojson', data: data || { type: 'FeatureCollection', features: [] }, attribution: '© OpenStreetMap contributors' });
         const Z = ['zoom'], before = m.getLayer('plfuelg') ? 'plfuelg' : (m.getLayer('plosmcamg') ? 'plosmcamg' : undefined);   // petrol + cameras stay on top
-        const col = ['match', ['get', 'k']]; for (const k in CAT) col.push(k, CAT[k][0]); col.push('#ff3d5a');
+        const col = OR;
         // same sizes and fades as the petrol dots (pl/fuel.js), so all map dots behave alike
         const dotOp = ['interpolate', ['linear'], Z, 3, .35, 6, .6, 8.41, 1, ICON - .15, 1, ICON + .15, 0];
         const glowOp = ['interpolate', ['linear'], Z, 3, .06, 6, .18, 8.41, .45, 11.5, .6, ICON - .15, .6, ICON + .15, 0];
@@ -118,7 +119,7 @@
         const id = x.toFixed(5) + ',' + y.toFixed(5); want.add(id);
         if (M.has(id) || want.size > 80) continue;
         const k = f.properties.k, el = document.createElement('div');
-        el.className = 'pldm'; el.style.setProperty('--c', (CAT[k] || CAT.landmark)[0]);
+        el.className = 'pldm'; el.style.setProperty('--c', OR);
         el.innerHTML = `<div class="g"></div><div class="d">${icon(k, 10, '#111', 2.6)}</div><div class="t">${esc(f.properties.n)}</div>`;
         el.setAttribute('role', 'button'); el.setAttribute('aria-label', f.properties.n + ', ' + (CAT[k] || CAT.landmark)[1]);
         el.addEventListener('click', ev => { ev.stopPropagation(); menu([x, y], f.properties, [ev.clientX, ev.clientY]); });
