@@ -32,6 +32,9 @@
   #lvMap.pills2 .top5:not(.mini){top:calc(env(safe-area-inset-top) + 162px)!important}
   .plpill.pt svg{width:15px;height:15px;color:#e8304a;flex:none}.plpill.pt s{text-decoration:none;color:#8e8e96;font-size:15px;margin-left:-2px}
   #lvMap .t5pull{display:none!important}
+  #lvMap .plpills{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+  #lvMap .top5:not(.mini){transform-origin:0 0}
+  #lvMap .top5.away:not(.mini){transform:scale(.3)!important;opacity:0}
   .lvintro .plpills{opacity:0!important;pointer-events:none!important}
   .lvintro-out .plpills{animation:lviIn .4s cubic-bezier(.22,1,.36,1) both}
   .plspl{display:flex;flex-direction:column;gap:2px;margin-top:6px}
@@ -108,9 +111,13 @@
     if (bar) { const br = bar.getBoundingClientRect(); if (br.height) box.style.setProperty('top', Math.round(br.bottom - mr.top + 10) + 'px', 'important'); }
     const t5 = map.querySelector('#top5'); if (!t5) return;
     if (!t5._plObs && window.MutationObserver) { t5._plObs = new MutationObserver(() => paint()); t5._plObs.observe(t5, { attributes: true, attributeFilter: ['class'] }); }
-    if (t5.classList.contains('mini') || !shown) { t5.style.removeProperty('top'); return; }
-    const top = box.getBoundingClientRect().top - mr.top + shown * 36 + (shown - 1) * 8 + 10;
-    t5.style.setProperty('top', Math.round(top) + 'px', 'important');
+    if (t5.classList.contains('mini')) { t5.style.removeProperty('top'); return; }
+    /* Ali 10:16Z Dec 17: the Top 5 card opens right where its pill sits (top of the stack) and pushes the
+       watching / riding pills down under it; tucked away, it shrinks back into that pill */
+    const top0 = parseFloat(box.style.getPropertyValue('top')) || (box.getBoundingClientRect().top - mr.top);
+    t5.style.setProperty('top', Math.round(top0) + 'px', 'important');
+    const open = !t5.classList.contains('away');
+    box.style.setProperty('transform', open ? 'translateY(' + Math.round(t5.offsetHeight + 10) + 'px)' : 'none');
   }
   function pill(p, k, idsNow, named) {
     const n = idsNow.length, word = k === 'w' ? 'watching' : 'riding', lbl = n + ' ' + word, msg = p.querySelector('.msg');
@@ -170,5 +177,5 @@
     /* computers never share a map position: clear any row left from before this rule */
     if (desk()) { try { sb().from('live_pos').delete().eq('user_id', uid()).then(() => {}, () => {}); } catch (_) {} }
   }
-  window.PLSpec = { start, list, open: openList, desk };
+  window.PLSpec = { start, list, open: openList, desk, paint };
 })();

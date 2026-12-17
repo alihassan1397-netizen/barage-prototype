@@ -29,7 +29,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/places.js?v=2"></script>
 <script src="pl/chat.js?v=5"></script>
 <script src="pl/social.js?v=7"></script>
-<script src="pl/spectators.js?v=7"></script>
+<script src="pl/spectators.js?v=8"></script>
 <script src="pl/kbsearch.js?v=4"></script>
 <script src="pl/friends.js?v=3"></script>
 <script src="pl/board.js?v=3"></script>
@@ -39,7 +39,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/smooth.js?v=3"></script>
 <script src="pl/sfxdata.js?v=1"></script>
 <script src="pl/sfx.js?v=5"></script>
-<script src="pl/ui.js?v=5"></script>
+<script src="pl/ui.js?v=6"></script>
 <script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/pro.js?v=3"></script>
@@ -51,7 +51,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/livegv.js?v=1"></script>
 <script src="pl/haptic.js?v=1"></script>
 <script src="pl/netsync.js?v=2"></script>
-<script src="pl/desk.js?v=1"></script>
+<script src="pl/desk.js?v=2"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -2448,7 +2448,7 @@ function openNotifs(){UI.page(`${UI.backBar('Rider')}<h1 class="t2">Notification
   <div class="utabs" id="ntfT">${[['all','All'],['pass','Pass-bys'],['friend','Friends']].map(([k,n])=>`<button type="button" data-nt="${k}" class="${NTF_TAB===k?'on':''}">${n}</button>`).join('')}</div>
   ${UI.rows([{ico:'bell',t:'Pass-by alerts',sw:S.me.passAlert!==false,k:'paT'}])}
   ${isAdmin()?'<div id="lmRv"></div>':''}<div class="ntfhd"><span class="cap">Recent</span>${(S.notifs||[]).length?'<button class="nclr" id="nClr" type="button">Clear all</button>':''}</div><div id="ntfL"></div>`,
-  {cls:'ntfpg',wire:m=>{ntfDraw();$('#lmRv',m)&&lmReview($('#lmRv',m));(S.notifs||[]).forEach(n=>n.read=true);save();bellUpd();
+  {cls:'ntfpg',key:'ntf',toggle:true,wire:m=>{ntfDraw();$('#lmRv',m)&&lmReview($('#lmRv',m));(S.notifs||[]).forEach(n=>n.read=true);save();bellUpd();
    $('#nClr',m)&&($('#nClr',m).onclick=()=>{S.notifs=[];save();bellUpd();ntfDraw();$('#nClr',m).remove()});
    const sw=$('[data-k=paT]',m);sw.onclick=()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',on);S.me.passAlert=on;save();toast(on?'Pass-by alerts on':'Pass-by alerts off')};
    $$('[data-nt]',m).forEach(b=>b.onclick=()=>{NTF_TAB=b.dataset.nt;$$('[data-nt]',m).forEach(x=>x.classList.toggle('on',x===b));ntfDraw()})},
@@ -3810,7 +3810,7 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* ---------- start ---------- */
 (async()=>{const HAND=handArg();if(HAND){window.BRG_NOINTRO=1;document.documentElement.classList.add('plhand')}const ld=document.createElement('div');ld.className='boot';ld.innerHTML='<div><b>Pitlean</b><div class="bar"><i id="ldI" style="width:4%"></i></div><span class="mut small" id="ldT">Loading the street map</span></div>';document.body.append(ld);
   try{await loadMap(n=>{const i=$('#ldI');if(i)i.style.width=Math.min(100,n/13150)+'%'})}catch(e){$('#ldT').textContent='Could not load the map data. Reload to try again.';return}
-  if(window.PL)await PL.ready;boot();window.PLX={toast,save,render,go,rideTitle,get MapView(){return MapView},MX,MY,get LV(){return LV},get BADGES(){return BADGES},get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},recRestore,rideIdleNow,ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLI&&setTimeout(PLI.start,400);window.PLS&&setTimeout(PLS.start,400);window.PLSpec&&setTimeout(PLSpec.start,600);window.PLF&&setTimeout(PLF.start,500);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');if(HAND)handWait(HAND);setTimeout(()=>{try{rideRestore()}catch(_){}},1200);
+  if(window.PL)await PL.ready;boot();window.PLX={toast,save,render,go,closeSheet,rideTitle,get MapView(){return MapView},MX,MY,get LV(){return LV},get BADGES(){return BADGES},get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},recRestore,rideIdleNow,ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLI&&setTimeout(PLI.start,400);window.PLS&&setTimeout(PLS.start,400);window.PLSpec&&setTimeout(PLSpec.start,600);window.PLF&&setTimeout(PLF.start,500);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');if(HAND)handWait(HAND);setTimeout(()=>{try{rideRestore()}catch(_){}},1200);
   window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==VIEW&&['home','rides','live','chats','garage','riders'].includes(v))go(v)})})();
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */

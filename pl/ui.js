@@ -51,6 +51,9 @@
   const stack = [];
   function page(html, o) {
     o = o || {};
+    /* a page opened with a key exists once: pressing its button again brings it back to the top, or closes it with
+       o.toggle (Ali 10:14Z Dec 17: Alerts kept stacking notification pages) */
+    if (o.key) { const ex = stack.find(r => r.o.key === o.key && !r.closing); if (ex) { stack.slice(stack.indexOf(ex) + 1).reverse().forEach(close); if (o.toggle) close(ex); return ex; } }
     const dim = document.createElement('div'); dim.className = 'upgdim' + (o.bar === false ? '' : ' wbar');
     const el = document.createElement('section'); el.className = 'upg' + (o.bar === false ? '' : ' wbar') + (o.cls ? ' ' + o.cls : ''); el.setAttribute('role', 'dialog');
     el.innerHTML = `<div class="in uin">${html}</div>`;

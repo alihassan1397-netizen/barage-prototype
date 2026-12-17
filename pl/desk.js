@@ -42,6 +42,26 @@ html.desk .view:not(#v-live).on{animation:dpIn .32s cubic-bezier(.2,.8,.25,1) bo
 @keyframes dpIn{from{opacity:0;transform:translate3d(-14px,0,0)}to{opacity:1;transform:translateZ(0)}}
 /* full pages opened from a tab stay inside the panel column */
 html.desk .upg:not(.mfs){left:var(--dsb)!important;right:auto!important;width:var(--dpw)!important;border-right:1px solid rgba(255,255,255,.06)}
+/* Ali 10:14-10:15Z Dec 17: no gap under pages (there is no dock on desktop), rider profiles and other full pages
+   open in the panel column too (never stretched across the screen), the map beside them is only lightly dimmed */
+/* the sticky profile header measures its top on phones (safe area); in the panel it sticks at 0, never over the list */
+html.desk #v-riders .pfhead{top:0!important;background:#0f0f11!important;box-shadow:0 -200px 0 200px #0f0f11!important}
+html.desk .upg,html.desk .upgdim{bottom:0!important}
+html.desk .upg.wbar{padding-bottom:28px}
+html.desk .upg>.in{max-width:none}
+html.desk .upgdim{left:calc(var(--dsb) + var(--dpw))!important}
+html.desk .upgdim.on{opacity:.28}
+html.desk .rpg,html.desk .plfl,html.desk .plbv{left:var(--dsb)!important;right:auto!important;width:var(--dpw)!important;top:0!important;bottom:0!important;
+  padding:22px 20px 40px!important;border-right:1px solid rgba(255,255,255,.06);background:#0f0f11!important;scrollbar-width:none}
+html.desk .rpg.out,html.desk .plfl.out,html.desk .plbv.out{transform:translate3d(-24px,0,0)!important;opacity:0!important;transition:transform .22s,opacity .22s!important}
+html.desk .scrim{left:calc(var(--dsb) + var(--dpw))!important}
+html.desk .scrim.on{opacity:.45}
+html.desk .sheet{left:calc(var(--dsb) + var(--dpw) / 2)!important;width:var(--dpw)!important;max-width:var(--dpw)!important}
+/* the sync pill floats over the map on desktop instead of pushing the whole page down */
+html.desk.plns{--plns:0px}
+html.desk #plNs{left:calc(var(--dsb) + (100vw - var(--dsb)) / 2)!important;top:auto!important;bottom:22px!important}
+html.desk #plNs:not(.on){transform:translate(-50%,16px) scale(.96)}
+html.desk.dpan #plNs{left:calc(var(--dsb) + var(--dpw) + (100vw - var(--dsb) - var(--dpw)) / 2)!important}
 `;
   const ICON = {
     live: '<i class="lvd"></i>',
@@ -62,14 +82,24 @@ html.desk .upg:not(.mfs){left:var(--dsb)!important;right:auto!important;width:va
     sb.innerHTML = `<a class="dlogo" href="/" target="_top" title="pitlean.com"><img src="icons/icon-192.png" alt="">Pitlean</a>` +
       TABS.map(([v, n]) => `<button type="button" data-dv="${v}">${ICON[v]}<span>${n}</span></button>`).join('') +
       `<div class="dsp"></div><a class="dback" href="/" target="_top"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Back to pitlean.com</a>`;
-    sb.addEventListener('click', e => { const b = e.target.closest('[data-dv]'); if (!b) return; const v = b.dataset.dv; if (v === cur() && v !== 'live') goTo('live'); else goTo(v); });
+    /* Ali 10:17Z Dec 17: a sidebar tab always wins: close an open chat, rider profile or page first */
+    const clear = () => {
+      const had = !!document.querySelector('#sheet.on,body>.rpg,body>.plfl,body>.plbv,body>.upg');
+      try { const sh = document.getElementById('sheet'); if (sh && sh.classList.contains('on') && window.PLX && PLX.closeSheet) PLX.closeSheet(); } catch (_) {}
+      document.querySelectorAll('body>.rpg,body>.plfl,body>.plbv').forEach(x => { x.classList.add('out'); setTimeout(() => x.remove(), 240); });
+      try { window.UI && UI.closeAll(); } catch (_) {}
+      return had;
+    };
+    sb.addEventListener('click', e => { const b = e.target.closest('[data-dv]'); if (!b) return; const v = b.dataset.dv; const had = clear(); if (v === cur() && v !== 'live' && !had) goTo('live'); else goTo(v); });
     document.body.append(sb);
   }
   function sync() {
     if (!sb) return;
     const v = cur();
     sb.querySelectorAll('[data-dv]').forEach(b => b.classList.toggle('on', b.dataset.dv === v));
-    H.classList.toggle('dpan', H.classList.contains('desk') && v !== 'live');
+    /* a panel is open when a tab other than Live is on, or a full page (settings, alerts, a rider profile) is open */
+    const pg = !!document.querySelector('body>.upg:not(.mfs),body>.rpg,body>.plfl,body>.plbv,#sheet.on');
+    H.classList.toggle('dpan', H.classList.contains('desk') && (v !== 'live' || pg));
   }
   function check() {
     const on = H.classList.contains('noride') && innerWidth >= 1000 && !/PitleanApp/i.test(navigator.userAgent);
@@ -93,6 +123,8 @@ html.desk .upg:not(.mfs){left:var(--dsb)!important;right:auto!important;width:va
   function start() {
     if (!document.querySelector('.dock [data-v]')) return setTimeout(start, 300);
     new MutationObserver(sync).observe(document.querySelector('.wrap') || document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(sync).observe(document.body, { childList: true });
+    const shEl = document.getElementById('sheet'); if (shEl) new MutationObserver(sync).observe(shEl, { attributes: true, attributeFilter: ['class'] });
     addEventListener('resize', check);
     /* html.noride is set once the account has loaded */
     new MutationObserver(check).observe(H, { attributes: true, attributeFilter: ['class'] });
