@@ -256,6 +256,44 @@ def mark_junction_cams(cams, signals, max_m=45.0):
     return n
 
 
+FUEL_BRANDS = [("ADNOC", r"adnoc|[اأإ]دنوك"), ("ENOC", r"\benoc\b|[اإ]ينوك"), ("Emarat", r"emarat|امارات|إمارات"), ("Shell", r"shell|^شل$"),
+               ("Aldrees", r"al ?drees|الدريس"), ("SASCO", r"sasco|ساسكو"), ("Petromin", r"petromin|بترومين"), ("Naft", r"^naft$|^نفط$"),
+               ("Al Maha", r"al ?maha|المها"), ("OQ", r"oman ?oil|omanoil|\boq\b"), ("Woqod", r"woqod|وقود قطر"), ("KNPC", r"knpc"),
+               ("Shell", r"shell"), ("Sahel", r"sahel|ساهل"), ("Gulf", r"^gulf$"), ("Bapco", r"bapco|بابكو"), ("Al Oula", r"al ?oula|الأولى"), ("Aramco", r"aramco|أرامكو|ارامكو")]
+GENERIC = re.compile(r"^(محطة|محطه)( وقود| بنزين)?$|^(fuel|petrol|gas)( station)?$", re.I)
+
+
+def clean_fuel(items):
+    """Brand names in one spelling (OSM mixes Arabic and English), drop generic names, and merge a station that is
+    mapped twice (a point and the forecourt outline) into one: same brand (or none) within 70 m."""
+    out = []
+    for lat, lng, brand, name in items:
+        b = brand
+        for nice, rx in FUEL_BRANDS:
+            if re.search(rx, brand or "", re.I) or (not brand and re.search(rx, name or "", re.I)):
+                b = nice
+                break
+        if GENERIC.match(b or ""):
+            b = ""
+        if GENERIC.match(name or "") or name == b:
+            name = ""
+        out.append([lat, lng, b, name])
+    out.sort(key=lambda x: (not x[3], not x[2]))   # named + branded first, so the kept copy has the most detail
+    cell, kept = {}, []
+    for f in out:
+        cx, cy = int(f[0] / 0.001), int(f[1] / 0.001)
+        dup = False
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for g in cell.get((cx + dx, cy + dy), ()):
+                    if (not f[2] or not g[2] or f[2] == g[2]) and math.hypot((f[0] - g[0]) * 111e3, (f[1] - g[1]) * 101e3) < 70:
+                        dup = True
+        if not dup:
+            cell.setdefault((cx, cy), []).append(f)
+            kept.append(f)
+    return sorted(kept)
+
+
 def main():
     src, out, region, z = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
     t0 = time.time()
@@ -277,7 +315,7 @@ def main():
         json.dump({"v": 1, "t": stamp, "c": cams}, f, separators=(",", ":"))
     # Petrol stations: [lat, lng, brand index, name]; brands listed once in "b" to keep the file small.
     brands, fuel = [], []
-    for lat, lng, brand, name in sorted(h.fuel.values()):
+    for lat, lng, brand, name in clean_fuel(h.fuel.values()):
         if brand not in brands:
             brands.append(brand)
         fuel.append([lat, lng, brands.index(brand), name] if name else [lat, lng, brands.index(brand)])

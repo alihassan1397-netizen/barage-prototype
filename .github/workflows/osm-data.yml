@@ -1,19 +1,19 @@
 name: OSM speed limits and cameras
-# Weekly: download the Gulf states OpenStreetMap extract from Geofabrik, keep roads with speed limits and
-# camera points, and publish them to pitlean.com/osm/gcc/ (kept across site deploys as "extra" files).
+# Weekly: download the Gulf states OpenStreetMap extract from Geofabrik, keep roads with speed limits,
+# camera points and petrol stations (fuel.json), and publish them to pitlean.com/osm/gcc/ (kept across site deploys as "extra" files).
 # Data (c) OpenStreetMap contributors, ODbL.
 on:
   schedule:
     - cron: "17 2 * * 1"
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-bxx07p, claude/project-thread-yqpsfl]
+    branches: [main, claude/project-thread-bxx07p]
     paths: [cloudflare/osm/**, .github/workflows/osm-data.yml]
 concurrency:
   group: osm-data
   cancel-in-progress: true
 permissions:
-  contents: write
+  contents: read
   id-token: write
 jobs:
   build:
@@ -67,13 +67,6 @@ jobs:
             /tmp/out/osm/gcc/cams.json
             /tmp/out/osm/gcc/index.json
             /tmp/out/osm/gcc/fuel.json
-      - name: Save petrol station preview on the work branch
-        # Lets a thread read the stations without merging (artifact downloads are blocked from its container).
-        if: github.ref == 'refs/heads/claude/project-thread-yqpsfl'
-        run: |
-          mkdir -p data-preview && cp /tmp/out/osm/gcc/fuel.json data-preview/fuel.json
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data-preview/fuel.json && git commit -m "Petrol station preview data" && git push
       - name: Publish to pitlean.com/osm/
         if: github.ref == 'refs/heads/main'
         run: |
