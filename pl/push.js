@@ -25,6 +25,9 @@
   }
   N.onPushToken = t => { tok = t; register(); };
   N.onPushOpen = d => route(d);
+  /* a push arrived while the app is open or woken in the background (Ali 18:24Z Dec 17, "refresh like WhatsApp"):
+     fetch the new messages straight away so the chat is already there when the rider looks */
+  N.pushIn = d => { try { if (window.PLC && PLC.reload) PLC.reload(); if (d && d.k !== 'dm' && window.PLF && PLF.load) PLF.load(); } catch (_) {} };
 
   /* sign out: stop pushes to this phone before the session ends */
   document.addEventListener('click', e => {

@@ -45,7 +45,11 @@ async function badge(uid: string): Promise<number> {
 async function send(token: string, payload: unknown, host: string) {
   return await fetch(`https://${host}/3/device/${token}`, {
     method: "POST",
-    headers: { authorization: `bearer ${await apnsJwt()}`, "apns-topic": TOPIC, "apns-push-type": "alert", "apns-priority": "10" },
+    headers: {
+      authorization: `bearer ${await apnsJwt()}`, "apns-topic": TOPIC, "apns-push-type": "alert", "apns-priority": "10",
+      // phone off, flight mode or no signal: Apple keeps the message and delivers it when the phone is back (up to 2 days), like WhatsApp
+      "apns-expiration": String(Math.floor(Date.now() / 1000) + 2 * 86400),
+    },
     body: JSON.stringify(payload),
   });
 }
@@ -93,20 +97,21 @@ Deno.serve(async (req) => {
   else return Response.json({ skipped: "unknown kind" });
 
   const payload = {
-    aps: { alert: { title, body }, sound, badge: await badge(to), "thread-id": thread, "mutable-content": 0 },
+    aps: { alert: { title, body }, sound, badge: await badge(to), "thread-id": thread, "mutable-content": 0, "content-available": 1 }, // content-available: wakes the app briefly so it fetches the message in the background (Ali 18:24Z Dec 17)
     pl: { k, from },
   };
   const { data: toks } = await db.from("push_tokens").select("token").eq("user_id", to);
   const out: unknown[] = [];
   for (const { token } of toks || []) {
+    let host = "prod";
     let r = await send(token, payload, "api.push.apple.com");
     let why = r.ok ? "" : ((await r.json().catch(() => ({}))).reason || String(r.status));
     if (why === "BadDeviceToken") { // a build installed straight from Xcode uses Apple's test server
-      r = await send(token, payload, "api.sandbox.push.apple.com");
+      host = "sandbox"; r = await send(token, payload, "api.sandbox.push.apple.com");
       why = r.ok ? "" : ((await r.json().catch(() => ({}))).reason || String(r.status));
     }
     if (why === "BadDeviceToken" || why === "Unregistered" || r.status === 410) await db.from("push_tokens").delete().eq("token", token);
-    out.push({ ok: r.ok, why });
+    out.push({ ok: r.ok, why, host, tok: token.slice(0, 6), id: r.headers.get("apns-id") });
   }
   return Response.json({ sent: out });
 });
