@@ -100,7 +100,7 @@
       for (let i = 1; i < n; i++) { x += a[2 + i * 2]; y += a[3 + i * 2]; p[i * 2] = x / 1e5; p[i * 2 + 1] = y / 1e5; }
       let w = 180, s = 90, e = -180, nn = -90;
       for (let i = 0; i < p.length; i += 2) { w = Math.min(w, p[i]); e = Math.max(e, p[i]); s = Math.min(s, p[i + 1]); nn = Math.max(nn, p[i + 1]); }
-      return { s: a[0], ow: !!(a[1] & 1), pts: p, bb: [w, s, e, nn] };
+      return { s: a[0], ow: !!(a[1] & 1), mj: !!(a[1] & 2), pts: p, bb: [w, s, e, nn] };
     });
   }
   // world: which regions hold this z11 tile (a tile on a border can be in two), then their ways together
@@ -397,5 +397,8 @@
     };
   }
   hook('plLive'); hook('plRide');
-  window.PLOSM = { camsOn, camsSet, regionAt, camsOK, hide: k => { hidden.add(k); drawCams(); }, setRep: l => { rcams = l || []; drawCams(); }, limitAt: (lat, lng, cb) => { const rg = regionAt(lat, lng); if (!rg) return cb(0); region(rg.id); limitAt(lat, lng, cb); } };
+  window.PLOSM = { camsOn, camsSet, regionAt, camsOK, hide: k => { hidden.add(k); drawCams(); }, setRep: l => { rcams = l || []; drawCams(); }, limitAt: (lat, lng, cb) => { const rg = regionAt(lat, lng); if (!rg) return cb(0); region(rg.id); limitAt(lat, lng, cb); },
+    // the mapped roads (with one-way direction) around a point, for the ride map's lane snapping in index.html (Map3D.snap).
+    // null while the road tile is still loading or there is no road data here.
+    ways: (lat, lng) => { try { const rg = regionAt(lat, lng); if (!rg) return null; const w = tile(region(rg.id), lat, lng); return w && w.length ? w : null; } catch (_) { return null; } } };
 })();
