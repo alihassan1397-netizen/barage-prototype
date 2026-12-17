@@ -66,10 +66,11 @@
     const t = Date.parse(row.created_at);
     if (clears[other] && t <= clears[other]) return null; /* you deleted this chat */
     const d = conv(other);
+    if (window.PLCX && PLCX.hidden(row.id)) return null; /* you deleted this message for you */
     if (d.m.some(m => m.id === row.id)) return null;
     const pend = row.client_id && d.m.find(m => m.c === row.client_id && !m.id);
     if (pend) { pend.id = row.id; pend.t = t; pend.p = 0; pend.f = 0; pend.r = row.read_at ? 1 : 0; d.m.sort((a, b) => a.t - b.t); return { other, mine, ack: 1 }; }
-    const nm = { id: row.id, u: mine ? 'me' : other, t, x: row.body, r: row.read_at ? 1 : 0 }; if (row.att && row.att.k) nm.a = row.att; d.m.push(nm);
+    const nm = { id: row.id, u: mine ? 'me' : other, t, x: row.body, r: row.read_at ? 1 : 0 }; if (row.att && row.att.k) nm.a = row.att; if (row.focus_at) { nm.fo = Date.parse(row.focus_at); nm.fb = row.focus_by; } if (row.gone_at) nm.g = 1; d.m.push(nm);
     d.m.sort((a, b) => a.t - b.t);
     if (!mine) {
       if (row.read_at || openNow(other)) d.read = Math.max(d.read || 0, t);
@@ -94,7 +95,8 @@
   async function loadAll() {
     const c = sb(), me = uid(); if (!c || !me) return;
     await loadClears();
-    const { data, error } = await c.from('dm_messages').select('id,sender,recipient,body,client_id,created_at,read_at,att').order('created_at', { ascending: false }).limit(2000);
+    if (window.PLCX) await PLCX.loadMarks();
+    const { data, error } = await c.from('dm_messages').select('id,sender,recipient,body,client_id,created_at,read_at,att,focus_at,focus_by,gone_at').order('created_at', { ascending: false }).limit(2000);
     if (error) return;
     const keep = {}; /* messages still being sent survive the rebuild */
     for (const k in (X().S.dm || {})) { const p = X().S.dm[k].m.filter(m => !m.id && (m.p || m.f)); if (p.length) keep[k] = p; }
@@ -125,7 +127,7 @@
       }
       row.att = PLCM.att(m);
     }
-    const { data, error } = await c.from('dm_messages').insert(row).select('id,sender,recipient,body,client_id,created_at,read_at,att').single();
+    const { data, error } = await c.from('dm_messages').insert(row).select('id,sender,recipient,body,client_id,created_at,read_at,att,focus_at,focus_by,gone_at').single();
     if (error) {
       m.p = 0; m.f = 1; save(); redraw(id);
       const why = /Chat request pending/.test(error.message) ? 'Chat request sent. You can send more once they accept' : /Slow down/.test(error.message) ? 'Slow down a little, too many messages' : /row-level security/.test(error.message) ? "You can't message this rider" : 'Message not sent. Check your connection and tap it to retry';
@@ -214,7 +216,9 @@
     const box = c.channel('dm:' + me); inbox = box; box
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages', filter: 'recipient=eq.' + me }, p => incoming(p.new))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages', filter: 'sender=eq.' + me }, p => { const a = addRow(p.new, true); if (a) { save(); redraw(a.other); } })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'dm_messages', filter: 'recipient=eq.' + me }, p => { window.PLCX && PLCX.upd(p.new); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'dm_messages', filter: 'sender=eq.' + me }, p => {
+        window.PLCX && PLCX.upd(p.new);
         const r = p.new, d = X().S.dm && X().S.dm[r.recipient]; if (!d || !r.read_at) return; const m = d.m.find(x => x.id === r.id); if (m && !m.r) { m.r = 1; save(); redraw(r.recipient); }
       })
       .subscribe(st => {
@@ -256,6 +260,6 @@
     on: id => online.has(id),
     open(id) { cur = id; const d = X().S.dm && X().S.dm[id]; if (d && d.m.some(m => m.u !== 'me' && !m.r)) markRead(id); setTimeout(() => { const C = document.getElementById('dmC'); if (C) { C.classList.add('noan'); wireRetry(id, C); } dots(); }, 400); },
     close(id) { if (cur === id) cur = null; },
-    refreshRiders, clear
+    refreshRiders, clear, redraw
   };
 })();
