@@ -21,8 +21,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/supabase.js"></script>
 <script src="pl/helmet.js?v=2"></script>
 <script src="pl/kbdismiss.js?v=1"></script>
-<script src="pl/auth.js?v=17"></script>
-<script src="pl/occlude.js?v=2"></script>
+<script src="pl/auth.js?v=18"></script>
+<script src="pl/occlude.js?v=3"></script>
 <script src="pl/reports.js?v=19"></script>
 <script src="pl/crash.js?v=5"></script>
 <script src="pl/osmspeed.js?v=8"></script>
@@ -42,7 +42,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/ui.js?v=5"></script>
 <script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
-<script src="pl/pro.js?v=2"></script>
+<script src="pl/pro.js?v=3"></script>
 <script src="pl/story.js?v=2"></script>
 <script src="pl/push.js?v=1"></script>
 <script src="pl/native.js?v=2"></script>
@@ -51,6 +51,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/livegv.js?v=1"></script>
 <script src="pl/haptic.js?v=1"></script>
 <script src="pl/netsync.js?v=2"></script>
+<script src="pl/desk.js?v=1"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -1492,6 +1493,12 @@ body.rbar .view.on::after{content:'';display:block;height:76px}
 #v-home .svrow #hSvc{flex:1;min-width:0}
 #v-home .svrow .radd{width:46px;flex:none;padding:0}
 #v-home .svrow .svc:not(#hSvc):not(.radd){flex:none;max-width:42%}
+/* service status pill + km reminder moved from Home into Garage > Maintenance (Ali Dec 17) */
+#v-garage .gsvrow{flex-wrap:nowrap;gap:10px;margin:0 0 10px}
+#v-garage .gsvrow .svc{margin:0!important;height:48px;justify-content:center;background:var(--card,#1a1a1e);border:0;border-radius:18px;font-family:var(--sans);font-size:15px;text-transform:none;letter-spacing:0}
+#v-garage .gsvrow #hSvc{flex:1;min-width:0}
+#v-garage .gsvrow .radd{width:48px;flex:none;padding:0}
+#v-garage .gsvrow .svc:not(#hSvc):not(.radd){flex:none;max-width:44%}
 #v-home .qa{margin-top:12px;gap:12px}
 #v-home .stats{gap:12px}
 #v-home h2{margin:28px 0 12px!important}
@@ -2216,7 +2223,7 @@ function drawPins(ctx,v){const X=x=>(x-v.cx)*v.k+v.W/2,Y=y=>(y-v.cy)*v.k+v.H/2;f
 /* ---------- navigation ---------- */
 let VIEW='home';
 const VORD=['home','rides','live','chats','riders','garage'];
-function go(v,how){if(window.UI&&UI.open&&how!=='keep')UI.closeAll();const dir=Math.sign(VORD.indexOf(v)-VORD.indexOf(VIEW));{const ov=$('#v-'+VIEW);if(ov&&dir&&v!==VIEW&&!matchMedia('(prefers-reduced-motion: reduce)').matches){$$('.view.vout').forEach(e=>e.classList.remove('vout','out-l','out-r'));{const r=ov.getBoundingClientRect();ov.style.top=Math.round(r.top)+'px';ov.style.left=Math.round(r.left)+'px';ov.style.width=Math.round(r.width)+'px';ov.style.right='auto'}/* Ali 10:51Z: also keep its left edge and width, or on a wide screen the fixed copy stretches to the window edges *//* keep it exactly where it was (body padding/safe area sit above the view), Ali 09:09Z */ov.classList.add('vout',dir>0?'out-l':'out-r');clearTimeout(go.o);go.o=setTimeout(()=>{ov.classList.remove('vout','out-l','out-r');ov.style.top=ov.style.left=ov.style.width=ov.style.right=''},440)}}if(v!=='live')stopLive();closePop();VIEW=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.dock [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='garage'?'home':v)));window.dockLens&&dockLens();go.busy=dir;try{render()}finally{go.busy=0}window.scrollTo(0,0);const nv=$('#v-'+v);if(nv&&dir){nv.classList.remove('in-l','in-r');void nv.offsetWidth;nv.classList.add(dir>0?'in-r':'in-l');clearTimeout(go.t);go.t=setTimeout(()=>nv.classList.remove('in-l','in-r'),450)}try{history.replaceState(null,'','#'+v)}catch(_){}}
+function go(v,how){if(window.UI&&UI.open&&how!=='keep')UI.closeAll();const dir=Math.sign(VORD.indexOf(v)-VORD.indexOf(VIEW));{const ov=$('#v-'+VIEW);if(ov&&dir&&v!==VIEW&&!matchMedia('(prefers-reduced-motion: reduce)').matches){$$('.view.vout').forEach(e=>e.classList.remove('vout','out-l','out-r'));{const r=ov.getBoundingClientRect();ov.style.top=Math.round(r.top)+'px';ov.style.left=Math.round(r.left)+'px';ov.style.width=Math.round(r.width)+'px';ov.style.right='auto'}/* Ali 10:51Z: also keep its left edge and width, or on a wide screen the fixed copy stretches to the window edges *//* keep it exactly where it was (body padding/safe area sit above the view), Ali 09:09Z */ov.classList.add('vout',dir>0?'out-l':'out-r');clearTimeout(go.o);go.o=setTimeout(()=>{ov.classList.remove('vout','out-l','out-r');ov.style.top=ov.style.left=ov.style.width=ov.style.right=''},440)}}if(v!=='live'&&!document.documentElement.classList.contains('desk'))stopLive();/* desktop dashboard keeps the live map running beside other tabs (pl/desk.js) */closePop();VIEW=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.dock [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='garage'?'home':v)));window.dockLens&&dockLens();go.busy=dir;try{render()}finally{go.busy=0}window.scrollTo(0,0);const nv=$('#v-'+v);if(nv&&dir){nv.classList.remove('in-l','in-r');void nv.offsetWidth;nv.classList.add(dir>0?'in-r':'in-l');clearTimeout(go.t);go.t=setTimeout(()=>nv.classList.remove('in-l','in-r'),450)}try{history.replaceState(null,'','#'+v)}catch(_){}}
 $$('.dock [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 const GHOST='<svg viewBox="0 0 24 24"><path d="M6 20V11a6 6 0 0 1 12 0v9l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6Z" fill="#f4f4f5"/><circle cx="10" cy="11" r="1.3" fill="#111"/><circle cx="14" cy="11" r="1.3" fill="#111"/></svg>';
 function liveBadge(){if(!S)return;const on=!!(S.me.live&&S.me.live.on);$$('.lvb').forEach(b=>{if(b.dataset.on===String(on))return;b.dataset.on=String(on);b.className='lvb '+(on?'vis':'gh');b.innerHTML=on?'<i></i>':GHOST;const btn=b.closest('[data-v]');if(btn){btn.setAttribute('aria-label',on?'Live, your location is visible':'Live, ghost mode, your location is hidden');btn.title=on?'You are visible on the live map':'Ghost mode: your location is hidden'}})}
@@ -2314,18 +2321,12 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
   </div>
   ${homePhoto(b)}
   <div class="odo" id="hOdo" role="button" tabindex="0" aria-label="Edit odometer">${drum(o.km,odoFrom(b.id,o.km))}<small>km${o.est?'<br>est.':''}</small></div>
-  <div class="svrow"><button class="svc glass ${sv.cls}" id="hSvc" type="button"><i></i>${sv.txt}</button>${remChip(b,o.km)}</div>
   <div class="stage${adding?' adding':''}${jrn||adding?' jrn':''}" id="stage">
     <div class="cv" id="cv">${bikePic(b)}${b.art==='charmax'?PARTS.map(p=>`<div class="glow" data-g="${p.id}" style="-webkit-mask-image:url(m/${p.id}.png);mask-image:url(m/${p.id}.png)"></div>`).join(''):''}
     ${jpinsOf(b).map(p=>`<button class="pin jp${+p.cost?' has':''}" data-p="${esc(p.id)}" style="left:${p.x}%;top:${p.y}%" type="button" aria-label="${esc(p.n)}">${+p.cost?`<em>${esc(S.me.currency)} ${fmt(+p.cost)}</em>`:''}</button>`).join('')}</div>
     ${jrn||adding?`<div class="jgoal"><small>To spend</small><b>${esc(S.me.currency)} ${fmt(jTotal(b))}</b><span>${jpinsOf(b).length?jpinsOf(b).length+' planned':'tap + to add'}</span></div>`:''}
     <div class="hint">${adding?'Tap the bike where it goes':jrn?(jpinsOf(b).length?'Tap a dot to edit, finish or delete':'Tap + to add something you plan to do'):''}</div>
     <div class="stools">${jrn||adding?`<button class="btn sm jbtn${adding?'':' jplus'}" id="hPin" type="button" aria-label="${adding?'Cancel':'Add to journal'}">${adding?'Cancel':'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'}</button>`:''}</div>
-  </div>
-  <div class="qa">
-    <button class="glass" id="qOdo" type="button">${ICO.cam}<b>Odometer</b><span>${o.last?fmt(o.last.km)+' km · '+niceS(parseYmd(o.last.date)):'No readings yet'}</span></button>
-    <button class="glass" id="qSvc" type="button">${ICO.wrench}<b>Service</b><span>${S.svc.filter(s=>s.bike===b.id).length} logged</span></button>
-    <button class="glass" id="qLog" type="button">${ICO.book}<b>Log</b><span>By date</span></button>
   </div>
   <h2>This week <small>${esc(b.name)}</small></h2>
   <div class="stats"><div><b>${fmt(wk.km)}</b><span>km ridden</span></div><div><b>${wk.rides}</b><span>ride${wk.rides===1?'':'s'}</span></div><div><b>${wk.top?fmt(wk.top):'–'}</b><span>top km/h</span></div></div>
@@ -2334,8 +2335,8 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
     $('#hBike').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
     tapMenu([r.left,r.bottom],`<div class="tmh"><span>Main bike</span></div>${S.bikes.map(x=>`<button type="button" class="tmb${x.id===b.id?' on':''}" data-bk="${x.id}"><span class="tbp">${bikePic(x)}</span><span class="tbn">${esc(x.name)}</span>${x.id===b.id?'<i>✓</i>':''}</button>`).join('')}<button type="button" class="tmd" data-bk="+">＋ Add a bike</button><button type="button" class="tmd" data-bk="g">Open garage</button>`,
       m=>m.querySelectorAll('[data-bk]').forEach(el=>el.onclick=()=>{closeTMenu();const id=el.dataset.bk;if(id==='+')return bikeEdit();if(id==='g')return go('garage');if(id===S.me.cur)return;{const n=S.bikes.length,a=S.bikes.findIndex(x=>x.id===S.me.cur),z=S.bikes.findIndex(x=>x.id===id);homePhoto.ent=z>a?'r':'l';bikeSwitch(id,z>a?1:-1)}toast(bike().name+' is now your main bike')}),true)};
-  $('#hMe').onclick=()=>{go('riders')};$('#hSet').onclick=settings;$('#hSvc').onclick=$('#qSvc').onclick=()=>svcSheet(b);$('#hRem')&&($('#hRem').onclick=()=>remSheet(b));
-  $('#qOdo').onclick=()=>odoSheet(b);$('#qLog').onclick=()=>logSheet(b);
+  $('#hMe').onclick=()=>{go('riders')};$('#hSet').onclick=settings;
+  remChip(b,o.km);/* service tiles moved to Garage (Ali Dec 17: cleaner Home); still run so km reminder toasts fire */
   $('#hPin')&&($('#hPin').onclick=()=>{adding=!adding;rHome()});$('#hJrn')&&($('#hJrn').onclick=e=>{e.stopPropagation();JCH=Date.now();jrn=!jrn;rHome()});
   jZoomWire($('#stage'),$('#cv'),jrn||adding);
   $('#stage').onclick=e=>{if(JZ.moved>6){JZ.moved=0;return}if(!adding)return;if(e.target.closest('.stools'))return;const r=$('#cv').getBoundingClientRect();const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(x<0||x>100||y<0||y>100)return;adding=false;
@@ -2514,7 +2515,7 @@ function remSheet(b){const draw=()=>{const km=Math.round(odoNow(b.id).km),L=(b.r
    $('#rS',m).onclick=()=>{const t=$('#rT',m).value.trim();if(!t)return $('#rT',m).focus();let k=+$('#rK',m).value;const inK=+$('#rI',m).value;if(!k&&inK)k=km+inK;if(!k)return $('#rK',m).focus();
      b.rem=b.rem||[];b.rem.push({id:rid(),t,km:Math.round(k),done:0});save();toast('Reminder set for '+fmt(Math.round(k))+' km');draw()};
    $$('[data-rd]',m).forEach(x=>x.onclick=()=>{const r=b.rem.find(y=>y.id===x.dataset.rd);r.done=1;r.doneAt=km;save();toast('Marked done');draw()});
-   $$('[data-rx]',m).forEach(x=>x.onclick=()=>ask('Delete this reminder?','Delete',()=>{b.rem=b.rem.filter(y=>y.id!==x.dataset.rx);save();draw()}))},()=>{if(VIEW==='home')rHome()})};draw()}
+   $$('[data-rx]',m).forEach(x=>x.onclick=()=>ask('Delete this reminder?','Delete',()=>{b.rem=b.rem.filter(y=>y.id!==x.dataset.rx);save();draw()}))},()=>{if(VIEW==='home')rHome();else if(VIEW==='garage')rGarage()})};draw()}
 /* ---------- quick odometer: tap the drum to add or change ---------- */
 function odoQuick(b,rec,back){const o=odoNow(b.id);const td=ymd(new Date());const r=rec||S.odo.find(x=>x.bike===b.id&&x.date===td&&!x.sample);let ph=r?r.photo:'';
   sheet(`<div class="sh"><h3>${rec?'Change reading':'Odometer'}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
@@ -2531,7 +2532,7 @@ function odoQuick(b,rec,back){const o=odoNow(b.id);const td=ymd(new Date());cons
    $('#qS',m).onclick=()=>{const k=Math.round(+K.value);if(!k)return K.focus();
      if(r){r.km=k;r.photo=ph;r.at=Date.now();delete r.sample}else S.odo.push({id:rid(),bike:b.id,date:td,km:k,photo:ph,note:'',at:Date.now()});
      save();K.blur();toast(ph?'Reading and dash photo saved':'Odometer updated');if(back){back()}else closeSheet()}
-  },()=>{if(!back&&VIEW==='home')rHome()})}
+  },()=>{if(!back&&VIEW==='home')rHome();else if(!back&&VIEW==='garage')rGarage()})}
 document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('#hOdo');if(d){const b=bike();b&&odoQuick(b)}});
 /* ---------- odometer sheet ---------- */
 function odoSheet(b){const draw=()=>{const L=S.odo.filter(o=>o.bike===b.id).sort((a,c)=>a.date<c.date?1:a.date>c.date?-1:c.km-a.km);const o=odoNow(b.id);
@@ -2866,11 +2867,12 @@ function rGarage(){const b=bike()||S.bikes[0];const others=S.bikes.filter(x=>!b|
   <button class="ghero" id="gHero" type="button" style="--c:${esc(b.color||'#888')}">${bikePic(b)}<span class="pill">Active bike</span><div class="ghi"><small>${esc(bikeKind(b))}</small><b>${esc(bikeDisp(b))}</b></div></button>
   <div class="b2row"><button class="btn wh" id="gDet" type="button">Bike details</button><button class="btn" id="gAdd3" type="button">Add bike</button></div>
   <h2>Maintenance</h2>
-  ${UI.rows([{id:'gOdo',ico:'target',t:'Odometer',v:fmt(o.km)+' km'},{id:'gSvc',ico:'wrench',t:'Service',v:sv.left<0?fmt(-sv.left)+' km overdue':fmt(sv.left)+' km to go'},{id:'gLog',ico:'clock',t:'Bike log',v:nl?nl+' entr'+(nl===1?'y':'ies'):'View entries'}])}
+  <div class="svrow gsvrow"><button class="svc glass ${sv.cls}" id="hSvc" type="button"><i></i>${sv.txt}</button>${remChip(b,o.km)}</div>
+  ${UI.rows([{id:'gOdo',ico:'target',t:'Odometer',v:fmt(o.km)+' km'+(o.last?' · '+niceS(parseYmd(o.last.date)):'')},{id:'gSvc',ico:'wrench',t:'Service',v:S.svc.filter(s=>s.bike===b.id).length+' logged'},{id:'gLog',ico:'clock',t:'Bike log',v:nl?nl+' entr'+(nl===1?'y':'ies'):'By date'}])}
   ${others.length?`<h2>Other bikes</h2><div class="gol">${others.map(x=>`<button class="gor" type="button" data-b="${x.id}"><span class="gorp">${bikePic(x)}</span><span class="sp"><b>${esc(bikeDisp(x))}</b><small>${esc(bikeKind(x))} · ${fmt(odoNow(x.id).km)} km</small></span><span class="gors" data-act="${x.id}">Make active</span></button>`).join('')}</div>`:''}`;
   v.querySelector('[data-uback]').onclick=()=>go('home');
   $('#gAdd').onclick=$('#gAdd3').onclick=()=>bikeEdit(null);$('#gDet').onclick=$('#gHero').onclick=()=>bikeProfile(b.id);
-  $('#gOdo').onclick=()=>odoSheet(b);$('#gSvc').onclick=()=>svcSheet(b);$('#gLog').onclick=()=>logSheet(b);
+  $('#gOdo').onclick=()=>odoSheet(b);$('#gSvc').onclick=()=>svcSheet(b);$('#gLog').onclick=()=>logSheet(b);$('#hSvc').onclick=()=>svcSheet(b);$('#hRem')&&($('#hRem').onclick=()=>remSheet(b));
   $$('#v-garage [data-b]').forEach(x=>x.onclick=e=>{const a=e.target.closest('[data-act]');if(a){S.me.cur=a.dataset.act;save();toast(bikeName(a.dataset.act)+' is your active bike');render();return}bikeProfile(x.dataset.b)})}
 function bikeProfile(id){const b=bike(id);const a=agg(ridesOf(b.id));
   sheet(`<div class="sh"><h3>${esc(b.name)}</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
@@ -4558,7 +4560,7 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   const limb=(m,tg)=>{const c=m.project(tg),f1=tg[1]*Math.PI/180;let mx=1;for(let th=40;th<=92;th+=1.5){const t=th*Math.PI/180,la=Math.asin(Math.sin(f1)*Math.cos(t)),lo=tg[0]+Math.atan2(Math.sin(t)*Math.cos(f1),Math.cos(t)-Math.sin(f1)*Math.sin(la))*180/Math.PI,q=m.project([lo,la*180/Math.PI]),d=Math.hypot(q.x-c.x,q.y-c.y);if(d>mx)mx=d}return mx};
   const globeCam=tg=>{const m=v.map;let z=1;m.jumpTo({center:tg,zoom:z,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});for(let i=0;i<3;i++){z=Math.max(0,z+Math.log2(R/limb(m,tg)));m.jumpTo({zoom:z})}};
   const end=()=>{cancelAnimationFrame(raf);ov.remove();if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
-  const frame=now=>{raf=requestAnimationFrame(frame);if(!ov.isConnected||VIEW!=='live'){cancelAnimationFrame(raf);host.classList.remove('lvintro');return}
+  const frame=now=>{raf=requestAnimationFrame(frame);if(!ov.isConnected||VIEW!=='live'){cancelAnimationFrame(raf);host.classList.remove('lvintro');if(ov.isConnected&&document.documentElement.classList.contains('desk'))ov.remove();return}
     if((host.clientWidth&&host.clientWidth!==W)||(host.clientHeight&&host.clientHeight!==H))size();
     /* Ali 12:51Z Dec 15: whole intro 3 s max. The drawing runs at double speed (its 2.75 s script plays in 1.4 s), then a 1.4 s fly-in */
     let t=(now-t0)/1000*LVI_SP;if(skip&&t<2.75){t0-=(2.75-t)/LVI_SP*1000;t=2.75}

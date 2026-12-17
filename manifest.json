@@ -1,7 +1,7 @@
 {
  "name": "Pitlean",
  "short_name": "Pitlean",
- "start_url": "./",
+ "start_url": "./?app=1",
  "display": "standalone",
  "background_color": "#000000",
  "theme_color": "#000000",

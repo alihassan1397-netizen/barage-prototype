@@ -308,7 +308,9 @@
     graphite: { n: 'Graphite' },
     midnight: { n: 'Midnight', bg: '#1a2238', land: '#1d2640', water: '#0a0f1c', park: '#1b2a3c', sand: '#20283f', roads: ['#4a5c86', '#56699a', '#6378ad', '#7086c0', '#a8bdf0'], bld: ['#222c48', '#2c3858'], lab: '#cfdcff', halo: 'rgba(6,10,20,.92)' },
     desert: { n: 'Desert', bg: '#3b3026', land: '#3e3228', water: '#142026', park: '#3a3a28', sand: '#4a3b2b', roads: ['#8d7558', '#9c8263', '#ab906d', '#bc9f78', '#ecd2a6'], bld: ['#463a2e', '#57483a'], lab: '#f3e3c8', halo: 'rgba(30,22,14,.92)' },
-    stealth: { n: 'Stealth', bg: '#0a0a0a', land: '#0c0c0c', water: '#000000', park: '#0f110f', sand: '#0e0e0e', roads: ['#2e2e30', '#38383a', '#424245', '#4c4c50', '#7a7a80'], bld: ['#121213', '#1a1a1c'], lab: '#9a9aa2', halo: 'rgba(0,0,0,.95)' },
+    /* Stealth = blacked out with red trim (Ali 10:06Z Dec 17: it looked the same as Graphite): pitch-black ground and buildings,
+       roads barely there, motorways a deep Pitlean red so it reads as its own theme next to grey Graphite */
+    stealth: { n: 'Stealth', bg: '#050505', land: '#060606', water: '#000000', park: '#070807', sand: '#080808', roads: ['#1c1c1e', '#232325', '#2b2b2e', '#5a1622', '#c4243d'], bld: ['#0b0b0c', '#141415'], lab: '#c98b95', halo: 'rgba(0,0,0,.95)' },
     arctic: { n: 'Arctic', bg: '#dfe3e8', land: '#e3e7ec', water: '#a9bccd', park: '#cfdcd0', sand: '#e6e1d6', roads: ['#ffffff', '#ffffff', '#ffffff', '#fdfdfd', '#ffd9a0'], bld: ['#cfd4db', '#bfc6cf'], lab: '#2c3138', halo: 'rgba(255,255,255,.92)' }
   };
   const S_ = () => X().S;

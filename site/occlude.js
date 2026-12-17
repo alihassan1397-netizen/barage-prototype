@@ -34,37 +34,48 @@
   }
   function attach(map, o) {
     o = o || {}; style(); patch(window.maplibregl || o.ml);
-    let layers = [], dead = false, last = 0, raf = 0;
+    let layers = [], dead = false;
     const scan = () => { try { layers = map.getStyle().layers.filter(l => l.type === 'fill-extrusion').map(l => l.id); } catch (_) { layers = []; } };
     map.on('styledata', scan); scan();
+    /* Each frame: cheap checks (on screen? under the headline?) for every marker, but the costly building test
+       (queryRenderedFeatures decodes tile geometry on the main thread) only for a few markers per frame, stalest
+       first, inside a ~1.5 ms budget. Spreading it out keeps the frame rate smooth (Ali 08:46Z Dec 17). */
+    let rr = 0, lastR = 0, run = false;
     const check = () => {
       if (dead) return;
       if (map._removed) { dead = true; clearInterval(iv); return; }
       const set = map._plMarks; if (!set || !set.size) return;
       const box = map.getContainer().getBoundingClientRect();
       const pitch = map.getPitch(), z = map.getZoom();
-      const live = layers.filter(id => { try { const L = map.getLayer(id); return L && map.getLayoutProperty(id, 'visibility') !== 'none' && z >= (L.minzoom || 0); } catch (_) { return false; } });
+      const live = pitch > 12 ? layers.filter(id => { try { const L = map.getLayer(id); return L && map.getLayoutProperty(id, 'visibility') !== 'none' && z >= (L.minzoom || 0); } catch (_) { return false; } }) : [];
       const av = o.avoid ? (o.avoid() || []) : [];
+      const now = performance.now(), todo = [];
       set.forEach(m => {
         let el, ll; try { el = m.getElement(); ll = m.getLngLat(); } catch (_) { return; }
         if (!el || !ll || el.dataset.noocc != null) return;
         const p = map.project(ll); let hide = false;
-        if (p.x < -40 || p.y < -40 || p.x > box.width + 40 || p.y > box.height + 40) { if (el.classList.contains('plocc')) fade(el, false); return; }
+        if (p.x < -40 || p.y < -40 || p.x > box.width + 40 || p.y > box.height + 40) { m._occ = false; if (el.classList.contains('plocc')) fade(el, false); return; }
         if (av.length) { const X = box.left + p.x, Y = box.top + p.y; hide = av.some(r => X > r.left && X < r.right && Y > r.top && Y < r.bottom); }
-        if (!hide && pitch > 12 && live.length) {
-          let fs = []; try { fs = map.queryRenderedFeatures([p.x, p.y], { layers: live }); } catch (_) {}
-          hide = fs.some(f => !inside(f, ll));
-        }
+        if (!live.length) m._occ = false; else todo.push([m, p, ll]);
+        if (!hide && m._occ) hide = true;
         if (hide !== el.classList.contains('plocc')) fade(el, hide);
       });
+      if (!todo.length) return;
+      todo.sort((a, b) => (a[0]._occT || 0) - (b[0]._occT || 0));
+      const seen = new Map();
+      for (let i = 0; i < todo.length; i++) {
+        if (performance.now() - now > 1.5 && i >= 1) break;
+        const [m, p, ll] = todo[i], k = (p.x >> 3) + ',' + (p.y >> 3);
+        let occ = seen.get(k);
+        if (occ == null) { let fs = []; try { fs = map.queryRenderedFeatures([p.x, p.y], { layers: live }); } catch (_) {} occ = fs.some(f => !inside(f, ll)); seen.set(k, occ); }
+        m._occ = occ; m._occT = now + i * .001;
+      }
     };
-    /* check on rendered frames while moving, throttled (default ~12 per second) */
-    const gap = o.ms || 80;
-    let pend = 0;
-    const onRender = () => { if (pend) return; const t = performance.now(), w = gap - (t - last); if (w > 0) { pend = setTimeout(() => { pend = 0; last = performance.now(); check(); }, w); return; } last = t; check(); };
+    const loop = () => { if (dead) { run = false; return; } check(); if (performance.now() - lastR < 600) requestAnimationFrame(loop); else run = false; };
+    const onRender = () => { lastR = performance.now(); if (!run) { run = true; requestAnimationFrame(loop); } };
     map.on('render', onRender);
-    const iv = setInterval(check, 400);
-    return { check, stop() { dead = true; clearInterval(iv); clearTimeout(pend); try { map.off('render', onRender); map.off('styledata', scan); } catch (_) {} try { (map._plMarks || []).forEach(m => { const e = m.getElement(); if (e.classList.contains('plocc')) fade(e, false); }); } catch (_) {} } };
+    const iv = setInterval(() => { if (!run) check(); }, 500);
+    return { check, stop() { dead = true; clearInterval(iv); try { map.off('render', onRender); map.off('styledata', scan); } catch (_) {} try { (map._plMarks || []).forEach(m => { const e = m.getElement(); if (e.classList.contains('plocc')) fade(e, false); }); } catch (_) {} } };
   }
   window.PLOcc = { attach, patch };
 })();

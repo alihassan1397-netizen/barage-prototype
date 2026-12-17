@@ -1,10 +1,12 @@
-/* Pitlean website (computers): top bar, signed-in state, hero map (or video), blurred map teaser, scroll reveals.
-   Phones never get here: the server sends phones (and the iPhone app) the app itself at pitlean.com. */
+/* Pitlean website: top bar, signed-in state, hero map (or video), blurred map teaser, scroll reveals.
+   Computers and (since Ali 08:48Z Dec 17) phone browsers; only the iPhone app goes straight to the app.
+   On phones and tablets every live-map button is "Launch web app" and opens the app at /?app=1. */
 (function () {
   'use strict';
   const ua = navigator.userAgent || '';
-  /* an iPad in desktop mode says "Macintosh": send it to the app too */
-  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) { location.replace('/map/' + location.hash); return; }
+  const MOB = /iPhone|iPod|iPad|Android|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const APP = '/?app=1';
+  document.documentElement.classList.toggle('mob', MOB);
 
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const signedIn = (() => {
@@ -20,11 +22,12 @@
      signed in it asks for your location, then the button flies to the middle and becomes the globe (globe.js) */
   const acct = $('.acct');
   if (acct) acct.innerHTML = '<div class="olm sm" data-olm></div>';
-  $$('[data-in]').forEach(a => { if (signedIn) { a.textContent = a.dataset.in; a.href = '/map/#live'; } });
+  $$('[data-in]').forEach(a => { if (MOB) { a.textContent = 'Launch web app'; a.href = APP; } else if (signedIn) { a.textContent = a.dataset.in; a.href = '/map/#live'; } });
   const OLM_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
   const olmSet = (w, on) => { w.classList.toggle('on', on); w.querySelector('.olmb').setAttribute('aria-expanded', String(on)); };
   const olmClose = () => $$('[data-olm].on').forEach(x => olmSet(x, false));
-  $$('[data-olm]').forEach((w, n) => {
+  if (MOB) $$('[data-olm]').forEach(w => { const sm = w.classList.contains('sm') ? ' sm' : ''; w.innerHTML = `<a class="btn w${sm} olmb" href="${APP}">${OLM_I}<span>Launch web app</span></a>`; });
+  else $$('[data-olm]').forEach((w, n) => {
     const sm = w.classList.contains('sm') ? ' sm' : '';
     w.innerHTML = `<button class="btn w${sm} olmb" type="button"${signedIn ? '' : ` aria-expanded="false" aria-controls="olmd${n}"`}>${OLM_I}<span>Open the live map</span></button>` +
       (signedIn ? '' : `<div class="olmd" id="olmd${n}"><a class="btn g${sm}" href="/map/?signin=1">Login</a><a class="btn g${sm}" href="/map/?join=1">Sign up</a></div>`);
@@ -39,6 +42,7 @@
   /* the map card's button (Ali 10:32Z): signed in it plays the same build-up as the top-right one, and while it's
      on screen the top-right button hides */
   $$('[data-live]').forEach(a => {
+    if (MOB) return;
     if (signedIn) a.addEventListener('click', e => { if (window.PLGlobe && PLGlobe.live) { e.preventDefault(); PLGlobe.live(a); } });
     new IntersectionObserver(es => { document.body.classList.toggle('olmhide', es[0].isIntersecting); olmClose(); }, { threshold: .6 }).observe(a);
   });

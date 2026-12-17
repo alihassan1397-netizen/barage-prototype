@@ -165,7 +165,7 @@
         /* Ali 11:40Z: cameras/cursors/tags hide behind 3D buildings; nothing under the heading */
         const hero = el.closest('.hero'), hz = hero ? [...hero.querySelectorAll('h1,.lead')] : [];
         if (window.PLOcc) api.occ = PLOcc.attach(map, { ml, ms: 220, avoid: () => hz.map(n => { const r = n.getBoundingClientRect(); return { left: r.left - 16, right: r.right + 16, top: r.top - 12, bottom: r.bottom + 12 }; }) });
-        if (hero) el.classList.add('hm-far'); /* far distance fades into the dark page, so tiles swapping detail there never pop */
+
       }
       map.once('load', () => {
         /* Ali 11:42Z: no buildings popping in/out. Keep building-detail tiles further out in the pitched view */
