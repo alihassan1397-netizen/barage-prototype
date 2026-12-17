@@ -55,10 +55,22 @@ jobs:
           OSM_WORLD: "1"
         run: |
           mkdir -p /tmp/art
+          # Geofabrik refuses some GitHub runners outright (Dec 17), so a region it won't serve comes from the
+          # openstreetmap.fr mirror of the same extract (same path, sub-regions spelled with "_" instead of "-")
+          get() {
+            curl -fsSL --retry 4 --retry-all-errors --retry-delay 30 -o /tmp/r.osm.pbf "$1" && return 0
+            local p="${1#https://download.geofabrik.de/}"
+            local b; b="$(basename "$p" | sed 's/-latest/@LATEST/; s/-/_/g; s/@LATEST/-latest/')"
+            for alt in "$p" "$(dirname "$p")/$b" "$(dirname "$p" | tr '-' '_')/$b"; do
+              echo "trying mirror $alt"
+              curl -fsSL --retry 3 --retry-all-errors --retry-delay 20 -o /tmp/r.osm.pbf "https://download.openstreetmap.fr/extracts/$alt" && return 0
+            done
+            return 1
+          }
           one() {
             local rid="$1" url="$2" country="$3"
             rm -rf /tmp/out /tmp/r.osm.pbf
-            curl -fsSL --retry 8 --retry-all-errors --retry-delay 45 -o /tmp/r.osm.pbf "$url" \
+            get "$url" \
               && python3 cloudflare/osm/build_osm.py /tmp/r.osm.pbf /tmp/out "w/r/$rid" 11 \
               && node cloudflare/osm/upload_world.mjs "/tmp/out/osm/w/r/$rid/lim" "osm/w/r/$rid/lim" "$rid" \
               && mkdir -p "/tmp/art/$rid" \
