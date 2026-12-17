@@ -98,6 +98,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     /// Back in front: hand over the fixes taken in the background (only into a loaded page, never one that is
     /// still loading; the page also asks for them itself when it becomes visible).
     @objc private func active() {
+        geo.becameActive()
         if pageReady { flushGPS() }
         if !loadedOnce { web.load(URLRequest(url: Self.home)) }
     }
@@ -196,6 +197,11 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         for js in q { w.evaluateJavaScript(js) }
         flushGPS()
         if let t = Push.shared.token { w.evaluateJavaScript("window.__PLN&&__PLN.pushToken(\"\(t)\")") }
+        // a ride the app kept going that the page doesn't pick up within 20 s: stop its GPS (points stay kept)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
+            guard let self, self.geo.resumed, !self.geo.taken else { return }
+            self.geo.endKeptRide()
+        }
     }
     func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { pageReady = false }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { failed(e) }

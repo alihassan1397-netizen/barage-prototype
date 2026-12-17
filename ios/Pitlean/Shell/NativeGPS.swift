@@ -51,10 +51,16 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
         mgr.activityType = .automotiveNavigation
         mgr.pausesLocationUpdatesAutomatically = false
         for r in mgr.monitoredRegions where r.identifier == Self.regionId { mgr.stopMonitoring(for: r) }
-        // a ride that was going when the app was closed: keep recording it
+        mgr.stopMonitoringSignificantLocationChanges()
+        // a ride that was going when the app was closed: keep recording it, unless it went quiet over 2 h ago
+        // (then the page just saves what was kept)
         if D.bool(forKey: Self.kOn) {
-            riding = true; resumed = true
-            startRideGPS()
+            if Date().timeIntervalSince1970 * 1000 - RideLog.lastTs < 2 * 3600 * 1000 {
+                riding = true; resumed = true
+                startRideGPS()
+            } else {
+                D.set(false, forKey: Self.kOn)
+            }
         }
     }
 
@@ -84,7 +90,7 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
             riding = true; resumed = false; taken = false
             startRideGPS()
         } else {
-            guard riding, !resumed else { return }
+            guard riding, !resumed else { mgr.stopMonitoringSignificantLocationChanges(); return }
             riding = false; paused = false
             D.set(false, forKey: Self.kOn)
             mgr.desiredAccuracy = kCLLocationAccuracyBest
@@ -121,7 +127,6 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
             mgr.showsBackgroundLocationIndicator = !always
         }
         if !always, bgSession == nil, #available(iOS 17.0, *) { bgSession = CLBackgroundActivitySession() }
-        if always { mgr.startMonitoringSignificantLocationChanges() }   // lets iOS relaunch the app if it gets closed
         paused = false; movedAt = Date()
         mgr.startUpdatingLocation()
     }
@@ -136,9 +141,19 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
 
     /// The app went to the background: make sure a ride keeps its GPS (iOS needs these set while still allowed).
     func enteredBackground() {
-        guard riding, !paused else { return }
-        startRideGPS()
+        guard riding else {
+            // Ali 10:38Z Dec 17: the blue location bubble stayed on outside rides. Outside a ride the app uses no
+            // location at all once it is in the background.
+            mgr.allowsBackgroundLocationUpdates = false
+            mgr.stopMonitoringSignificantLocationChanges()
+            mgr.stopUpdatingLocation()
+            return
+        }
+        if !paused { startRideGPS() }
     }
+
+    /// back in front: the page's own location watch (Live map) carries on
+    func becameActive() { update() }
 
     /// The app is being closed (swiped away) during a ride: ask iOS to wake it as soon as the rider moves on.
     func willTerminate() {
@@ -153,11 +168,10 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "pl.ride.closed", content: c,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)))
         Thread.sleep(forTimeInterval: 0.3)   // let the request reach the system before the app is gone
-        guard always, let l = lastFix ?? mgr.location else { return }
-        let r = CLCircularRegion(center: l.coordinate, radius: 120, identifier: Self.regionId)
-        r.notifyOnExit = true; r.notifyOnEntry = false
-        mgr.startMonitoring(for: r)
-        mgr.startMonitoringSignificantLocationChanges()
+        // iOS 26 no longer relaunches a swiped-away app for location, and leftover monitoring keeps the location
+        // bubble showing, so stop everything; the ride state stays saved and continues when the app is opened.
+        mgr.stopMonitoringSignificantLocationChanges()
+        mgr.stopUpdatingLocation()
     }
 
     /// what the page needs to know at load: a ride the app kept (or is still keeping) that has not been saved yet

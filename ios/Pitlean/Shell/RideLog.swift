@@ -14,11 +14,14 @@ enum RideLog {
     }()
     private static let q = DispatchQueue(label: "pl.ridelog")
     private(set) static var count: Int = UserDefaults.standard.integer(forKey: "pl.ride.n")
+    /// time (ms) of the newest kept point
+    static var lastTs: Double { UserDefaults.standard.double(forKey: "pl.ride.last") }
 
     static func append(_ fixes: [[String: Double]]) {
         guard !fixes.isEmpty else { return }
         count += fixes.count
         UserDefaults.standard.set(count, forKey: "pl.ride.n")
+        if let t = fixes.last?["ts"] { UserDefaults.standard.set(t, forKey: "pl.ride.last") }
         q.async {
             var out = Data()
             for f in fixes { if let d = try? JSONSerialization.data(withJSONObject: f) { out.append(d); out.append(0x0A) } }
