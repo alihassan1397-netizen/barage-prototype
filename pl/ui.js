@@ -121,3 +121,28 @@
     if(typeof i.showPicker==='function'){ try{ i.showPicker(); }catch(_){ } }
   },true);
 })();
+
+/* docktop (Ali 18:47Z Dec 17): pages that keep the bottom bar end exactly at the top of the bar, or of the LIVE MAP box when it pops
+   up above the bar with live riders, measured on the real screen so it is right on every iPhone. */
+(function () {
+  let raf = 0, until = 0;
+  const upd = () => {
+    const d = document.getElementById('dock'); if (!d) return;
+    const dt = d.getBoundingClientRect().top, b = d.querySelector('.drow .dlv');
+    let top = dt; if (b && b.offsetWidth) { const bt = b.getBoundingClientRect().top; if (bt < top) top = bt; }
+    const r = document.documentElement.style;
+    r.setProperty('--pgb', Math.max(0, Math.round(innerHeight - top)) + 'px');
+    r.setProperty('--pgband', Math.max(0, Math.round(dt - top)) + 'px');
+  };
+  /* while the box grows or shrinks (about 0.55 s), follow it every frame */
+  const follow = () => { until = performance.now() + 800; if (raf) return; const f = () => { upd(); raf = performance.now() < until ? requestAnimationFrame(f) : 0; }; raf = requestAnimationFrame(f); };
+  const go = () => {
+    const d = document.getElementById('dock'); if (!d) return; upd();
+    new MutationObserver(follow).observe(d, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    if (window.ResizeObserver) new ResizeObserver(follow).observe(d);
+    d.addEventListener('transitionend', upd, true);
+    addEventListener('resize', follow); setTimeout(upd, 600); setTimeout(upd, 2000);
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
+})();
+
