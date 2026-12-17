@@ -22,9 +22,11 @@
       let idle = 0; try { idle = X().rideIdleNow ? X().rideIdleNow() : 0; } catch (_) {}
       last = { keep: 1, ...nums(R), idle };
       post({ t: 'activity', op: on ? 'update' : 'start', t0: R.t0 || Date.now(), ...last });
+      /* TEMP (Ali 10:54Z Dec 17, island blank on 0.2.6): record that the page did ask the app to start it */
+      if (!on) { try { const ver = (navigator.userAgent.match(/PitleanApp\/([\w.]+)/) || [])[1] || '?'; PL.client && PL.client.from('app_diag').insert({ d: { kind: 'liveact-js', ver, op: 'start', hasAct: typeof N.actStatus } }).then(() => {}, () => {}); } catch (_) {} }
       on = true;
     } else if (on) {
-      on = false;
+      on = false; told = 0; logged = 0;
       /* sensor tests never reach here (not live); a ride that ended is kept on the Lock Screen as a summary */
       post({ t: 'activity', op: 'end', ...(last || {}), idle: 0, keep: 1 });
     }
@@ -40,6 +42,22 @@
         if (rec && !rec.classList.contains('stopon')) { rec.classList.add('stopon'); setTimeout(() => rec.classList.remove('stopon'), 5000); }
         try { (P.toast || window.toast)('Slide left to end your ride'); } catch (_) {}
       }, 400);
+    }
+  };
+  /* the app says how starting the Live Activity went (0.2.7+). Ali 10:40Z Dec 17: the island stayed blank and nothing said why.
+     Say what's wrong in plain words, and keep one record per ride (public.app_diag) so it can be fixed. */
+  let told = 0, logged = 0;
+  N.actStatus = d => {
+    try { N.act = d; } catch (_) {}
+    if (!logged) {
+      logged = 1;
+      const ver = (navigator.userAgent.match(/PitleanApp\/([\w.]+)/) || [])[1] || '?';
+      try { PL.client && PL.client.from('app_diag').insert({ d: { kind: 'liveact', ...d, ver } }).then(() => {}, () => {}); } catch (_) {}
+    }
+    if (d && !d.ok && !told) {
+      told = 1;
+      const t = X().toast || window.toast;
+      try { t && t(!d.en ? 'Turn on Live Activities for Pitlean in Settings to see your ride in the Dynamic Island' : 'Dynamic Island could not start: ' + String(d.err || 'unknown').slice(0, 80)); } catch (_) {}
     }
   };
   const start = () => {

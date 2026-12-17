@@ -60,7 +60,7 @@ html.desk .sheet{left:calc(var(--dsb) + var(--dpw) / 2)!important;width:var(--dp
 /* the sync pill floats over the map on desktop instead of pushing the whole page down */
 html.desk.plns{--plns:0px}
 html.desk #plNs{left:calc(var(--dsb) + (100vw - var(--dsb)) / 2)!important;top:auto!important;bottom:22px!important}
-html.desk #plNs:not(.on){transform:translate(-50%,16px) scale(.96)}
+html.desk #plNs:not(.pn-on){transform:translate(-50%,16px) scale(.96)}
 html.desk.dpan #plNs{left:calc(var(--dsb) + var(--dpw) + (100vw - var(--dsb) - var(--dpw)) / 2)!important}
 `;
   const ICON = {

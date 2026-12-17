@@ -23,7 +23,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/kbdismiss.js?v=1"></script>
 <script src="pl/auth.js?v=18"></script>
 <script src="pl/occlude.js?v=3"></script>
-<script src="pl/reports.js?v=19"></script>
+<script src="pl/reports.js?v=20"></script>
 <script src="pl/crash.js?v=5"></script>
 <script src="pl/osmspeed.js?v=9"></script>
 <script src="pl/fuel.js?v=1"></script>
@@ -37,22 +37,23 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/profile.js?v=4"></script>
 <script src="pl/invites.js?v=2"></script>
 <script src="pl/music.js?v=1"></script>
-<script src="pl/smooth.js?v=3"></script>
+<script src="pl/smooth.js?v=4"></script>
 <script src="pl/sfxdata.js?v=1"></script>
 <script src="pl/sfx.js?v=5"></script>
-<script src="pl/ui.js?v=6"></script>
+<script src="pl/ui.js?v=7"></script>
 <script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/pro.js?v=3"></script>
 <script src="pl/story.js?v=2"></script>
 <script src="pl/push.js?v=1"></script>
 <script src="pl/native.js?v=2"></script>
-<script src="pl/activity.js?v=2"></script>
-<script src="pl/ridegv.js?v=6"></script>
+<script src="pl/activity.js?v=4"></script>
+<script src="pl/ridegv.js?v=7"></script>
 <script src="pl/livegv.js?v=1"></script>
 <script src="pl/haptic.js?v=1"></script>
-<script src="pl/netsync.js?v=2"></script>
-<script src="pl/desk.js?v=2"></script>
+<script src="pl/notify.js?v=3"></script>
+<script src="pl/netsync.js?v=4"></script>
+<script src="pl/desk.js?v=3"></script>
 <meta name="claude:search" content="Pitlean is a motorcycle garage and riding app prototype. A real street map of Dubai drawn from OpenStreetMap data shows ride routes by calendar day and live riders who share their location. Riders keep bikes, part notes with costs, odometer photos and service logs, record rides on a glove-friendly dashboard with a lean gauge, top speed and a left-side volume slider, spin wheel-shaped achievement medals, and post group rides with meetup and destination buttons that open Google Maps or Waze, host levels, RSVPs and WhatsApp sharing.">
 <style>
 /* VOICE: a rider's workshop at night: blackened steel, worn rubber, one work lamp on the bike. Rugged, but finished like a good tool.
@@ -1895,12 +1896,9 @@ function theme(hex){hex=(window.PRO&&PRO.accent())||'#e8304a';/* Ali 16 Dec mock
 
 /* ---------- toast, sheet, modal ---------- */
 /* Ali 12:02Z Dec 16: small notices (e.g. ride too short) = a pill that rises from the bottom, goes away by itself, or swipe it down */
-function pill(t,ms=3200){const e=$('#bpill');if(!e)return toast(t);e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span></span>';e.querySelector('span').textContent=t;{const d=$('#dock'),r=d&&d.getBoundingClientRect();e.style.bottom=r&&r.height&&getComputedStyle(d).display!=='none'?(innerHeight-r.top+12)+'px':''}e.classList.remove('drag');e.style.translate='';e.style.opacity='';void e.offsetWidth;e.classList.add('on');clearTimeout(pill.t);pill.t=setTimeout(pill.hide,ms);
-  if(!e._w){e._w=1;let y0=null,dy=0;e.addEventListener('pointerdown',v=>{y0=v.clientY;dy=0;e.classList.add('drag');clearTimeout(pill.t);try{e.setPointerCapture(v.pointerId)}catch(_){}});
-   e.addEventListener('pointermove',v=>{if(y0==null)return;dy=v.clientY-y0;const d=dy>0?dy:dy/5;e.style.translate=`-50% ${d}px`;e.style.opacity=dy>0?Math.max(0,1-dy/120):1});
-   const up=()=>{if(y0==null)return;y0=null;e.classList.remove('drag');if(dy>28)pill.hide();else{e.style.translate='';e.style.opacity='';pill.t=setTimeout(pill.hide,1800)}};e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up)}}
-pill.hide=()=>{const e=$('#bpill');if(!e)return;clearTimeout(pill.t);e.style.translate='';e.style.opacity='';e.classList.remove('on')};
-function toast(t){try{/\bsaved\b/i.test(t)&&!/^(Nothing|Ride saved)/i.test(t)&&!/Nothing saved/.test(t)&&window.sfx&&sfx('save')}catch(_){}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+function pill(t,ms=3200){if(window.plNote)return plNote(t,{kind:'info',ms});toast(t)}
+pill.hide=()=>{window.plNote&&plNote.hide()};
+function toast(t){try{/\bsaved\b/i.test(t)&&!/^(Nothing|Ride saved)/i.test(t)&&!/Nothing saved/.test(t)&&window.sfx&&sfx('save')}catch(_){}if(window.plNote)return plNote(t,{kind:'plain',ms:2600});const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 let sheetClose=null;
 function sheet(html,onMount,onClose){window.PLP&&PLP.sheetOpen(html);SHEET_DOWN=null;$('#sbd').innerHTML=html;$('#sbd').scrollTop=0;{const sh=$('#sheet');const was=sh.classList.contains('on');sh.classList.add('on');if(was&&!sheet.noAnim){try{const b=$('#sbd');b.getAnimations&&b.getAnimations().forEach(x=>x.cancel());b.animate([{opacity:0,transform:'translateX(28px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'})}catch(_){}}if(!was){sh.classList.remove('fresh');void sh.offsetWidth;sh.classList.add('fresh');clearTimeout(sheet.t);sheet.t=setTimeout(()=>sh.classList.remove('fresh'),800)}}$('#scrim').classList.add('on');sheetClose=onClose||null;onMount&&onMount($('#sbd'))}
 let SHEET_DOWN=null;function closeSheet(how){window.PLP&&PLP.sheetClosed();const sd=SHEET_DOWN;SHEET_DOWN=null;if(how==='d'&&sd)setTimeout(sd,0);$('#sheet').style.transform='';$('#sheet').classList.remove('on');setTimeout(()=>{if(!$('#sheet').classList.contains('on'))$('#sbd').innerHTML=''},450);$('#scrim').classList.remove('on');const f=sheetClose;sheetClose=null;f&&f()}
@@ -2272,20 +2270,30 @@ function render(){theme();if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;ap
     if(s0.mv||b)row.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault()},{capture:true,once:true})};
   row.addEventListener('pointerup',end);row.addEventListener('pointercancel',end);addEventListener('resize',()=>dockLens());setTimeout(()=>dockLens(),50)})();
 
-/* swipe left / right anywhere on a page to switch tabs, like Instagram. Ends stop: Home is the first page, Rider the last (Garage counts as Home) */
-const SWO=['home','rides','live','chats','riders'];
-(()=>{let st=null;const blocked=t=>t.closest('input,select,textarea,canvas,.mapc,.chips,.phrow,.seg,.vol,.seek,.dock,.fab,#rec,#sheet,.modal,.pop,.lean,[data-noswipe],.stage.adding,.stage.jrn');
-  const cur=()=>$('#v-'+VIEW);const lens=()=>$('.drow .lens');
-  addEventListener('touchstart',e=>{if(e.touches.length!==1||blocked(e.target)||!e.target.closest('.view.on')||document.querySelector('.rpg,.plfl,.plbv:not(.out),.upg,.crop,.phv.on,.mcal,.plks')||(window.UI&&UI.open)||document.querySelector('#sheet.on,#modal.on,#rec.on'))return;const t=e.touches[0];st={x:t.clientX,y:t.clientY,t:performance.now(),lock:0}},{passive:true});
+/* Ali 10:36Z Dec 17: NO swiping between the main bottom-bar tabs any more (tap the bar instead).
+   Side swipes only switch in-page tab rows (Rider: Rides / Garage / Friends, Rides: My rides / Group rides / Clubs, club tabs,
+   notifications, leaderboard...). Swipe left = next tab, right = previous. Back stays the iOS swipe from the left edge (pl/smooth.js, pl/ui.js). */
+const TABROW='.pft,.seg.tabs:not(:has([data-vis])),.utabs:not(.rmode)';
+function tabRowIn(root){return !!(root&&root.querySelector&&[...root.querySelectorAll(TABROW)].some(r=>r.offsetParent&&r.querySelectorAll('button').length>1))}
+window.tabRowIn=tabRowIn;
+(()=>{let st=null;const EDGE=28;
+  const blocked=t=>t.closest('input,select,textarea,canvas,video,.mapc,.maplibregl-map,.chips,.phrow,.seg:not(.tabs),.vol,.seek,.dock,.fab,#sheet,.modal,.pop,.lean,[data-noswipe],.stage.adding,.stage.jrn,.grab');
+  const sideScroll=(t,root)=>{for(let n=t;n&&n!==root;n=n.parentElement){if(n.scrollWidth>n.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))return true}return false};
+  /* the page the finger is on: the topmost open full page, else the current tab view (only when nothing covers it) */
+  const scope=t=>{const pg=t.closest('.upg,.rpg,.plfl');if(pg)return pg;
+    if(document.querySelector('.rpg:not(.out),.plfl.on,.plbv:not(.out),.upg,.crop,.phv.on,.mcal,.plks,#sheet.on,#modal.on,#rec.on')||(window.UI&&UI.open))return null;
+    return t.closest('.view.on')};
+  const rowFor=(root,y)=>{const rows=[...root.querySelectorAll(TABROW)].filter(r=>r.offsetParent&&r.querySelectorAll('button').length>1);let best=null;for(const r of rows){if(r.getBoundingClientRect().top<=y)best=r}return best||rows[0]||null};
+  addEventListener('touchstart',e=>{st=null;if(e.touches.length!==1)return;const t=e.touches[0];if(t.clientX<=EDGE||blocked(e.target))return;
+    const root=scope(e.target);if(!root||sideScroll(e.target,root))return;const row=rowFor(root,t.clientY);if(!row)return;
+    st={x:t.clientX,y:t.clientY,t:performance.now(),row,lock:0}},{capture:true,passive:true});
   addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
-    if(!st.lock){if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4)st.lock=1;else if(Math.abs(dy)>12){st=null;return}else return}
-    e.preventDefault();const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),edge=(dx>0&&i===0)||(dx<0&&i===SWO.length-1);const k=edge?.25:.55;const v=cur();if(v){v.style.transition='none';v.style.transform=`translateX(${dx*k}px)`;v.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))}
-    const L=lens(),tabs=$$('.drow [data-v]');if(L&&tabs[i]){const n=tabs[Math.max(0,Math.min(tabs.length-1,i+(dx<0?1:-1)))],a=tabs[i],f=Math.min(1,Math.abs(dx)/(innerWidth*.6));const x=a.offsetLeft+(n.offsetLeft-a.offsetLeft)*f;L.style.transition='none';L.style.left=x+'px'}},{passive:false});
-  const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.lock)return;const t=e.changedTouches[0],dx=t.clientX-s0.x,vel=dx/Math.max(1,performance.now()-s0.t);const v=cur(),L=lens();
-    const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),j=(dx<-60||vel<-.45)?i+1:(dx>60||vel>.45)?i-1:i;if(VIEW==='garage'&&j!==i){const v=cur();if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity=''}if(L)L.style.transition='';if(j<i)go('home','swipe');else window.dockLens&&dockLens();return}
-    if(L)L.style.transition='';if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.style.transition=''},200)}
-    if(j!==i&&j>=0&&j<SWO.length){if(v){const m=/translateX\(([-\d.]+)px/.exec(v.style.transform);v.style.setProperty('--sx',(m?m[1]:0)+'px');v.style.setProperty('--so',v.style.opacity||1);v.classList.add('vsw');v.style.transition='none';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.classList.remove('vsw');v.style.removeProperty('--sx');v.style.removeProperty('--so')},460)}go(SWO[j],'swipe')}else window.dockLens&&dockLens()};
-  addEventListener('touchend',end);addEventListener('touchcancel',end)})();
+    if(!st.lock){if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4)st.lock=1;else if(Math.abs(dy)>12){st=null}}},{capture:true,passive:true});
+  const end=e=>{if(!st)return;const s=st;st=null;if(!s.lock||e.type!=='touchend')return;const dx=e.changedTouches[0].clientX-s.x,vel=dx/Math.max(1,performance.now()-s.t);
+    const dir=(dx<-60||vel<-.45)?1:(dx>60||vel>.45)?-1:0;if(!dir)return;
+    const bs=[...s.row.querySelectorAll('button')].filter(b=>!b.disabled&&b.offsetParent),i=bs.findIndex(b=>b.classList.contains('on')),n=bs[i+dir];
+    if(i<0||!n)return;n.click()};
+  addEventListener('touchend',end,{capture:true});addEventListener('touchcancel',end,{capture:true})})();
 /* ---------- bottom bar: drag the handle up for shortcuts ---------- */
 const DMORE=[['odo','cam','Odometer'],['svc','wrench','Service'],['log','book','Log'],['ev','plus','Group ride'],['bike','road','Add bike'],['me','trophy','Profile'],['set','gear','Settings']];
 $('#dMore').innerHTML=DMORE.map(([k,ic,n])=>`<button type="button" data-dm="${k}">${ICO[ic]||''}${n}</button>`).join('');
@@ -4149,7 +4157,7 @@ class Map3D{
       this.tagReq();this._ga=act&&this.map?requestAnimationFrame(loop):0};this._ga=requestAnimationFrame(loop)}}
   wake(id,at,hd,on){const ml=M3.lib;this.wk=this.wk||new Map();let w=this.wk.get(id);
     if(!w){const el=document.createElement('div');el.className='m3wk m3wk2';const gid='wkg'+String(id).replace(/[^a-z0-9]/gi,'');el.innerHTML=`<svg viewBox="0 -130 44 260" width="44" height="260" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="130" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eafff2"/><stop offset=".25" stop-color="#86ffb8"/><stop offset=".7" stop-color="#2fe07a" stop-opacity=".55"/><stop offset="1" stop-color="#14a957" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#${gid})" stroke-linecap="round"><path class="wl" d="M6 10 L6 80" stroke-width="1.6" style="opacity:0.55;animation-delay:-0.00s"/><path class="wl" d="M11 4 L11 100" stroke-width="2.2" style="opacity:0.80;animation-delay:-0.17s"/><path class="wl" d="M16 14 L16 74" stroke-width="1.4" style="opacity:0.50;animation-delay:-0.34s"/><path class="wl" d="M20 0 L20 118" stroke-width="3.2" style="opacity:1.00;animation-delay:-0.51s"/><path class="wl" d="M24 8 L24 92" stroke-width="2.0" style="opacity:0.75;animation-delay:-0.68s"/><path class="wl" d="M29 18 L29 84" stroke-width="1.4" style="opacity:0.55;animation-delay:-0.85s"/><path class="wl" d="M34 6 L34 98" stroke-width="1.8" style="opacity:0.70;animation-delay:-0.12s"/><path class="wl" d="M38 16 L38 70" stroke-width="1.2" style="opacity:0.45;animation-delay:-0.29s"/><path class="wl" d="M22 30 L22 70" stroke-width="1.0" style="opacity:0.60;animation-delay:-0.46s"/></g></svg>`;
-      w=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat(at).addTo(this.map);this.wk.set(id,w)}
+      w=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat(at).addTo(this.map);this.wk.set(id,w)}
     if(hd!=null)w.setRotation(hd);w.getElement().classList.toggle('on',!!on)}
   tagReq(){if(this._tq||!this.map)return;if(!this._tlOn){this._tlOn=1;this.map.on('render',()=>this.tagReq())}this._tq=requestAnimationFrame(()=>{this._tq=0;try{this.tagLay()}catch(_){}})}
   tagLay(){const m=this.map,host=m&&m.getContainer();if(!host)return;let sv=this._tsv;if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('class','m3tln');sv.setAttribute('aria-hidden','true');host.appendChild(sv);this._tsv=sv}
@@ -4172,16 +4180,16 @@ class Map3D{
   fly(lat,lng,z){this.map&&this.map.easeTo({center:[lng,lat],zoom:z||14.5,duration:900})}
   set(d){if(!this.map||!this.loaded){this._q=d;return}const ml=M3.lib;
     if(d.riders){this.tagReq();const seen=new Set();for(const r of d.riders){seen.add(r.id);let m=this.mk.get(r.id);
-        if(!m&&r.me){const el=m3Cursor();m=ownReg(new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([r.lng,r.lat]).addTo(this.map));this.mk.set(r.id,m);if(this._locMk){this._locMk.remove();this._locMk=null}}else if(m&&r.me)m.setLngLat([r.lng,r.lat]);if(r.me){m._gHd=r.hd!=null?r.hd:m._gHd;m._spd=r.kmh??r.spd;ownLoop();m3Move(m.getElement(),r.kmh??r.spd);continue}
+        if(!m&&r.me){const el=m3Cursor();m=ownReg(new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat([r.lng,r.lat]).addTo(this.map));this.mk.set(r.id,m);if(this._locMk){this._locMk.remove();this._locMk=null}}else if(m&&r.me)m.setLngLat([r.lng,r.lat]);if(r.me){m._gHd=r.hd!=null?r.hd:m._gHd;m._spd=r.kmh??r.spd;ownLoop();m3Move(m.getElement(),r.kmh??r.spd);continue}
         if(!m){const el=document.createElement('div');el.className='m3cur m3oth';el.innerHTML=`<svg viewBox="0 0 50 56" width="40" height="45" aria-label="@${esc(r.h||'')}"><path d="M25 3L4 50 25 41z" fill="#ffffff"/><path d="M25 3L46 50 25 41z" fill="#b9bcc3"/><path d="M25 3L46 50 25 41 4 50z" fill="none" stroke="#0b0b0d" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
           const lb=document.createElement('div');lb.className='m3rl';lb.innerHTML=`<span class="tga">${avR(r)}</span><b>@${esc(r.h||'')}</b><i class="tgk">${spdTag(r.id,r.spd)}</i>`;lb._k=lb.querySelector('.tgk');
           const tap=e=>{e.stopPropagation();window.TAPC=[e.clientX,e.clientY];document.querySelectorAll('.m3wk.sel,.m3oth.sel,.m3rl.sel').forEach(x=>x.classList.remove('sel'));const wk=this.wk&&this.wk.get(r.id),we=wk&&wk.getElement();we&&we.classList.add('sel');el.classList.add('sel');lb.classList.add('sel');clearTimeout(lb._lt);riderPop(r.id)};
           el.addEventListener('click',tap);lb.addEventListener('click',tap);
-          m=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([r.lng,r.lat]).addTo(this.map);m._p=[r.lng,r.lat];
+          m=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat([r.lng,r.lat]).addTo(this.map);m._p=[r.lng,r.lat];
           m._lb=new ml.Marker({element:lb,anchor:'bottom',offset:[0,-16]}).setLngLat([r.lng,r.lat]).addTo(this.map);this.mk.set(r.id,m)}else this.glide(r.id,m,[r.lng,r.lat],r.spd)}
       for(const[id,m]of this.mk)if(!seen.has(id)){m.remove();m._lb&&m._lb.remove();this.mk.delete(id);const w=this.wk&&this.wk.get(id);if(w){w.remove();this.wk.delete(id)}}}
     if(d.track){const tr=d.track,c=tr.map(q=>[q[1],q[0]]);if(!this._tr||c.length<=1||c.length<(this._trN||0)){this._tr=[];this._trDirty=1}this._trN=c.length;
-      const l=c[c.length-1];if(l){if(!this.meMk){const el=m3Cursor();this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat(this._mp||l).addTo(this.map)}this._mv=(d.kmh||0)>8;this.meGo(l,d.hd);m3Move(this.meMk.getElement(),d.kmh);}}
+      const l=c[c.length-1];if(l){if(!this.meMk){const el=m3Cursor();this.meMk=new ml.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat(this._mp||l).addTo(this.map)}this._mv=(d.kmh||0)>8;this.meGo(l,d.hd);m3Move(this.meMk.getElement(),d.kmh);}}
     const pin=d.pins&&d.pins[0];if(pin){if(!this.pinMk){const el=document.createElement('div');el.className='m3pin';el.innerHTML='<b>M</b><span>Meetup</span>';el.onclick=e=>{e.stopPropagation();window.pinPop&&pinPop()};this.pinMk=new ml.Marker({element:el,anchor:'bottom'}).setLngLat([pin.lng,pin.lat]).addTo(this.map)}else this.pinMk.setLngLat([pin.lng,pin.lat])}
     else if(this.pinMk){this.pinMk.remove();this.pinMk=null}}
   lmDraw(){const ml=M3.lib;for(const l of lmAll()){const el=document.createElement('div');el.className='m3lm';el.innerHTML=`<svg viewBox="0 0 24 30" width="22" height="28"><path d="M12 29s10-10.4 10-17.5A10 10 0 0 0 2 11.5C2 18.6 12 29 12 29z" fill="#ff2d3d"/><circle cx="12" cy="11.5" r="6.2" fill="#141416"/><path d="M12 15.2s-3.4-2.1-3.4-4.4a1.9 1.9 0 0 1 3.4-1.1 1.9 1.9 0 0 1 3.4 1.1c0 2.3-3.4 4.4-3.4 4.4z" fill="#ff2d3d"/></svg><span>${esc(l.n)}</span>`;
@@ -4527,7 +4535,7 @@ setInterval(()=>{const h=$('#v-home');if(h&&h.classList.contains('on'))homeRevea
 
 /* your own arrow on the Live map, everywhere, not only while riding (Ali 14 Dec) */
 function lvMePut(lat,lng,hd,spd){const v=liveMap,ml=M3.lib;if(!v||!v.map||!ml)return;if(v.mk&&v.mk.get('me'))return;
-  if(!v._locMk||!v._locMk.getElement().isConnected)v._locMk=ownReg(new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center'}).setLngLat([lng,lat]).addTo(v.map));else v._locMk.setLngLat([lng,lat]);
+  if(!v._locMk||!v._locMk.getElement().isConnected)v._locMk=ownReg(new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat([lng,lat]).addTo(v.map));else v._locMk.setLngLat([lng,lat]);
   const mk=v._locMk;if(hd!=null&&!isNaN(hd))mk._gHd=hd;mk._spd=spd||0;ownLoop()}
 function lvMeWatch(force){if(!navigator.geolocation)return;if(LV.wp!=null&&!force)return;
   const go=()=>{if(LV.wp!=null){if(!force)return;try{navigator.geolocation.clearWatch(LV.wp)}catch(_){}LV.wp=null}
@@ -4666,7 +4674,7 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
   document.body.appendChild(el);document.body.style.overflow='hidden';
   const close=()=>{if(el._c)return;el._c=1;el.classList.add('out');setTimeout(()=>{el.remove();if(!document.querySelector('.rpg'))document.body.style.overflow=''},260)};
   el.querySelector('#rpgX').onclick=close;el.querySelector('#rpgF')&&(el.querySelector('#rpgF').onclick=()=>{addFriend(id);riderPage(id)});el.querySelector('#rpgM')&&(el.querySelector('#rpgM').onclick=()=>dmOpen(id));el.setAttribute('data-scroll','');window.PLP&&PLP.page(el,id,close);
-  let x0=null,y0=0,dx=0;el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX<40||true?t.clientX:null;y0=t.clientY;dx=0},{passive:true});
+  let x0=null,y0=0,dx=0;el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=(t.clientX<=28||!tabRowIn(el))?t.clientX:null;y0=t.clientY;dx=0},{passive:true});
   el.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0];dx=t.clientX-x0;if(Math.abs(t.clientY-y0)>Math.abs(dx)&&Math.abs(dx)<12){x0=null;el.style.transform='';return}if(dx>0){el.style.transition='none';el.style.transform=`translateX(${dx}px)`}},{passive:true});
   el.addEventListener('touchend',()=>{if(x0==null)return;x0=null;el.style.transition='';if(dx>110)close();else el.style.transform=''})}
 /* Live map follow-me (Ali 16:21Z Dec 14) */

@@ -9,7 +9,7 @@
   const set = v => { try { if (typeof gvsSet === 'function') gvsSet(v); } catch (_) {} };
   const st = document.createElement('style');
   st.textContent = `
-  .plgv{position:fixed;display:none;z-index:60;padding:3px;border-radius:22px;background:rgba(20,8,10,.94);border:1px solid rgba(255,255,255,.28);
+  .plgv{position:absolute;display:none;z-index:60;padding:3px;border-radius:22px;background:rgba(20,8,10,.94);border:1px solid rgba(255,255,255,.28);
     touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:opacity .6s ease,border-color .25s}
   .plgv.on{border-color:rgba(31,174,85,.7)}
   .plgv.sdim{opacity:.3}
@@ -67,6 +67,7 @@
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     el.addEventListener('click', e => e.stopPropagation());
+    ['touchstart', 'mousedown', 'wheel'].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: true }));
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(!on()); paint(); } });
   }
   function place() {
@@ -76,12 +77,14 @@
       !rec.classList.contains('stopon') && !rec.classList.contains('rtst') && !document.querySelector('.mcal');
     if (!show) { if (el) el.style.display = 'none'; return; }
     if (!el) make();
-    if (!el.isConnected) document.body.appendChild(el);
     const sr = sp.getBoundingClientRect();
-    const z = parseInt(getComputedStyle(sp).zIndex, 10), rz = parseInt(getComputedStyle(rec).zIndex, 10);
-    el.style.zIndex = String(Math.max(isNaN(z) ? 0 : z, isNaN(rz) ? 0 : rz) + 1);
     let W, TH, KH, L, T;
     const rl = document.getElementById('rLive');
+    /* Ali 10:40Z Dec 17: the slider lives INSIDE the map box (absolute), so it moves with the map in the same frame
+       when the ride screen is swiped down / dismissed, instead of lagging behind as a separate fixed layer */
+    const host = rl && rl.offsetWidth ? rl : rec;
+    if (el.parentNode !== host) host.appendChild(el);
+    el.style.zIndex = '60';
     if (rec.classList.contains('mapv') || !rl || !rl.offsetWidth) {
       /* full-screen ride map: right above STOP, STOP-wide */
       const H = Math.min(72, Math.round(sr.height)); W = Math.min(90, Math.round(sr.width)); TH = Math.round(H * 1.55 + 8); KH = H - 8;
@@ -92,7 +95,8 @@
       W = 52; L = mr.right - 10 - W; T = mr.top + 10; TH = Math.max(60, Math.round(mr.height - 20)); KH = Math.round(Math.min(W - 6, TH * 0.45));
     }
     el.style.display = 'block'; el.style.width = W + 'px'; el.style.height = TH + 'px';
-    el.style.left = Math.round(L) + 'px'; el.style.top = Math.round(T) + 'px';
+    const hr = host.getBoundingClientRect();
+    el.style.left = Math.round(L - hr.left - host.clientLeft) + 'px'; el.style.top = Math.round(T - hr.top - host.clientTop) + 'px';
     el.classList.toggle('sm', W < 60);
     kn.style.height = KH + 'px';
     travel = TH - 6 - KH;
@@ -103,7 +107,7 @@
 
   /* one tap on the mini map: a faint hint, a hand double-tapping + "Double-tap for full screen" (Ali 12:08Z Dec 16) */
   const HAND = '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 26V11.5a3 3 0 0 1 6 0V23"/><path d="M25 22.5v-2a3 3 0 0 1 6 0v3"/><path d="M31 23v-1a3 3 0 0 1 6 0v8c0 7-4.5 12-11 12h-2c-4 0-6.5-1.6-8.7-4.3L9.6 33a2.9 2.9 0 0 1 4.3-3.9L19 33"/></svg>';
-  st.textContent += `.plhint{position:fixed;z-index:59;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:22px;
+  st.textContent += `.plhint{position:absolute;z-index:59;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:22px;
     background:rgba(0,0,0,.32);opacity:0;transition:opacity .25s ease}
   .plhint.on{opacity:1}
   .plhint .hd{position:relative;width:56px;height:56px}
@@ -117,10 +121,9 @@
   let hint = null, hintT = 0, hintOff = 0;
   function hintShow(rl) {
     if (!rl || !rl.offsetWidth) return;
-    if (!hint) { hint = document.createElement('div'); hint.className = 'plhint'; hint.innerHTML = '<span class="hd"><i></i><i></i>' + HAND + '</span><em>Double-tap for full screen</em>'; document.body.appendChild(hint); }
-    const r = rl.getBoundingClientRect();
-    Object.assign(hint.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    { const rec = document.getElementById('rec'), rz = rec ? parseInt(getComputedStyle(rec).zIndex, 10) : 0; hint.style.zIndex = String((isNaN(rz) ? 0 : rz) + 2); }
+    if (!hint) { hint = document.createElement('div'); hint.className = 'plhint'; hint.innerHTML = '<span class="hd"><i></i><i></i>' + HAND + '</span><em>Double-tap for full screen</em>'; }
+    if (hint.parentNode !== rl) rl.appendChild(hint);
+    Object.assign(hint.style, { left: '0px', top: '0px', width: '100%', height: '100%', zIndex: '61' });
     hint.style.display = 'flex'; requestAnimationFrame(() => hint.classList.add('on'));
     clearTimeout(hintOff); hintOff = setTimeout(hintHide, 2400);
   }
