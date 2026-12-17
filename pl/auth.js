@@ -178,6 +178,7 @@
   html.pl-hand #plg .pl-scr{inset:0;margin:auto;height:max-content;width:min(460px,calc(100% - 28px));max-height:calc(100% - 110px);border-radius:28px;background:rgba(14,14,16,.82);border:1px solid rgba(255,255,255,.09);box-shadow:0 40px 120px rgba(0,0,0,.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:24px 26px 26px}
   html.pl-hand #plg .pl-body{flex:none;padding-top:12px}
   html.pl-hand #plg .pl-foot{margin-top:22px}
+  @media (max-width:600px){html.pl-hand #plg .pl-scr{top:calc(70px + env(safe-area-inset-top));bottom:auto;margin:0 auto;max-height:calc(100% - 90px - env(safe-area-inset-top));padding:18px 20px 20px;border-radius:24px}html.pl-hand #plg .pl-logo{width:44px;height:44px}}
   html.pl-desk #plg .pl-scr{inset:0;margin:auto;height:max-content;width:min(500px,calc(100% - 40px));max-height:calc(100% - 120px);border-radius:30px;background:rgba(14,14,16,.9);border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 120px rgba(0,0,0,.6);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:28px 36px 30px}
   html.pl-desk #plg .pl-body{flex:none;padding-top:14px}
   html.pl-desk #plg .pl-foot{margin-top:26px}

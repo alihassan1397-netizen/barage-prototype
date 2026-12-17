@@ -226,3 +226,4 @@ body.olmhide .acct [data-olm]{opacity:0;transform:translateY(-6px);pointer-event
 body .gglobe{transition:opacity .45s,filter .7s ease,transform .9s cubic-bezier(.22,1,.36,1)}
 body.gblur .gglobe{filter:blur(7px) brightness(.7);transform:scale(1.04)}
 .gback.gtop{z-index:75}
+html.mob .gback.gtop{left:14px;top:calc(12px + env(safe-area-inset-top))}
