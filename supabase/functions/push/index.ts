@@ -88,10 +88,10 @@ Deno.serve(async (req) => {
     const { data: m } = await db.from("dm_messages").select("body,focus_at").eq("id", ev.id).maybeSingle();
     if (!m || !m.focus_at) return Response.json({ skipped: "gone" });
     title = `${who} focused a message`; body = String(m.body || "").slice(0, 180); thread = "dm-" + from; sound = "pl_msg.caf";
-  } else if (k === "fr") { title = "Friend request"; body = `${who} wants to be friends`; }
-  else if (k === "fra") { title = "Friend request accepted"; body = `${who} accepted your friend request`; }
-  else if (k === "inv") { title = "Ride invite"; body = `${who} invited you to ride`; }
-  else if (k === "inva") { title = "Ride invite accepted"; body = `${who} is joining your ride`; }
+  } else if (k === "fr") { title = "Friend request"; body = `${who} wants to be friends`; sound = "pl_inv.caf"; } // Ali 18:41Z Dec 17: I4A horn double beep
+  else if (k === "fra") { title = "Friend request accepted"; body = `${who} accepted your friend request`; sound = "pl_inv.caf"; }
+  else if (k === "inv") { title = "Ride invite"; body = `${who} invited you to ride`; sound = "pl_inv.caf"; }
+  else if (k === "inva") { title = "Ride invite accepted"; body = `${who} is joining your ride`; sound = "pl_inv.caf"; }
   else if (k === "cam" && ev.what === "red") { title = "Red light cam report to review"; body = `${who} reported a red light camera`; sound = "default"; }
   else if (k === "cam") { title = "Speed-cam report to review"; body = `${who} reported a speed camera`; sound = "default"; }
   else return Response.json({ skipped: "unknown kind" });

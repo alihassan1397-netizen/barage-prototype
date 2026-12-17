@@ -26,7 +26,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/reports.js?v=21"></script>
 <script src="pl/crash.js?v=5"></script>
 <script src="pl/drive.js?v=1"></script>
-<script src="pl/osmspeed.js?v=15"></script>
+<script src="pl/osmspeed.js?v=16"></script>
 <script src="pl/fuel.js?v=5"></script>
 <script src="pl/bored.js?v=1"></script>
 <script src="pl/places.js?v=2"></script>
@@ -45,8 +45,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/invites.js?v=2"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=4"></script>
-<script src="pl/sfxdata.js?v=3"></script>
-<script src="pl/sfx.js?v=7"></script>
+<script src="pl/sfxdata.js?v=4"></script>
+<script src="pl/sfx.js?v=8"></script>
 <script src="pl/ghostfx.js?v=1"></script>
 <script src="pl/ui.js?v=8"></script>
 <script src="pl/ptr.js?v=2" defer></script>
@@ -3689,7 +3689,7 @@ function demoRun(){if(MAPD&&MAPD.routes&&!MAPD.routes.mloop)MAPD.routes.mloop=ML
   /* real-time-ish: the demo clock runs 4x and positions are interpolated between route points, so the arrow glides instead of hopping 100 m */
   R.timer=setInterval(()=>{T+=.125*SPD;while(i<tr.length&&tr[i][2]<T)i++;if(i>=tr.length)return recFinish();const a=tr[i-1],b=tr[i],k=b[2]>a[2]?(T-a[2])/(b[2]-a[2]):1,L=(x,y)=>x+(y-x)*k;
     const p=[+L(a[0],b[0]).toFixed(6),+L(a[1],b[1]).toFixed(6),Math.round(T),Math.round(L(a[3],b[3])),Math.round(L(a[4],b[4]))];const pv=R.pts[R.pts.length-1];
-    R.speed=p[3]/3.6;R.lean=R.lean*.85+p[4]*.15;leanMax();gUpd(Math.tan(Math.abs(R.lean)*D2R),.4);if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=T;
+    R.speed=p[3]/3.6;R.lean=R.lean*.85+p[4]*.15;leanMax();gUpd(Math.tan(Math.abs(R.lean)*D2R),.4);if(pv)R.dist+=hav(pv,p);R.top=Math.max(R.top,p[3]);R.demoT=T;/* Ali 18:26Z Dec 17: demo rides also get the speed limit sign, camera ahead card and the green/red mini map camera flash */try{window.plFix&&window.plFix(p[0],p[1],R.speed,null,5,true)}catch(_){}
     if(!pv||hav(pv,p)>4){p.push(Math.round(Math.hypot(HUD.g[0],HUD.g[1])*100));R.pts.push(p)}},125)}
 function tick(){if(!R.on)return;if(R.min||document.hidden){R.raf=0;clearTimeout(R.tmo);R.tmo=setTimeout(()=>{R.raf=requestAnimationFrame(tick)},500);return}if(R.map&&performance.now()-(R.mt||0)>600){R.mt=performance.now();const tr=R.pts;const mv=$('#rec').classList.contains('mapv');let riders=[];try{riders=liveRiders().filter(r=>!r.me);if(window.PL&&R.demo)riders=riders.concat(demoSample().map(r=>({...r,x:MX(r.lng),y:MY(r.lat)})))}catch(_){}
       if(tr.length<=1&&R.here&&R.map.follow&&!R.demo){R.map.set({riders,track:[R.here],kmh:R.speed*3.6});if(!R.free)R.map.follow(R.here[0],R.here[1],null,mv)}
