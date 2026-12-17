@@ -18,36 +18,31 @@
   })();
   document.documentElement.classList.toggle('in', signedIn);
 
-  /* "Open the live map" (Ali 08:32Z): signed out it drops down Login and Sign up;
-     signed in it asks for your location, then the button flies to the middle and becomes the globe (globe.js) */
+  /* "Open the live map" (Ali 08:32Z; 20:56Z Dec 17 no more Login / Sign up drop-down): the button flies to the middle
+     and becomes the globe (globe.js). Signed in it asks for your location first and zooms into the live map;
+     signed out the globe blurs as soon as it has formed and the sign-in comes up on top of it.
+     Phones (labelled "Launch web app") play the same thing and land in the web app. */
   const acct = $('.acct');
   if (acct) acct.innerHTML = '<div class="olm sm" data-olm></div>';
   $$('[data-in]').forEach(a => { if (MOB) { a.textContent = 'Launch web app'; a.href = APP; } else if (signedIn) { a.textContent = a.dataset.in; a.href = '/map/#live'; } });
   const OLM_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
-  const olmSet = (w, on) => { w.classList.toggle('on', on); w.querySelector('.olmb').setAttribute('aria-expanded', String(on)); };
-  const olmClose = () => $$('[data-olm].on').forEach(x => olmSet(x, false));
-  if (MOB) $$('[data-olm]').forEach(w => { const sm = w.classList.contains('sm') ? ' sm' : ''; w.innerHTML = `<a class="btn w${sm} olmb" href="${APP}">${OLM_I}<span>Launch web app</span></a>`; });
-  else $$('[data-olm]').forEach((w, n) => {
+  const playMap = (b, e) => {
+    if (window.PLGlobe) { e && e.preventDefault(); signedIn ? PLGlobe.live(b) : PLGlobe.join(b); return; }
+    if (e && b.tagName === 'A') return; /* another page: follow the link */
+    location.href = signedIn ? '/?go=live' : '/?go=join';
+  };
+  $$('[data-olm]').forEach(w => {
     const sm = w.classList.contains('sm') ? ' sm' : '';
-    w.innerHTML = `<button class="btn w${sm} olmb" type="button"${signedIn ? '' : ` aria-expanded="false" aria-controls="olmd${n}"`}>${OLM_I}<span>Open the live map</span></button>` +
-      (signedIn ? '' : `<div class="olmd" id="olmd${n}"><a class="btn g${sm}" href="/map/?signin=1">Login</a><a class="btn g${sm}" href="/map/?join=1">Sign up</a></div>`);
+    w.innerHTML = `<button class="btn w${sm} olmb" type="button">${OLM_I}<span>${MOB ? 'Launch web app' : 'Open the live map'}</span></button>`;
     const b = w.querySelector('.olmb');
-    b.addEventListener('click', e => {
-      e.stopPropagation();
-      if (signedIn) { if (window.PLGlobe && PLGlobe.live) PLGlobe.live(b); else location.href = '/?go=live'; return; }
-      const on = !w.classList.contains('on');
-      olmClose(); olmSet(w, on);
-    });
+    b.addEventListener('click', e => { e.stopPropagation(); playMap(b); });
   });
-  /* the map card's button (Ali 10:32Z): signed in it plays the same build-up as the top-right one, and while it's
+  /* the map card's button (Ali 10:32Z): plays the same build-up as the top-right one, and while it's
      on screen the top-right button hides */
   $$('[data-live]').forEach(a => {
-    if (MOB) return;
-    if (signedIn) a.addEventListener('click', e => { if (window.PLGlobe && PLGlobe.live) { e.preventDefault(); PLGlobe.live(a); } });
-    new IntersectionObserver(es => { document.body.classList.toggle('olmhide', es[0].isIntersecting); olmClose(); }, { threshold: .6 }).observe(a);
+    a.addEventListener('click', e => { if (window.PLGlobe) playMap(a, e); });
+    new IntersectionObserver(es => { document.body.classList.toggle('olmhide', es[0].isIntersecting); }, { threshold: .6 }).observe(a);
   });
-  document.addEventListener('click', e => { if (!e.target.closest('[data-olm]')) olmClose(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') olmClose(); });
 
   /* solid top bar once you scroll */
   const nav = $('.nav');

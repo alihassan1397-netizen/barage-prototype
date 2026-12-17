@@ -172,7 +172,13 @@
   #pldbg .pldbg-back{position:absolute;z-index:402;left:26px;top:22px;display:flex;align-items:center;gap:8px;height:42px;padding:0 18px 0 13px;border-radius:999px;background:rgba(26,26,30,.8);color:#fff;font:600 14.5px "Inter",system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(10px)}
   #pldbg .pldbg-lock{position:absolute;right:26px;top:22px;z-index:402;display:flex;flex-direction:column;align-items:flex-end;color:#fff;font:600 14.5px "Inter",system-ui,sans-serif}
   #pldbg .pldbg-lock span{color:#9a9aa2;font-weight:400;font-size:13px}
-  html.pl-desk #plg{background:transparent}
+  html.pl-desk #plg,html.pl-hand #plg{background:transparent}
+  html.pl-hand,html.pl-hand body{background:transparent!important}
+  html.pl-hand body>*:not(#plg){visibility:hidden!important}
+  html.pl-hand #plg .pl-scr{inset:0;margin:auto;height:max-content;width:min(460px,calc(100% - 28px));max-height:calc(100% - 110px);border-radius:28px;background:rgba(14,14,16,.82);border:1px solid rgba(255,255,255,.09);box-shadow:0 40px 120px rgba(0,0,0,.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:24px 26px 26px}
+  html.pl-hand #plg .pl-body{flex:none;padding-top:12px}
+  html.pl-hand #plg .pl-foot{margin-top:22px}
+  @media (max-width:600px){html.pl-hand #plg .pl-scr{top:calc(70px + env(safe-area-inset-top));bottom:auto;margin:0 auto;max-height:calc(100% - 90px - env(safe-area-inset-top));padding:18px 20px 20px;border-radius:24px}html.pl-hand #plg .pl-logo{width:44px;height:44px}}
   html.pl-desk #plg .pl-scr{inset:0;margin:auto;height:max-content;width:min(500px,calc(100% - 40px));max-height:calc(100% - 120px);border-radius:30px;background:rgba(14,14,16,.9);border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 120px rgba(0,0,0,.6);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:28px 36px 30px}
   html.pl-desk #plg .pl-body{flex:none;padding-top:14px}
   html.pl-desk #plg .pl-foot{margin-top:26px}
@@ -553,6 +559,7 @@
     try { sessionStorage.setItem('pl:alive', '1'); } catch (_) {}
     if (gate) { gate.classList.add('pl-hide'); setTimeout(() => { gate && gate.remove(); gate = null; }, 380); }
     deskBgOff();
+    if (HANDG) { toSite({ pl: 'authed' }); setTimeout(() => document.documentElement.classList.remove('pl-hand'), 400); }
     /* the cloud copy is newer or equal: nothing on this phone is waiting */
     if (cloud) cloudSeen = cloud.ts;
     if (cloud && cloud.ts >= +(ls.get(K_TS) || 0)) ls.set(K_SYNCED, String(cloud.ts));
@@ -775,6 +782,10 @@
     return name;
   }
 
+  /* ---- website map button (Ali 20:56Z Dec 17): the site builds its globe, blurs it, and shows this sign-in on top of it
+     from a hidden frame (?hand=lng,lat). The frame stays see-through; once signed in the site zooms in and reveals the app ---- */
+  const HANDG = (() => { try { return window.parent !== window && /[?&]hand=/.test(location.search); } catch (_) { return false; } })();
+  function toSite(m) { try { parent.postMessage(m, location.origin); } catch (_) {} }
   /* ---- computers (website, Ali 07:57Z Dec 16): the live map sits blurred behind sign-in, with a way back to the website ---- */
   let dbg = null;
   function deskBg() {
@@ -811,7 +822,7 @@
       }
     } catch (_) {}
     /* first launch on this device: sign-up first; after that, sign-in first. The website's buttons ask for one (?join=1 / ?signin=1) */
-    deskBg();
+    if (HANDG) { document.documentElement.classList.add('pl-hand'); setTimeout(() => toSite({ pl: 'gate' }), 0); } else deskBg();
     const q = location.search;
     if (/[?&]join=1\b/.test(q)) vStart(); else if (/[?&]signin=1\b/.test(q) || ls.get('pl:seen')) vSignIn(); else vStart();
   }

@@ -220,3 +220,10 @@ body.olmhide .acct [data-olm]{opacity:0;transform:translateY(-6px);pointer-event
 
 /* Ali 10:50Z: the night rider photo keeps its colours */
 .photo.color img{filter:none}
+/* map button when signed out (Ali 20:56Z Dec 17): the globe forms, blurs, and the sign-in floats on top of it */
+.gapp{color-scheme:dark}
+.gapp.gate{opacity:1;pointer-events:auto}
+body .gglobe{transition:opacity .45s,filter .7s ease,transform .9s cubic-bezier(.22,1,.36,1)}
+body.gblur .gglobe{filter:blur(7px) brightness(.7);transform:scale(1.04)}
+.gback.gtop{z-index:75}
+html.mob .gback.gtop{left:14px;top:calc(12px + env(safe-area-inset-top))}
