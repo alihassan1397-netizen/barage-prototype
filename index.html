@@ -2671,7 +2671,7 @@ function rLive(){lmSeed();stopLive();setTimeout(()=>{const b=$('#lmAdd');b&&(b.o
    mc.addEventListener('pointerdown',e=>{p0=inT5(e)?null:[e.clientX,e.clientY]});
    mc.addEventListener('pointermove',e=>{if(p0&&Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>12){p0=null;tuck()}});
    mc.addEventListener('pointerup',()=>p0=null);}
-  var upd=()=>{if(!liveMap||document.hidden)return;const L=liveRiders();const pins=LV.pin?[{...LV.pin,k:'M',c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),n:'Meetup'}]:null;liveMap.set({riders:(liveMap.follow&&!L.some(r=>r.me))?[...L,{id:'me',me:1,lat:(myLive||{lat:P.home[0]}).lat,lng:(myLive||{lng:P.home[1]}).lng,spd:0}]:L,pins,hi:[],faint:[]});
+  var upd=()=>{if(!liveMap||document.hidden)return;const L=liveRiders();const pins=LV.pin?[{...LV.pin,k:'M',c:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),n:'Meetup'}]:null;liveMap.set({riders:(liveMap.follow&&!L.some(r=>r.me)&&!lvGhost())?[...L,{id:'me',me:1,lat:(myLive||{lat:P.home[0]}).lat,lng:(myLive||{lng:P.home[1]}).lng,spd:0}]:L,pins,hi:[],faint:[]});
     top5Draw();
     const me=L.find(r=>r.me)||{lat:P.home[0],lng:P.home[1]};const ll=$('#lvList');if(ll)ll.innerHTML=L.filter(r=>!r.me).map(r=>({...r,d:hav([me.lat,me.lng],[r.lat,r.lng])/1000})).sort((a,b)=>a.d-b.d).map(r=>{const st=LV.inv[r.id];return `<button class="li" data-lr="${r.id}" type="button" data-keep-pop><span class="av" >${avR(r)}</span><div class="sp"><div class="t">@${esc(r.h)} ${st==='accepted'?'<span class="tag">Riding with you</span>':st==='invited'?'<span class="tag">Invited</span>':''}</div><div class="s">${spdHid(r.id)?'Speed hidden':Math.round(r.spd)+' km/h now'} · top ${r.top} · to ${esc(r.to||'')}</div></div><div class="r">${fmt(r.d,1)} km<div class="s">away</div></div></button>`}).join('');
     $$('#lvList [data-lr]').forEach(x=>x.onclick=()=>{const r=L.find(y=>y.id===x.dataset.lr);closeSheet();liveMap.k=2**12.5;liveMap.cx=r.x;liveMap.cy=r.y;liveMap.req();setTimeout(()=>riderPop(r.id),300)})};
@@ -4534,10 +4534,15 @@ new MutationObserver(()=>homeReveal()).observe(document.body,{childList:true,sub
 setInterval(()=>{const h=$('#v-home');if(h&&h.classList.contains('on'))homeReveal()},700);
 
 /* your own arrow on the Live map, everywhere, not only while riding (Ali 14 Dec) */
-function lvMePut(lat,lng,hd,spd){const v=liveMap,ml=M3.lib;if(!v||!v.map||!ml)return;if(v.mk&&v.mk.get('me'))return;
+/* Ali 11:15Z Dec 17: Ghost mode = invisible, so you don't see your own arrow on the Live map either, and the app
+   reads no GPS for it (no location icon on iPhone). A ride still shows and records your position. */
+function lvGhost(){try{return !gvsOn()&&!(R&&R.on)}catch(_){return false}}
+function lvGhostApply(){const v=liveMap;if(lvGhost()){if(LV.wp!=null){try{navigator.geolocation.clearWatch(LV.wp)}catch(_){}LV.wp=null}if(v&&v._locMk){try{v._locMk.remove()}catch(_){}v._locMk=null}const m=v&&v.mk&&v.mk.get('me');if(m){try{m.remove()}catch(_){}v.mk.delete('me')}}else if(LV.wp==null&&S.me.locOK)lvMeWatch()}
+setInterval(()=>{try{const g=lvGhost();if(g!==lvGhostApply.g){lvGhostApply.g=g;lvGhostApply()}}catch(_){}},1000);
+function lvMePut(lat,lng,hd,spd){const v=liveMap,ml=M3.lib;if(!v||!v.map||!ml)return;if(v.mk&&v.mk.get('me'))return;if(lvGhost()){lvGhostApply();return}
   if(!v._locMk||!v._locMk.getElement().isConnected)v._locMk=ownReg(new ml.Marker({element:m3Cursor(),rotationAlignment:'map',pitchAlignment:'map',anchor:'center',subpixelPositioning:true}).setLngLat([lng,lat]).addTo(v.map));else v._locMk.setLngLat([lng,lat]);
   const mk=v._locMk;if(hd!=null&&!isNaN(hd))mk._gHd=hd;mk._spd=spd||0;ownLoop()}
-function lvMeWatch(force){if(!navigator.geolocation)return;if(LV.wp!=null&&!force)return;
+function lvMeWatch(force){if(!navigator.geolocation)return;if(lvGhost())return;if(LV.wp!=null&&!force)return;
   const go=()=>{if(LV.wp!=null){if(!force)return;try{navigator.geolocation.clearWatch(LV.wp)}catch(_){}LV.wp=null}
     LV.wp=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(!S.me.locOK){S.me.locOK=1;save()}LV.locE=0;myLive={lat:c.latitude,lng:c.longitude,t:Date.now(),acc:c.accuracy};try{lvMePut(c.latitude,c.longitude,c.heading,(c.speed||0)*3.6)}catch(_){}try{const n=Date.now();if(VIEW==='live'&&LV.upd&&liveMap&&n-(LV.updT||0)>1500){LV.updT=n;LV.upd()}}catch(_){}},
       e=>{if(e&&e.code===1){try{navigator.geolocation.clearWatch(LV.wp)}catch(_){}LV.wp=null;S.me.locOK=0;save()}},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})};
