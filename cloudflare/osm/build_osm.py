@@ -123,6 +123,7 @@ class Main(osmium.SimpleHandler):
         self.signals = []
         self.fuel = {}
         self.places = {}
+        self.road = RoadGrid()
 
     def add_place(self, key, lat, lng, t, area=0.0):
         c = place_cat(t, area)
@@ -183,6 +184,11 @@ class Main(osmium.SimpleHandler):
                 self.add_fuel(("w", w.id), sum(a for a, _ in ll) / len(ll), sum(b for _, b in ll) / len(ll), t)
             return
         hw = t.get("highway")
+        if hw in RIDEABLE and t.get("area") != "yes" and t.get("access") not in ("private", "no"):
+            try:
+                self.road.add([(nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()])
+            except osmium.InvalidLocationError:
+                pass
         if hw not in DRIVE:
             return
         lim = limit_of(t.get("maxspeed"))
@@ -401,6 +407,63 @@ def place_cat(t, area=0.0):
     return None
 
 
+# Roads a bike can use. A place counts as reachable when one of these roads, joined to a big road network
+# (the mainland, Bahrain, Palm Jumeirah over its bridge...), passes within ~400 m. Islands with no bridge
+# (The World, offshore islands with only a few private roads) form small networks of their own and are left out.
+RIDEABLE = {"motorway", "trunk", "primary", "secondary", "tertiary", "motorway_link", "trunk_link", "primary_link",
+            "secondary_link", "tertiary_link", "residential", "unclassified", "living_street", "road", "service", "track"}
+CELL = 0.002          # degrees, ~200 m
+BIG_NET = 3000        # cells: a road network at least this big (~ 100+ km of road) is "the road network"
+
+
+class RoadGrid:
+    """Union-find over ~200 m grid cells: cells joined when a road runs from one to the next."""
+    def __init__(self):
+        self.p = {}
+
+    def key(self, lat, lng):
+        return (int(math.floor(lat / CELL)) << 20) ^ (int(math.floor(lng / CELL)) & 0xFFFFF)
+
+    def find(self, a):
+        p = self.p
+        r = a
+        while p[r] != r:
+            r = p[r]
+        while p[a] != r:
+            p[a], a = r, p[a]
+        return r
+
+    def add(self, ll):
+        p, prev = self.p, None
+        for lat, lng in ll:
+            k = self.key(lat, lng)
+            if k not in p:
+                p[k] = k
+            if prev is not None and prev != k:
+                a, b = self.find(prev), self.find(k)
+                if a != b:
+                    p[a] = b
+            prev = k
+
+    def reachable(self):
+        size = {}
+        for k in self.p:
+            r = self.find(k)
+            size[r] = size.get(r, 0) + 1
+        big = {r for r, n in size.items() if n >= BIG_NET}
+        print("road networks:", len(size), "big:", len(big), "cells:", len(self.p))
+
+        def ok(lat, lng):
+            i, j = int(math.floor(lat / CELL)), int(math.floor(lng / CELL))
+            for di in (-2, -1, 0, 1, 2):
+                for dj in (-2, -1, 0, 1, 2):
+                    k = ((i + di) << 20) ^ ((j + dj) & 0xFFFFF)
+                    if k in self.p and self.find(k) in big:
+                        return True
+            return False
+        return ok
+
+
 def clean_places(items, gap_m=1500, road_gap_m=5000):
     """Drops the same place mapped twice (node + area, or several nodes) within gap_m; keeps the first."""
     out, grid = [], {}
@@ -447,7 +510,10 @@ def main():
     with open(os.path.join(base, "fuel.json"), "w") as f:
         json.dump({"v": 1, "t": stamp, "b": brands, "f": fuel}, f, separators=(",", ":"), ensure_ascii=False)
     print(f"petrol stations: {len(fuel)}, brands: {len(brands)}")
-    places = clean_places(h.places.values())
+    ok = h.road.reachable()
+    near_road = [p for p in h.places.values() if ok(p[0], p[1])]
+    print("places no road reaches (left out):", len(h.places) - len(near_road))
+    places = clean_places(near_road)
     with open(os.path.join(base, "places.json"), "w") as f:
         json.dump({"v": 1, "t": stamp, "c": PLACE_CATS, "p": [[a, b, c, n] for a, b, c, n in places]}, f,
                   separators=(",", ":"), ensure_ascii=False)
