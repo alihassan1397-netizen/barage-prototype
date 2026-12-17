@@ -75,16 +75,23 @@
     const syncTab = () => { b.tabIndex = input.tabIndex < 0 ? -1 : 0; };
     syncTab(); new MutationObserver(syncTab).observe(input, { attributes: true, attributeFilter: ['tabindex'] });
 
-    /* keep focus (and the keyboard) in the field when tapping the helmet */
-    b.addEventListener('mousedown', e => e.preventDefault());
-    b.addEventListener('click', () => {
+    /* keep focus (and the keyboard) in the field when tapping the helmet.
+       On iPhone a tap on a button takes focus away and closes the keyboard, so the
+       touch is handled here and its default (focus change + click) is cancelled. */
+    let had = false, tEnd = 0;
+    const toggle = () => {
       const show = input.type === 'password';
       let a = null, z = null; try { a = input.selectionStart; z = input.selectionEnd; } catch (_) {}
       input.type = show ? 'text' : 'password';
       b.setAttribute('aria-pressed', String(show));
       b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      if (had && document.activeElement !== input) try { input.focus({ preventScroll: true }); } catch (_) {}
       if (a !== null && z !== null) try { input.setSelectionRange(a, z); } catch (_) {}
-    });
+    };
+    b.addEventListener('touchstart', () => { had = document.activeElement === input; }, { passive: true });
+    b.addEventListener('touchend', e => { e.preventDefault(); tEnd = Date.now(); toggle(); }, { passive: false });
+    b.addEventListener('mousedown', e => { had = document.activeElement === input; e.preventDefault(); });
+    b.addEventListener('click', () => { if (Date.now() - tEnd > 700) toggle(); });
     return b;
   }
 

@@ -76,7 +76,8 @@
   .plrp b{display:block;font-size:14px;font-weight:700}.plrp span{display:block;color:#a1a1aa;margin-top:2px;max-width:210px}
   .plrp .bt{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
   .plrp button{outline:0;border:0;border-radius:999px;padding:7px 12px;font:inherit;font-weight:700;font-size:12px;cursor:pointer;color:#fff;background:#2c2c32}
-  .plrp button.ok{background:#2c8a45}.plrp button.bad{background:#a3242f}
+  .plrp button.ok{background:#2c8a45}.plrp button.bad{background:#a3242f}.plrp button.adm{background:#f2b705;color:#111}.plrp button:disabled{opacity:.55}
+  .plrp span.nt{color:#f2b705}
   .plrs{position:fixed;inset:0;z-index:390;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:15px/1.4 Barlow,-apple-system,system-ui,sans-serif;color:#f4f4f5}
   .plrs .pn{width:100%;max-width:520px;max-height:80vh;overflow:auto;background:#111114;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));animation:plrU .3s}
   .plrs h3{margin:0 0 10px;font-size:20px}
@@ -118,6 +119,7 @@
 
   /* ---------- data ---------- */
   let reports = [], admin = false, adminRows = [], map = null, ml = null, host = null;
+  let flags = [];   // cam_flags rows: riders saying a camera is not there (own rows; admin sees all)
   const marks = new Map();
   async function load() {
     const c = sb(); if (!c || !PL.user) return;
@@ -128,6 +130,7 @@
       const now = Date.now();
       reports = (data || []).filter(r => !r.expires_at || Date.parse(r.expires_at) > now);
       if (admin) { const r = await c.rpc('admin_reports'); if (!r.error) adminRows = r.data || []; }
+      try { const f = await c.from('cam_flags').select('cam,lat,lng,by_user').limit(2000); if (!f.error) flags = f.data || []; } catch (_) {}
       draw(); adminBtn();
     } catch (_) {}
   }
@@ -139,6 +142,30 @@
     toast(CAM(kind) && !admin ? KINDS[kind].label + ' sent for approval' : KINDS[kind].label + ' added');
     load();
   }
+
+  /* ---------- "not there" flags + admin removal of cameras (Ali 08:44Z Dec 17) ---------- */
+  // key: 'o:<lat>,<lng>' for an OpenStreetMap camera, 'r:<id>' for a rider-reported one
+  const flagN = key => flags.filter(f => f.cam === key).length;
+  const flaggedByMe = key => !!PL.user && flags.some(f => f.cam === key && f.by_user === PL.user.id);
+  const flagGroups = () => { const g = new Map(); for (const f of flags) { const x = g.get(f.cam) || { cam: f.cam, lat: f.lat, lng: f.lng, n: 0, t: f.created_at }; x.n++; g.set(f.cam, x); } return [...g.values()]; };
+  async function flagCam(key, lat, lng) {
+    const c = sb(); if (!c || !PL.user) { toast('Sign in to report this'); return false; }
+    const { error } = await c.from('cam_flags').insert({ cam: key, lat, lng });
+    if (error && !/duplicate/i.test(error.message)) { toast(/too many/i.test(error.message) ? 'Too many reports today' : 'Could not send that'); return false; }
+    toast('Thanks. The admin will check it.'); await load(); return true;
+  }
+  async function clearFlags(key) { try { await sb().from('cam_flags').delete().eq('cam', key); } catch (_) {} }
+  async function removeCam(key, lat, lng) {
+    const c = sb(); if (!c || !admin) return false;
+    let error;
+    if (key.startsWith('r:')) ({ error } = await c.rpc('remove_report', { rid: key.slice(2) }));
+    else { ({ error } = await c.from('cam_hidden').insert({ cam: key, lat, lng })); if (error && /duplicate/i.test(error.message)) error = null; }
+    if (error) { toast('Could not remove it'); return false; }
+    await clearFlags(key);
+    if (key.startsWith('o:') && window.PLOSM && PLOSM.hide) PLOSM.hide(key);
+    toast('Camera removed'); await load(); return true;
+  }
+  async function keepCam(key) { await clearFlags(key); toast('Kept on the map'); await load(); }
 
   /* ---------- markers ---------- */
   /* the ride screen map gets the same markers (Ali 15:25Z: a head-tap asked about mid-ride was not on the map) */
@@ -192,11 +219,13 @@
     const m = onMap || map; if (!m) return;
     const mine = PL.user && r.by_user === PL.user.id, a = adminRows.find(x => x.id === id);
     const sub = r.status === 'pending' ? 'Waiting for approval' : CAM(r.kind) ? 'Reported by a rider' : `${ago(r.created_at)} · ${r.yes} still there · ${r.no} not there`;
+    const fk = 'r:' + r.id, fn = flagN(fk);
     const btns = (admin && r.status === 'pending' ? '<button class="ok" data-ap>Approve</button><button class="bad" data-rj>Reject</button>' : '') +
+      (!admin && !mine && CAM(r.kind) && r.status === 'live' ? (flaggedByMe(fk) ? '<button disabled>Reported</button>' : '<button data-nt>Not there</button>') : '') +
       (admin || (mine && !CAM(r.kind)) ? '<button class="bad" data-rm>Delete</button>' : '');
     const el = document.createElement('div'); el.className = 'plrp';
     el.innerHTML = `<div class="hd"><img src="${KINDS[r.kind].icon}" alt=""><div><b>${KINDS[r.kind].label}</b><span>${esc(sub)}</span>` +
-      `${CAM(r.kind) ? '<span class="lim"></span>' : ''}${admin && a ? `<span>by @${esc(a.username || '?')}</span>` : ''}</div></div>` +
+      `${CAM(r.kind) ? '<span class="lim"></span>' : ''}${admin && a ? `<span>by @${esc(a.username || '?')}</span>` : ''}${admin && fn ? `<span class="nt">${fn} ${fn === 1 ? 'rider says' : 'riders say'} it's not there</span>` : ''}</div></div>` +
       (r.kind === 'crash' && !mine ? '<button class="plrwho" data-who hidden></button>' : '') +
       (btns ? `<div class="bt">${btns}</div>` : '');
     if (CAM(r.kind) && window.PLOSM && PLOSM.limitAt) {
@@ -210,7 +239,8 @@
     const on = (q, f) => { const b = el.querySelector(q); if (b) b.onclick = e => { e.stopPropagation(); f(); }; };
     on('[data-ap]', () => act('review_report', { rid: id, approve: true }, KINDS[r.kind].label + ' approved'));
     on('[data-rj]', () => act('review_report', { rid: id, approve: false }, KINDS[r.kind].label + ' rejected'));
-    on('[data-rm]', () => act('remove_report', { rid: id }, 'Deleted'));
+    on('[data-rm]', () => act('remove_report', { rid: id }, 'Deleted').then(() => clearFlags(fk)));
+    on('[data-nt]', async () => { if (await flagCam(fk, r.lat, r.lng)) pp.remove(); });
     /* Ali 11:51Z: a crash shows who broadcast it; tap = their profile */
     const wb = el.querySelector('[data-who]');
     if (wb && window.PLCrash && PLCrash.who) PLCrash.who(r.by_user).then(rd => {
@@ -225,7 +255,7 @@
   function adminBtn() {
     if (!host) return;
     let b = host.querySelector('.pladm');
-    const n = adminRows.filter(r => r.status === 'pending').length + (window.PLA ? PLA.pending : 0);
+    const n = adminRows.filter(r => r.status === 'pending').length + flagGroups().length + (window.PLA ? PLA.pending : 0);
     if (!admin) { b && b.remove(); return; }
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pladm'; b.onclick = adminList; host.appendChild(b); }
     b.textContent = n ? `Approvals · ${n}` : 'Admin';
@@ -239,16 +269,22 @@
     const X = window.PLX || {};
     const MV = X.MapView;
     let mv = null;
-    const rowsOf = t => adminRows.filter(r => t === 'wait' ? r.status === 'pending' : r.status !== 'pending');
+    const flagRows = () => flagGroups().map(g => { const rep = g.cam.startsWith('r:') && reports.find(x => x.id === g.cam.slice(2));
+      return { id: g.cam, flag: g, lat: g.lat, lng: g.lng, kind: rep ? rep.kind : 'cam', created_at: g.t, status: 'flag' }; });
+    const rowsOf = t => t === 'nt' ? flagRows() : adminRows.filter(r => t === 'wait' ? r.status === 'pending' : r.status !== 'pending');
     const sel = () => { const L = rowsOf(admTab); return L.find(r => r.id === admSel) || L[0] || null; };
     const stat = r => r.status === 'pending' ? 'Pending' : r.status === 'live' ? 'Approved' : r.status === 'rejected' ? 'Dismissed' : esc(r.status || '');
-    const item = r => `<div class="adi${sel() && sel().id === r.id ? ' on' : ''}" data-pick="${r.id}"><div class="adh"><b>${KINDS[r.kind].label}</b><span>${stat(r)}</span></div>
+    const item = r => r.flag ? flagItem(r) : `<div class="adi${sel() && sel().id === r.id ? ' on' : ''}" data-pick="${r.id}"><div class="adh"><b>${KINDS[r.kind].label}</b><span>${stat(r)}</span></div>
       <p>Reported on the live map${r.username ? ' by @' + esc(r.username) : ''} · ${ago(r.created_at)}</p>
       <button class="urow" type="button" data-go="${r.id}"><b>Location</b><span>View on map</span><i>${UI.I.chev}</i></button>
       ${r.status === 'pending' ? `<div class="b2row"><button class="btn" type="button" data-rj="${r.id}">Dismiss</button><button class="btn wh" type="button" data-ap="${r.id}">Approve</button></div>` : ''}</div>`;
-    const body = () => { const L = rowsOf(admTab), nw = rowsOf('wait').length;
-      return `<div class="utabs"><button type="button" data-at="wait" class="${admTab === 'wait' ? 'on' : ''}">Waiting · ${nw}</button><button type="button" data-at="rev" class="${admTab === 'rev' ? 'on' : ''}">Reviewed</button></div>
-      <div class="adl">${L.map(item).join('') || `<p class="adem">${admTab === 'wait' ? 'Nothing waiting for approval. To delete a camera, tap it on the map.' : 'Nothing reviewed yet.'}</p>`}</div>`; };
+    const flagItem = r => `<div class="adi${sel() && sel().id === r.id ? ' on' : ''}" data-pick="${esc(r.id)}"><div class="adh"><b>${r.id.startsWith('o:') ? 'Map camera' : KINDS[r.kind].label}</b><span>${r.flag.n} said not there</span></div>
+      <p>${r.id.startsWith('o:') ? 'From OpenStreetMap' : 'Reported by a rider'}</p>
+      <button class="urow" type="button" data-go="${esc(r.id)}"><b>Location</b><span>View on map</span><i>${UI.I.chev}</i></button>
+      <div class="b2row"><button class="btn" type="button" data-keep="${esc(r.id)}">Keep</button><button class="btn wh" type="button" data-rmc="${esc(r.id)}">Remove camera</button></div></div>`;
+    const body = () => { const L = rowsOf(admTab), nw = rowsOf('wait').length, nn = flagGroups().length;
+      return `<div class="utabs"><button type="button" data-at="wait" class="${admTab === 'wait' ? 'on' : ''}">Waiting · ${nw}</button><button type="button" data-at="rev" class="${admTab === 'rev' ? 'on' : ''}">Reviewed</button><button type="button" data-at="nt" class="${admTab === 'nt' ? 'on' : ''}">Not there · ${nn}</button></div>
+      <div class="adl">${L.map(item).join('') || `<p class="adem">${admTab === 'wait' ? 'Nothing waiting for approval. To delete a camera, tap it on the map.' : admTab === 'nt' ? 'No rider has said a camera is missing.' : 'Nothing reviewed yet.'}</p>`}</div>`; };
     const showSel = el => { const r = sel(); const lb = el.querySelector('#admL'); if (lb) lb.textContent = r ? 'Report location' : 'No report selected';
       if (mv && r) { mv.set({ pins: [{ lat: r.lat, lng: r.lng, k: '!', c: '#f2b705', n: KINDS[r.kind].label }] }); mv.o.fit = () => { mv.cx = X.MX ? X.MX(r.lng) : mv.cx; mv.cy = X.MY ? X.MY(r.lat) : mv.cy; mv.k = 2 ** 15.5; mv.req && mv.req(); }; mv.o.fit(); } };
     UI.page(`${UI.backBar('Live Map')}<div class="mapc admap" id="admM"><span class="mlbl" id="admL">Report location</span></div>
@@ -261,9 +297,11 @@
         const bind = () => {
           el.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { admTab = b.dataset.at; admSel = null; redraw(); });
           el.querySelectorAll('[data-pick]').forEach(b => b.onclick = e => { if (e.target.closest('button')) return; admSel = b.dataset.pick; redraw(); });
-          el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = adminRows.find(x => x.id === b.dataset.go); UI.closeAll(); if (map && r) setTimeout(() => map.easeTo({ center: [r.lng, r.lat], zoom: 16, duration: 800 }), 300); });
+          el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = adminRows.find(x => x.id === b.dataset.go) || flagRows().find(x => x.id === b.dataset.go); UI.closeAll(); if (map && r) setTimeout(() => map.easeTo({ center: [r.lng, r.lat], zoom: 16, duration: 800 }), 300); });
           el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.ap, approve: true }, 'Camera approved'));
           el.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => act('review_report', { rid: b.dataset.rj, approve: false }, 'Report dismissed'));
+          el.querySelectorAll('[data-keep]').forEach(b => b.onclick = async () => { await keepCam(b.dataset.keep); redraw(); });
+          el.querySelectorAll('[data-rmc]').forEach(b => b.onclick = async () => { const r = flagRows().find(x => x.id === b.dataset.rmc); if (r && await removeCam(r.id, r.lat, r.lng)) redraw(); });
         };
         bind();
       },
@@ -418,8 +456,10 @@
     startWatch(true);
     const b = btn.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, GAP = 76;
     // a column of the four options above the button (below if there is no room), names beside them
-    const up = cy - GAP * 4 - 40 > 0, side = cx < innerWidth / 2 ? 1 : -1;
-    const pos = ORDER.map((k, i) => ({ k, x: cx, y: cy + (up ? -1 : 1) * GAP * (i + 1) }));
+    // Ali 08:44Z Dec 17: the Live map's button has no Red light cam (only the ride screen's does)
+    const L = btn.classList.contains('lv') ? HOLD : ORDER;
+    const up = cy - GAP * L.length - 40 > 0, side = cx < innerWidth / 2 ? 1 : -1;
+    const pos = L.map((k, i) => ({ k, x: cx, y: cy + (up ? -1 : 1) * GAP * (i + 1) }));
     const el = document.createElement('div'); el.className = 'plrm q';
     el.innerHTML = `<div class="src" style="left:${cx}px;top:${cy}px">${WARN}</div>` +
       pos.map(p => `<div class="opt" data-k="${p.k}" style="left:${p.x}px;top:${p.y}px"><img src="${KINDS[p.k].icon}" alt="${KINDS[p.k].label}"></div><div class="lb" style="left:${p.x + side * 44}px;top:${p.y}px;transform:translate(${side > 0 ? 0 : -100}%,-50%);margin:0;font-size:15px">${KINDS[p.k].label}</div>`).join('');
@@ -519,7 +559,7 @@
     if (m3.map) ready(); else if (m3.ready && m3.ready.then) m3.ready.then(() => setTimeout(ready, 0)).catch(() => {}); else setTimeout(ready, 1500);
   };
 
-  window.PLR = { adminBtn: () => adminBtn() };
+  window.PLR = { adminBtn: () => adminBtn(), admin: () => admin, flagN, flaggedByMe, flagCam, removeCam, signedIn: () => !!(window.PL && PL.user) };
 
   /* ---------- start once signed in ---------- */
   if (window.PL && PL.ready) PL.ready.then(async () => {
