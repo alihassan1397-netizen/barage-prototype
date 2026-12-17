@@ -19,8 +19,11 @@
   #dmC .cmsg.fail .cbub em::after{content:' · not sent, tap to retry'}
   #dmC .dmseen{align-self:flex-end;font-size:11px;color:var(--mut);margin:-4px 4px 0}
   .dmr .av{position:relative}
-  .dmr.on .av::after,.dmhd.on .av::after{content:'';position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#3fbf5f;box-shadow:0 0 0 2px #0c0c0e}
-  .dmhd .av{position:relative}`;
+  .dmr.on .av::after,.dmhd.on .av::after{content:'';position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#3fbf5f;box-shadow:0 0 0 2.5px #0c0c0e;z-index:1}
+  .dmhd .av{position:relative}
+  /* dot sits on the avatar's edge, so don't clip it (Ali Dec 17); the photo keeps its round crop */
+  .dmr.on .av,.dmhd.on .av{overflow:visible}
+  .dmr.on .av>img,.dmhd.on .av>img{border-radius:50%}`;
 
   function conv(id) { if (!X().S.dm) X().S.dm = {}; return X().S.dm[id] || (X().S.dm[id] = { read: 0, m: [] }); }
   const rider = id => X().RIDERS.find(r => r.id === id);
