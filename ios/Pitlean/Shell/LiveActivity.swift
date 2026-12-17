@@ -45,6 +45,9 @@ final class RideLiveActivity {
         apply(b)
         stillAt = nil
         lastLoc = nil   // the page's distance is the truth again; background counting restarts from the next fix
+        // swiped away on the Lock Screen (Ali 13:38Z Dec 17): iOS dismisses it for good, so the next message from the
+        // page (the app open again, ride still on) starts a fresh one instead of updating the dismissed one
+        if let a = activity, a.activityState != .active { activity = nil; sent = nil; reported = 0 }
         if activity == nil {
             start(t0: (b["t0"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } ?? Date())
         } else {
