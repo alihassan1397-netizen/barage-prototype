@@ -2367,7 +2367,7 @@ function odoNow(bid){const rs=S.odo.filter(o=>o.bike===bid).sort((a,b)=>a.date<b
 function svcState(b){const o=odoNow(b.id).km;const sv=S.svc.filter(s=>s.bike===b.id).sort((a,c)=>c.km-a.km)[0];const base=sv?sv.km:0;const due=base+(b.svcInt||5000);const left=due-o;return{left,due,cls:left<0?'over':left<500?'soon':'',txt:left<0?`Service overdue by ${fmt(-left)} km`:`Next service in ${fmt(left)} km`}}
 
 /* ---------- HOME ---------- */
-let calM=null,selDay=null,adding=false,jrn=false,mapMode='rides',homeMap=null,liveTimer=0;
+let rideAllOpen=false,calM=null,selDay=null,adding=false,jrn=false,mapMode='rides',homeMap=null,liveTimer=0;
 const REEL=[...'01234567890123456789'].map(d=>`<span>${d}</span>`).join('');
 function drum(km,from,cls){const t=String(Math.round(km)).padStart(6,'0').slice(-6),f=String(Math.round(from==null?km:from)).padStart(6,'0').slice(-6);return '<span class="drum'+(cls?' '+cls:'')+'" aria-label="'+fmt(km)+' km" data-to="'+t+'"'+(f!==t?' data-from="'+f+'"':'')+'>'+f.split('').map(d=>`<i><b style="transform:translateY(calc(${-d} * (1em + 8px)))">${REEL}</b></i>`).join('')+'</span>'}
 /* roll the reels from data-from to data-to, right digits spin more, like a real odometer */
@@ -2418,24 +2418,24 @@ function rHome(){setTimeout(()=>rollDrums($("#v-home")),30);
     jEdit(b,null,{x:+x.toFixed(2),y:+y.toFixed(2)})};
   $$('.pin',$('#stage')).forEach(p=>p.onclick=e=>{if(JZ.moved>6){JZ.moved=0;e.stopPropagation();return}if(adding)return;e.stopPropagation();jEdit(b,p.dataset.p)});
 }
-function wireCal(){{
-  $('#cP').onclick=()=>{calM=calM[1]?[calM[0],calM[1]-1]:[calM[0]-1,11];drawCal()};
-  $('#cN').onclick=()=>{calM=calM[1]<11?[calM[0],calM[1]+1]:[calM[0]+1,0];drawCal()};
-  const days=[...new Set(S.rides.map(r=>ymd(new Date(r.t0))))].sort();
-  $('#dP').onclick=()=>{const d=days.filter(x=>x<selDay).pop();if(d)setDay(d);else toast('No earlier rides')};
-  $('#dN').onclick=()=>{const d=days.find(x=>x>selDay);if(d)setDay(d);else toast('No later rides')}}
-}
-function setDay(d){selDay=d;const x=parseYmd(d);calM=[x.getFullYear(),x.getMonth()];drawCal();drawDay(true)}
-function drawCal(){const el=$('#cal');if(!el)return;const[y,m]=calM;$('#calT').textContent=MONL[m]+' '+y;
-  const first=new Date(y,m,1),off=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate(),rd=new Set(S.rides.map(r=>ymd(new Date(r.t0)))),td=ymd(new Date());
-  let h=['M','T','W','T','F','S','S'].map(d=>`<span class="h">${d}</span>`).join('');for(let i=0;i<off;i++)h+='<button class="x" tabindex="-1" type="button"></button>';
-  for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d);h+=`<button type="button" data-d="${k}" class="${rd.has(k)?'rd':''}${k===td?' td':''}${k===selDay?' on':''}" aria-label="${d} ${MONL[m]}${rd.has(k)?', rides':''}">${d}</button>`}
-  el.innerHTML=h;$$('[data-d]',el).forEach(b=>b.onclick=()=>setDay(b.dataset.d))}
-function drawDay(refit){if(!homeMap)return;const dr=S.rides.filter(r=>ymd(new Date(r.t0))===selDay);const d=parseYmd(selDay);
-  homeMap.set({faint:S.rides.filter(r=>!dr.includes(r)),hi:dr,riders:null});homeMap.o.fit=()=>homeMap.fit(boundsOf(dr.length?dr:S.rides)||MAP.bb);if(refit)homeMap.o.fit();
-  {const h=$('#hMap');if(h){let t=h.querySelector('.dtraj');if(!t){t=document.createElement('div');t.className='dtraj';h.prepend(t)}t.innerHTML=dayTraj(dr)}}
-  $('#mBadge').textContent=dr.length?`${niceS(d)} · ${dr.length} ride${dr.length>1?'s':''} · ${fmt(dr.reduce((s,r)=>s+r.km,0))} km`:`${niceS(d)} · no rides`;
-  $('#dayList').innerHTML=dr.map(r=>rideLi(r)).join('');$$('#dayList [data-r]').forEach(b=>b.onclick=()=>rideSheet(b.dataset.r))}
+/* Ali 20:49Z Dec 17: My rides = one week strip (no month calendar, no stats card, no day map). Arrows move a week; tap a day for its rides. */
+let calW=null;
+function wkStart(d){const x=parseYmd(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x)}
+function wireCal(){
+  const mv=n=>{const x=parseYmd(calW||wkStart(selDay));x.setDate(x.getDate()+7*n);calW=ymd(x);drawCal(n)};
+  $('#cP')&&($('#cP').onclick=()=>mv(-1));$('#cN')&&($('#cN').onclick=()=>mv(1))}
+function setDay(d){selDay=d;const x=parseYmd(d);calM=[x.getFullYear(),x.getMonth()];calW=wkStart(d);drawCal();drawDay(true)}
+function drawCal(slide){const el=$('#cal');if(!el)return;if(!calW)calW=wkStart(selDay);
+  const w0=parseYmd(calW),th=new Date(w0);th.setDate(th.getDate()+3);$('#calT').textContent=MONL[th.getMonth()]+(th.getFullYear()!==new Date().getFullYear()?' '+th.getFullYear():'');
+  const cnt={};S.rides.filter(r=>rideF==='all'||r.bike===rideF).forEach(r=>{const k=ymd(new Date(r.t0));cnt[k]=(cnt[k]||0)+1});const td=ymd(new Date());
+  let h='';for(let i=0;i<7;i++){const d=new Date(w0);d.setDate(d.getDate()+i);const k=ymd(d),n=Math.min(cnt[k]||0,3);
+    h+=`<button type="button" data-d="${k}" class="${n?'rd':''}${k===td?' td':''}${k===selDay?' on':''}" aria-label="${d.getDate()} ${MONL[d.getMonth()]}${n?', '+cnt[k]+' ride'+(cnt[k]>1?'s':''):''}"><small>${'MTWTFSS'[i]}</small><b>${d.getDate()}</b><i>${'<s></s>'.repeat(n)}</i></button>`}
+  el.innerHTML=h;$$('[data-d]',el).forEach(b=>b.onclick=()=>setDay(b.dataset.d));
+  if(slide&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:0,transform:`translateX(${slide>0?18:-18}px)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'})}
+function drawDay(){const L=$('#dayList');if(!L)return;const dr=S.rides.filter(r=>ymd(new Date(r.t0))===selDay&&(rideF==='all'||r.bike===rideF)).sort((a,b)=>a.t0-b.t0);const d=parseYmd(selDay);
+  $('#dayH').innerHTML=`<b>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]} ${d.getDate()} ${MONL[d.getMonth()].slice(0,3)}</b><span>${dr.length?`${dr.length} ride${dr.length>1?'s':''} · ${fmt(dr.reduce((s,r)=>s+r.km,0))} km`:''}</span>`;
+  L.innerHTML=dr.length?dr.map(r=>{const t=new Date(r.t0),lk=window.PRO&&PRO.rideLocked(r);return `<button class="wkc${lk?' prold':''}" data-r="${r.id}" type="button"><div class="mp"><canvas data-th="${r.id}"></canvas></div><div class="wkb"><div class="sp"><b>${esc(rideTitle(r))}${r.demo?' <span class="tag">Demo</span>':''}</b><span>${hm(t)} · ${dur(r.secs)} · ${esc(bikeName(r.bike))}</span></div><div class="km"><em>${fmt(r.km,1)}</em>km</div></div></button>`}).join(''):`<div class="wkno">No rides on this day</div>`;
+  $$('[data-r]',L).forEach(b=>b.onclick=()=>rideSheet(b.dataset.r));thQueue()}
 /* Ali 05:55Z: the day card shows only the ride lines, no street map. Each ride draws itself in, start green, end white */
 function dayTraj(dr){const T=dr.filter(r=>r.track&&r.track.length>1);if(!T.length)return `<div class="dtno">No rides on this day</div>`;
   const W=340,H=220,pad=22;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const P=T.map(r=>{const st=Math.max(1,Math.floor(r.track.length/400));return r.track.filter((_,i)=>i%st===0||i===r.track.length-1).map(q=>{const x=MX(q[1]),y=MY(q[0]);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;return[x,y]})});
@@ -2777,26 +2777,22 @@ function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab===
   const bkL=[['all','All bikes'],...S.bikes.map(b=>[b.id,b.name])];
   const bkMenu=`<div class="rbmenu" id="rBkM" role="menu">${bkL.map(([id,n])=>`<button type="button" role="menuitemradio" aria-checked="${rideF===id}" data-bk="${esc(id)}"><i>${rideF===id?UI.I.check||'✓':''}</i><span>${esc(n)}</span></button>`).join('')}</div>`;
   const rHead=`<div class="chhd rhd"><h1>Rides</h1><div class="rbwrap"><button class="rbpill" id="rBk" type="button" aria-haspopup="menu" aria-expanded="false"><span>${rideF==='all'?'All bikes':esc(bikeName(rideF))}</span>${UI.I.down}</button>${bkMenu}</div></div>`;
-  const mineH=`<div class="ucard rsum">
-  <div class="bignum"><b data-cu="${a.km}">${fmt(a.km)}</b><em>km</em></div>
-  <div class="st3"><div><b>${a.top?fmt(a.top)+' km/h':'–'}</b><span>Top speed</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>Max lean</span></div><div><b>${a.rides}</b><span>Recorded ride${a.rides===1?'':'s'}</span></div></div></div>
-  <div class="ucard ucal"><div class="calh"><b id="calT"></b><button class="cnav" id="cP" type="button" aria-label="Previous month">${UI.I.left}</button><button class="cnav" id="cN" type="button" aria-label="Next month">${UI.I.right}</button></div><div class="cal" id="cal"></div></div>
-  <div class="mapc rmini" id="hMap"><span class="mlbl" id="mBadge"></span></div>
-  <div class="daynav" hidden><button id="dP" type="button"></button><button id="dN" type="button"></button></div><div class="list" id="dayList" style="margin:12px 0 6px"></div>
-  <h2>All rides</h2>
+  const mineH=`<div class="ucard wkstrip"><div class="calh"><b id="calT"></b><button class="cnav" id="cP" type="button" aria-label="Previous week">${UI.I.left}</button><button class="cnav" id="cN" type="button" aria-label="Next week">${UI.I.right}</button></div><div class="wk" id="cal"></div></div>
+  <div class="dayh" id="dayH"></div><div id="dayList"></div>
+  <button class="allr" id="rAll" type="button" aria-expanded="${!!(rideAllOpen||rideSel)}"><span>All rides</span><em>${rs.length}</em>${UI.I.down}</button><div class="allw"${rideAllOpen||rideSel?'':' hidden'}>
   ${rs.length?`<div class="row rselbar" style="margin:4px 0 10px">${rideSel?`<b class="cond" style="font-size:18px">${rideSel.size} selected</b><span class="sp"></span><button class="btn sm" id="rsAll" type="button">${rideSel.size===rs.length?'None':'All'}</button><button class="btn sm danger" id="rsDel" type="button"${rideSel.size?'':' disabled'}>Delete</button><button class="btn sm" id="rsX" type="button">Done</button>`:`<span class="mut small">${rs.length} ride${rs.length===1?'':'s'}</span><span class="sp"></span><button class="btn sm" id="rsOn" type="button">Select</button>`}</div>`:''}
   ${(()=>{const n=window.PRO?rs.filter(PRO.rideLocked).length:0;return n?`<button class="prban" type="button" data-pro="history"><img src="icons/icon-192.png?v=3" alt=""><span>${n} older ride${n>1?'s are':' is'} saved in full. Join the Pitlean fam to see your whole history.</span><em>Unlock</em></button>`:''})()}
-  ${rs.length?`<div class="grid${rideSel?' selm':''}">${rs.map(r=>{const d=new Date(r.t0),lk=window.PRO&&PRO.rideLocked(r);return `<button class="rc${rideSel&&rideSel.has(r.id)?' sel':''}${lk?' prold':''}" data-r="${r.id}" type="button">${lk?`<span class="prpill">${PRO.icons.lock}Pitlean fam</span>`:''}${rideSel?`<i class="rck">${rideSel.has(r.id)?'✓':''}</i>`:''}<div class="mp"><canvas data-th="${r.id}"></canvas>${r.mode==='track'?'<span class="trk">Track</span>':''}${(r.photos||[]).length?`<span class="phn">${ICO.cam}${r.photos.length}</span>`:''}</div><div class="bd"><div class="d">${niceS(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}</div><div class="t">${esc(rideTitle(r))}</div><div class="m"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${Math.max(r.leanL,r.leanR)}°</b><span>lean</span></div><div><b>${fmt(r.top)}</b><span>km/h</span></div></div></div></button>`}).join('')}</div>`:'<div class="empty">No rides yet. Tap the red RIDE button to record one.</div>'}`;
+  ${rs.length?`<div class="grid${rideSel?' selm':''}">${rs.map(r=>{const d=new Date(r.t0),lk=window.PRO&&PRO.rideLocked(r);return `<button class="rc${rideSel&&rideSel.has(r.id)?' sel':''}${lk?' prold':''}" data-r="${r.id}" type="button">${lk?`<span class="prpill">${PRO.icons.lock}Pitlean fam</span>`:''}${rideSel?`<i class="rck">${rideSel.has(r.id)?'✓':''}</i>`:''}<div class="mp"><canvas data-th="${r.id}"></canvas>${r.mode==='track'?'<span class="trk">Track</span>':''}${(r.photos||[]).length?`<span class="phn">${ICO.cam}${r.photos.length}</span>`:''}</div><div class="bd"><div class="d">${niceS(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}</div><div class="t">${esc(rideTitle(r))}</div><div class="m"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${Math.max(r.leanL,r.leanR)}°</b><span>lean</span></div><div><b>${fmt(r.top)}</b><span>km/h</span></div></div></div></button>`}).join('')}</div>`:'<div class="empty">No rides yet. Tap the red RIDE button to record one.</div>'}</div>`;
   {const el=$('#v-rides');el.innerHTML=`${UI.top('PitLean')}${rHead}${tabsR}<div class="pfbody rpgr">${pfPanes(['mine','group','clubs'],rideTab,k=>k==='mine'?mineH:k==='group'?evBody():clubsBody())}</div>`;
    el.classList.toggle('rnm',rideTab!=='mine');
    const gp=$('.pfpn[data-k="group"]',el),cp=$('.pfpn[data-k="clubs"]',el);
    $('#evN',gp).onclick=()=>hostRide();$$('[data-ef]',gp).forEach(x=>x.onclick=()=>{evF=x.dataset.ef;rRides()});bindEvents(gp);bindClubs(cp);
    pfPager(el,{row:$('.seg.tabs',el),body:$('.rpgr',el),attr:'rk',keys:['mine','group','clubs'],cur:rideTab,onSet:k=>{rideTab=k;el.classList.toggle('rnm',k!=='mine')}})}
   thQueue();
-  {if(!selDay){const l=[...S.rides].sort((x,y)=>y.t0-x.t0)[0];selDay=ymd(l?new Date(l.t0):new Date())}if(!calM){const d=parseYmd(selDay);calM=[d.getFullYear(),d.getMonth()]}{const g=rRides.g=(rRides.g||0)+1,f=()=>{if(g!==rRides.g||!$('#hMap'))return;homeMap&&homeMap.destroy();homeMap=new MapView($('#hMap'));$('#hMap').classList.add('traj');drawCal();drawDay(true);wireCal()};if(VIEW==='rides'&&go.busy)requestAnimationFrame(()=>setTimeout(f,0));else f()}}
+  {if(!selDay){const l=[...S.rides].sort((x,y)=>y.t0-x.t0)[0];selDay=ymd(l?new Date(l.t0):new Date())}homeMap&&homeMap.destroy();homeMap=null;calW=wkStart(selDay);drawCal();drawDay();wireCal();const ra=$('#rAll');ra&&(ra.onclick=()=>{rideAllOpen=!rideAllOpen;ra.setAttribute('aria-expanded',rideAllOpen);ra.nextElementSibling.hidden=!rideAllOpen;rideAllOpen&&thQueue()})}
   phWire($('#v-rides'),rs,rRides);window.PRO&&PRO.wire($('#v-rides'),rs);{const pb=$('#rBk'),mn=$('#rBkM');if(pb&&mn){const shut=()=>{mn.classList.remove('on');pb.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',out,true)};const out=e=>{if(!e.target.closest('.rbwrap'))shut()};
   pb.onclick=()=>{const on=!mn.classList.contains('on');if(!on)return shut();mn.classList.add('on');pb.setAttribute('aria-expanded','true');document.addEventListener('pointerdown',out,true)};
-  $$('[data-bk]',mn).forEach(x=>x.onclick=()=>{shut();if(rideF!==x.dataset.bk){rideF=x.dataset.bk;rRides()}})}}if(!rRides.cu){rRides.cu=1;UI.countUp($('#v-rides .rsum'))}$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides .pfpn[data-k="mine"] [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
+  $$('[data-bk]',mn).forEach(x=>x.onclick=()=>{shut();if(rideF!==x.dataset.bk){rideF=x.dataset.bk;rRides()}})}}$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides .pfpn[data-k="mine"] [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
   const q=k=>$('#'+k,$('#v-rides'));q('rsOn')&&(q('rsOn').onclick=()=>{rideSel=new Set();rRides()});q('rsX')&&(q('rsX').onclick=()=>{rideSel=null;rRides()});
   q('rsAll')&&(q('rsAll').onclick=()=>{rideSel=rideSel.size===rs.length?new Set():new Set(rs.map(r=>r.id));rRides()});
   q('rsDel')&&(q('rsDel').onclick=()=>{const n=rideSel.size;if(!n)return;ask(`Delete ${n} ride${n>1?'s':''}? This can't be undone.`,'Delete',()=>{S.ridesGone=(S.ridesGone||[]).concat([...rideSel]);S.rides=S.rides.filter(r=>!rideSel.has(r.id));rideSel=null;save();toast(`${n} ride${n>1?'s':''} deleted`);rRides()})})}
@@ -5861,7 +5857,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=30">
+<link rel="stylesheet" href="pl/ui.css?v=31">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
