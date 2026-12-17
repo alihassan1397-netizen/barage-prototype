@@ -3276,14 +3276,13 @@ function pfPager(root,o){/* o: {keys, cur, onSet(k), row?, body?, attr?} ; body 
 function pfPanes(keys,cur,html){return `<div class="pfpg">${keys.map(k=>`<div class="pfpn${k===cur?' on':''}" data-k="${k}">${html(k)}</div>`).join('')}</div>`}
 function rRiders(){const a=agg(S.rides.filter(r=>!r.demo)),el=$('#v-riders'),n=hostedBy('me'),L=level(n);
   const ig=S.me.instagram?String(S.me.instagram).replace(/^@/,''):'';
-  const hero=pfHero({cover:pfCover(S.bikes),av:avatar(S.me),name:S.me.name||S.me.handle,handle:S.me.handle,city:S.me.city,lvl:L.n});
+  const hero=pfHero({cover:pfCover(S.bikes),av:avatar(S.me),name:S.me.name||S.me.handle,handle:S.me.handle,city:S.me.city});
   const acts=`<div class="b2row pfb2"><button class="btn wh" id="pEd" type="button">Edit profile</button>${ig?`<a class="btn pfig" id="rIg" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">${ICO.ig}Instagram</a>`:`<button class="btn pfig" id="rIg" type="button">${ICO.ig}Instagram</button>`}</div>`;
   const fr=Object.entries(S.me.friends||{}).filter(([,v])=>v==='friend').map(([k])=>RIDERS.find(r=>r.id===k)).filter(Boolean);
   const v=rideVis();
   const tabBody={
    rides:()=>`${pfHist(a.rides,a.km)}${pfStats([[`${fmt(a.weekKm)} km`,'This week'],[a.lean?a.lean+'°':'–','Maximum lean']])}
-     <button class="ulink" id="pfAch" type="button">${UI.I.flag}<b>Achievements</b><span>View all</span><i>${UI.I.chev}</i></button>
-     <button class="ulink" id="pfHost" type="button">${UI.I.shield}<b>Host level</b><span>${L.n}</span><i>${UI.I.chev}</i></button>`,
+     <button class="ulink" id="pfAch" type="button">${UI.I.flag}<b>Achievements</b><span>View all</span><i>${UI.I.chev}</i></button>`,
    garage:()=>pfBikes(S.bikes.map(b=>({pic:bikePic(b),n:bikeDisp(b),s:fmt(odoNow(b.id).km)+' km',attr:`data-pfb="${esc(b.id)}"`})))+`<button class="btn wide" id="pfAdd" type="button" style="margin-top:12px">+ Add a bike</button>`,
    friends:()=>`<div class="pffr"><div class="usearch">${UI.I.search}<input id="pfq" type="search" placeholder="Search friends" autocomplete="off" enterkeyhint="search"></div><button class="btn wh" id="rFind" type="button">Find friends</button></div><div id="pfFl">${pfPeople(fr)}</div>`};
   if(!tabBody[PF_TAB])PF_TAB='rides';
@@ -3316,7 +3315,6 @@ function riderSheet(id){if(RIDERS.some(x=>x.id===id)){closePop&&closePop();rider
   ${npCard(id)}
   <div class="row" style="flex-wrap:wrap">${frSt(id)==='friend'?'<span class="btn" style="pointer-events:none;color:#5bd46f">✓ Friends</span>':frSt(id)==='sent'?'<span class="btn" style="pointer-events:none;color:var(--mut)">Request sent</span>':`<button class="btn pri" id="afr" type="button">${frSt(id)==='in'?'Accept friend request':'Add friend'}</button>`}${isBlk(id)?'':`<button class="btn" id="rdm" type="button">${DM_IC} Message</button>`}<button class="btn" id="rvp" type="button">View profile</button>${(LIVE_ROUTES[id]||window.PLL&&PLL.has(id))&&!isBlk(id)?`<button class="btn" id="smap" type="button">${ICO.pin||''} Show on map</button>`:''}${igLink(r.ig,!r.real)}</div>
   ${window.PLS&&r.real?PLS.bikesHTML(r):''}<div class="bgs" style="margin-top:12px">${(window.PLS&&r.real?[]:r.bikes).map(b=>`<span class="chip" style="height:30px">${esc(b)}</span>`).join('')}</div>
-  <div class="hostc"><span class="lvl ${L.cls}">${L.n}</span><div class="sp"><b>${n} group rides hosted</b><div class="mut small">${L.next?`${L.next.at-n} more to ${L.next.n}`:'Top host level'}</div></div></div>
   <div class="counters"><div><b>${fmt(r.wk)}<small class="mut" style="font-size:14px"> km</small></b><span>this week</span></div><div><b>${r.lean}°</b><span>max lean angle</span></div><div style="grid-column:1/-1"><b>${fmt(r.km)}</b><span>km in ${r.rides} rides</span></div></div>
   <h2>Rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:window.PLS&&r.real?PLS.ridesHTML(r):`<div class="list">${[0,1,2].map(i=>{const d=new Date(Date.now()-(i*3+1)*864e5);return `<div class="li"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${ICO.road}</div><div class="sp"><div class="t">${esc(i===1?'Hatta loop':r.place)}</div><div class="s">${niceS(d)} · ${fmt(Math.round(r.wk/(3+i)),1)} km · ${r.lean-4*i}° lean</div></div></div>`}).join('')}</div>`}
   ${isBlk(id)?'<button class="btn wide" id="ublk" type="button" style="margin-top:16px">Unblock @'+esc(r.handle)+'</button>':'<button class="btn danger wide" id="blk" type="button" style="margin-top:16px">Block @'+esc(r.handle)+'</button>'}
@@ -4852,7 +4850,7 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
   const el=document.createElement('section');el.className='rpg';el.setAttribute('role','dialog');el.setAttribute('aria-label',r.name+"'s profile");
   const ridesTab=()=>`${pfHist(r.rides||0,r.km||0)}${pfStats([[`${fmt(r.wk||0)} km`,'This week'],[(r.lean||0)+'°','Maximum lean']])}<h2>Recent rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:real?PLS.ridesHTML(r):'<div class="empty">No rides to show.</div>'}`;
   el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Rider profile</span></div>
-   ${pfHero({cover,av:avatar(r),name:r.name,handle:r.handle,city:r.city,lvl:L.n,live:window.PLL&&PLL.has?PLL.has(id):0})}
+   ${pfHero({cover,av:avatar(r),name:r.name,handle:r.handle,city:r.city,live:window.PLL&&PLL.has?PLL.has(id):0})}
    ${npCard(id)}
    <div class="row pfa3">${fbtn}${isBlk(id)?'':`<button class="btn pri" id="rpgM" type="button">Message</button>`}${igOk?`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">${ICO.ig}Instagram</a>`:''}</div>
    ${pfTabs('rides',[['rides','Rides'],['garage','Garage'],...(real?[['friends','Friends']]:[])])}<div class="pfbody">${pfPanes(real?['rides','garage','friends']:['rides','garage'],'rides',k=>k==='garage'?pfBikes(bikes):k==='friends'?'<div class="empty">Loading…</div>':ridesTab())}</div>`;
