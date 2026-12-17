@@ -356,7 +356,7 @@ html.acclt .sw[aria-checked=true]::after{background:#111!important}
 .mapc.hmap{height:250px!important;margin-top:18px}
 
 /* ---------- Leaderboard (Home) ---------- */
-h2.lbh.t2x{display:block!important;text-align:left!important;font:700 40px/1.05 var(--sans)!important;letter-spacing:-.035em!important;margin:40px 0 20px!important;text-transform:none!important}
+#v-home h2.lbh.t2x,h2.lbh.t2x{display:block!important;text-align:center!important;font:700 40px/1.05 var(--sans)!important;letter-spacing:-.035em!important;margin:64px 0 22px!important;text-transform:none!important}
 .plb .utabs{gap:24px!important}
 .plb .utabs button{font-size:16.5px!important}
 .plb .b2row{margin:20px 0 18px}
