@@ -4562,7 +4562,7 @@ const LVI_D="BxkCeyCfTCfzCgUCg1ChVCh2CiXCi4CjYCj5CkaCk7ClbCl8CmdCm9CneCn_DLgDL6D
    and fade the bar and buttons in. */
 function handArg(){try{if(window.parent===window)return null;const m=/[?&]hand=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);return m?[+m[1],+m[2]]:null}catch(_){return null}}
 function handWait(c){const host=()=>$('#lvMap');let sent=0;const park=()=>{const v=liveMap;try{v&&v.map&&v.map.jumpTo({center:c,zoom:12,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})}catch(_){}};
-  const tick=()=>{const v=liveMap,h=host();if(h)h.classList.add('lvintro');if(v&&v.loaded&&v.map&&!v.dead){park();if(!sent){sent=1;setTimeout(()=>{park();try{parent.postMessage({pl:'ready'},location.origin)}catch(_){}},700)}return}setTimeout(tick,120)};tick();
+  const tick=()=>{const v=liveMap,h=host();if(h)h.classList.add('lvintro');if(v&&v.loaded&&v.map&&!v.dead){if(!sent){sent=1;/* Ali 10:58Z Dec 17: cache the landing view's tiles first so the reveal fly-in never shows grey */(async()=>{try{v.map.jumpTo({center:c,zoom:15.4,pitch:58,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});await lviIdle(v.map,2500)}catch(_){}park();try{await lviIdle(v.map,800)}catch(_){}park();try{parent.postMessage({pl:'ready'},location.origin)}catch(_){}})()}return}setTimeout(tick,120)};tick();
   addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||e.data.pl!=='reveal')return;park();const v=liveMap,h=host();
     setTimeout(()=>{try{v.map.flyTo({center:c,zoom:15.4,pitch:58,bearing:0,duration:1900,curve:1.2,essential:true})}catch(_){}
       if(h){h.classList.remove('lvintro');h.classList.add('lvintro-out');setTimeout(()=>h.classList.remove('lvintro-out'),900)}
@@ -4572,13 +4572,15 @@ function lviDots(){if(LVI.d)return LVI.d;const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcd
   for(let i=0,j=0;i<s.length;i+=3){const v=(q[s[i]]<<12)|(q[s[i+1]]<<6)|q[s[i+2]],lo=((v%720)/2-180)*Math.PI/180,la=(Math.floor(v/720)/2-90)*Math.PI/180;o[j++]=lo;o[j++]=Math.sin(la);o[j++]=Math.cos(la);o[j++]=0}return LVI.d=o}
 const LVI={};
 const LVI_SP=2;
+/* resolves once the map has drawn every tile of its current view ('idle'), or after ms whatever happens */
+function lviIdle(m,ms){return new Promise(r=>{let d=0;const f=()=>{if(d)return;d=1;clearTimeout(to);r()};const to=setTimeout(f,ms);try{m.once('idle',f);m.triggerRepaint()}catch(_){f()}})}
 function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.intro||window.BRG_NOINTRO)return;LV.intro=1;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(_){}
   const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d',D=lviDots();
   host.classList.add('lvintro');const ov=document.createElement('div');ov.className='lvin';ov.setAttribute('aria-label','Loading the map');
   ov.innerHTML='<canvas></canvas><div class="lvinc"><b>Building map</b><span>&nbsp;</span></div>';host.appendChild(ov);
   const cv=ov.querySelector('canvas'),g=cv.getContext('2d'),cap=ov.querySelector('b'),co=ov.querySelector('span');
-  let W=0,H=0,dp=1,R=0,cx=0,cy=0,jumped=0,fin=null,xf=0,skip=0,snd=0,t0=performance.now(),raf=0,lastCap='';
+  let W=0,H=0,dp=1,R=0,cx=0,cy=0,jumped=0,fin=null,xf=0,skip=0,snd=0,t0=performance.now(),raf=0,lastCap='',warm=0,warmT=0,gone=0;
   const size=()=>{W=host.clientWidth||innerWidth;H=host.clientHeight||innerHeight;dp=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*dp);cv.height=Math.round(H*dp);cv.style.width=W+'px';cv.style.height=H+'px';R=Math.min(W,H)*.34;cx=W/2;cy=H/2};size();
   const cl=x=>x<0?0:x>1?1:x,k=(t,a,b)=>cl((t-a)/(b-a)),eo=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
   ov.addEventListener('click',e=>{e.stopPropagation();skip=1});
@@ -4587,18 +4589,35 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   /* measure the real globe's visible edge (perspective makes it smaller than the centre scale suggests) */
   const limb=(m,tg)=>{const c=m.project(tg),f1=tg[1]*Math.PI/180;let mx=1;for(let th=40;th<=92;th+=1.5){const t=th*Math.PI/180,la=Math.asin(Math.sin(f1)*Math.cos(t)),lo=tg[0]+Math.atan2(Math.sin(t)*Math.cos(f1),Math.cos(t)-Math.sin(f1)*Math.sin(la))*180/Math.PI,q=m.project([lo,la*180/Math.PI]),d=Math.hypot(q.x-c.x,q.y-c.y);if(d>mx)mx=d}return mx};
   const globeCam=tg=>{const m=v.map;let z=1;m.jumpTo({center:tg,zoom:z,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});for(let i=0;i<3;i++){z=Math.max(0,z+Math.log2(R/limb(m,tg)));m.jumpTo({zoom:z})}};
-  const end=()=>{cancelAnimationFrame(raf);ov.remove();if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
-  const frame=now=>{raf=requestAnimationFrame(frame);if(!ov.isConnected||VIEW!=='live'){cancelAnimationFrame(raf);host.classList.remove('lvintro');if(ov.isConnected&&document.documentElement.classList.contains('desk'))ov.remove();return}
+  const end=()=>{if(gone)return;gone=1;cancelAnimationFrame(raf);ov.classList.add('out');ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),320);if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
+  /* where the fly-in lands. No GPS fix yet (or a junk camera from an empty fit) = still fly down to the last known spot, never stay on the globe */
+  const finCam=tg=>(myLive&&myLive.lat)||!fin||!(fin.z>=8)||!fin.c||!isFinite(fin.c[0])||Math.abs(fin.c[1])>85?{center:tg,zoom:15.4,pitch:58,bearing:0}:{center:fin.c,zoom:fin.z,pitch:fin.p,bearing:fin.b};
+  /* Ali 10:58Z Dec 17: the zoom must never fade into a grey, half-drawn map. While the drawing plays (it covers the map), the real map
+     quietly visits the landing spot, a mid zoom and the globe so their tiles are downloaded and cached. The fly-in then always has
+     real ground to show (MapLibre fills any missing zoom level from the cached ones). Each step gives up after a short wait. */
+  const warmUp=async tg=>{const m=v.map;warmT=performance.now();try{const f=finCam(tg);m.jumpTo(f);await lviIdle(m,2400);if(xf||v.dead)return;
+      m.jumpTo({center:f.center,zoom:9.5,pitch:30,bearing:0});await lviIdle(m,900);if(xf||v.dead)return;
+      globeCam(tg);await lviIdle(m,1200);if(xf||v.dead)return}catch(e){console.warn('intro warm',e)}warm=1};
+  /* anything goes wrong: put the map on your spot without animation and fade the cover away, so nobody is left on a broken screen */
+  const bail=why=>{console.warn('intro bail',why);if(gone)return;xf=1;try{if(v.map&&v.loaded&&!v.dead){v.map.stop();v.map.jumpTo(finCam(lviTgt()))}}catch(_){}try{v.wire&&v.wire(0)}catch(_){}end()};
+  setTimeout(()=>{if(!gone&&!xf&&ov.isConnected&&VIEW==='live')bail('watchdog')},20000);
+  const frame=now=>{raf=requestAnimationFrame(frame);try{draw(now)}catch(e){bail(e)}};
+  const draw=now=>{if(gone)return cancelAnimationFrame(raf);if(!ov.isConnected||VIEW!=='live'){cancelAnimationFrame(raf);host.classList.remove('lvintro');if(ov.isConnected&&document.documentElement.classList.contains('desk'))ov.remove();return}
     if((host.clientWidth&&host.clientWidth!==W)||(host.clientHeight&&host.clientHeight!==H))size();
     /* Ali 12:51Z Dec 15: whole intro 3 s max. The drawing runs at double speed (its 2.75 s script plays in 1.4 s), then a 1.4 s fly-in */
     let t=(now-t0)/1000*LVI_SP;if(skip&&t<2.75){t0-=(2.75-t)/LVI_SP*1000;t=2.75}
     const tg=lviTgt(),ready=v.loaded&&v.map&&!v.dead;
-    if(ready&&!jumped){jumped=1;fin=myLive&&myLive.lat?null:v.camGet();try{globeCam(tg);v.wire&&v.wire(1)}catch(e){console.warn(e)}}
+    if(ready&&!jumped){jumped=1;fin=myLive&&myLive.lat?null:v.camGet();try{v.wire&&v.wire(1)}catch(e){console.warn(e)}warmUp(tg)}
     /* hand over to the real globe once the map is ready (or after 14 s whatever happens) */
-    if(!xf&&((t>=2.75&&ready&&jumped)||t>14)){xf=1;if(!ready){end();return}const m=v.map;try{globeCam(tg)}catch(_){}ov.classList.add('out');
-      /* no GPS fix yet (or a junk camera from an empty fit) = still fly down to the last known spot, never stay on the globe */
-      const f=(myLive&&myLive.lat)||!fin||!(fin.z>=8)||!fin.c||!isFinite(fin.c[0])||Math.abs(fin.c[1])>85?{center:tg,zoom:15.4,pitch:58,bearing:0}:{center:fin.c,zoom:fin.z,pitch:fin.p,bearing:fin.b};
-      setTimeout(()=>{if(v.dead)return end();m.once('moveend',()=>{try{S.me.lastLoc=myLive&&myLive.lat?[myLive.lng,myLive.lat]:S.me.lastLoc;save()}catch(_){}});m.flyTo({...f,duration:1400,curve:1.3,essential:true});setTimeout(()=>{try{v.wire&&v.wire(0)}catch(_){}},900)},90);
+    /* hand over once the drawing is done AND the tiles are cached (warm-up capped at 3.6 s, 1.2 s after a tap). The map not ready at all:
+       keep the cover (it says "Loading your area") until it is, or until the map gives up and falls back, 16 s at most */
+    const rs=(now-t0)/1000,wt=warmT?(performance.now()-warmT)/1000:0;
+    if(!xf&&!ready&&(v.dead||v.fail||rs>16))return bail('map not ready');
+    if(!xf&&t>=2.75&&ready&&jumped&&(warm||wt>(skip?1.2:3.6))){xf=1;const m=v.map;try{m.stop();globeCam(tg)}catch(_){}ov.classList.add('out');
+      const f=finCam(tg);let touched=0;host.addEventListener('pointerdown',()=>{touched=1},{once:true,capture:true});
+      setTimeout(()=>{if(v.dead)return end();m.once('moveend',()=>{try{S.me.lastLoc=myLive&&myLive.lat?[myLive.lng,myLive.lat]:S.me.lastLoc;save()}catch(_){}});m.flyTo({...f,duration:1600,curve:1.3,essential:true});setTimeout(()=>{try{v.wire&&v.wire(0)}catch(_){}},1000);
+        /* the flight got cut short by something other than your finger: finish it, never leave you on the globe */
+        setTimeout(()=>{try{if(!touched&&!v.dead&&v.map===m&&!m.isMoving()&&m.getZoom()<f.zoom-2)m.easeTo({...f,duration:700})}catch(_){}},2400)},90);
       setTimeout(end,1050);setTimeout(()=>{ov.style.pointerEvents='none'},120)}
     /* drawing */
     g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,W,H);
