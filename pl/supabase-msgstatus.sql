@@ -8,3 +8,4 @@ create or replace function public.dm_mark_read(other uuid) returns void language
   update public.dm_messages set read_at = now(), delivered_at = coalesce(delivered_at, now())
   where recipient = (select auth.uid()) and sender = other and read_at is null; $$;
 grant execute on function public.dm_mark_delivered() to authenticated;
+grant update (delivered_at) on public.dm_messages to authenticated; -- authenticated only has column-level UPDATE (read_at), so this is needed
