@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const H = document.documentElement;
-  if (!H.dataset.pn) H.dataset.pn = (function () { try { return localStorage.getItem('pl:pn') || 'a'; } catch (_) { return 'a'; } })();
+  if (!H.dataset.pn) H.dataset.pn = (function () { try { return localStorage.getItem('pl:pn') || 'b'; } catch (_) { return 'b'; } })();
   const css = document.createElement('style');
   css.textContent = `
 #plNs{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:2147483000;max-width:calc(100vw - 40px);
