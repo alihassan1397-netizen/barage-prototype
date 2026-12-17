@@ -39,7 +39,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/smooth.js?v=3"></script>
 <script src="pl/sfxdata.js?v=1"></script>
 <script src="pl/sfx.js?v=5"></script>
-<script src="pl/ui.js?v=4"></script>
+<script src="pl/ui.js?v=5"></script>
 <script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/pro.js?v=2"></script>
@@ -726,7 +726,8 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
 button,a,[role=button]{touch-action:manipulation}
 .fld input,.fld select,.fld textarea{min-width:0;max-width:100%;box-sizing:border-box;font-size:max(16px,1em)}
 .fld input[type=date],.fld input[type=time],.fld input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:24px}
-.fld input::-webkit-date-and-time-value{text-align:left}
+.fld input::-webkit-date-and-time-value{text-align:left;display:block;width:100%;min-height:24px}
+.fld input::-webkit-datetime-edit{width:100%}
 .fld{min-width:0}
 
 /* full-screen map = big card over a dim backdrop; tap outside to shrink; search on top */
