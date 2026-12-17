@@ -34,7 +34,7 @@
   function show(kind, text, sub, ms) {
     const k = kind + text + (sub || '');
     if (k === last) return; last = k;
-    if (window.plNote) plNote(text, { kind, sub, ms });
+    if (window.plNote) plNote(text, { kind, sub, ms, sync: 1 });
   }
   function hide() { last = ''; }
   function render() {
