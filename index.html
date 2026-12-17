@@ -36,10 +36,10 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/profile.js?v=4"></script>
 <script src="pl/invites.js?v=2"></script>
 <script src="pl/music.js?v=1"></script>
-<script src="pl/smooth.js?v=3"></script>
+<script src="pl/smooth.js?v=4"></script>
 <script src="pl/sfxdata.js?v=1"></script>
 <script src="pl/sfx.js?v=5"></script>
-<script src="pl/ui.js?v=6"></script>
+<script src="pl/ui.js?v=7"></script>
 <script src="pl/ptr.js?v=1" defer></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/pro.js?v=3"></script>
@@ -2269,20 +2269,30 @@ function render(){theme();if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;ap
     if(s0.mv||b)row.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault()},{capture:true,once:true})};
   row.addEventListener('pointerup',end);row.addEventListener('pointercancel',end);addEventListener('resize',()=>dockLens());setTimeout(()=>dockLens(),50)})();
 
-/* swipe left / right anywhere on a page to switch tabs, like Instagram. Ends stop: Home is the first page, Rider the last (Garage counts as Home) */
-const SWO=['home','rides','live','chats','riders'];
-(()=>{let st=null;const blocked=t=>t.closest('input,select,textarea,canvas,.mapc,.chips,.phrow,.seg,.vol,.seek,.dock,.fab,#rec,#sheet,.modal,.pop,.lean,[data-noswipe],.stage.adding,.stage.jrn');
-  const cur=()=>$('#v-'+VIEW);const lens=()=>$('.drow .lens');
-  addEventListener('touchstart',e=>{if(e.touches.length!==1||blocked(e.target)||!e.target.closest('.view.on')||document.querySelector('.rpg,.plfl,.plbv:not(.out),.upg,.crop,.phv.on,.mcal,.plks')||(window.UI&&UI.open)||document.querySelector('#sheet.on,#modal.on,#rec.on'))return;const t=e.touches[0];st={x:t.clientX,y:t.clientY,t:performance.now(),lock:0}},{passive:true});
+/* Ali 10:36Z Dec 17: NO swiping between the main bottom-bar tabs any more (tap the bar instead).
+   Side swipes only switch in-page tab rows (Rider: Rides / Garage / Friends, Rides: My rides / Group rides / Clubs, club tabs,
+   notifications, leaderboard...). Swipe left = next tab, right = previous. Back stays the iOS swipe from the left edge (pl/smooth.js, pl/ui.js). */
+const TABROW='.pft,.seg.tabs:not(:has([data-vis])),.utabs:not(.rmode)';
+function tabRowIn(root){return !!(root&&root.querySelector&&[...root.querySelectorAll(TABROW)].some(r=>r.offsetParent&&r.querySelectorAll('button').length>1))}
+window.tabRowIn=tabRowIn;
+(()=>{let st=null;const EDGE=28;
+  const blocked=t=>t.closest('input,select,textarea,canvas,video,.mapc,.maplibregl-map,.chips,.phrow,.seg:not(.tabs),.vol,.seek,.dock,.fab,#sheet,.modal,.pop,.lean,[data-noswipe],.stage.adding,.stage.jrn,.grab');
+  const sideScroll=(t,root)=>{for(let n=t;n&&n!==root;n=n.parentElement){if(n.scrollWidth>n.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))return true}return false};
+  /* the page the finger is on: the topmost open full page, else the current tab view (only when nothing covers it) */
+  const scope=t=>{const pg=t.closest('.upg,.rpg,.plfl');if(pg)return pg;
+    if(document.querySelector('.rpg:not(.out),.plfl.on,.plbv:not(.out),.upg,.crop,.phv.on,.mcal,.plks,#sheet.on,#modal.on,#rec.on')||(window.UI&&UI.open))return null;
+    return t.closest('.view.on')};
+  const rowFor=(root,y)=>{const rows=[...root.querySelectorAll(TABROW)].filter(r=>r.offsetParent&&r.querySelectorAll('button').length>1);let best=null;for(const r of rows){if(r.getBoundingClientRect().top<=y)best=r}return best||rows[0]||null};
+  addEventListener('touchstart',e=>{st=null;if(e.touches.length!==1)return;const t=e.touches[0];if(t.clientX<=EDGE||blocked(e.target))return;
+    const root=scope(e.target);if(!root||sideScroll(e.target,root))return;const row=rowFor(root,t.clientY);if(!row)return;
+    st={x:t.clientX,y:t.clientY,t:performance.now(),row,lock:0}},{capture:true,passive:true});
   addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
-    if(!st.lock){if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4)st.lock=1;else if(Math.abs(dy)>12){st=null;return}else return}
-    e.preventDefault();const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),edge=(dx>0&&i===0)||(dx<0&&i===SWO.length-1);const k=edge?.25:.55;const v=cur();if(v){v.style.transition='none';v.style.transform=`translateX(${dx*k}px)`;v.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900))}
-    const L=lens(),tabs=$$('.drow [data-v]');if(L&&tabs[i]){const n=tabs[Math.max(0,Math.min(tabs.length-1,i+(dx<0?1:-1)))],a=tabs[i],f=Math.min(1,Math.abs(dx)/(innerWidth*.6));const x=a.offsetLeft+(n.offsetLeft-a.offsetLeft)*f;L.style.transition='none';L.style.left=x+'px'}},{passive:false});
-  const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.lock)return;const t=e.changedTouches[0],dx=t.clientX-s0.x,vel=dx/Math.max(1,performance.now()-s0.t);const v=cur(),L=lens();
-    const i=SWO.indexOf(VIEW==='garage'?'home':VIEW),j=(dx<-60||vel<-.45)?i+1:(dx>60||vel>.45)?i-1:i;if(VIEW==='garage'&&j!==i){const v=cur();if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity=''}if(L)L.style.transition='';if(j<i)go('home','swipe');else window.dockLens&&dockLens();return}
-    if(L)L.style.transition='';if(v){v.style.transition='transform .18s ease,opacity .18s ease';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.style.transition=''},200)}
-    if(j!==i&&j>=0&&j<SWO.length){if(v){const m=/translateX\(([-\d.]+)px/.exec(v.style.transform);v.style.setProperty('--sx',(m?m[1]:0)+'px');v.style.setProperty('--so',v.style.opacity||1);v.classList.add('vsw');v.style.transition='none';v.style.transform='';v.style.opacity='';setTimeout(()=>{v.classList.remove('vsw');v.style.removeProperty('--sx');v.style.removeProperty('--so')},460)}go(SWO[j],'swipe')}else window.dockLens&&dockLens()};
-  addEventListener('touchend',end);addEventListener('touchcancel',end)})();
+    if(!st.lock){if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4)st.lock=1;else if(Math.abs(dy)>12){st=null}}},{capture:true,passive:true});
+  const end=e=>{if(!st)return;const s=st;st=null;if(!s.lock||e.type!=='touchend')return;const dx=e.changedTouches[0].clientX-s.x,vel=dx/Math.max(1,performance.now()-s.t);
+    const dir=(dx<-60||vel<-.45)?1:(dx>60||vel>.45)?-1:0;if(!dir)return;
+    const bs=[...s.row.querySelectorAll('button')].filter(b=>!b.disabled&&b.offsetParent),i=bs.findIndex(b=>b.classList.contains('on')),n=bs[i+dir];
+    if(i<0||!n)return;n.click()};
+  addEventListener('touchend',end,{capture:true});addEventListener('touchcancel',end,{capture:true})})();
 /* ---------- bottom bar: drag the handle up for shortcuts ---------- */
 const DMORE=[['odo','cam','Odometer'],['svc','wrench','Service'],['log','book','Log'],['ev','plus','Group ride'],['bike','road','Add bike'],['me','trophy','Profile'],['set','gear','Settings']];
 $('#dMore').innerHTML=DMORE.map(([k,ic,n])=>`<button type="button" data-dm="${k}">${ICO[ic]||''}${n}</button>`).join('');
@@ -4663,7 +4673,7 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
   document.body.appendChild(el);document.body.style.overflow='hidden';
   const close=()=>{if(el._c)return;el._c=1;el.classList.add('out');setTimeout(()=>{el.remove();if(!document.querySelector('.rpg'))document.body.style.overflow=''},260)};
   el.querySelector('#rpgX').onclick=close;el.querySelector('#rpgF')&&(el.querySelector('#rpgF').onclick=()=>{addFriend(id);riderPage(id)});el.querySelector('#rpgM')&&(el.querySelector('#rpgM').onclick=()=>dmOpen(id));el.setAttribute('data-scroll','');window.PLP&&PLP.page(el,id,close);
-  let x0=null,y0=0,dx=0;el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX<40||true?t.clientX:null;y0=t.clientY;dx=0},{passive:true});
+  let x0=null,y0=0,dx=0;el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=(t.clientX<=28||!tabRowIn(el))?t.clientX:null;y0=t.clientY;dx=0},{passive:true});
   el.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0];dx=t.clientX-x0;if(Math.abs(t.clientY-y0)>Math.abs(dx)&&Math.abs(dx)<12){x0=null;el.style.transform='';return}if(dx>0){el.style.transition='none';el.style.transform=`translateX(${dx}px)`}},{passive:true});
   el.addEventListener('touchend',()=>{if(x0==null)return;x0=null;el.style.transition='';if(dx>110)close();else el.style.transform=''})}
 /* Live map follow-me (Ali 16:21Z Dec 14) */
