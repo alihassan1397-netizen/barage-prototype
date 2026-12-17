@@ -1,6 +1,6 @@
-/* Pitlean petrol stations on the Live and ride maps (Ali 10:49Z Dec 17: design 1, green glow dot with a pump).
-   Behaves like the OpenStreetMap speed cameras (pl/osmspeed.js): a glowing green dot that keeps shrinking as you zoom out
-   but never disappears (Ali 11:11Z Dec 17), and at street level (z15.5+) each dot turns into a green pump icon. Tap = name + directions.
+/* Pitlean petrol stations on the Live and ride maps (Ali 10:49Z Dec 17: design 1, glow dot with a pump; BLUE since Ali 11:44Z, green is for riders).
+   Behaves like the OpenStreetMap speed cameras (pl/osmspeed.js): a glowing blue dot that keeps shrinking as you zoom out
+   but never disappears (Ali 11:11Z Dec 17), and at street level (z15.5+) each dot turns into a blue pump icon. Tap = name + directions.
    Data: pitlean.com/osm/gcc/fuel.json, built weekly by .github/workflows/osm-data.yml (c) OpenStreetMap contributors, ODbL. */
 (function () {
   'use strict';
@@ -20,14 +20,14 @@
     }).catch(() => { loading = false; });
   }
 
-  // the street level icon: green disc, soft green glow, white ring, white pump (drawn once, 192 px like pl/ic/cam.webp)
+  // the street level icon: blue disc, soft blue glow, white ring, white pump (drawn once, 192 px like pl/ic/cam.webp)
   function pumpIcon() {
     const S = 192, c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d'), m = S / 2;
     const glow = g.createRadialGradient(m, m, 40, m, m, 94);
-    glow.addColorStop(0, 'rgba(34,197,94,.55)'); glow.addColorStop(1, 'rgba(34,197,94,0)');
+    glow.addColorStop(0, 'rgba(59,130,246,.6)'); glow.addColorStop(1, 'rgba(59,130,246,0)');
     g.fillStyle = glow; g.beginPath(); g.arc(m, m, 94, 0, 7); g.fill();
-    g.fillStyle = '#16a34a'; g.beginPath(); g.arc(m, m, 52, 0, 7); g.fill();
+    g.fillStyle = '#2563eb'; g.beginPath(); g.arc(m, m, 52, 0, 7); g.fill();
     g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 7; g.stroke();
     // pump (24-unit glyph scaled into the disc)
     g.save(); g.translate(m - 30, m - 30); g.scale(2.5, 2.5);
@@ -47,14 +47,17 @@
         if (!m.hasImage('plfuel')) m.addImage('plfuel', pumpIcon());
         if (!m.getSource('plfuel')) m.addSource('plfuel', { type: 'geojson', data: data || { type: 'FeatureCollection', features: [] }, attribution: '© OpenStreetMap contributors' });
         const Z = ['zoom'], before = m.getLayer('plosmcamg') ? 'plosmcamg' : undefined;   // cameras stay on top
-        const dotOp = ['interpolate', ['linear'], Z, ICON - .15, 1, ICON + .15, 0];
-        const glowOp = ['interpolate', ['linear'], Z, ICON - .15, .55, ICON + .15, 0];
-        // exactly the camera dot sizes: shrinking as you zoom out (12px * --rz, see index.html cz()), never hidden
-        const R = (a, b) => ['interpolate', ['exponential', 1.464], Z, 8.41, a, 11.5, b];
+        // Ali 11:44Z Dec 17: on the globe (zoomed far out) thousands of dots were far too bright, so below z8.4 they keep
+        // shrinking and fade down to a faint speck (never hidden); from z8.4 up they match the camera dots exactly.
+        const dotOp = ['interpolate', ['linear'], Z, 3, .35, 6, .6, 8.41, 1, ICON - .15, 1, ICON + .15, 0];
+        const glowOp = ['interpolate', ['linear'], Z, 3, .06, 6, .18, 8.41, .4, 11.5, .55, ICON - .15, .55, ICON + .15, 0];
+        // camera dot sizes from z8.4 (12px * --rz, see index.html cz()), smaller still below that
+        const R = (g, a, b) => ['interpolate', ['exponential', 1.464], Z, 3, g, 8.41, a, 11.5, b];
         if (!m.getLayer('plfuelg')) m.addLayer({ id: 'plfuelg', type: 'circle', source: 'plfuel', maxzoom: ICON + .2,
-          paint: { 'circle-color': '#22c55e', 'circle-radius': R(2.8, 9.1), 'circle-blur': 1, 'circle-opacity': glowOp, 'circle-pitch-scale': 'viewport' } }, before);
+          paint: { 'circle-color': '#3b82f6', 'circle-radius': R(.6, 2.8, 9.1), 'circle-blur': 1, 'circle-opacity': glowOp, 'circle-pitch-scale': 'viewport' } }, before);
         if (!m.getLayer('plfueld')) m.addLayer({ id: 'plfueld', type: 'circle', source: 'plfuel', maxzoom: ICON + .2,
-          paint: { 'circle-color': '#22c55e', 'circle-radius': R(.8, 2.6), 'circle-stroke-color': 'rgba(255,255,255,.85)', 'circle-stroke-width': R(.4, 1.3),
+          paint: { 'circle-color': ['interpolate', ['linear'], Z, 5, '#2a5fc0', 8.41, '#3b82f6'], 'circle-radius': R(.35, .8, 2.6),
+            'circle-stroke-color': 'rgba(255,255,255,.85)', 'circle-stroke-width': R(0, .4, 1.3),
             'circle-opacity': dotOp, 'circle-stroke-opacity': dotOp, 'circle-pitch-scale': 'viewport' } }, before);
         if (!m.getLayer('plfueli')) m.addLayer({ id: 'plfueli', type: 'symbol', source: 'plfuel', minzoom: ICON - .2,
           layout: { 'icon-image': 'plfuel', 'icon-size': ['interpolate', ['linear'], Z, ICON, .2, 16.5, .23, 18.5, .28], 'icon-allow-overlap': true,
