@@ -29,8 +29,9 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/fuel.js?v=5"></script>
 <script src="pl/bored.js?v=1"></script>
 <script src="pl/places.js?v=2"></script>
-<script src="pl/chat.js?v=6"></script>
+<script src="pl/chat.js?v=7"></script>
 <script src="pl/chatmedia.js?v=1"></script>
+<script src="pl/chatreq.js?v=1"></script>
 <script src="pl/social.js?v=7"></script>
 <script src="pl/spectators.js?v=8"></script>
 <script src="pl/kbsearch.js?v=4"></script>
@@ -3912,7 +3913,7 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* ---------- start ---------- */
 (async()=>{const HAND=handArg();if(HAND){window.BRG_NOINTRO=1;document.documentElement.classList.add('plhand')}const ld=document.createElement('div');ld.className='boot';ld.innerHTML='<div><b>Pitlean</b><div class="bar"><i id="ldI" style="width:4%"></i></div><span class="mut small" id="ldT">Loading the street map</span></div>';document.body.append(ld);
   try{await loadMap(n=>{const i=$('#ldI');if(i)i.style.width=Math.min(100,n/13150)+'%'})}catch(e){$('#ldT').textContent='Could not load the map data. Reload to try again.';return}
-  if(window.PL)await PL.ready;boot();window.PLX={toast,save,render,go,closeSheet,rideTitle,get MapView(){return MapView},MX,MY,get LV(){return LV},get BADGES(){return BADGES},get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},recRestore,rideIdleNow,ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLI&&setTimeout(PLI.start,400);window.PLS&&setTimeout(PLS.start,400);window.PLSpec&&setTimeout(PLSpec.start,600);window.PLF&&setTimeout(PLF.start,500);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');if(HAND)handWait(HAND);setTimeout(()=>{try{rideRestore()}catch(_){}},1200);
+  if(window.PL)await PL.ready;boot();window.PLX={toast,save,render,go,closeSheet,rideTitle,get MapView(){return MapView},MX,MY,get LV(){return LV},get BADGES(){return BADGES},get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},recRestore,rideIdleNow,ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLI&&setTimeout(PLI.start,400);window.PLS&&setTimeout(PLS.start,400);window.PLSpec&&setTimeout(PLSpec.start,600);window.PLF&&setTimeout(PLF.start,500);window.PLR&&setTimeout(PLR.start,450);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');if(HAND)handWait(HAND);setTimeout(()=>{try{rideRestore()}catch(_){}},1200);
   window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==VIEW&&['home','rides','live','chats','garage','riders'].includes(v))go(v)})})();
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
@@ -4321,9 +4322,9 @@ function dmSeed(){if(S.dm)return;if(window.PL){S.dm={};return}const L=RIDERS.fil
   if(b)S.dm[b.id]={read:now,m:[{u:'me',t:now-50*36e5,x:'Thanks for the group ride today'},{u:b.id,t:now-49*36e5,x:'Anytime bro, next one is Hatta'}]};
   if(c)S.dm[c.id]={read:0,m:[{u:c.id,t:now-4e5,x:'Hey! Added you as a friend 👋'}]};save()}
 function dmUnread(id){const d=S.dm&&S.dm[id];if(!d)return 0;return d.m.filter(m=>m.u!=='me'&&m.t>(d.read||0)).length}
-function dmBadge(){if(!S)return;const b=$('#dmB');if(!b)return;if(!S||!S.dm)dmSeed();const n=Object.keys(S.dm||{}).filter(id=>!isBlk(id)).reduce((t,id)=>t+dmUnread(id),0);b.hidden=!n;b.textContent=n>9?'9+':String(n);const btn=b.closest('[data-v]');btn&&btn.setAttribute('aria-label',n?`Chats, ${n} unread`:'Chats')}
+function dmBadge(){if(!S)return;const b=$('#dmB');if(!b)return;if(!S||!S.dm)dmSeed();const n=Object.keys(S.dm||{}).filter(id=>!isBlk(id)&&!(window.PLR&&PLR.st(id)==='gone')).reduce((t,id)=>t+dmUnread(id),0);b.hidden=!n;b.textContent=n>9?'9+':String(n);const btn=b.closest('[data-v]');btn&&btn.setAttribute('aria-label',n?`Chats, ${n} unread`:'Chats');window.PLR&&dmOpen.cur&&PLR.mount(dmOpen.cur)}
 function dmWhen(t){const d=new Date(t),now=new Date();if(ymd(d)===ymd(now))return hm(d);const y=new Date(now);y.setDate(y.getDate()-1);if(ymd(d)===ymd(y))return 'Yesterday';return niceS(d)}
-function rChats(){dmSeed();const ids=Object.keys(S.dm).filter(id=>S.dm[id].m.length&&!isBlk(id)&&RIDERS.some(r=>r.id===id)).sort((a,b)=>S.dm[b].m.at(-1).t-S.dm[a].m.at(-1).t);
+function rChats(){dmSeed();const ids=Object.keys(S.dm).filter(id=>S.dm[id].m.length&&!isBlk(id)&&RIDERS.some(r=>r.id===id)&&!(window.PLR&&PLR.hide(id))).sort((a,b)=>S.dm[b].m.at(-1).t-S.dm[a].m.at(-1).t);
   /* Ali's mockup 16 Dec: logo bar with a new-chat button, big title, search, MESSAGES list, white New chat button */
   const q=(rChats.q||'').trim().toLowerCase();const L=q?ids.filter(id=>{const r=who(id);return (r.name+' '+(r.handle||'')).toLowerCase().includes(q)}):ids;
   const v=$('#v-chats'),fresh=!v.querySelector('#dmQ');
@@ -4334,6 +4335,7 @@ function rChats(){dmSeed();const ids=Object.keys(S.dm).filter(id=>S.dm[id].m.len
   <span class="cap secl">Messages</span><div id="dmLst">${list}</div>`;
     $('#dmNew').onclick=dmPick;$('#dmQ').oninput=e=>{rChats.q=e.target.value;rChats()}}
   else $('#dmLst').innerHTML=list;
+  /* Ali Dec 17: Chat requests row above the chats, red counter hidden at 0 (pl/chatreq.js) */window.PLR&&PLR.drawRow();
   $$('#v-chats [data-dm]').forEach(x=>x.onclick=()=>dmOpen(x.dataset.dm))}
 function dmPick(){sheet(`<div class="sh"><h3>New chat</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
   <div class="rsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="lq" type="search" placeholder="Name, @handle, bike or city" autocomplete="off" enterkeyhint="search"></div>
@@ -4349,7 +4351,7 @@ function dmOpen(id){dmSeed();if(isBlk(id))return toast('Unblock this rider to me
    const send=()=>{const x=T.value.trim();if(!x)return;const mm={u:'me',t:Date.now(),x};S.dm[id].m.push(mm);S.dm[id].read=Date.now();save();T.value='';C.innerHTML=dmHTML(id);down(1);T.focus();if(window.PLC){PLC.send(id,mm);return}
      clearTimeout(dmOpen.t1);clearTimeout(dmOpen.t2);dmOpen.t1=setTimeout(()=>{dmOpen.typ=id;if(dmOpen.cur===id&&$('#dmC')){$('#dmC').innerHTML=dmHTML(id);down(1)}},900);
      dmOpen.t2=setTimeout(()=>{dmOpen.typ=null;if(isBlk(id))return;S.dm[id].m.push({u:id,t:Date.now(),x:DM_REPLY[Math.floor(Math.random()*DM_REPLY.length)]});const here=dmOpen.cur===id&&$('#dmC');if(here){S.dm[id].read=Date.now();$('#dmC').innerHTML=dmHTML(id);down(1)}save();dmBadge();if(VIEW==='chats')rChats();if(!here)toast(who(id).name+' sent you a message')},2600+Math.random()*1800)};
-   $('#dmS',m).onclick=send;const A=$('#dmA',m);if(A)A.onclick=()=>PLCM.pick(id,T);T.addEventListener('input',()=>window.PLC&&PLC.typing(id));T.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}}},()=>{dmOpen.cur=null;window.PLC&&PLC.close(id);if(S.dm[id]){S.dm[id].read=Date.now();save()}dmBadge();if(VIEW==='chats')rChats()})}
+   window.PLR&&PLR.mount(id);$('#dmS',m).onclick=send;const A=$('#dmA',m);if(A)A.onclick=()=>PLCM.pick(id,T);T.addEventListener('input',()=>window.PLC&&PLC.typing(id));T.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}}},()=>{dmOpen.cur=null;window.PLC&&PLC.close(id);if(S.dm[id]){S.dm[id].read=Date.now();save()}dmBadge();if(VIEW==='chats')rChats()})}
 /* Home: tap the bike card (not a swipe) or its Garage pill to open the Garage */
 let HPD=null;document.addEventListener('pointerdown',e=>{HPD=[e.clientX,e.clientY]},true);
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;if(t.closest('#v-home #hGar')){e.stopPropagation();return go('garage')}
