@@ -33,7 +33,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/spectators.js?v=8"></script>
 <script src="pl/kbsearch.js?v=4"></script>
 <script src="pl/friends.js?v=3"></script>
-<script src="pl/board.js?v=3"></script>
+<script src="pl/board.js?v=4"></script>
 <script src="pl/profile.js?v=4"></script>
 <script src="pl/invites.js?v=2"></script>
 <script src="pl/music.js?v=1"></script>
@@ -2483,7 +2483,9 @@ function passPinOff(){try{passSpot.mk&&passSpot.mk.remove()}catch(_){}passSpot.m
 function passSpot(id){const n=(S.notifs||[]).find(x=>x.id===id);if(!n||n.lat==null)return;const r=RIDERS.find(x=>x.id===n.rid);try{UI.closeAll&&UI.closeAll()}catch(_){}closeSheet();if(R.on&&!R.min)recMin();go('live');let k=0;const f=()=>{const v=liveMap,m=v&&v.map;if(!m||!(window.maplibregl||M3.lib)){if(k++<25)return setTimeout(f,150);return toast('Map not ready yet')}
   passPinOff();const el=document.createElement('button');el.type='button';el.className='pspot';el.setAttribute('aria-label','Where you passed');el.innerHTML=`<img src="${avFor(r)}" alt=""><span>${r?'@'+esc(r.handle):'Rider'} · ${new Date(n.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>`;el.onclick=e=>{e.stopPropagation();passPinOff()};
   passSpot.mk=new (window.maplibregl||M3.lib).Marker({element:el,anchor:'bottom'}).setLngLat([n.lng,n.lat]).addTo(m);try{lvFolStop()}catch(_){}m.flyTo({center:[n.lng,n.lat],padding:{top:0,bottom:0,left:0,right:0},zoom:Math.max(m.getZoom(),16),duration:1100,essential:true})};setTimeout(f,250)}
-function ntfDraw(){const L=$('#ntfL');if(!L)return;const N=S.notifs||[];const H=N.map(ntfRow).join('');L.innerHTML=H||`<div class="uempty"><div class="ico">${UI.I.bell}</div><b>Nothing yet</b><span>When you ride Visible and pass another Visible rider, it shows up here.</span></div>`;
+function ntfDraw(){const L=$('#ntfL');if(!L)return;const N=S.notifs||[],cur=NTF_TAB,K=['all','pass','friend'];
+  const one=k=>{NTF_TAB=k;return N.map(ntfRow).join('')||`<div class="uempty"><div class="ico">${UI.I.bell}</div><b>Nothing yet</b><span>When you ride Visible and pass another Visible rider, it shows up here.</span></div>`};
+  L.innerHTML=pfPanes(K,cur,one);NTF_TAB=cur;{const pg=L.closest('.upg')||L.parentElement,row=pg.querySelector('#ntfT');row&&pfPager(pg,{row,body:L,attr:'nt',keys:K,cur,onSet:k=>{NTF_TAB=k}})}
   $$('[data-af]',L).forEach(b=>b.onclick=()=>{addFriend(b.dataset.af);ntfDraw()});$$('[data-nx]',L).forEach(b=>b.onclick=()=>{S.notifs=(S.notifs||[]).filter(n=>n.id!==b.dataset.nx);save();bellUpd();ntfDraw()});$$('[data-vp]',L).forEach(b=>b.onclick=()=>riderSheet(b.dataset.vp));$$('[data-psm]',L).forEach(b=>b.onclick=()=>passSpot(b.dataset.psm));window.PLF&&PLF.wire(L);
   L.onclick=e=>{if(e.target.closest('button,a,input'))return;const c=e.target.closest('.ntc[data-nid]');c&&ntfToggle(L,c)};L.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ntc[data-nid]')){e.preventDefault();ntfToggle(L,e.target)}}}
 let NTF_TAB='all';
@@ -2494,7 +2496,7 @@ function openNotifs(){UI.page(`${UI.backBar('Rider')}<h1 class="t2">Notification
   {cls:'ntfpg',key:'ntf',toggle:true,wire:m=>{ntfDraw();$('#lmRv',m)&&lmReview($('#lmRv',m));(S.notifs||[]).forEach(n=>n.read=true);save();bellUpd();
    $('#nClr',m)&&($('#nClr',m).onclick=()=>{S.notifs=[];save();bellUpd();ntfDraw();$('#nClr',m).remove()});
    const sw=$('[data-k=paT]',m);sw.onclick=()=>{const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',on);S.me.passAlert=on;save();toast(on?'Pass-by alerts on':'Pass-by alerts off')};
-   $$('[data-nt]',m).forEach(b=>b.onclick=()=>{NTF_TAB=b.dataset.nt;$$('[data-nt]',m).forEach(x=>x.classList.toggle('on',x===b));ntfDraw()})},
+   },
    onClose:()=>{bellUpd();VIEW==='riders'&&rRiders()}})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bell]');if(b){e.stopPropagation();openNotifs()}});
 setInterval(()=>{try{passCheck()}catch(_){}},5000);
@@ -2747,14 +2749,14 @@ function pinPop(){if(!LV.pin)return;const r=RIDERS.find(x=>x.id===LV.pinFor);
 /* ---------- RIDES ---------- */
 let rideF='all',rideMap=null;
 function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab==='mine'?'on':''}" data-rk="mine" type="button">My rides</button><button class="${rideTab==='group'?'on':''}" data-rk="group" type="button">Group rides</button><button class="${rideTab==='clubs'?'on':''}" data-rk="clubs" type="button">Clubs</button></div>`;
-  if(rideTab==='clubs'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`${UI.top('PitLean')}<h1>Rides</h1>${tabsR}${clubsBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});bindClubs(el);return}
-  if(rideTab==='group'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`${UI.top('PitLean')}<h1>Rides</h1>${tabsR}${evBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$('#evN').onclick=()=>hostRide();$$('[data-ef]',el).forEach(x=>x.onclick=()=>{evF=x.dataset.ef;rRides()});bindEvents(el);return}
+  if(0&&rideTab==='clubs'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`${UI.top('PitLean')}<h1>Rides</h1>${tabsR}${clubsBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});bindClubs(el);return}
+  if(0&&rideTab==='group'){homeMap&&homeMap.destroy();homeMap=null;const el=$('#v-rides');el.innerHTML=`${UI.top('PitLean')}<h1>Rides</h1>${tabsR}${evBody()}`;$$('[data-rk]',el).forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$('#evN').onclick=()=>hostRide();$$('[data-ef]',el).forEach(x=>x.onclick=()=>{evF=x.dataset.ef;rRides()});bindEvents(el);return}
   const rs=ridesOf(rideF==='all'?null:rideF);const a=agg(rs);
   /* Ali 08:10Z Dec 16: bike picker = rounded pill level with the Rides title, opens a menu of the bikes (no settings icon, no picker inside the card) */
   const bkL=[['all','All bikes'],...S.bikes.map(b=>[b.id,b.name])];
   const bkMenu=`<div class="rbmenu" id="rBkM" role="menu">${bkL.map(([id,n])=>`<button type="button" role="menuitemradio" aria-checked="${rideF===id}" data-bk="${esc(id)}"><i>${rideF===id?UI.I.check||'✓':''}</i><span>${esc(n)}</span></button>`).join('')}</div>`;
-  $('#v-rides').innerHTML=`${UI.top('PitLean')}<div class="chhd rhd"><h1>Rides</h1><div class="rbwrap"><button class="rbpill" id="rBk" type="button" aria-haspopup="menu" aria-expanded="false"><span>${rideF==='all'?'All bikes':esc(bikeName(rideF))}</span>${UI.I.down}</button>${bkMenu}</div></div>${tabsR}
-  <div class="ucard rsum">
+  const rHead=`<div class="chhd rhd"><h1>Rides</h1><div class="rbwrap"><button class="rbpill" id="rBk" type="button" aria-haspopup="menu" aria-expanded="false"><span>${rideF==='all'?'All bikes':esc(bikeName(rideF))}</span>${UI.I.down}</button>${bkMenu}</div></div>`;
+  const mineH=`<div class="ucard rsum">
   <div class="bignum"><b data-cu="${a.km}">${fmt(a.km)}</b><em>km</em></div>
   <div class="st3"><div><b>${a.top?fmt(a.top)+' km/h':'–'}</b><span>Top speed</span></div><div><b>${a.lean?a.lean+'°':'–'}</b><span>Max lean</span></div><div><b>${a.rides}</b><span>Recorded ride${a.rides===1?'':'s'}</span></div></div></div>
   <div class="ucard ucal"><div class="calh"><b id="calT"></b><button class="cnav" id="cP" type="button" aria-label="Previous month">${UI.I.left}</button><button class="cnav" id="cN" type="button" aria-label="Next month">${UI.I.right}</button></div><div class="cal" id="cal"></div></div>
@@ -2764,11 +2766,16 @@ function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab===
   ${rs.length?`<div class="row rselbar" style="margin:4px 0 10px">${rideSel?`<b class="cond" style="font-size:18px">${rideSel.size} selected</b><span class="sp"></span><button class="btn sm" id="rsAll" type="button">${rideSel.size===rs.length?'None':'All'}</button><button class="btn sm danger" id="rsDel" type="button"${rideSel.size?'':' disabled'}>Delete</button><button class="btn sm" id="rsX" type="button">Done</button>`:`<span class="mut small">${rs.length} ride${rs.length===1?'':'s'}</span><span class="sp"></span><button class="btn sm" id="rsOn" type="button">Select</button>`}</div>`:''}
   ${(()=>{const n=window.PRO?rs.filter(PRO.rideLocked).length:0;return n?`<button class="prban" type="button" data-pro="history"><img src="icons/icon-192.png?v=3" alt=""><span>${n} older ride${n>1?'s are':' is'} saved in full. Join the Pitlean fam to see your whole history.</span><em>Unlock</em></button>`:''})()}
   ${rs.length?`<div class="grid${rideSel?' selm':''}">${rs.map(r=>{const d=new Date(r.t0),lk=window.PRO&&PRO.rideLocked(r);return `<button class="rc${rideSel&&rideSel.has(r.id)?' sel':''}${lk?' prold':''}" data-r="${r.id}" type="button">${lk?`<span class="prpill">${PRO.icons.lock}Pitlean fam</span>`:''}${rideSel?`<i class="rck">${rideSel.has(r.id)?'✓':''}</i>`:''}<div class="mp"><canvas data-th="${r.id}"></canvas>${r.mode==='track'?'<span class="trk">Track</span>':''}${(r.photos||[]).length?`<span class="phn">${ICO.cam}${r.photos.length}</span>`:''}</div><div class="bd"><div class="d">${niceS(d)} · ${hm(d)} · ${esc(bikeName(r.bike))}</div><div class="t">${esc(rideTitle(r))}</div><div class="m"><div><b>${fmt(r.km,1)}</b><span>km</span></div><div><b>${Math.max(r.leanL,r.leanR)}°</b><span>lean</span></div><div><b>${fmt(r.top)}</b><span>km/h</span></div></div></div></button>`}).join('')}</div>`:'<div class="empty">No rides yet. Tap the red RIDE button to record one.</div>'}`;
+  {const el=$('#v-rides');el.innerHTML=`${UI.top('PitLean')}${rHead}${tabsR}<div class="pfbody rpgr">${pfPanes(['mine','group','clubs'],rideTab,k=>k==='mine'?mineH:k==='group'?evBody():clubsBody())}</div>`;
+   el.classList.toggle('rnm',rideTab!=='mine');
+   const gp=$('.pfpn[data-k="group"]',el),cp=$('.pfpn[data-k="clubs"]',el);
+   $('#evN',gp).onclick=()=>hostRide();$$('[data-ef]',gp).forEach(x=>x.onclick=()=>{evF=x.dataset.ef;rRides()});bindEvents(gp);bindClubs(cp);
+   pfPager(el,{row:$('.seg.tabs',el),body:$('.rpgr',el),attr:'rk',keys:['mine','group','clubs'],cur:rideTab,onSet:k=>{rideTab=k;el.classList.toggle('rnm',k!=='mine')}})}
   thQueue();
   {if(!selDay){const l=[...S.rides].sort((x,y)=>y.t0-x.t0)[0];selDay=ymd(l?new Date(l.t0):new Date())}if(!calM){const d=parseYmd(selDay);calM=[d.getFullYear(),d.getMonth()]}{const g=rRides.g=(rRides.g||0)+1,f=()=>{if(g!==rRides.g||!$('#hMap'))return;homeMap&&homeMap.destroy();homeMap=new MapView($('#hMap'));$('#hMap').classList.add('traj');drawCal();drawDay(true);wireCal()};if(VIEW==='rides'&&go.busy)requestAnimationFrame(()=>setTimeout(f,0));else f()}}
   phWire($('#v-rides'),rs,rRides);window.PRO&&PRO.wire($('#v-rides'),rs);{const pb=$('#rBk'),mn=$('#rBkM');if(pb&&mn){const shut=()=>{mn.classList.remove('on');pb.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',out,true)};const out=e=>{if(!e.target.closest('.rbwrap'))shut()};
   pb.onclick=()=>{const on=!mn.classList.contains('on');if(!on)return shut();mn.classList.add('on');pb.setAttribute('aria-expanded','true');document.addEventListener('pointerdown',out,true)};
-  $$('[data-bk]',mn).forEach(x=>x.onclick=()=>{shut();if(rideF!==x.dataset.bk){rideF=x.dataset.bk;rRides()}})}}if(!rRides.cu){rRides.cu=1;UI.countUp($('#v-rides .rsum'))}$$('#v-rides [data-rk]').forEach(x=>x.onclick=()=>{rideTab=x.dataset.rk;rRides()});$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
+  $$('[data-bk]',mn).forEach(x=>x.onclick=()=>{shut();if(rideF!==x.dataset.bk){rideF=x.dataset.bk;rRides()}})}}if(!rRides.cu){rRides.cu=1;UI.countUp($('#v-rides .rsum'))}$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides .pfpn[data-k="mine"] [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
   const q=k=>$('#'+k,$('#v-rides'));q('rsOn')&&(q('rsOn').onclick=()=>{rideSel=new Set();rRides()});q('rsX')&&(q('rsX').onclick=()=>{rideSel=null;rRides()});
   q('rsAll')&&(q('rsAll').onclick=()=>{rideSel=rideSel.size===rs.length?new Set():new Set(rs.map(r=>r.id));rRides()});
   q('rsDel')&&(q('rsDel').onclick=()=>{const n=rideSel.size;if(!n)return;ask(`Delete ${n} ride${n>1?'s':''}? This can't be undone.`,'Delete',()=>{S.rides=S.rides.filter(r=>!rideSel.has(r.id));rideSel=null;save();toast(`${n} ride${n>1?'s':''} deleted`);rRides()})})}
@@ -3206,15 +3213,16 @@ function pfPeople(L){return L.length?`<div class="pfpl">${L.map(r=>`<button type
 function pfAnim(root,first){const pn=root.querySelector('.pfbody .pfpn.on'),L=pn?[...pn.children]:$$('.pft~.pfbody>*',root);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)L.slice(0,6).forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:380,delay:i*50,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}));if(first)countUp(root,'.pfnum',1100,120)}
 /* Ali 11:20Z Dec 17: Rides / Garage / Friends are one strip of pages that are all there already.
    The strip follows the finger 1:1 and the red underline slides between the tabs with it; let go = it settles (flick or past half). */
-function pfPager(root,o){/* o: {keys, cur, onSet(k)} ; root holds .pft and .pfbody>.pfpg>.pfpn[data-k] */
-  const row=root.querySelector('.pft'),body=root.querySelector('.pfbody'),trk=body&&body.querySelector('.pfpg');if(!row||!trk)return null;
-  const keys=o.keys,n=keys.length,panes=keys.map(k=>trk.querySelector(`.pfpn[data-k="${k}"]`)),btn=k=>row.querySelector(`[data-pft="${k}"]`);
-  row.setAttribute('data-pager','');let ink=row.querySelector('.pfin');if(!ink){ink=document.createElement('i');ink.className='pfin';ink.setAttribute('aria-hidden','true');row.appendChild(ink)}
+/* Ali 11:39Z: same on every tab row like this (Rides: My rides / Group rides / Clubs, notifications, club page, leaderboard), with a small gap between the pages. */
+function pfPager(root,o){/* o: {keys, cur, onSet(k), row?, body?, attr?} ; body holds .pfpg>.pfpn[data-k]; tab buttons carry data-<attr>="k" */
+  const row=o.row||root.querySelector('.pft'),body=o.body||root.querySelector('.pfbody'),trk=body&&body.querySelector(':scope>.pfpg');if(!row||!trk)return null;
+  const A=o.attr||'pft',GAP=20,keys=o.keys,n=keys.length,panes=keys.map(k=>trk.querySelector(`:scope>.pfpn[data-k="${k}"]`)),btn=k=>row.querySelector(`[data-${A}="${k}"]`);
+  row.setAttribute('data-pager','');let ink=row.querySelector('.pfin');if(!ink){ink=document.createElement('span');ink.className='pfin';ink.setAttribute('aria-hidden','true');row.appendChild(ink)}
   let i=Math.max(0,keys.indexOf(o.cur)),p=i,st=null,ro=null,tid=0;
   const W=()=>body.clientWidth||innerWidth;
   const inkAt=q=>{q=Math.max(0,Math.min(n-1,q));const a=Math.floor(q),b=Math.min(n-1,a+1),f=q-a,A=btn(keys[a]),B=btn(keys[b]);if(!A||!B)return;
     ink.style.width=(A.offsetWidth+(B.offsetWidth-A.offsetWidth)*f)+'px';ink.style.transform=`translateX(${A.offsetLeft+(B.offsetLeft-A.offsetLeft)*f}px)`};
-  const paint=q=>{p=q;trk.style.transform=`translate3d(${-q*W()}px,0,0)`;inkAt(q)};
+  const paint=q=>{p=q;trk.style.transform=`translate3d(${-q*(W()+GAP)}px,0,0)`;inkAt(q)};
   const fit=()=>{const pn=panes[i];if(pn)body.style.height=Math.ceil(pn.getBoundingClientRect().height)+'px'};
   const watch=()=>{ro&&ro.disconnect();if(window.ResizeObserver&&panes[i]){ro=new ResizeObserver(()=>{if(!st&&!root.classList.contains('pfmv'))fit()});ro.observe(panes[i])}};
   const mark=()=>keys.forEach((k,j)=>{const b=btn(k);b&&(b.classList.toggle('on',j===i),b.setAttribute('aria-selected',j===i));if(panes[j]){panes[j].classList.toggle('on',j===i);panes[j].inert=j!==i}});
@@ -3225,12 +3233,12 @@ function pfPager(root,o){/* o: {keys, cur, onSet(k)} ; root holds .pft and .pfbo
     if(ch&&o.onSet)o.onSet(keys[i]);return ch};
   keys.forEach((k,j)=>{const b=btn(k);b&&(b.onclick=()=>go(j,1))});
   /* touches: anywhere on the page, not on fields/maps/side scrollers; the left edge stays the back swipe on full pages */
-  const EDGE=root.matches('.rpg,.upg')?28:0;
+  const EDGE=root.matches('.rpg,.upg,.sheet,#sheet')||root.closest('.upg,#sheet')?28:0;
   const blocked=t=>t.closest('input,select,textarea,canvas,video,.mapc,.maplibregl-map,.chips,.phrow,.seg:not(.tabs),[data-noswipe]');
   const sideScroll=t=>{for(let x=t;x&&x!==root;x=x.parentElement){if(x.scrollWidth>x.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(x).overflowX))return true}return false};
   /* #v-riders is redrawn in place: drop the listeners of the previous draw */
-  root._pfOff&&root._pfOff();
-  const ts=e=>{st=null;if(e.touches.length!==1)return;const t=e.touches[0];if(t.clientX<=EDGE||blocked(e.target)||sideScroll(e.target))return;
+  const OFF='_pfOff'+A;root[OFF]&&root[OFF]();
+  const ts=e=>{st=null;if(!row.isConnected){off();return}if(e.touches.length!==1)return;const t=e.touches[0];if(t.clientX<=EDGE||blocked(e.target)||sideScroll(e.target))return;
     st={x:t.clientX,y:t.clientY,lock:0,p0:p,lx:t.clientX,lt:performance.now(),v:0}};
   const tm=e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
     if(!st.lock){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2){st.lock=1;st.x=t.clientX;st.p0=p;clearTimeout(tid);root.classList.add('pfdrag');root.classList.remove('pfmv');
@@ -3244,8 +3252,8 @@ function pfPager(root,o){/* o: {keys, cur, onSet(k)} ; root holds .pft and .pfbo
     const j=s.v<-.35?Math.floor(p)+1:s.v>.35?Math.ceil(p)-1:Math.round(p);
     if(go(Math.max(i-1,Math.min(i+1,j)),1)&&window.plHaptic)plHaptic('tick')};
   const rs=()=>{if(!row.isConnected){off();return}paint(i);fit()};
-  const off=()=>{root.removeEventListener('touchstart',ts);root.removeEventListener('touchmove',tm);root.removeEventListener('touchend',end);root.removeEventListener('touchcancel',end);removeEventListener('resize',rs);ro&&ro.disconnect();clearTimeout(tid);root._pfOff=null};
-  root.addEventListener('touchstart',ts,{passive:true});root.addEventListener('touchmove',tm,{passive:false});root.addEventListener('touchend',end);root.addEventListener('touchcancel',end);addEventListener('resize',rs);root._pfOff=off;
+  const off=()=>{root.removeEventListener('touchstart',ts);root.removeEventListener('touchmove',tm);root.removeEventListener('touchend',end);root.removeEventListener('touchcancel',end);removeEventListener('resize',rs);ro&&ro.disconnect();clearTimeout(tid);root[OFF]=null};
+  root.addEventListener('touchstart',ts,{passive:true});root.addEventListener('touchmove',tm,{passive:false});root.addEventListener('touchend',end);root.addEventListener('touchcancel',end);addEventListener('resize',rs);root[OFF]=off;
   mark();paint(i);requestAnimationFrame(()=>{paint(i);fit();watch()});
   return {go:k=>go(keys.indexOf(k),1),get cur(){return keys[i]}}}
 function pfPanes(keys,cur,html){return `<div class="pfpg">${keys.map(k=>`<div class="pfpn${k===cur?' on':''}" data-k="${k}">${html(k)}</div>`).join('')}</div>`}
@@ -4463,22 +4471,22 @@ function clubSheet(id,tab){const c=clubById(id);if(!c)return;const mem=cMem(c),a
   if(!mem)body=`<div class="cllock">${ICO.moon.replace('class="i"','class="i" aria-hidden="true"')}<b>Members only</b><span>Club rides and the club chat open once you are in${c.open?'.':' and an admin accepts you.'}</span></div>
     <h2>Members</h2><div class="list">${c.members.map(u=>memRow(c,u,false)).join('')}</div>`;
   else{const tabs=`<div class="seg tabs cltabs"><button class="${tab==='rides'?'on':''}" data-ct="rides" type="button">Rides</button><button class="${tab==='chat'?'on':''}" data-ct="chat" type="button">Chat</button><button class="${tab==='members'?'on':''}" data-ct="members" type="button">Members${adm&&c.reqs.length?` <i class="cbadge">${c.reqs.length}</i>`:''}</button></div>`;
-    if(tab==='rides')body=tabs+`<button class="newev" id="clR" type="button"><span>${ICO.plus}</span><div><b>Start a club ride</b><small>Only ${esc(c.name)} members see it.</small></div></button><div class="evs" style="margin-top:12px">${up.map(evCard).join('')||'<div class="empty">No club rides coming up. Start one.</div>'}</div>`;
-    if(tab==='chat')body=tabs+`<div class="chat" id="clC">${chatHTML(c)}</div><div class="cin"><input id="clT" maxlength="500" placeholder="Message ${esc(c.name)}" enterkeyhint="send" autocomplete="off"><button class="btn pri" id="clS" type="button" aria-label="Send">Send</button></div>`;
-    if(tab==='members')body=tabs+(adm&&c.reqs.length?`<h2>Requests to join</h2><div class="list">${c.reqs.map(u=>{const p=who(u);return `<div class="li crq">${avOf(p)}<div class="sp"><b>${esc(p.name)}</b><span class="mut small">@${esc(p.handle||'')}${p.bikes?' · '+esc(p.bikes[0]):''}</span></div><button class="btn sm" type="button" data-rd="${u}">Decline</button><button class="btn sm pri" type="button" data-ra="${u}">Accept</button></div>`}).join('')}</div>`:'')+
-      `<h2>Members · ${c.members.length}</h2><div class="list">${c.members.map(u=>memRow(c,u,adm)).join('')}</div><p class="note">Up to ${CLUB_MAX_ADM} admins, the creator included. Admins accept requests, post club rides and edit the club.</p>`}
+    const CT={};CT.rides=`<button class="newev" id="clR" type="button"><span>${ICO.plus}</span><div><b>Start a club ride</b><small>Only ${esc(c.name)} members see it.</small></div></button><div class="evs" style="margin-top:12px">${up.map(evCard).join('')||'<div class="empty">No club rides coming up. Start one.</div>'}</div>`;
+    CT.chat=`<div class="chat" id="clC">${chatHTML(c)}</div><div class="cin"><input id="clT" maxlength="500" placeholder="Message ${esc(c.name)}" enterkeyhint="send" autocomplete="off"><button class="btn pri" id="clS" type="button" aria-label="Send">Send</button></div>`;
+    CT.members=(adm&&c.reqs.length?`<h2>Requests to join</h2><div class="list">${c.reqs.map(u=>{const p=who(u);return `<div class="li crq">${avOf(p)}<div class="sp"><b>${esc(p.name)}</b><span class="mut small">@${esc(p.handle||'')}${p.bikes?' · '+esc(p.bikes[0]):''}</span></div><button class="btn sm" type="button" data-rd="${u}">Decline</button><button class="btn sm pri" type="button" data-ra="${u}">Accept</button></div>`}).join('')}</div>`:'')+
+      `<h2>Members · ${c.members.length}</h2><div class="list">${c.members.map(u=>memRow(c,u,adm)).join('')}</div><p class="note">Up to ${CLUB_MAX_ADM} admins, the creator included. Admins accept requests, post club rides and edit the club.</p>`;body=tabs+`<div class="clpg">${pfPanes(['rides','chat','members'],tab,k=>CT[k])}</div>`}
   sheet(head+body,m=>{$('#sx',m).onclick=closeSheet;
     $('#clJ',m)&&($('#clJ',m).onclick=()=>clubJoin(c));
     $('#clE',m)&&($('#clE',m).onclick=()=>clubForm(c.id));
     $('#clL',m)&&($('#clL',m).onclick=()=>clubLeave(c));
-    $$('[data-ct]',m).forEach(b=>b.onclick=()=>clubSheet(id,b.dataset.ct));
+    {const row=$('.cltabs',m),bd=$('.clpg',m);row&&bd&&pfPager(m,{row,body:bd,attr:'ct',keys:['rides','chat','members'],cur:tab,onSet:k=>{clubSheet.tab=k;if(k==='chat'){const sb=$('#sbd');setTimeout(()=>sb&&sb.scrollTo({top:sb.scrollHeight,behavior:'smooth'}),360)}}})}
     $('#clR',m)&&($('#clR',m).onclick=()=>{closeSheet();setTimeout(()=>hostRide({club:id}),280)});
-    tab==='rides'&&mem&&bindEvents(m);
+    mem&&$('.clpg',m)&&bindEvents($('.pfpn[data-k="rides"]',m));
     $$('[data-u]',m).forEach(b=>b.onclick=e=>{e.stopPropagation();const u=b.dataset.u;if(u!=='me'&&RIDERS.some(r=>r.id===u))riderSheet(u)});
     $$('[data-ra]',m).forEach(b=>b.onclick=()=>{const u=b.dataset.ra;c.reqs=c.reqs.filter(x=>x!==u);if(!c.members.includes(u))c.members.push(u);c.chat.push({u:'sys',t:Date.now(),x:who(u).name+' joined the club'});save();toast(who(u).name+' is in');clubSheet(id,'members');clubRefresh()});
     $$('[data-rd]',m).forEach(b=>b.onclick=()=>{const u=b.dataset.rd;c.reqs=c.reqs.filter(x=>x!==u);save();toast('Request declined');clubSheet(id,'members');clubRefresh()});
     $$('[data-mm]',m).forEach(b=>b.onclick=e=>{e.stopPropagation();memMenu(c,b.dataset.mm)});
-    const C=$('#clC',m);if(C){requestAnimationFrame(()=>{const sb=$('#sbd');sb.scrollTop=sb.scrollHeight});const T=$('#clT',m);
+    const C=$('#clC',m);if(C){tab==='chat'&&requestAnimationFrame(()=>{const sb=$('#sbd');sb.scrollTop=sb.scrollHeight});const T=$('#clT',m);
       const send=()=>{const x=T.value.trim();if(!x)return;c.chat.push({u:'me',t:Date.now(),x});save();T.value='';C.innerHTML=chatHTML(c);const sb=$('#sbd');sb.scrollTo({top:sb.scrollHeight,behavior:'smooth'});$$('[data-u]',C).forEach(b=>b.onclick=()=>{const u=b.dataset.u;if(RIDERS.some(r=>r.id===u))riderSheet(u)});T.focus()};
       $('#clS',m).onclick=send;T.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}}}})}
 function memRow(c,u,adm){const p=who(u),own=c.owner===u,isA=c.admins.includes(u);return `<div class="li cmem"><button class="cmav" type="button" data-u="${u}" aria-label="${esc(p.name)}">${avOf(p)}</button><div class="sp"><b>${esc(p.name)}${u==='me'?' (you)':''}</b><span class="mut small">${p.handle?'@'+esc(p.handle):''}</span></div>${own?'<span class="tag cown">Owner</span>':isA?'<span class="tag cadm">Admin</span>':''}${adm&&u!=='me'&&!own?`<button class="ibtn" type="button" data-mm="${u}" aria-label="Member options">${ICO.gear}</button>`:''}</div>`}
@@ -5612,13 +5620,14 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .pft button.on{color:#fff}
 .pft button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:2px;background:var(--acc,#ff2d3d);transform:scaleX(0);transition:transform .28s cubic-bezier(.22,1,.36,1)}
 .pft button.on::after{transform:none}
-.pft[data-pager]{position:relative}.pft[data-pager] button::after{display:none}
-.pft .pfin{position:absolute;left:0;bottom:-1px;height:3px;width:0;border-radius:2px;background:var(--acc,#ff2d3d);pointer-events:none;will-change:transform,width}
-.pfbody:has(>.pfpg){box-sizing:content-box;overflow:hidden;overflow:clip;transition:height .3s cubic-bezier(.22,1,.36,1)}
-.pfpg{display:flex;align-items:flex-start;will-change:transform}
+.pft[data-pager]{position:relative}[data-pager] button::after{display:none!important}
+[data-pager] .pfin{display:block!important;position:absolute!important;left:0!important;bottom:-1px!important;height:3px!important;width:0;border-radius:2px;background:var(--acc,#ff2d3d);pointer-events:none;will-change:transform,width;z-index:1}
+:has(>.pfpg){box-sizing:content-box;overflow:hidden;overflow:clip;transition:height .3s cubic-bezier(.22,1,.36,1)}
+.pfpg{display:flex;align-items:flex-start;gap:20px;will-change:transform}
 .pfpn{flex:0 0 100%;min-width:0;box-sizing:border-box}
-.pfmv .pfpg,.pfmv .pft .pfin{transition:transform .34s cubic-bezier(.22,1,.36,1),width .34s cubic-bezier(.22,1,.36,1)}
+.pfmv .pfpg,.pfmv [data-pager] .pfin{transition:transform .34s cubic-bezier(.22,1,.36,1),width .34s cubic-bezier(.22,1,.36,1)}
 .pfdrag .pfbody{transition:none}
+#v-rides .rbwrap{transition:opacity .25s}#v-rides.rnm .rbwrap{opacity:0;pointer-events:none}
 .pfhc{border-radius:20px;background:#17171a;padding:18px 18px 6px}
 .pfhc>small{font:800 12px/1 Barlow,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .pfbig{display:flex;align-items:baseline;gap:10px;margin:10px 0 8px}
