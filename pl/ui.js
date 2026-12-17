@@ -104,3 +104,16 @@
   }
   window.UI = { I, top, backBar, rows: rowsHTML, page, close, closeAll, countUp, get open() { return stack.length; }, esc };
 })();
+
+/* Date/time boxes: on iPhone a styled date box only opened when the tiny date text itself was touched.
+   Make a tap anywhere on the box (or its field) open the picker. */
+(function(){
+  const sel='input[type=date],input[type=time],input[type=datetime-local],input[type=month]';
+  document.addEventListener('click',e=>{
+    const t=e.target; if(!t||!t.closest) return;
+    const i=t.closest(sel); /* label taps already forward to the box */
+    if(!i||i.disabled||i.readOnly) return;
+    try{ i.focus({preventScroll:true}); }catch(_){ }
+    if(typeof i.showPicker==='function'){ try{ i.showPicker(); }catch(_){ } }
+  },true);
+})();
