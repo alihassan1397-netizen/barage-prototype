@@ -7,7 +7,8 @@
   const ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
   let el = null;
   const ind = () => { if (!el) { el = document.createElement('div'); el.className = 'ptr'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = ico; document.body.append(el); } return el; };
-  const view = () => { try { return VIEW; } catch (_) { return ''; } };
+  /* VIEW lives inside index.html's block scope, so read it through window.PLX (Dec 17) */
+  const view = () => { try { return (window.PLX && PLX.VIEW) || ''; } catch (_) { return ''; } };
   const blocked = t => view() === 'live' || window.scrollY > 0 || document.querySelector('.upg,#sheet.on,#modal.on,#rec.on,.mscrim,.crop,.phv.on,.mapc.full,.lvfs') || document.body.classList.contains('locked') ||
     (t && t.closest && t.closest('canvas,.mapc,input,textarea,select,.chips,.phrow,.rbk,.rbpk,.dock,.top5,[data-noptr]'));
   const show = (p, go) => { const e = ind(); e.classList.toggle('go', !!go); const k = Math.min(1, p / PULL);
@@ -19,6 +20,11 @@
     const jobs = [];
     try { window.PLF && PLF.load && jobs.push(PLF.load(true)); } catch (_) {}
     try { window.PLI && PLI.load && jobs.push(PLI.load(true)); } catch (_) {}
+    /* Chats tab (Ali 18:23Z Dec 17): swiping down reloads the chats themselves and chat requests */
+    if (view() === 'chats') {
+      try { window.PLC && PLC.reload && jobs.push(PLC.reload()); } catch (_) {}
+      try { window.PLR && PLR.load && jobs.push(PLR.load()); } catch (_) {}
+    }
     await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, 5000))]);
     try { window.PLB && PLB.refresh && PLB.refresh(); } catch (_) {}
     try { typeof render === 'function' && render(); } catch (_) {}
