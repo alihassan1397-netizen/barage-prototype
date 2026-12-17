@@ -128,7 +128,7 @@
     const { data, error } = await c.from('dm_messages').insert(row).select('id,sender,recipient,body,client_id,created_at,read_at,att').single();
     if (error) {
       m.p = 0; m.f = 1; save(); redraw(id);
-      const why = /Slow down/.test(error.message) ? 'Slow down a little, too many messages' : /row-level security/.test(error.message) ? "You can't message this rider" : 'Message not sent. Check your connection and tap it to retry';
+      const why = /Chat request pending/.test(error.message) ? 'Chat request sent. You can send more once they accept' : /Slow down/.test(error.message) ? 'Slow down a little, too many messages' : /row-level security/.test(error.message) ? "You can't message this rider" : 'Message not sent. Check your connection and tap it to retry';
       toast(why); return;
     }
     addRow(data, true); save(); redraw(id);
@@ -142,7 +142,7 @@
   /* ---------- read receipts ---------- */
   let readT = {};
   function markRead(id) {
-    const c = sb(); if (!c) return; clearTimeout(readT[id]);
+    const c = sb(); if (!c) return; if (window.PLR && PLR.st(id) === 'in') return; /* a chat request stays unseen until you accept */ clearTimeout(readT[id]);
     readT[id] = setTimeout(() => c.rpc('dm_mark_read', { other: id }).then(() => {}, () => {}), 300);
     const d = X().S.dm && X().S.dm[id]; if (d) d.m.forEach(m => { if (m.u !== 'me') m.r = 1; });
   }
@@ -237,7 +237,7 @@
     save(); redraw(a.other, true);
     if (!here && !(window.PLP && PLP.muted(a.other))) {
       const r = rider(a.other), name = r ? r.name : 'A rider';
-      try { banner({ kind: 'Chats', title: name, body: row.body.length > 80 ? row.body.slice(0, 80) + '…' : row.body, img: window.avFor(r), tap: () => dmOpen(a.other) }); }
+      try { banner({ kind: 'Chats', title: (window.PLR && PLR.st(a.other) === 'in' ? 'Chat request · ' : '') + name, body: row.body.length > 80 ? row.body.slice(0, 80) + '…' : row.body, img: window.avFor(r), tap: () => dmOpen(a.other) }); }
       catch (_) { toast(name + ' sent you a message'); }
     }
   }
