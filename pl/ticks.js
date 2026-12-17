@@ -1,6 +1,6 @@
 /* Pitlean message status icons (Ali Dec 17): sending -> sent -> delivered -> seen, bike themed.
    PLTK.svg(state) gives the icon for 'sending' | 'sent' | 'dlv' | 'seen' in the chosen style.
-   Seen is blue, like a bike's high beam light. Five styles; PLTK.style picks one. */
+   Seen is blue, like a bike's high beam light. Five styles; PLTK.style picks one ('beam' = Ali's pick, with a clock while sending). */
 (function () {
   'use strict';
   const BLUE = '#62d2ff';
@@ -46,10 +46,12 @@
   const lamp = `<path d="M9 2.2c3.6 0 5.2 1.7 5.2 3.8S12.6 9.8 9 9.8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`;
   const low = `<path d="M6.8 3.4L2.4 4.8M6.8 6L2.4 7.4M6.8 8.6L2.4 10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`;
   const high = `<path d="M6.8 3.2H2M6.8 6H2M6.8 8.8H2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`;
+  /* Ali 15:46Z Dec 17: clock = not sent yet, lamp off = sent, low beam = delivered, blue high beam = seen */
+  const clock = W('0 0 12 12', '<circle cx="6" cy="6" r="4.9" fill="none" stroke="currentColor" stroke-width="1.3"/><g class="tkclk" style="transform-origin:6px 6px"><path d="M6 6V2.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></g><path d="M6 6h2.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>');
   const beam = {
-    sending: () => W('0 0 15 12', lamp, 'tkblink'),
-    sent: () => W('0 0 15 12', lamp + low),
-    dlv: () => W('0 0 15 12', lamp + high),
+    sending: () => clock,
+    sent: () => W('0 0 15 12', lamp, 'tkoff'),
+    dlv: () => W('0 0 15 12', lamp + low),
     seen: () => W('0 0 15 12', `<path d="M9 2.2c3.6 0 5.2 1.7 5.2 3.8S12.6 9.8 9 9.8z" fill="currentColor"/>` + high, 'tkseen tkglow')
   };
 
@@ -64,6 +66,8 @@
   .pltk.tkseen{color:${BLUE}}
   .pltk.tkglow{filter:drop-shadow(0 0 2px ${BLUE}aa)}
   .pltk.tkdim{opacity:.85}
+  .cmsg.me .cbub em .pltk.tkoff{color:rgba(255,255,255,.55)}
+  .pltk .tkclk{animation:tkSpin 3s linear infinite}
   .pltk .tkspin{animation:tkSpin 1s linear infinite}
   .pltk .tkrev{animation:tkRev 1.1s ease-in-out infinite alternate}
   .pltk .tkwave{animation:tkWave .9s ease-in-out infinite alternate}
