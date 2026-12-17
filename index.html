@@ -48,7 +48,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/push.js?v=1"></script>
 <script src="pl/native.js?v=2"></script>
 <script src="pl/activity.js?v=6"></script>
-<script src="pl/ridegv.js?v=7"></script>
+<script src="pl/ridegv.js?v=8"></script>
 <script src="pl/livegv.js?v=1"></script>
 <script src="pl/haptic.js?v=2"></script>
 <script src="pl/notify.js?v=5"></script>
@@ -3926,15 +3926,20 @@ function recMinAnim(from){const rc=$('#rec');if(!R.on||!rc)return;if(recMinAnim.
   setTimeout(()=>{recMin();rc.style.transition='';rc.style.transform='';rc.style.opacity='';rc.style.borderRadius='';recMinAnim.b=0},330)}
 (()=>{const rc=$('#rec');if(!rc)return;let y0=null,x0=0,dy=0,act=false,t0=0,last=0,lt=0;
   const no='.vol,.seek,.mapc,.stopfab,.slst,#slK,#slF,.rbc,.lapb,input,button,canvas';
-  rc.addEventListener('touchstart',e=>{y0=null;act=false;if(!R.on||rc.classList.contains('mapv')||rc.classList.contains('stopon')||e.touches.length>1)return;if(e.target.closest&&e.target.closest(no))return;
-    y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=last=performance.now();lt=y0;dy=0},{passive:true});
-  rc.addEventListener('touchmove',e=>{if(y0==null)return;const t=e.touches[0],d=t.clientY-y0,dx=t.clientX-x0;
-    if(!act){if(d>12&&d>Math.abs(dx)*1.3){act=true;rc.style.transition='none'}else if(Math.abs(dx)>14||d<-12){y0=null;return}else return}
+  /* Ali 11:56Z Dec 17: a swipe DOWN that starts on the mini map minimises too. Sideways / up drags and pinches still move the map:
+     while the direction is undecided (first ~12 px) the map doesn't see the finger; once it's a swipe down the map never does. */
+  let onMap=false;const mapHit=e=>{const rl=$('#rLive');return !!(rl&&rl.contains(e.target)&&!e.target.closest('button,.plgv,.plwarn,.plrc,.maplibregl-marker'))};
+  rc.addEventListener('touchstart',e=>{y0=null;act=false;onMap=false;if(!R.on||rc.classList.contains('mapv')||rc.classList.contains('stopon')||e.touches.length>1)return;
+    if(mapHit(e))onMap=true;else if(e.target.closest&&e.target.closest(no))return;
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=last=performance.now();lt=y0;dy=0},{passive:true,capture:true});
+  rc.addEventListener('touchmove',e=>{if(y0==null)return;if(e.touches.length>1){if(!act)y0=null;return}const t=e.touches[0],d=t.clientY-y0,dx=t.clientX-x0;
+    if(!act){if(d>12&&d>Math.abs(dx)*1.3){act=true;rc.style.transition='none'}else if(Math.abs(dx)>14||d<-12){y0=null;return}else{if(onMap)e.stopPropagation();return}}
+    if(onMap)e.stopPropagation();
     e.preventDefault();dy=Math.max(0,d);const now=performance.now();if(now-last>40){lt=t.clientY;last=now}
-    rc.style.transform=`translateY(${dy}px)`;rc.style.borderRadius=Math.min(28,dy/6)+'px'},{passive:false});
+    rc.style.transform=`translateY(${dy}px)`;rc.style.borderRadius=Math.min(28,dy/6)+'px'},{passive:false,capture:true});
   const end=e=>{if(!act){y0=null;return}act=false;const ch=e.changedTouches&&e.changedTouches[0],v=ch?(ch.clientY-lt)/Math.max(16,performance.now()-last):0;y0=null;
     if(dy>innerHeight*.18||v>.6)recMinAnim(dy);else{rc.style.transition='transform .4s cubic-bezier(.22,1,.36,1),border-radius .4s,opacity .4s';rc.style.transform='';rc.style.borderRadius='';rc.style.opacity='';setTimeout(()=>{rc.style.transition=''},420)}};
-  rc.addEventListener('touchend',end);rc.addEventListener('touchcancel',end)})();
+  rc.addEventListener('touchend',end,true);rc.addEventListener('touchcancel',end,true)})();
 
 /* Home bike photo, option C (Ali 2026-12-12): the rider's own photo, background kept, sharp in a frame with a
    blurred copy of itself behind, so there is never a blank background. Change = pick + crop. */
