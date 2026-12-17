@@ -1,6 +1,6 @@
 name: OSM speed limits and cameras
 # Weekly: download the Gulf states OpenStreetMap extract from Geofabrik, keep roads with speed limits,
-# camera points and petrol stations (fuel.json), and publish them to pitlean.com/osm/gcc/ (kept across site deploys as "extra" files).
+# camera points, petrol stations (fuel.json) and public places for the Bored button (places.json), and publish them to pitlean.com/osm/gcc/ (kept across site deploys as "extra" files).
 # Data (c) OpenStreetMap contributors, ODbL.
 on:
   schedule:
@@ -67,6 +67,7 @@ jobs:
             /tmp/out/osm/gcc/cams.json
             /tmp/out/osm/gcc/index.json
             /tmp/out/osm/gcc/fuel.json
+            /tmp/out/osm/gcc/places.json
       - name: Publish to pitlean.com/osm/
         if: github.ref == 'refs/heads/main'
         run: |

@@ -122,6 +122,12 @@ class Main(osmium.SimpleHandler):
         self.bbox = [999, 999, -999, -999]
         self.signals = []
         self.fuel = {}
+        self.places = {}
+
+    def add_place(self, key, lat, lng, t, area=0.0):
+        c = place_cat(t, area)
+        if c is not None:   # 0 = viewpoint
+            self.places[key] = [round(lat, 5), round(lng, 5), c, place_name(t)]
 
     def add_fuel(self, key, lat, lng, t):
         brand = t.get("brand") or t.get("operator") or ""
@@ -134,6 +140,8 @@ class Main(osmium.SimpleHandler):
         t = n.tags
         if t.get("amenity") == "fuel":
             self.add_fuel(("n", n.id), n.location.lat, n.location.lon, t)
+        if "name" in t or t.get("tourism") == "viewpoint":
+            self.add_place(("n", n.id), n.location.lat, n.location.lon, t)
         if t.get("highway") == "traffic_signals":
             self.signals.append((n.location.lat, n.location.lon))
         kind = None
@@ -159,6 +167,13 @@ class Main(osmium.SimpleHandler):
 
     def way(self, w):
         t = w.tags
+        if ("name" in t or t.get("tourism") == "viewpoint") and place_cat(t, 1e12) is not None:
+            try:
+                ll = [(nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()]
+            except osmium.InvalidLocationError:
+                ll = []
+            if len(ll) > 1:
+                self.add_place(("w", w.id), sum(a for a, _ in ll) / len(ll), sum(b for _, b in ll) / len(ll), t, area_m2(ll))
         if t.get("amenity") == "fuel":
             try:
                 ll = [(nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()]
@@ -294,6 +309,116 @@ def clean_fuel(items):
     return sorted(kept)
 
 
+# ---------- places worth riding to: public, nice-view spots only ----------
+# Categories (index into PLACE_CATS): what the map icon shows. Private ground (access=private/no, palaces, villas,
+# farms, compounds, hotels/resorts, clubs that need a membership) is never kept.
+PLACE_CATS = ["view", "beach", "water", "park", "landmark", "heritage", "desert", "mountain"]
+NOT_PUBLIC = re.compile(r"palace|qasr\b|villa|residenc|residential|compound|farm|\bclub\b|hotel|resort|private|camp\b|majlis|rental|charter|"
+                        r"guard|terminal|office|tower [a-z]\b|\b(one|five|trident|rufi) waterfront|oriental|ritz|hilton|marriott|sofitel|hyatt|"
+                        r"منزل|بيت|جوازات|كامب|مكتب|شركة|hydraulic|pump|substation|\bicad\b|^ip\b|^road-?\w?$|^[a-z]+-[a-z]$|"
+                        r"\bhome\b|workers|sports complex|chalet|"
+                        r"mosque|masjid|مسجد|جامع|engineering|\bllc\b|trading|company|contracting|"
+                        r"sheraton|westin|rotana|kempinski|four seasons|shangri|fairmont|intercontinental|radisson|novotel|"
+                        r"قصر|فيلا|مزرعة|سكن|نادي|فندق|منتجع|خاص", re.I)
+PARK_MIN_M2 = 60000   # small neighbourhood parks are left out (unless famous: wikidata)
+GENERIC = re.compile(r"^(ruins?|lake|park|beach|viewpoint|آثار.*|بئر.*|قلبان.*|سد ماء)$", re.I)
+
+
+def place_name(t):
+    n = (t.get("name:en") or t.get("name") or "").strip()
+    if re.search(r"[\u0400-\u04ff]", n):   # e.g. Russian-only names
+        n = (t.get("name:ar") or "").strip()
+    return n or ("Viewpoint" if t.get("tourism") == "viewpoint" else "")
+
+
+def area_m2(ll):
+    if len(ll) < 3 or ll[0] != ll[-1]:
+        return 0.0
+    lat0 = math.radians(sum(a for a, _ in ll) / len(ll))
+    kx, ky = 111320 * math.cos(lat0), 110540
+    s = 0.0
+    for (a1, b1), (a2, b2) in zip(ll, ll[1:]):
+        s += (b1 * kx) * (a2 * ky) - (b2 * kx) * (a1 * ky)
+    return abs(s) / 2
+
+
+def to_m(v):
+    try:
+        return float(str(v).split()[0].replace(",", ""))
+    except (ValueError, IndexError):
+        return 0.0
+
+
+def place_cat(t, area=0.0):
+    """Category index for a public place worth showing, or None. `area` is the polygon size in m2 (0 for points)."""
+    name = place_name(t)
+    if not name or len(name) < 3:
+        return None
+    if (t.get("access") or "").lower() in ("private", "no", "customers", "permit", "military"):
+        return None
+    if t.get("tourism") in ("hotel", "resort", "guest_house", "apartment", "camp_site", "chalet") or t.get("leisure") in ("resort", "sports_centre", "golf_course"):
+        return None
+    if t.get("landuse") in ("military", "residential", "farmland", "farmyard") or t.get("military"):
+        return None
+    if NOT_PUBLIC.search(name) or NOT_PUBLIC.search(t.get("name") or ""):
+        return None
+    tour, nat, hist, leis = t.get("tourism"), t.get("natural"), t.get("historic"), t.get("leisure")
+    low = name.lower()
+    famous = bool(t.get("wikidata") or t.get("wikipedia"))
+    # codes and numbers, not place names (oil well pads "AAN2037", "Ufuq WSW-4", phone numbers, "1484m")
+    if not famous and (sum(ch.isdigit() for ch in name) >= 3 or re.search(r"\b[A-Z]{2,}[- ]?\d", name) or re.match(r"^[\d\s+m.-]+$", name)):
+        return None
+    if t.get("amenity") or t.get("shop") or t.get("office") or t.get("craft") or t.get("historic") == "well":
+        return None
+    if tour == "viewpoint":
+        return 0
+    if GENERIC.match(name) and not famous:
+        return None
+    if nat == "beach":
+        return 1
+    if t.get("building") or t.get("landuse") in ("commercial", "retail", "industrial", "construction"):
+        if tour not in ("attraction", "museum") and hist not in ("fort", "castle"):
+            return None
+    if leis == "marina" or ((t.get("waterway") == "dam" or t.get("water") in ("reservoir", "lake")) and (famous or tour == "attraction")) \
+            or (re.search(r"corniche|waterfront|promenade|kornish|كورنيش|الواجهة البحرية", low)
+                and (t.get("highway") in ("primary", "secondary", "tertiary", "unclassified", "pedestrian", "trunk") or leis in ("park", "promenade") or tour == "attraction")):
+        return 2
+    if leis in ("park", "nature_reserve") or t.get("boundary") == "protected_area":
+        return 3 if (area >= PARK_MIN_M2 or leis == "nature_reserve" or famous) else None
+    if hist in ("fort", "castle", "city_gate") or t.get("castle_type"):
+        return 5
+    if hist in ("archaeological_site", "ruins", "tower") and (famous or tour == "attraction"):
+        return 5
+    if nat in ("sand", "dune") and (tour == "attraction" or famous):
+        return 6
+    if nat in ("cliff", "gorge", "volcano", "cave_entrance", "arch") and (tour == "attraction" or famous):
+        return 7
+    if nat == "peak" and (tour == "attraction" or (famous and (to_m(t.get("ele")) >= 1500))):
+        return 7
+    if (tour in ("attraction", "museum") or hist in ("monument", "memorial") or t.get("man_made") == "lighthouse") and famous \
+            and t.get("building") not in ("mosque", "church") and t.get("amenity") != "place_of_worship":
+        return 4
+    return None
+
+
+def clean_places(items, gap_m=1500, road_gap_m=5000):
+    """Drops the same place mapped twice (node + area, or several nodes) within gap_m; keeps the first."""
+    out, grid = [], {}
+    for p in sorted(items, key=lambda q: (q[2], q[3])):
+        lat, lng, c, n = p
+        k = (round(lat * 20), round(lng * 20))
+        dup = False
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for q in grid.get((k[0] + dx, k[1] + dy), ()):
+                    if q[3].lower() == n.lower() and math.hypot((q[0] - lat) * 110540, (q[1] - lng) * 111320 * math.cos(math.radians(lat))) < (road_gap_m if c == 2 else gap_m):
+                        dup = True
+        if not dup:
+            grid.setdefault(k, []).append(p)
+            out.append(p)
+    return out
+
+
 def main():
     src, out, region, z = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
     t0 = time.time()
@@ -322,6 +447,11 @@ def main():
     with open(os.path.join(base, "fuel.json"), "w") as f:
         json.dump({"v": 1, "t": stamp, "b": brands, "f": fuel}, f, separators=(",", ":"), ensure_ascii=False)
     print(f"petrol stations: {len(fuel)}, brands: {len(brands)}")
+    places = clean_places(h.places.values())
+    with open(os.path.join(base, "places.json"), "w") as f:
+        json.dump({"v": 1, "t": stamp, "c": PLACE_CATS, "p": [[a, b, c, n] for a, b, c, n in places]}, f,
+                  separators=(",", ":"), ensure_ascii=False)
+    print(f"places: {len(places)}", {PLACE_CATS[i]: sum(1 for p in places if p[2] == i) for i in range(len(PLACE_CATS))})
     names, total = [], 0
     for (x, y), ws in sorted(h.tiles.items()):
         name = f"{z}_{x}_{y}"
