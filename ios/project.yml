@@ -29,14 +29,12 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
-        # CarPlay (Ali 09:41Z Dec 18): Apple has to grant the CarPlay "driving task" entitlement to the team before a
-        # phone build may carry it (TestFlight would fail to sign). Until then only Simulator builds get it, which is
-        # all the CarPlay simulator needs. Once Apple approves, add the key to the entitlements below too.
-        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Pitlean/PitleanCarPlaySim.entitlements
     entitlements:
       path: Pitlean/Pitlean.entitlements
       properties:
         aps-environment: development
+        # CarPlay driving task app (Ali 09:41Z Dec 18; Apple granted the entitlement 10:10Z Dec 18): ios/Pitlean/CarPlay
+        com.apple.developer.carplay-driving-task: true
     info:
       path: Pitlean/Info.plist
       properties:
