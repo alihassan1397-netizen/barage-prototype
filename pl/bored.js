@@ -79,7 +79,7 @@
         // same sizes and fades as the petrol dots (pl/fuel.js), so all map dots behave alike
         const dotOp = ['interpolate', ['linear'], Z, 3, .35, 6, .6, 8.41, 1, ICON - .15, 1, ICON + .15, 0];
         const glowOp = ['interpolate', ['linear'], Z, 3, .06, 6, .18, 8.41, .45, 11.5, .6, ICON - .15, .6, ICON + .15, 0];
-        const R = (g, a, b) => ['interpolate', ['exponential', 1.464], Z, 3, g, 8.41, a, 11.5, b];
+        const R = (g, a, b) => ['interpolate', ['exponential', 1.464], Z, 3, g, 8.41, a, 11.5, b * .55, 13.8, b * .7, 15.3, b];   // Ali 05:49Z Dec 18: smaller at city zoom so dots aren't mistaken for riders
         if (!m.getLayer('plbdg')) m.addLayer({ id: 'plbdg', type: 'circle', source: 'plbd', maxzoom: ICON + .2,
           paint: { 'circle-color': col, 'circle-radius': R(.6, 2.8, 9.1), 'circle-blur': 1, 'circle-opacity': glowOp, 'circle-pitch-scale': 'viewport' } }, before);
         if (!m.getLayer('plbdd')) m.addLayer({ id: 'plbdd', type: 'circle', source: 'plbd', maxzoom: ICON + .2,
