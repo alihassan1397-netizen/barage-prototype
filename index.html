@@ -56,6 +56,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/push.js?v=2"></script>
 <script src="pl/native.js?v=2"></script>
 <script src="pl/activity.js?v=6"></script>
+<script src="pl/carplay.js?v=1"></script>
 <script src="pl/ridegv.js?v=8"></script>
 <script src="pl/livegv.js?v=1"></script>
 <script src="pl/haptic.js?v=2"></script>
@@ -3931,7 +3932,7 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* ---------- start ---------- */
 (async()=>{const HAND=handArg();if(HAND){window.BRG_NOINTRO=1;document.documentElement.classList.add('plhand')}let ld=document.getElementById('plBoot');if(!ld){ld=document.createElement('div');ld.className='boot';ld.innerHTML='<div><b>Pitlean</b><div class="bar"><i id="ldI" style="width:4%"></i></div><span class="mut small" id="ldT">Loading the street map</span></div>';document.body.append(ld)}
   try{await loadMap(n=>{const i=$('#ldI');if(i)i.style.width=Math.min(100,n/13150)+'%'})}catch(e){$('#ldT').textContent='Could not load the map data. Reload to try again.';return}
-  if(window.PL)await PL.ready;boot();window.PLX={toast,save,render,go,closeSheet,rideTitle,get MapView(){return MapView},MX,MY,get LV(){return LV},get BADGES(){return BADGES},get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},recRestore,rideIdleNow,ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLI&&setTimeout(PLI.start,400);window.PLS&&setTimeout(PLS.start,400);window.PLSpec&&setTimeout(PLSpec.start,600);window.PLF&&setTimeout(PLF.start,500);window.PLR&&setTimeout(PLR.start,450);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}window.PLLaunch?PLLaunch.done(ld):ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');if(HAND)handWait(HAND);setTimeout(()=>{try{rideRestore()}catch(_){}},1200);
+  if(window.PL)await PL.ready;boot();window.PLX={toast,save,render,go,closeSheet,rideTitle,get MapView(){return MapView},MX,MY,get LV(){return LV},get BADGES(){return BADGES},get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},recRestore,rideIdleNow,recOpen,recStart,recFinish,rideRestore,ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLI&&setTimeout(PLI.start,400);window.PLS&&setTimeout(PLS.start,400);window.PLSpec&&setTimeout(PLSpec.start,600);window.PLF&&setTimeout(PLF.start,500);window.PLR&&setTimeout(PLR.start,450);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}window.PLLaunch?PLLaunch.done(ld):ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');if(HAND)handWait(HAND);setTimeout(()=>{try{rideRestore()}catch(_){}},1200);
   window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==VIEW&&['home','rides','live','chats','garage','riders'].includes(v))go(v)})})();
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
