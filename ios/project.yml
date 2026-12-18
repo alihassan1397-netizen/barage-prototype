@@ -29,6 +29,10 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        # CarPlay (Ali 09:41Z Dec 18): Apple has to grant the CarPlay "driving task" entitlement to the team before a
+        # phone build may carry it (TestFlight would fail to sign). Until then only Simulator builds get it, which is
+        # all the CarPlay simulator needs. Once Apple approves, add the key to the entitlements below too.
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Pitlean/PitleanCarPlaySim.entitlements
     entitlements:
       path: Pitlean/Pitlean.entitlements
       properties:
@@ -50,6 +54,13 @@ targets:
         UIBackgroundModes: [location, remote-notification]
         # ride Live Activity in the Dynamic Island + Lock Screen (Ali, Dec 17, Option A); taps open pitlean://ride|end
         NSSupportsLiveActivities: true
+        # Pitlean on the car screen (CarPlay driving task app): Ride + Petrol tabs, ios/Pitlean/CarPlay
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlayScene
         CFBundleURLTypes:
           - CFBundleURLName: com.pitlean.app
             CFBundleURLSchemes: [pitlean]

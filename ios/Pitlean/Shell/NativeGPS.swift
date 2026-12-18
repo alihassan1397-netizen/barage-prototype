@@ -19,6 +19,8 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
     var denied: (() -> Void)?
     /// each fix taken while the app is in the background during a ride (live map sharing)
     var bgFix: ((CLLocation) -> Void)?
+    /// every fix during a ride, in front or not (the CarPlay ride screen counts speed, distance and time from these)
+    var rideFix: ((CLLocation) -> Void)?
     /// what happened in the background, for checking a ride afterwards (window.__PLN.diag in the page)
     private(set) var bgCount = 0
     private(set) var bgLast: Double = 0
@@ -38,7 +40,7 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
     private var movedAt = Date()
 
     private let D = UserDefaults.standard
-    private static let kOn = "pl.ride.on", kT0 = "pl.ride.t0", kAck = "pl.ride.ack"
+    private static let kOn = "pl.ride.on", kT0 = "pl.ride.t0", kAck = "pl.ride.ack", kCarStop = "pl.ride.carStop"
     private static let regionId = "pl.ride.here"
     /// parked this long with the app in the background = stop the precise GPS to save battery; moving again wakes it
     private static let parkAfter: TimeInterval = 20 * 60
@@ -100,7 +102,7 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
                 RideLog.clear()
                 D.set(Date().timeIntervalSince1970 * 1000, forKey: Self.kT0)
             }
-            D.set(true, forKey: Self.kOn); D.set(false, forKey: Self.kAck)
+            D.set(true, forKey: Self.kOn); D.set(false, forKey: Self.kAck); D.removeObject(forKey: Self.kCarStop)
             riding = true; resumed = false; taken = false
             startRideGPS()
         } else {
@@ -131,6 +133,36 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
     private func setRidingOffNow() {
         riding = true
         setRiding(false)
+    }
+
+    // MARK: CarPlay (Start ride / End ride on the car screen)
+
+    /// Start ride on the car screen while the phone's page can't run (phone locked, app in the background or not opened):
+    /// the app records the ride itself, exactly like a ride it kept going after a close, and the page picks it up
+    /// (with every point) the next time it is in front.
+    func startFromCar() {
+        guard !riding else { return }
+        RideLog.clear()
+        D.set(Date().timeIntervalSince1970 * 1000, forKey: Self.kT0)
+        D.set(true, forKey: Self.kOn); D.set(false, forKey: Self.kAck); D.removeObject(forKey: Self.kCarStop)
+        riding = true; resumed = true; taken = false
+        ask()
+        startRideGPS()
+    }
+
+    /// End ride on the car screen: recording stops now; every point so far stays kept until the page saves the ride.
+    /// The stop time is remembered, so even if the app is closed before the page runs, the ride is saved (not carried on).
+    func stopFromCar() {
+        guard riding else { return }
+        D.set(Date().timeIntervalSince1970 * 1000, forKey: Self.kCarStop)
+        resumed = false
+        setRidingOffNow()
+    }
+    var rideT0: Double { D.double(forKey: Self.kT0) }
+    /// where the phone is now (or was last): for petrol stations near you on the car screen
+    var lastLocation: CLLocation? { lastFix ?? mgr.location }
+    func carLocation() {
+        if lastLocation == nil { ask(); mgr.requestLocation() }
     }
 
     private func startRideGPS() {
@@ -198,12 +230,15 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
     /// what the page needs to know at load: a ride the app kept (or is still keeping) that has not been saved yet
     var rideInfo: [String: Any]? {
         guard RideLog.count > 0, !D.bool(forKey: Self.kAck), !riding || resumed else { return nil }
-        return ["on": riding, "t0": D.double(forKey: Self.kT0), "n": RideLog.count]
+        var r: [String: Any] = ["on": riding, "t0": D.double(forKey: Self.kT0), "n": RideLog.count]
+        // ended on the car screen: the page saves it instead of carrying it on (pl/carplay.js)
+        if D.double(forKey: Self.kCarStop) > 0 { r["stop"] = D.double(forKey: Self.kCarStop) }
+        return r
     }
 
     /// the page saved the kept ride: the points are no longer needed
     func rideDone() {
-        D.set(true, forKey: Self.kAck)
+        D.set(true, forKey: Self.kAck); D.removeObject(forKey: Self.kCarStop)
         if resumed { endKeptRide() }
         if !riding { RideLog.clear() }
     }
@@ -254,6 +289,7 @@ final class NativeGPS: NSObject, CLLocationManagerDelegate {
         if riding {
             RideLog.append(fixes)
             parkCheck(good)
+            for l in good { rideFix?(l) }
         }
         if inFront {
             flush()

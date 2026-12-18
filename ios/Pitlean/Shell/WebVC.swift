@@ -68,6 +68,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         NotificationCenter.default.addObserver(self, selector: #selector(background), name: UIApplication.didEnterBackgroundNotification, object: nil)
         web.load(URLRequest(url: Self.home))
         Push.shared.web = self
+        CarRide.shared.web = self
     }
 
     /// The bridge, plus what the page must know before its own scripts run: a ride the app kept recording
@@ -90,6 +91,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     /// Runs JS in the page once it has loaded (pushes that arrive before that wait).
     private var pageReady = false
+    var isPageReady: Bool { pageReady }
     private var queued: [String] = []
     func run(_ js: String) {
         if pageReady { web.evaluateJavaScript(js) } else { queued.append(js) }
@@ -144,7 +146,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
                 self.web.evaluateJavaScript("window.__PLN&&__PLN.rideData(\(s))")
             }
         case "rideDone": geo.rideDone()
-        case "activity": RideLiveActivity.shared.handle(b)
+        case "activity": RideLiveActivity.shared.handle(b); CarRide.shared.page(b)
         case "pushAsk": if Permissions.shared.alreadyAsked { Push.shared.ask() } // first launch: asked in the launch sequence
         case "pushClear": Push.shared.clearBadge()
         case "wake":
