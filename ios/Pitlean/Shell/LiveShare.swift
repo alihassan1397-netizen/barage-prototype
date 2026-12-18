@@ -87,6 +87,26 @@ final class LiveShare {
         URLSession.shared.dataTask(with: r) { _, _, _ in DispatchQueue.main.async { done() } }.resume()
     }
 
+    /// Reads from the database as the signed-in rider (the CarPlay Live map: who is riding nearby). A token that is about to run
+    /// out is renewed first, but only while the page exists to take the new one (same rule as fix()).
+    func get(_ path: String, _ done: @escaping ([[String: Any]]?) -> Void) {
+        guard !cfg.uid.isEmpty, !cfg.tok.isEmpty, let u = URL(string: cfg.url + "/rest/v1/" + path) else { done(nil); return }
+        if cfg.exp > 0 && Date().timeIntervalSince1970 > cfg.exp - 60 {
+            if js != nil { refresh() }
+            done(nil); return
+        }
+        var r = URLRequest(url: u); r.timeoutInterval = 15
+        r.setValue(cfg.key, forHTTPHeaderField: "apikey")
+        r.setValue("Bearer " + cfg.tok, forHTTPHeaderField: "Authorization")
+        URLSession.shared.dataTask(with: r) { data, resp, _ in
+            let ok = (200..<300).contains((resp as? HTTPURLResponse)?.statusCode ?? 0)
+            let rows = ok ? (data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[String: Any]]) : nil
+            DispatchQueue.main.async { done(rows) }
+        }.resume()
+    }
+    var myId: String { cfg.uid }
+    var signedIn: Bool { !cfg.uid.isEmpty && !cfg.tok.isEmpty }
+
     /// Renews the sign-in (only needed when a locked ride outlasts the token, about an hour).
     private func refresh() {
         guard !refreshing, !cfg.rt.isEmpty, let u = URL(string: cfg.url + "/auth/v1/token?grant_type=refresh_token"),

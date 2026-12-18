@@ -2,100 +2,96 @@ import CarPlay
 import MapKit
 import UIKit
 
-/// Pitlean on the car screen (CarPlay "driving task" app). Two tabs:
-/// - Ride: speed, distance, ride time, max lean and idle, with Start ride / End ride
-/// - Petrol: the nearest petrol stations (same OpenStreetMap data as the app's blue pump dots), tap for directions
-/// Apple only lets driving-task apps use its standard templates: no custom drawing, no map of our own.
+/// Pitlean on the car screen (CarPlay "driving task" app): only the Live map (Ali 10:43Z Dec 18, "show live maps there only").
+/// Riders who are Visible on the Live map show as green pins around you, refreshed every few seconds; tap one for their
+/// name and directions to them.
+/// Apple lets driving-task apps show only its own map with pins (CPPointOfInterestTemplate, at most 12): our own 3D map
+/// can't be drawn on the car screen.
 final class CarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
     private var ui: CPInterfaceController?
     private var scene: CPTemplateApplicationScene?
-    private let ride = CPInformationTemplate(title: "Ride", layout: .twoColumn, items: [], actions: [])
-    private let fuel = CPPointOfInterestTemplate(title: "Petrol", pointsOfInterest: [], selectedIndex: NSNotFound)
-    private var tick: Timer?
-    private var shown: String = ""
+    private let live = CPPointOfInterestTemplate(title: "Live", pointsOfInterest: [], selectedIndex: NSNotFound)
+    private var timer: Timer?
+    private var names: [String: String] = [:]
+    private var shown = ""
+    private var busy = false
 
     func templateApplicationScene(_ s: CPTemplateApplicationScene, didConnect ui: CPInterfaceController) {
         self.ui = ui; scene = s
-        ride.tabTitle = "Ride"
-        ride.tabImage = UIImage(systemName: "gauge.with.dots.needle.67percent")
-        fuel.tabTitle = "Petrol"
-        fuel.tabImage = UIImage(systemName: "fuelpump.fill")
-        fuel.pointOfInterestDelegate = self
-        let tabs = CPTabBarTemplate(templates: [ride, fuel])
-        ui.setRootTemplate(tabs, animated: false, completion: nil)
-        CarRide.shared.changed = { [weak self] in self?.drawRide() }
-        drawRide()
-        // the ride clock moves every second even when no fix arrives
-        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.drawRide() }
-        RunLoop.main.add(t, forMode: .common); tick = t
-        PetrolNearby.shared.load { [weak self] in self?.drawFuel() }
+        ui.setRootTemplate(live, animated: false, completion: nil)
+        pull()
+        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.pull() }
+        RunLoop.main.add(t, forMode: .common); timer = t
     }
 
     func templateApplicationScene(_ s: CPTemplateApplicationScene, didDisconnectInterfaceController ui: CPInterfaceController) {
-        tick?.invalidate(); tick = nil
-        CarRide.shared.changed = nil
+        timer?.invalidate(); timer = nil
         self.ui = nil; scene = nil
     }
 
-    // MARK: Ride tab
+    private struct Rider { let id: String; let coord: CLLocationCoordinate2D; let riding: Bool; let metres: Double? }
 
-    private func drawRide() {
-        let n = CarRide.shared.now
-        var items: [CPInformationItem] = []
-        let acts: [CPTextButton]
-        if n.on {
-            let secs = max(0, Int(Date().timeIntervalSince(n.t0)))
-            let time = secs >= 3600 ? String(format: "%d:%02d:%02d", secs / 3600, secs / 60 % 60, secs % 60) : String(format: "%d:%02d", secs / 60, secs % 60)
-            items.append(CPInformationItem(title: "Speed", detail: "\(n.speed) km/h"))
-            items.append(CPInformationItem(title: "Distance", detail: String(format: "%.1f km", n.km)))
-            items.append(CPInformationItem(title: "Ride time", detail: time))
-            if let m = n.maxLean, m > 0 { items.append(CPInformationItem(title: "Max lean", detail: "\(m)°")) }
-            if let i = n.idleSince {
-                let s = max(0, Int(Date().timeIntervalSince(i)))
-                items.append(CPInformationItem(title: "Idle", detail: String(format: "%d:%02d", s / 60, s % 60)))
+    /// who is on the Live map right now (same table and rules as the app: public.live_pos, Visible riders, blocks respected)
+    private func pull() {
+        guard !busy else { return }
+        guard LiveShare.shared.signedIn else { show([], note: "Sign in to Pitlean on your iPhone to see riders"); return }
+        busy = true
+        LiveShare.shared.get("live_pos?select=user_id,lat,lng,riding,updated_at") { [weak self] rows in
+            guard let self else { return }
+            self.busy = false
+            guard let rows else { return }   // offline or sign-in being renewed: keep what's on screen
+            let me = LiveShare.shared.myId
+            let here = NativeGPS.shared.lastLocation
+            let fresh = Date().addingTimeInterval(-15 * 60)
+            var list: [Rider] = []
+            for r in rows {
+                guard let id = r["user_id"] as? String, id != me,
+                      let lat = (r["lat"] as? NSNumber)?.doubleValue, let lng = (r["lng"] as? NSNumber)?.doubleValue else { continue }
+                if let u = r["updated_at"] as? String, let d = Self.date(u), d < fresh { continue }
+                let c = CLLocationCoordinate2D(latitude: lat, longitude: lng)
+                list.append(Rider(id: id, coord: c, riding: r["riding"] as? Bool ?? false,
+                                  metres: here.map { $0.distance(from: CLLocation(latitude: lat, longitude: lng)) }))
             }
-            if n.demo { items.append(CPInformationItem(title: "Demo ride", detail: "Not saved")) }
-            acts = [CPTextButton(title: "End ride", textStyle: .cancel) { [weak self] _ in self?.askStop() }]
-        } else {
-            items.append(CPInformationItem(title: "Ready to ride", detail: "Tap Start ride. Your ride is recorded and saved to your Pitlean profile."))
-            acts = [CPTextButton(title: "Start ride", textStyle: .confirm) { _ in CarRide.shared.start() }]
+            // the 12 closest (Apple's limit), riders on the move first among equals
+            list.sort { ($0.metres ?? .infinity) < ($1.metres ?? .infinity) }
+            let top = Array(list.prefix(12))
+            self.names(for: top.map(\.id)) { self.show(top, note: nil) }
         }
-        // only touch the template when something on screen changed
-        let key = items.map { "\($0.title ?? "")=\($0.detail ?? "")" }.joined(separator: "|") + acts.map(\.title).joined()
+    }
+
+    /// usernames, fetched once per rider
+    private func names(for ids: [String], _ done: @escaping () -> Void) {
+        let want = ids.filter { names[$0] == nil }
+        guard !want.isEmpty else { done(); return }
+        LiveShare.shared.get("profiles?select=id,username&id=in.(\(want.joined(separator: ",")))") { [weak self] rows in
+            for r in rows ?? [] { if let id = r["id"] as? String, let u = r["username"] as? String { self?.names[id] = u } }
+            done()
+        }
+    }
+
+    private func show(_ list: [Rider], note: String?) {
+        let key = (note ?? "") + list.map { "\($0.id)\(String(format: "%.4f,%.4f", $0.coord.latitude, $0.coord.longitude))\($0.riding)\(names[$0.id] ?? "")" }.joined()
         guard key != shown else { return }
         shown = key
-        ride.items = items
-        ride.actions = acts
-    }
-
-    /// a ride is never ended by one stray tap: the car screen asks first (like the phone's slide to stop)
-    private func askStop() {
-        let a = CPAlertTemplate(titleVariants: ["End and save this ride?", "End ride?"], actions: [
-            CPAlertAction(title: "End ride", style: .destructive) { [weak self] _ in
-                CarRide.shared.stop(); self?.ui?.dismissTemplate(animated: true, completion: nil)
-            },
-            CPAlertAction(title: "Keep riding", style: .cancel) { [weak self] _ in
-                self?.ui?.dismissTemplate(animated: true, completion: nil)
-            }
-        ])
-        ui?.presentTemplate(a, animated: true, completion: nil)
-    }
-
-    // MARK: Petrol tab
-
-    private func drawFuel() {
-        let list = PetrolNearby.shared.near.prefix(12)
-        fuel.setPointsOfInterest(list.map { s in
-            let item = MKMapItem(placemark: MKPlacemark(coordinate: s.coord))
-            item.name = s.title
-            let p = CPPointOfInterest(location: item, title: s.title, subtitle: s.distText, summary: s.brand.isEmpty ? nil : s.brand,
-                                      detailTitle: s.title, detailSubtitle: s.distText, detailSummary: s.brand.isEmpty ? "Petrol station" : s.brand,
-                                      pinImage: UIImage(systemName: "fuelpump.circle.fill")?.withTintColor(.systemBlue, renderingMode: .alwaysOriginal))
+        if list.isEmpty {
+            live.setPointsOfInterest([], selectedIndex: NSNotFound)
+            return
+        }
+        let green = UIColor(red: 0.2, green: 0.85, blue: 0.45, alpha: 1)
+        let pin = Self.dot(green), idle = Self.dot(UIColor(white: 0.75, alpha: 1))
+        live.setPointsOfInterest(list.map { r in
+            let name = names[r.id].map { "@" + $0 } ?? "Rider"
+            let state = r.riding ? "Riding" : "On the map"
+            let dist = r.metres.map { $0 < 1000 ? "\(Int(($0 / 10).rounded() * 10)) m away" : String(format: "%.1f km away", $0 / 1000) }
+            let sub = [state, dist].compactMap { $0 }.joined(separator: " · ")
+            let item = MKMapItem(placemark: MKPlacemark(coordinate: r.coord)); item.name = name
+            let p = CPPointOfInterest(location: item, title: name, subtitle: sub, summary: nil,
+                                      detailTitle: name, detailSubtitle: sub, detailSummary: nil, pinImage: r.riding ? pin : idle)
             p.primaryButton = CPTextButton(title: "Apple Maps", textStyle: .confirm) { [weak self] _ in
-                self?.open("maps://?daddr=\(s.coord.latitude),\(s.coord.longitude)&dirflg=d")
+                self?.open("maps://?daddr=\(r.coord.latitude),\(r.coord.longitude)&dirflg=d")
             }
             p.secondaryButton = CPTextButton(title: "Waze", textStyle: .normal) { [weak self] _ in
-                self?.open("waze://?ll=\(s.coord.latitude),\(s.coord.longitude)&navigate=yes")
+                self?.open("waze://?ll=\(r.coord.latitude),\(r.coord.longitude)&navigate=yes")
             }
             return p
         }, selectedIndex: NSNotFound)
@@ -105,11 +101,18 @@ final class CarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
         guard let u = URL(string: s) else { return }
         scene?.open(u, options: nil, completionHandler: nil)
     }
-}
 
-extension CarPlayScene: CPPointOfInterestTemplateDelegate {
-    /// the driver moved the map: show the stations around the new spot
-    func pointOfInterestTemplate(_ t: CPPointOfInterestTemplate, didChangeMapRegion region: MKCoordinateRegion) {
-        PetrolNearby.shared.load(around: CLLocation(latitude: region.center.latitude, longitude: region.center.longitude)) { [weak self] in self?.drawFuel() }
+    /// a glowing dot like the riders on the app's Live map
+    private static func dot(_ c: UIColor) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 28, height: 28)).image { ctx in
+            let g = ctx.cgContext
+            g.setFillColor(c.withAlphaComponent(0.28).cgColor); g.fillEllipse(in: CGRect(x: 0, y: 0, width: 28, height: 28))
+            g.setFillColor(UIColor.white.cgColor); g.fillEllipse(in: CGRect(x: 6, y: 6, width: 16, height: 16))
+            g.setFillColor(c.cgColor); g.fillEllipse(in: CGRect(x: 8, y: 8, width: 12, height: 12))
+        }
     }
+
+    private static let iso: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f }()
+    private static let iso2 = ISO8601DateFormatter()
+    private static func date(_ s: String) -> Date? { iso.date(from: s) ?? iso2.date(from: s) }
 }

@@ -26,9 +26,6 @@
     /* taps on the ride Live Activity (Dynamic Island / Lock Screen): 'ride' or 'end' (pl/activity.js) */
     _act: [],
     open(what) { if (this.onOpen) this.onOpen(what); else this._act.push(what); },
-    /* CarPlay buttons (Start ride / End ride on the car screen): 'start' | 'resume' | 'stop' | 'resume-stop' (pl/carplay.js) */
-    _car: [],
-    car(cmd) { if (this.onCar) this.onCar(cmd); else this._car.push(cmd); },
     /* push notifications: the native app hands over its device token and taps on notifications (pl/push.js) */
     _tok: null, _open: [],
     pushToken(t) { this._tok = t; if (this.onPushToken) this.onPushToken(t); },
