@@ -1833,6 +1833,25 @@ function genTrack(rand,dest,top,lmax,from=0){
   for(let i=0;i<N;i++){if(i)t+=100/Math.max(4,v[i]/3.6);out.push([+pts[i][0].toFixed(5),+pts[i][1].toFixed(5),Math.round(t),Math.round(v[i]),Math.round(lean[i]*sc)])}
   out[ip][3]=Math.round(top);return out}
 function rideStats(r){const tr=r.track;let km=0;for(let i=1;i<tr.length;i++)km+=hav(tr[i-1],tr[i]);r.km=+(km/1000).toFixed(1);r.secs=tr.length?tr[tr.length-1][2]:0;r.top=Math.max(0,...tr.map(p=>p[3]));r.leanR=Math.max(0,...tr.map(p=>p[4]));r.leanL=Math.max(0,...tr.map(p=>-p[4]));r.avg=r.secs?r.km/(r.secs/3600):0;return r}
+/* Ali 14:51Z Dec 18: "even though there is a turn the lean is not recorded properly". The phone's gravity estimate sags in a
+   steady corner (the felt force points down the bike), the page gets no sensor data while the phone is locked, and a phone in
+   a pocket has no mount at all, so his rides showed ~0-5 deg through roundabouts that his own G-force trace put at ~20 deg.
+   Lean now comes from turn physics: lean = atan(v^2 * curvature / g). Curvature is measured along the GPS track (a window of
+   ~10-30 m each side), which works wherever the phone is. A live gyro value (stored in p[4]) is kept only where it agrees and
+   is a bit sharper. + = right, - = left. */
+function gpsLean(tr){const n=tr.length,out=new Array(n).fill(0),cum=[0];for(let i=1;i<n;i++)cum[i]=cum[i-1]+hav(tr[i-1],tr[i]);
+  const brg=(a,b)=>Math.atan2((b[1]-a[1])*Math.cos(a[0]*D2R),b[0]-a[0]);
+  for(let i=0;i<n;i++){const v=(tr[i][3]||0)/3.6;if(v<3)continue;const W=Math.max(10,Math.min(30,v*.9));let j=i,k=i;
+    while(j>0&&cum[i]-cum[j]<W&&tr[i][2]-tr[j-1][2]<=6)j--;while(k<n-1&&cum[k]-cum[i]<W&&tr[k+1][2]-tr[i][2]<=6)k++;
+    const a=cum[i]-cum[j],b=cum[k]-cum[i];if(a<W*.5||b<W*.5)continue;let d=brg(tr[i],tr[k])-brg(tr[j],tr[i]);d=Math.atan2(Math.sin(d),Math.cos(d));
+    out[i]=Math.max(-60,Math.min(60,Math.atan(v*v*(d/((a+b)/2))/9.81)*R2D))}
+  return out.map((x,i)=>(out[i-1]??x)*.25+x*.5+(out[i+1]??x)*.25)}
+function leanMerge(tr){const g=gpsLean(tr);return tr.map((p,i)=>{const s=+p[4]||0,q=g[i],live=Math.sign(s)===Math.sign(q)&&Math.abs(s)>=Math.abs(q)&&Math.abs(s)<=Math.abs(q)*1.25+4;return Math.round(live?s:q)})}
+/* ride track with the fixed lean in p[4] (rides recorded from now on carry lv:1 and already have it) */
+const LEANFIX=new WeakMap();
+function leanTrack(r){const tr=r.track||[];if(r.lv||r.sample||tr.length<3)return tr;let t=LEANFIX.get(r);if(t&&t.n===tr.length)return t.tr;const L=leanMerge(tr);t={n:tr.length,tr:tr.map((p,i)=>{const q=p.slice();q[4]=L[i];return q})};LEANFIX.set(r,t);return t.tr}
+/* rides saved before the fix: max lean from the fixed track (old sensor values kept in leanS, nothing else changes) */
+function leanFixRides(){if(!S||!S.rides)return;let ch=0;for(const r of S.rides){if(r.lv||r.lean2||r.demo||r.sample||!r.track||r.track.length<3)continue;const tr=leanTrack(r);let L=0,Rr=0;for(const p of tr){if((p[3]||0)<15)continue;L=Math.max(L,-p[4]);Rr=Math.max(Rr,p[4])}r.leanS=[r.leanL||0,r.leanR||0];r.leanL=Math.round(L);r.leanR=Math.round(Rr);r.lean2=1;ch=1}if(ch)save()}
 /* Ali 10:10Z Dec 17: no Pause button. A ride notices by itself when you stand still (stayed within 40 m for a minute or more),
    shows "Idle" live, and the ride history shows the idle time and each idle stop. Worked out from the track, so older rides get it too. */
 const IDLE_MIN=60,IDLE_R=40;
@@ -2304,7 +2323,7 @@ const ZOOMS=[[.9,'S'],[1,'M'],[1.12,'L'],[1.25,'XL']];
 /* Ali 18:46Z Dec 15: no App size setting any more (CSS zoom broke touch, maps and animations). The whole app is drawn a bit
    smaller, between the old S and M, through the viewport scale (see the viewport meta), which the browser handles natively. */
 function applyZoom(){document.documentElement.style.zoom='';document.documentElement.classList.remove('zbig');requestAnimationFrame(()=>{window.dockLens&&dockLens();dispatchEvent(new Event('resize'))})}
-function render(){theme();if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;applyZoom()}liveBadge();dmBadge();({home:rHome,rides:rRides,live:rLive,chats:rChats,garage:rGarage,riders:rRiders})[VIEW]()}
+function render(){theme();try{leanFixRides()}catch(_){}if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;applyZoom()}liveBadge();dmBadge();({home:rHome,rides:rRides,live:rLive,chats:rChats,garage:rGarage,riders:rRiders})[VIEW]()}
 
 
 /* bar: iOS 26 style tab bar (Ali's recording). Rest: dark pill under the active tab. Press/drag: pill swells into a clear lens that magnifies what's under it */
@@ -2845,7 +2864,7 @@ function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&ri
   ${IDL.stops.length?`<h2>Idle stops <small>${IDL.stops.length} · ${idleTxt(IDL.idle)}</small></h2><div class="lapl idll">${IDL.stops.map((x,i)=>`<div><span>Stop ${i+1}</span><b>${hm(new Date(r.t0+x.at*1000))}</b><em>${idleTxt(x.s)}</em></div>`).join('')}</div>`:''}
   ${phGrid(r)}
   ${PROK&&r.track&&r.track.some(p=>p[5]>5)?`<h2>G-force</h2><div class="gch ucard"><canvas></canvas></div>`:''}
-  ${PROK&&r.track&&r.track.some(p=>p[4])?`<h2>Lean angle</h2><div class="lch ucard"><div class="lgg">${lgGauge()}</div><div class="lgt">Max lean · drag the graph</div><div class="lgc"><canvas></canvas></div></div>`:''}
+  ${PROK&&r.track&&r.track.length>2?`<h2>Lean angle</h2><div class="lch ucard"><div class="lgg">${lgGauge()}</div><div class="lgt">Max lean · drag the graph</div><div class="lgc"><canvas></canvas></div></div>`:''}
   ${PROK&&r.laps&&r.laps.length?(()=>{const bst=Math.min(...r.laps);return `<h2>Laps <small>${r.laps.length} · best ${lapF(bst)}</small></h2><div class="lapl">${r.laps.map((x,i)=>`<div class="${x===bst?'best':''}"><span>Lap ${i+1}</span><b>${lapF(x)}</b><em>${x===bst?'Best':'+'+(x-bst).toFixed(1)+' s'}</em></div>`).join('')}</div>`})():''}`,
   {cls:'rlpg',bar:false,down:true,wire:m=>{rbPickWire(m,r);window.PRO&&PRO.wire(m,[r]);
    rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);try{rlFull($('#rMap',m),rideMap)}catch(_){}{const mv=rideMap;setTimeout(()=>{if(rideMap!==mv||mv.dead)return;mv.resize&&mv.resize();mv.o.fit();try{routeDraw(mv,r)}catch(_){}},80)}countUp(m,'.rlst .cu',900,180);try{gChart(m,r)}catch(_){}
@@ -3536,7 +3555,13 @@ function snsFrame(){if(R.mc&&R.mc.s&&R.mc.f)return R.mc;const u=R.u;if(!u)return
 function snsTilt(gr,fr){return Math.max(-70,Math.min(70,-Math.atan2(dot(gr,fr.s),dot(gr,fr.u))*R2D))}
 function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.lastT=now;if(!(dt>0&&dt<.2))dt=.016;
   const gr=snsGrav(e,dt);if(!gr)return;
+  /* Ali 14:51Z Dec 18 (lean not recorded in turns): turn physics, lean = atan(v * yaw rate / g). Yaw rate = gyro turn rate about
+     "up", so it works with the phone in a mount, a pocket or a bag. Its direction is checked against the GPS heading (onFix). */
+  const wr=e.rotationRate;let ph=null;if(!R.test&&wr&&wr.alpha!=null&&isFinite(wr.alpha)){const yw=-dot([wr.beta,wr.gamma,wr.alpha],gr)*snsSign()*D2R;/* + = turning clockwise (right) */
+    SNS.yf=(SNS.yf||0)+(yw-(SNS.yf||0))*Math.min(1,dt/.12);if(R.speed>2)ph=Math.max(-60,Math.min(60,Math.atan(R.speed*SNS.yf*(SNS.yd||1)/9.81)*R2D))}
+  const phw=ph==null?0:Math.max(0,Math.min(1,(R.speed-3)/3));
   /* no mount calibration: learn "upright" from the first second the phone sits still */
+  if(!R.u&&phw>0){if(!R.senOK){R.senOK=true;senChip()}R.gyro=true;gFeed(e);R.lean+=(ph-R.lean)*Math.min(1,dt/.05);leanMax();return}
   if(!R.u){R.cal.push(gr);if(R.cal.length>60)R.cal.shift();if(R.cal.length>=60){const mu=norm(R.cal.reduce((a,v)=>[a[0]+v[0],a[1]+v[1],a[2]+v[2]],[0,0,0]));let w=0;for(const v of R.cal)w=Math.max(w,Math.acos(Math.min(1,dot(v,mu)))*R2D);if(!R.calBest||w<R.calBest.w)R.calBest={w,u:mu};if(w<2.5){R.u=mu;R.lean=0;$('#calOv')?.classList.remove('on')}}return}
   const fr=snsFrame();if(!fr)return;if(!R.senOK){R.senOK=true;senChip()}R.gyro=true;gFeed(e);
   if(R.mcChk&&R.mcChk.length<60&&R.speed<1){R.mcChk.push(Math.acos(Math.min(1,dot(gr,fr.u)))*R2D);if(R.mcChk.length===60&&Math.min(...R.mcChk)>25)toast('The phone sits at a new angle in the mount. Tap Calibrate for an accurate lean')}
@@ -3552,6 +3577,7 @@ function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.las
      offset from a slightly crooked mount or calibration is learned out over ~3 s. Never learned when stopped (side stand). */
   if(!R.test&&!still&&R.speed>4&&w&&w.alpha!=null){const yaw=Math.abs(dot([w.beta,w.gamma,w.alpha],gr));if(yaw<4&&Math.abs(tg-SNS.off)<8&&Math.abs(HUD.g[0])<.08)SNS.off+=(tg-SNS.off)*Math.min(1,dt/3)}
   SNS.off=Math.max(-8,Math.min(8,SNS.off||0));tg-=SNS.off;
+  if(phw>0)tg=tg*(1-phw)+ph*phw;
   /* response (Ali 07:43Z Dec 16: "still delayed and slow"): fused gravity is already smooth, so only a light filter */
   const tau=R.test?.03:still?.07:.03,step=(tg-R.lean)*Math.min(1,dt/tau),lim=300*dt;R.lean+=Math.max(-lim,Math.min(lim,step));
   R.lean=Math.max(-70,Math.min(70,R.lean));if(R.test){R.maxL=Math.max(R.maxL,-R.lean);R.maxR=Math.max(R.maxR,R.lean)}else leanMax()}
@@ -3679,6 +3705,7 @@ function onFix(p){const c=p.coords,t=p.timestamp,pt=[c.latitude,c.longitude];con
     R.glitch=0;
     if(gap){spd=spd!=null&&spd<70?spd:0;if(imp<75)R.dist+=d}
     else{if(spd==null)spd=imp;if(Math.abs(spd-R.speed)>12*dt+6&&Math.abs(spd-imp)>Math.max(5,imp*.3))spd=R.speed;R.accel=(spd-R.speed)/dt;
+      if(R.gyro&&c.heading!=null&&R.lastHead!=null&&spd>5&&dt<2.5){const hr=angd(R.lastHead,c.heading)/dt;if(Math.abs(hr)>6&&Math.abs(SNS.yf||0)*R2D>4){SNS.yv=Math.max(-20,Math.min(20,(SNS.yv||0)+(Math.sign(hr)===Math.sign(SNS.yf)?1:-1)));if(Math.abs(SNS.yv)>=4)SNS.yd=Math.sign(SNS.yv)}}
       if(!R.gyro&&c.heading!=null&&R.lastHead!=null&&spd>3){const w=angd(R.lastHead,c.heading)*D2R/dt;R.lean=.6*R.lean+.4*(Math.atan(spd*w/9.81)*R2D);leanMax()}
       if(d>3&&d<3000&&imp<90){R.dist+=d}}}
   R.here=pt;R.lastHead=c.heading;R.speed=Math.max(0,spd||0);walkFix(pt,t,c.accuracy);try{window.plFix&&window.plFix(pt[0],pt[1],R.speed,c.heading,c.accuracy,R.demo)}catch(_){}
@@ -3915,7 +3942,7 @@ function rideResume(sn){if(R.on||(window.PL&&!PL.canRide()))return;const last=sn
   try{recOpen();recStart(false).then(()=>{fill();rideSnap();toast('Ride picked up where it stopped')})}catch(_){}}
 function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Sensor test ended. Nothing saved');return}const b=bike(R.restoreBike&&S.bikes.some(x=>x.id===R.restoreBike)?R.restoreBike:RIDEBIKE)||bike();
   if(R.pts.length<3||R.dist<50){rideSnapClear();/* Ali 12:02Z Dec 16: no full screen for this, just a pill from the bottom *//* Ali 12:02Z: fade to black, quickly fade back in on the Live map, then the pill */{const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#000;z-index:95;opacity:0;transition:opacity .26s ease;pointer-events:auto';document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity='1');setTimeout(()=>{$('#rec').classList.remove('on');document.body.classList.remove('recup');document.body.style.overflow='';try{go('live')}catch(_){render()}f.style.transition='opacity .38s ease';f.style.opacity='0';setTimeout(()=>{f.remove();pill('Ride too short to save')},300)},300)}return}
-  const r={id:rid(),bike:b.id,t0:R.t0,track:R.pts,demo:R.demo?1:0,sample:R.demo?1:0};rideStats(r);r.top=Math.max(r.top,Math.round(R.top));r.leanL=Math.max(r.leanL,Math.round(R.maxL));r.leanR=Math.max(r.leanR,Math.round(R.maxR));if(R.gMax>.05)r.g=+R.gMax.toFixed(2);{let gm=0;for(const p of R.pts)if(p[5]>gm)gm=p[5];if(gm>5)r.g=+(gm/100).toFixed(2)}if(R.mode==='track'){r.mode='track';r.laps=R.laps.slice()}
+  /* Ali 14:51Z Dec 18: lean from turn physics along the track (see gpsLean); live sensor peaks no longer set the max */if(!R.demo){try{const L=leanMerge(R.pts);R.pts.forEach((p,i)=>{p[4]=L[i]})}catch(_){}}const r={id:rid(),bike:b.id,t0:R.t0,track:R.pts,demo:R.demo?1:0,sample:R.demo?1:0,lv:R.demo?0:1};rideStats(r);r.top=Math.max(r.top,Math.round(R.top));if(R.demo){r.leanL=Math.max(r.leanL,Math.round(R.maxL));r.leanR=Math.max(r.leanR,Math.round(R.maxR))}else{let L=0,Q=0;for(const p of R.pts){if((p[3]||0)<15)continue;L=Math.max(L,-p[4]);Q=Math.max(Q,p[4])}r.leanL=Math.round(L);r.leanR=Math.round(Q)}if(R.gMax>.05)r.g=+R.gMax.toFixed(2);{let gm=0;for(const p of R.pts)if(p[5]>gm)gm=p[5];if(gm>5)r.g=+(gm/100).toFixed(2)}if(R.mode==='track'){r.mode='track';r.laps=R.laps.slice()}
   const st=r.track[0];const far=r.track.reduce((m,p)=>hav(st,p)>hav(st,m)?p:m,st);let pl=null,best=1500;for(const p of S.places){if(hav([p.lat,p.lng],st)<1500)continue;for(const q of r.track){const d=hav([p.lat,p.lng],q);if(d<best){best=d;pl=p}}}if(!pl){pl={id:'pl-'+rid(),name:R.mode==='track'?'Track day':'',lat:far[0],lng:far[1]};if(!r.demo)S.places.push(pl)}r.place=r.demo?null:pl.id;
   /* Ali 03:31Z Dec 16: demo rides never go into the ride history. The summary still shows, it just isn't saved */
   if(r.demo){rideSheet.tmp=r}else{S.rides.push(r);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}save();rideSnapClear()}selDay=ymd(new Date(r.t0));calM=null;$('#rec').classList.remove('on');document.body.style.overflow='';go('home');rideDone(r)}
@@ -5331,7 +5358,7 @@ window.BRG_HUD=()=>HUD;
    One drawing routine for both: labels inside the card, drag a finger sideways = the moment under it (time, G, speed, lean),
    tap = full screen chart with pinch / double tap / +- zoom and an overview strip. The lean chart also has a bike lean gauge
    (Ali's rider art, lr7) that tilts to the lean under the finger. kind 'g' = total G (p[5]/100), 'lean' = signed lean (p[4], - = left). */
-function gData(r,kind){kind=kind||'g';const ix=kind==='lean'?4:5;const tr=(r.track||[]).filter(p=>p[ix]!=null);if(tr.length<2)return null;const t0=tr[0][2],t1=Math.max(t0+1,tr[tr.length-1][2]);
+function gData(r,kind){kind=kind||'g';const ix=kind==='lean'?4:5;const tr=(kind==='lean'?leanTrack(r):(r.track||[])).filter(p=>p[ix]!=null);if(tr.length<2)return null;const t0=tr[0][2],t1=Math.max(t0+1,tr[tr.length-1][2]);
   const v=kind==='lean'?(p=>p[4]):(p=>p[5]/100);let vm=0,im=0;tr.forEach((p,i)=>{const a=Math.abs(v(p));if(a>vm){vm=a;im=i}});return{kind,tr,t0,t1,v,vm,im,gm:kind==='g'?vm*100:0}}
 function gIdx(D,t){const a=D.tr;let lo=0,hi=a.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m][2]<t)lo=m;else hi=m}return Math.abs(a[lo][2]-t)<=Math.abs(a[hi][2]-t)?lo:hi}
 function gLeanAt(D,t){const a=D.tr;let lo=0,hi=a.length-1;if(t<=a[0][2])return a[0][4]||0;if(t>=a[hi][2])return a[hi][4]||0;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m][2]<t)lo=m;else hi=m}const k=(t-a[lo][2])/((a[hi][2]-a[lo][2])||1);return (a[lo][4]||0)+((a[hi][4]||0)-(a[lo][4]||0))*k}
@@ -5377,14 +5404,16 @@ function lgSet(el,L){if(!el)return;L=isFinite(L)?Math.max(-60,Math.min(60,L)):0;
 function gChart(m,r){[['.gch','g'],['.lch','lean']].forEach(([sel,kind])=>{const box=m.querySelector(sel);if(!box)return;const cv=box.querySelector('canvas'),D=gData(r,kind);if(!D)return;let geo=null,cur=null,ct=null;const lg=box.querySelector('.lgg');
   const draw=()=>{geo=gDraw(cv,D,{cur,ct,nobub:!!lg})||geo;if(lg){const p=D.tr[cur!=null?cur:D.im];lgTo(lg,cur!=null?gLeanAt(D,ct):D.v(D.tr[D.im]));const t=box.querySelector('.lgt');if(t)t.textContent=cur!=null?`${clock(p[2]-D.t0)} · ${p[3]|0} km/h${p[5]!=null?' · '+(p[5]/100).toFixed(2)+' G':''}`:'Max lean · drag the graph'}};draw();
   if(box._gw)return;box._gw=1;gScrub(cv,D,()=>geo,(i,t)=>{cur=i;ct=t;draw()},()=>gZoom(r,D));
+  /* Ali 14:52Z Dec 18: a tap anywhere on the Lean / G-force card opens the full page (the graph itself already did) */
+  box.classList.add('gtap');box.addEventListener('click',e=>{if(e.target.closest('canvas'))return;gZoom(r,D)});
 })}
 const GZ_PLAY='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l10.7-6.8a1 1 0 0 0 0-1.72L9.5 4.34A1 1 0 0 0 8 5.2z" fill="currentColor"/></svg>',GZ_PAUSE='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.3" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3" fill="currentColor"/></svg>';
 /* full screen chart: pinch or double tap to zoom in time, overview strip to move, one finger = details (+ lean gauge for lean) */
 function gZoom(r,D){const old=document.getElementById('gzv');old&&old.remove();const LN=D.kind==='lean',ov=document.createElement('div');ov.id='gzv';if(LN)ov.className='lean';
   ov.innerHTML=`<div class="gzt"><div><b>${LN?'Lean angle':'G-force'}</b><span>Pinch or double tap to zoom · drag to see details</span></div><button class="gzx" aria-label="Close">✕</button></div>
   ${r.track&&r.track.length>1?'<div class="gzm mapc"><i class="gzd"></i></div>':''}
-  ${LN?`<div class="lgg big">${lgGauge()}</div>`:''}
-  <div class="gzr"><div><b class="gzT">–</b><span>Time</span></div><div><b class="gzV">–</b><span>${LN?'Lean':'G-force'}</span></div><div><b class="gzS">–</b><span>Speed</span></div><div><b class="gzO">–</b><span>${LN?'G-force':'Lean'}</span></div></div>
+  ${LN?'<div class="gzmid">':''}<div class="gzr"><div><b class="gzT">–</b><span>Time</span></div><div><b class="gzV">–</b><span>${LN?'Lean':'G-force'}</span></div><div><b class="gzS">–</b><span>Speed</span></div><div><b class="gzO">–</b><span>${LN?'G-force':'Lean'}</span></div></div>
+  ${LN?`<div class="lgg big">${lgGauge()}</div></div>`:''}
   <div class="gzc"><canvas></canvas></div><div class="gzp"><button class="gzpl" type="button" aria-label="Play ride">${GZ_PLAY}</button><div class="gzo"><canvas></canvas><i></i></div><button class="gzsp" type="button" aria-label="Replay speed">1x</button></div>`;
   document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));const cv=ov.querySelector('.gzc canvas'),oc=ov.querySelector('.gzo canvas'),win=ov.querySelector('.gzo i'),lg=ov.querySelector('.lgg');
   const full=D.t1-D.t0,minSpan=Math.min(full,Math.max(8,full/400));let v0=D.t0,v1=D.t1,cur=null,ct=null,geo=null;
@@ -5627,6 +5656,14 @@ body[data-tag="5"] .m3rl b{-webkit-text-stroke:0;color:#0b0b0d;font-style:italic
 #gzv.lean .lgg.big{width:min(150px,40%);padding-bottom:36px;margin:0 auto 6px}
 #gzv .lgg.big{width:min(200px,50%);margin:-6px auto 8px;padding-bottom:40px;position:relative}
 #gzv.lean .gzr.top>div:nth-child(2) b{color:var(--acc,#ff2d3d)}
+/* Ali 14:52Z Dec 18: lean page = the 4 numbers as a 2x2 block on the left, a big rider on the right */
+#gzv.lean .gzmid{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+#gzv.lean .gzmid .gzr{flex:0 0 42%;grid-template-columns:1fr 1fr;margin:0;gap:8px}
+#gzv.lean .gzmid .gzr>div{padding:13px 4px}
+#gzv.lean .gzmid .lgg.big{flex:1 1 0;min-width:0;width:auto;margin:-30px 0 0;padding-bottom:44px}
+#gzv.lean .gzmid .lgg.big .lgs{width:118%;margin:0 -9%;max-width:none}
+#gzv.lean .gzmid .lgg.big .lgn b{font-size:34px}
+.gtap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mapc.rlmap{cursor:zoom-in}
 .mapc.rlmap .rlx{position:absolute;right:10px;top:10px;z-index:3;width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:rgba(14,14,16,.75);color:#fff;pointer-events:none}
 .mapc.rlmap:not(.full) .mapctl,.mapc.rlmap:not(.full) .mapattr,.mapc.rlmap:not(.full) .mback,.mapc.rlmap .msrch,.mapc.rlmap.full .rlx{display:none!important}
