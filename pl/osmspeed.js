@@ -392,7 +392,7 @@
         // Same look as rider-reported cameras (Ali 09:22Z Dec 16): below z11.5 a small glowing dot that keeps
         // shrinking as you zoom out (12px * --rz, see index.html cz()); only at street level (z15.5, Ali 09:23Z)
         // it turns into a small camera icon. Never cut off. Tap = road speed limit card.
-        const Z = ['zoom'], RZ = (g, a, b) => ['interpolate', ['exponential', 1.464], Z, 3, g, 8.41, a, 11.5, b];   // g = globe size (z3)
+        const Z = ['zoom'], RZ = (g, a, b) => ['interpolate', ['exponential', 1.464], Z, 3, g, 8.41, a, 11.5, b * .55, 13.8, b * .7, 15.3, b];   // Ali 05:49Z Dec 18: smaller at city zoom so dots aren't mistaken for riders   // g = globe size (z3)
         const dotOp = ['interpolate', ['linear'], Z, 15.35, 1, 15.65, 0], icOp = ['interpolate', ['linear'], Z, 15.35, 0, 15.65, 1];
         if (!m.getLayer('plosmcamg')) m.addLayer({ id: 'plosmcamg', type: 'circle', source: 'plosmcam', maxzoom: 15.7,
           paint: { 'circle-color': ['get', 'c'], 'circle-radius': RZ(.6, 2.8, 9.1), 'circle-blur': 1, 'circle-opacity': ['interpolate', ['linear'], Z, 15.35, .55, 15.65, 0], 'circle-pitch-scale': 'viewport' } });

@@ -109,7 +109,7 @@
         const dotOp = ['interpolate', ['linear'], Z, 3, .9, 6, 1, ICON - .15, 1, ICON + .15, 0];
         const glowOp = ['interpolate', ['linear'], Z, 3, .2, 6, .3, 8.41, .4, 11.5, .55, ICON - .15, .55, ICON + .15, 0];
         // camera dot sizes from z8.4 (12px * --rz, see index.html cz()), smaller still below that
-        const R = (g, a, b) => ['interpolate', ['exponential', 1.464], Z, 3, g, 8.41, a, 11.5, b];
+        const R = (g, a, b) => ['interpolate', ['exponential', 1.464], Z, 3, g, 8.41, a, 11.5, b * .55, 13.8, b * .7, 15.3, b];   // Ali 05:49Z Dec 18: smaller at city zoom so dots aren't mistaken for riders
         if (!m.getLayer('plfuelg')) m.addLayer({ id: 'plfuelg', type: 'circle', source: 'plfuel', maxzoom: ICON + .2,
           paint: { 'circle-color': ['interpolate', ['linear'], Z, 5, '#5b9bff', 8.41, '#3b82f6'], 'circle-radius': R(.6, 2.8, 9.1), 'circle-blur': 1, 'circle-opacity': glowOp, 'circle-pitch-scale': 'viewport' } }, before);
         if (!m.getLayer('plfueld')) m.addLayer({ id: 'plfueld', type: 'circle', source: 'plfuel', maxzoom: ICON + .2,
