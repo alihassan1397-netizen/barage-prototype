@@ -1,7 +1,7 @@
 /* Launch screen (Ali, Dec 18).
-   - Not signed in on a phone: the logo animation plays once (red arrows spin counter-clockwise and draw the ring, the
-     hand fades up), then lifts away to the sign-up screen. Picked version "D3" (previews/launch/ccw/D3-final.mp4).
-   - Signed in: no animation, just the loading cover (#plBoot) with a small logo and a funny line until the app is ready.
+   - Phones: one of Ali's 2 s launch clips plays (pl/launch/v/); first run before sign-up is always 07 Lean Angle,
+     after that a different clip every launch.
+   - Under it, until the app is ready: the loading cover (#plBoot) with a small logo and a funny line.
    - Still loading after 2 s: "Trying to connect…" near the bottom. Not in the iPhone app, which opens offline.
    Runs right after #plBoot in <body>, before the app's own scripts. PLLaunch.done(cover) fades the cover out. */
 (function () {
@@ -28,8 +28,8 @@
     'font:600 13px Inter,system-ui,sans-serif;color:#8d8d96;opacity:0;transition:opacity .4s}#plBoot .pllc.on{opacity:1}' +
     '#plBoot .pllc b{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e81824;margin-right:8px;vertical-align:1px;animation:pllp 1s ease-in-out infinite}' +
     '@keyframes pllp{50%{opacity:.25}}' +
-    '#plLa{position:fixed;inset:0;z-index:460;background:#050506;display:grid;place-items:center}' +
-    '#plLa .plli{position:relative;width:200px;height:200px}';
+    '#plLa{position:fixed;inset:0;z-index:460;background:#000;transition:opacity .28s ease}#plLa.out{opacity:0;pointer-events:none}' +
+    '#plLa video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}#plLa.on video{opacity:1}';
   d.head.appendChild(st);
   var img = function (n) { return 'pl/launch/' + n + '.webp?v=1'; };
   var CIRC = '<svg viewBox="0 0 1024 1024"><circle cx="511" cy="496" r="338" fill="none" stroke="#fff" stroke-width="17" pathLength="360"/></svg>';
@@ -69,32 +69,39 @@
     }
   };
 
-  /* ---------- logo animation, only when nobody is signed in ---------- */
-  if (signedIn || !phone || hand || reduce || !Element.prototype.animate) return;
+  /* ---------- launch video (Ali 06:42Z Dec 18: his 9 clips, 2 s each, 1080x2340) ----------
+     First run with nobody signed up: 07 Lean Angle. Every later launch: a different clip each time (never the last one).
+     The clip plays over everything (sign-up screen included), then fades to whatever is ready underneath: the app,
+     the sign-up screen, or the loading cover with its funny lines. Loaded as a blob through fetch, so the service
+     worker's saved copy plays offline (Safari won't play a cached mp4 through a service worker without range replies).
+     The next launch's clip is fetched quietly a few seconds after start, so it is already on the phone. */
+  if (!phone || hand || reduce) return;
+  var CLIPS = ['02-twin-apex', '03-redline', '04-lights-out', '05-flyby', '06-night-route', '07-lean-angle', '08-pinstripe', '09-brake-disc', '10-ignition'];
+  var url = function (n) { return 'pl/launch/v/' + n + '.mp4?v=1'; };
+  var set = function (k, v) { try { localStorage.setItem(k, v); } catch (_) {} };
+  var last = ls('pl:launchClip'), firstRun = !signedIn && !last;
+  var pickOther = function (not) { var c = CLIPS.filter(function (n) { return n !== not; }); return c[Math.floor(Math.random() * c.length)]; };
+  var clip = firstRun ? '07-lean-angle' : (ls('pl:launchNext') && ls('pl:launchNext') !== last ? ls('pl:launchNext') : pickOther(last));
+  set('pl:launchClip', clip);
+  var next = pickOther(clip); set('pl:launchNext', next);
+
   var la = d.createElement('div'); la.id = 'plLa'; la.setAttribute('aria-hidden', 'true');
-  var box = logo(Object.assign(d.createElement('div'), { className: 'plli' }), true);
-  box.style.opacity = 0; la.appendChild(box); d.body.appendChild(la);
-  var q = function (sel) { return box.querySelectorAll(sel); };
-  var trails = q('.pl-tr'), handEl = q('.pl-hand')[0], arrows = [q('.pl-aA')[0], q('.pl-aB')[0]];
-  var A = function (el, kf, o) { var x = { fill: 'both', easing: 'cubic-bezier(.22,1,.36,1)' }; for (var k in o) x[k] = o[k]; return el.animate(kf, x); };
-  var finish = function () { la.remove(); };
-  /* D4 (Ali 06:15Z Dec 18): the two arrows spin counter-clockwise and draw one smooth circle right behind them;
-     when it closes the hand appears, then the screen lifts away. Arrow rest angles 231.7 and 51.7 deg (screen). */
-  var play = function () {
-    box.style.opacity = '';
-    var E = 'cubic-bezier(.45,0,.2,1)', T = 760, base = [231.7, 51.7], OUT = T + 380;
-    arrows.forEach(function (a, i) {
-      A(a, [{ transform: 'rotate(180deg)', opacity: 0 }, { transform: 'rotate(170deg)', opacity: 1, offset: .05 }, { transform: 'rotate(0deg)', opacity: 1 }], { duration: T, easing: E });
-      A(trails[i], [{ transform: 'rotate(' + (base[i] + 180) + 'deg)' }, { transform: 'rotate(' + base[i] + 'deg)' }], { duration: T, easing: E });
-      A(trails[i].querySelector('circle'), [{ strokeDasharray: '0 360' }, { strokeDasharray: '180 360' }], { duration: T, easing: E });
-    });
-    A(handEl, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { delay: T - 20, duration: 260 });
-    A(box, [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }], { delay: OUT, duration: 250, easing: 'ease-in', fill: 'forwards' });
-    A(la, [{ opacity: 1 }, { opacity: 0 }], { delay: OUT, duration: 250, easing: 'ease-in', fill: 'forwards' }).onfinish = finish;
+  var v = d.createElement('video');
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+  la.appendChild(v); d.body.appendChild(la);
+  var gone = false, finish = function () {
+    if (gone) return; gone = true;
+    la.classList.add('out'); setTimeout(function () { la.remove(); if (v.src) try { URL.revokeObjectURL(v.src); } catch (_) {} }, 300);
   };
-  /* wait for the three pictures (cap 700 ms) so the animation never starts half drawn */
-  var imgs = ['hand', 'arrowA', 'arrowB'].map(function (n) { var im = new Image(); im.src = img(n); return im.decode ? im.decode().catch(function () {}) : Promise.resolve(); });
-  var started = false, go = function () { if (!started) { started = true; play(); } };
-  Promise.all(imgs).then(go); setTimeout(go, 700);
-  setTimeout(finish, 4000); // never leave it on screen
+  v.onended = finish; v.onerror = finish;
+  var started = false;
+  /* never hold the phone on a black screen: no clip in 1.5 s -> skip it; any clip gone after 4 s */
+  setTimeout(function () { if (!started) finish(); }, 1500); setTimeout(finish, 4000);
+  fetch(url(clip)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+    if (gone) return;
+    v.src = URL.createObjectURL(b);
+    var p = v.play(); if (p && p.catch) p.catch(finish);
+  }).catch(finish);
+  v.addEventListener('playing', function () { started = true; la.classList.add('on'); });
+  setTimeout(function () { try { fetch(url(next)).catch(function () {}); } catch (_) {} }, 6000);
 })();
