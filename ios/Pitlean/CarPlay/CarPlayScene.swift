@@ -34,7 +34,7 @@ final class CarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
     /// who is on the Live map right now (same table and rules as the app: public.live_pos, Visible riders, blocks respected)
     private func pull() {
         guard !busy else { return }
-        guard LiveShare.shared.signedIn else { show([], note: "Sign in to Pitlean on your iPhone to see riders"); return }
+        guard LiveShare.shared.signedIn else { show([], note: "Sign in on your iPhone"); return }
         busy = true
         LiveShare.shared.get("live_pos?select=user_id,lat,lng,riding,updated_at") { [weak self] rows in
             guard let self else { return }
@@ -70,9 +70,12 @@ final class CarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
     }
 
     private func show(_ list: [Rider], note: String?) {
-        let key = (note ?? "") + list.map { "\($0.id)\(String(format: "%.4f,%.4f", $0.coord.latitude, $0.coord.longitude))\($0.riding)\(names[$0.id] ?? "")" }.joined()
+        let key = (note ?? "") + list.map { "\($0.id)\(String(format: "%.3f,%.3f", $0.coord.latitude, $0.coord.longitude))\($0.riding)\(names[$0.id] ?? "")" }.joined()
+        // pins move only when a rider moved ~100 m, so an open rider card isn't closed by every small step
         guard key != shown else { return }
         shown = key
+        // no message box on Apple's map screen: the title says why it's empty
+        live.title = note.map { "Live · \($0)" } ?? (list.isEmpty ? "Live · No riders nearby right now" : "Live")
         if list.isEmpty {
             live.setPointsOfInterest([], selectedIndex: NSNotFound)
             return
