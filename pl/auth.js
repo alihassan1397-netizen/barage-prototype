@@ -376,23 +376,58 @@
   /* ---- sign up 1/3: "Let's get started" — email ---- */
   function vStart(pre, note) {
     shell({ step: [1, 3], logo: 1, depth: 0, focus: false,
-      body: `<h1>Let's get started</h1><p class="pl-s">What's your email?</p>
-        <div class="pl-f"><input class="pl-i" id="pE" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="${esc(pre || '')}"></div>
+      body: `<h1 id="pH">Let's get started</h1><p class="pl-s" id="pSub">What's your email?</p>
+        <div class="pl-f"><input class="pl-i" id="pE" type="text" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="${esc(pre || '')}"></div>
+        <div class="pl-rev" id="pPw"><div>
+          <div class="pl-f" style="margin-top:4px"><span>Password</span><input class="pl-i" id="pP" type="password" autocomplete="current-password" placeholder="Your password" tabindex="-1"></div>
+          <button class="pl-ln sm" id="pFg" type="button" style="margin-left:auto">Forgot password?</button>
+          <label class="pl-sw"><span>Keep me signed in</span><input type="checkbox" id="pK" checked><i></i></label>
+        </div></div>
         <div class="pl-er">${note ? '<span class="pl-ok">' + esc(note) + '</span>' : ''}</div>`,
       foot: `<button class="pl-b" id="pS" type="button">Continue</button>
         <div id="pOA">${oauthBlock()}</div>
         <button class="pl-ln" id="pHave" type="button">Already have an account? <b>Sign in</b></button>
-        <p class="pl-legal">By continuing you agree to our ${legalLinks}.</p>` });
+        <p class="pl-legal" id="pLeg">By continuing you agree to our ${legalLinks}.</p>` });
     wireOAuth();
     if (!provs) provsReady.then(() => { const box = gate && gate.querySelector('#pOA'); if (box && !box.innerHTML.trim()) { box.innerHTML = oauthBlock(); wireOAuth(); } });
     $('#pHave').onclick = () => vSignIn();
-    onEnter('#pE', '#pS');
+    const E = $('#pE'), P = $('#pP'), rev = $('#pPw'), H = $('#pH'), SUB = $('#pSub');
+    const dots = gate.querySelector('.pl-top > :last-child');
+    /* someone we already know typed their email or username here: welcome them back on this same screen and open the password box */
+    let known = '';
+    const swap = (el, html) => { if (el.innerHTML === html) return; el.classList.remove('pl-in'); void el.offsetWidth; el.innerHTML = html; el.classList.add('pl-in'); };
+    const greet = w => {
+      known = w;
+      swap(H, 'Welcome back' + (w.includes('@') ? '' : ', <span class="pl-at">@' + esc(normUser(w)) + '</span>'));
+      swap(SUB, 'Enter your password below.');
+      rev.classList.add('on'); P.tabIndex = 0; $('#pHave').style.display = 'none'; $('#pLeg').style.display = 'none'; if (dots) dots.style.visibility = 'hidden';
+      setTimeout(() => { try { P.focus({ preventScroll: true }); } catch (_) {} }, 60);
+    };
+    const ungreet = () => {
+      if (!known) return; known = '';
+      swap(H, "Let's get started"); swap(SUB, "What's your email?");
+      rev.classList.remove('on'); P.tabIndex = -1; P.value = ''; $('#pHave').style.display = ''; $('#pLeg').style.display = ''; if (dots) dots.style.visibility = '';
+    };
+    E.addEventListener('input', () => { if (known && E.value.trim().toLowerCase() !== known.toLowerCase()) ungreet(); });
+    $('#pFg').onclick = () => vReset(known.includes('@') ? known : '');
+    onEnter('#pE', '#pS'); onEnter('#pP', '#pS');
     $('#pS').onclick = e => busy(e.currentTarget, async () => {
-      const email = $('#pE').value.trim().toLowerCase();
-      if (!EMAIL_RE.test(email)) throw new Error('Kindly enter a valid email.');
-      /* this email already has an account: go to "Welcome back" and ask for the password instead of sending a sign-up code */
-      let has = false; try { has = await API.accountExists(email); } catch (_) {}
-      if (has) return vSignIn(email);
+      const w = E.value.trim();
+      if (known) {
+        const p = P.value;
+        if (!p) { P.focus(); throw new Error('Enter your password.'); }
+        ls.set('pl:keep', $('#pK').checked ? '1' : '0');
+        const user = await API.signIn(w, p);
+        const prof = await API.profile(user.id);
+        if (prof && prof.username) return enter(user, prof.username);
+        return vUser(user);
+      }
+      const email = w.toLowerCase(), isEmail = w.includes('@');
+      if (isEmail && !EMAIL_RE.test(email)) throw new Error('Kindly enter a valid email.');
+      if (!isEmail && !USER_RE.test(normUser(w))) throw new Error('Kindly enter a valid email.');
+      let has = null; try { has = await API.accountExists(w); } catch (_) {}
+      if (has) return greet(w);
+      if (!isEmail) throw new Error(has === null ? "Couldn't check that username. Check your connection, or enter your email." : 'Kindly enter a valid email.');
       const shown = await API.sendCode(email, true);
       vCode('signup', email, shown);
     });
