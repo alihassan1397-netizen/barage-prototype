@@ -70,6 +70,19 @@
   .plspe svg{width:28px;height:28px;opacity:.5}
   .plspme{display:flex;gap:9px;align-items:flex-start;margin:12px 2px 0;color:#8e8e96;font-size:12.5px;line-height:1.45}
   .plspme svg{width:15px;height:15px;flex:none;margin-top:1px}
+  /* Ali 05:03Z Dec 18: tapping a pill no longer opens a side panel; the pill itself grows into a floating card
+     right where it sits on the map, and folds back into the pill when closed */
+  .plpills.popon{z-index:7}
+  .plpop{position:absolute;pointer-events:auto;padding:14px 12px 12px;border-radius:22px;background:rgba(18,18,22,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 18px 44px rgba(0,0,0,.5);color:#fff;font:400 14px "Inter",system-ui,sans-serif;white-space:normal;cursor:default;box-sizing:border-box;clip-path:inset(0 0 0 0 round 22px);transition:clip-path .42s cubic-bezier(.22,1,.36,1),opacity .2s}
+  .plpop>*{transition:opacity .22s ease .1s}
+  .plpop.shut>*{opacity:0;transition-delay:0s}
+  .plpop .plsph{margin:0 0 12px;cursor:pointer}
+  .plpop .plsph .ic{width:36px;height:36px;border-radius:12px}.plpop .plsph .ic svg{width:18px;height:18px}
+  .plpop .plsph h3{font-size:18px!important}.plpop .plsph .tt span{font-size:12.5px}
+  .plpop .plspl{max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain}
+  .plpop .plspl.still .plspr{animation:none}
+  .plpop .plspe{padding:18px 12px}
+  .plpill.popsrc{opacity:0!important;pointer-events:none}
   .plweb{position:fixed;left:22px;bottom:24px;z-index:40;display:flex;align-items:center;gap:8px;height:42px;padding:0 17px 0 12px;border-radius:999px;background:#28282d;color:#fff;font:600 14px "Inter",system-ui,sans-serif;text-decoration:none}
   .plweb:hover{background:#323238}.plweb svg{width:17px;height:17px}`;
   { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).append(st); }
@@ -127,6 +140,7 @@
     const shown = (W.length ? 1 : 0) + (R.length ? 1 : 0);
     map.classList.toggle('pills1', shown === 1); map.classList.toggle('pills2', shown === 2);
     place(map, box, shown);
+    refreshPop();
   }
   /* Ali 09:08Z (overlap on the phone): measure instead of guessing. The pills sit 10px under the search bar and
      the Top 5 card sits 10px under the last visible pill, whatever the safe area or bar height is. */
@@ -174,8 +188,7 @@
   function head(kind, icon, ttl, sub, n) {
     return `<div class="plsph ${kind}"><span class="ic">${icon}</span><span class="tt"><h3>${ttl}</h3><span>${sub}</span></span>${n ? `<span class="ct"><i></i>${n} live</span>` : ''}</div>`;
   }
-  function openRiders() {
-    if (typeof sheet !== 'function') return;
+  function ridersHTML() {
     const R = riding(), img = r => window.avFor(r);
     const rows = R.map((l, i) => {
       const r = rider(l.id) || { handle: l.h }, nm = title(r), sub = (nm.charAt(0) !== '@' && r.handle ? '@' + r.handle + ' · ' : '') + 'riding now';
@@ -183,17 +196,16 @@
     }).join('');
     const html = head('plsp-r', IC.bike, 'Riding now', 'Riders on the live map', R.length) +
       (R.length ? `<div class="plspl plsp-r">${rows}</div>` : `<div class="plspe">${IC.bike}Nobody is riding right now.</div>`);
-    sheet(html, el => wire(el));
+    return [html, R.map(r => r.id).join()];
   }
-  function wire(el) {
-    const go = (fn, id, ms) => { closeSheet(); setTimeout(() => { try { fn(id); } catch (_) {} }, ms); };
+  function wire(el, close) {
+    const go = (fn, id, ms) => { (close || closeSheet)(); setTimeout(() => { try { fn(id); } catch (_) {} }, ms); };
     el.querySelectorAll('[data-spm]').forEach(x => x.onclick = e => { e.stopPropagation(); go(dmOpen, x.dataset.spm, 80); });
     el.querySelectorAll('[data-spmap]').forEach(x => x.onclick = e => { e.stopPropagation(); go(riderPop, x.dataset.spmap, 120); });
     el.querySelectorAll('.plspr[data-spp]').forEach(x => x.onclick = () => go(riderSheet, x.dataset.spp, 80));
   }
 
-  function openList() {
-    if (typeof sheet !== 'function') return;
+  function watchHTML() {
     const me = uid(), L = list().slice().sort((a, b) => (a === me) - (b === me) || (since[a] || 0) - (since[b] || 0));
     const img = r => window.avFor(r);
     const rows = L.map((id, i) => {
@@ -205,8 +217,58 @@
     const html = head('plsp-w', EYE, 'Watching', 'Spectators on a computer', L.length) +
       (L.length ? `<div class="plspl plsp-w">${rows}</div>` : `<div class="plspe">${EYE}Nobody is watching right now.</div>`) +
       (desk() ? `<div class="plspme">${IC.info}<span>Riders see you here as a spectator. Riding and Ghost mode are on the phone app.</span></div>` : '');
-    sheet(html, el => wire(el));
+    return [html, L.join()];
   }
+
+  /* the floating card that grows out of a pill (one at a time) */
+  let pop = null;
+  const BUILD = { w: watchHTML, r: ridersHTML };
+  function openPop(k) {
+    const map = document.querySelector('#v-live #lvMap'), box = map && map.querySelector('.plpills'), p = box && box.querySelector(k === 'w' ? '.pw' : '.pr');
+    if (!p) return;
+    if (pop) { const same = pop.k === k; closePop(); if (same) return; }
+    const [html, key] = BUILD[k]();
+    const c = document.createElement('div'); c.className = 'plpop'; c.setAttribute('role', 'dialog');
+    c.setAttribute('aria-label', k === 'w' ? 'Watching' : 'Riding now');
+    c.innerHTML = html;
+    const L = p.offsetLeft, T0 = p.offsetTop, pw = p.offsetWidth, ph = p.offsetHeight;
+    c.style.left = L + 'px'; c.style.top = T0 + 'px';
+    c.style.width = Math.max(pw, Math.min(340, map.clientWidth - 24 - L)) + 'px';
+    box.appendChild(c); box.classList.add('popon');
+    const P = pop = { k, c, p, key, box };
+    wire(c, closePop);
+    c.querySelector('.plsph').onclick = e => { e.stopPropagation(); closePop(); };
+    c.addEventListener('click', e => e.stopPropagation());
+    /* start clipped to the pill's own shape, then open out to the full card */
+    const shut = () => `inset(0 ${c.offsetWidth - pw}px ${c.offsetHeight - ph}px 0 round ${ph / 2}px)`;
+    P.shut = shut;
+    c.style.transition = 'none'; c.style.clipPath = shut(); c.classList.add('shut');
+    c.getBoundingClientRect();
+    requestAnimationFrame(() => { if (pop !== P) return; c.style.transition = ''; c.style.clipPath = ''; c.classList.remove('shut'); p.classList.add('popsrc'); });
+    P.out = e => { if (!c.contains(e.target)) { if (p.contains(e.target)) e.stopPropagation(); closePop(); } };
+    P.esc = e => { if (e.key === 'Escape') closePop(); };
+    setTimeout(() => { if (pop === P) { document.addEventListener('pointerdown', P.out, true); document.addEventListener('keydown', P.esc); } }, 0);
+  }
+  function closePop() {
+    const P = pop; if (!P) return; pop = null;
+    document.removeEventListener('pointerdown', P.out, true); document.removeEventListener('keydown', P.esc);
+    const { c, p, box } = P;
+    if (!c.isConnected) { p.classList.remove('popsrc'); box.classList.remove('popon'); return; }
+    c.classList.add('shut'); c.style.clipPath = P.shut();
+    setTimeout(() => { p.classList.remove('popsrc'); }, 300);
+    setTimeout(() => { c.remove(); if (!pop) box.classList.remove('popon'); }, 430);
+  }
+  /* keep an open card up to date as people come and go (no row animation on refresh) */
+  function refreshPop() {
+    if (!pop) return;
+    if (!pop.c.isConnected) { closePop(); return; }
+    const [html, key] = BUILD[pop.k](); if (key === pop.key) return;
+    pop.key = key; const sc = pop.c.querySelector('.plspl'), top = sc ? sc.scrollTop : 0;
+    pop.c.innerHTML = html; const l = pop.c.querySelector('.plspl'); if (l) { l.classList.add('still'); l.scrollTop = top; }
+    wire(pop.c, closePop); pop.c.querySelector('.plsph').onclick = e => { e.stopPropagation(); closePop(); };
+  }
+  function openList() { openPop('w'); }
+  function openRiders() { openPop('r'); }
 
   function start() {
     if (started || !sb() || !uid()) return; started = true;
