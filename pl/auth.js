@@ -104,6 +104,12 @@
       if (LIVE) { const { error } = await sb.auth.updateUser({ password: pass }); if (error) throw error; return; }
       const s = await API.session(); const a = PV.acc(); const u = a.find(x => x.id === s.id); u.pw = await sha(pass); PV.save(a);
     },
+    /* is there a finished account (with a username) for this email or username? true / false */
+    async accountExists(who) {
+      who = who.trim();
+      if (LIVE) { const { data, error } = await sb.rpc('account_exists', { w: who.includes('@') ? who.toLowerCase() : normUser(who) }); if (error) throw error; return !!data; }
+      const w = who.toLowerCase(); return PV.acc().some(a => a.username && (a.email === w || a.username === normUser(w)));
+    },
     async signIn(who, pass) {
       who = who.trim();
       if (LIVE) {
@@ -203,6 +209,9 @@
   #plg h1{margin:0 0 8px!important;font:700 32px/1.08 "Inter",system-ui,sans-serif!important;letter-spacing:-.035em!important;text-transform:none!important;color:#fff}
   #plg p.pl-s{margin:0 0 26px;color:#9a9aa2;font-size:16.5px}
   #plg p.pl-s b{color:#f4f4f6;font-weight:600}
+  #plg .pl-in{animation:plIn .42s cubic-bezier(.22,1,.36,1)}
+  @keyframes plIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  #plg .pl-at{color:var(--acc,#ff3b30)}
   #plg .pl-f{margin:0 0 12px}
   #plg .pl-f>span{display:block;font-size:14px;color:#9a9aa2;margin:0 0 7px}
   #plg input.pl-i{width:100%;box-sizing:border-box;background:#1a1a1e;border:1.5px solid transparent;color:#fff;border-radius:16px;
@@ -365,11 +374,11 @@
   }
 
   /* ---- sign up 1/3: "Let's get started" — email ---- */
-  function vStart(pre) {
+  function vStart(pre, note) {
     shell({ step: [1, 3], logo: 1, depth: 0, focus: false,
       body: `<h1>Let's get started</h1><p class="pl-s">What's your email?</p>
         <div class="pl-f"><input class="pl-i" id="pE" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="${esc(pre || '')}"></div>
-        <div class="pl-er"></div>`,
+        <div class="pl-er">${note ? '<span class="pl-ok">' + esc(note) + '</span>' : ''}</div>`,
       foot: `<button class="pl-b" id="pS" type="button">Continue</button>
         <div id="pOA">${oauthBlock()}</div>
         <button class="pl-ln" id="pHave" type="button">Already have an account? <b>Sign in</b></button>
@@ -505,7 +514,7 @@
   /* ---- sign in: username or email, then the password field slides in below ---- */
   function vSignIn(pre) {
     shell({ back: () => vStart(), depth: 1, focus: !pre,
-      body: `<h1>Welcome back</h1><p class="pl-s">Sign in with your username or email.</p>
+      body: `<h1 id="pH">Sign in</h1><p class="pl-s" id="pSub">Enter your username or email.</p>
         <div class="pl-f"><span>Username or email</span><input class="pl-i" id="pW" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="desert.rider or you@example.com" value="${esc(pre || '')}"></div>
         <div class="pl-rev" id="pPw"><div>
           <div class="pl-f" style="margin-top:4px"><span>Password</span><input class="pl-i" id="pP" type="password" autocomplete="current-password" placeholder="Your password" tabindex="-1"></div>
@@ -518,9 +527,32 @@
         <button class="pl-ln" id="pNw" type="button">New here? <b>Create account</b></button>` });
     wireOAuth();
     if (!provs) provsReady.then(() => { const box = gate && gate.querySelector('#pOA'); if (box && !box.innerHTML.trim()) { box.innerHTML = oauthBlock(); wireOAuth(); } });
-    const W = $('#pW'), P = $('#pP'), rev = $('#pPw');
+    const W = $('#pW'), P = $('#pP'), rev = $('#pPw'), H = $('#pH'), SUB = $('#pSub');
     const open = () => { if (rev.classList.contains('on')) return; rev.classList.add('on'); P.tabIndex = 0; setTimeout(() => { try { P.focus({ preventScroll: true }); } catch (_) {} }, 60); };
-    if (pre) open();
+    /* known = the username/email we already checked and found an account for */
+    let known = '';
+    const swap = (el, html) => { if (el.innerHTML === html) return; el.classList.remove('pl-in'); void el.offsetWidth; el.innerHTML = html; el.classList.add('pl-in'); };
+    const greet = w => {
+      known = w;
+      swap(H, 'Welcome back' + (w.includes('@') ? '' : ', <span class="pl-at">@' + esc(normUser(w)) + '</span>'));
+      swap(SUB, 'Enter your password below.');
+      open();
+    };
+    const ungreet = () => { if (!known) return; known = ''; swap(H, 'Sign in'); swap(SUB, 'Enter your username or email.'); rev.classList.remove('on'); P.tabIndex = -1; };
+    /* changing the username/email after it was recognised asks again */
+    W.addEventListener('input', () => { if (known && W.value.trim().toLowerCase() !== known.toLowerCase()) ungreet(); });
+    /* check the account; returns true when it exists. Unknown: email -> sign-up with it, username -> ask for an email */
+    async function check(w) {
+      if (known && known.toLowerCase() === w.toLowerCase()) return true;
+      if (w.includes('@') && !EMAIL_RE.test(w.toLowerCase())) throw new Error('Kindly enter a valid email.');
+      let ok;
+      try { ok = await API.accountExists(w); } catch (_) { ok = null; }
+      if (ok === null) { open(); return true; }   /* couldn't check (offline / old server): just ask for the password */
+      if (ok) { greet(w); return 'new'; }
+      if (w.includes('@')) { vStart(w.toLowerCase(), 'No account uses this email yet. Tap Continue to sign up.'); return false; }
+      W.focus(); throw new Error("We couldn't find that username. Kindly enter a valid email to sign up.");
+    }
+    if (pre) { if (pre.includes('@') || USER_RE.test(normUser(pre))) check(pre).catch(e => err(niceErr(e))); else open(); }
     $('#pFg').onclick = () => { const w = W.value.trim(); vReset(w.includes('@') ? w : ''); };
     $('#pNw').onclick = () => vStart();
     W.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#pI').click(); } });
@@ -530,7 +562,9 @@
     $('#pI').onclick = e => busy(e.currentTarget, async () => {
       const w = W.value.trim();
       if (!w) throw new Error('Enter your username or email.');
-      if (!rev.classList.contains('on')) return open();
+      const c = await check(w);
+      if (!c) return;
+      if (c === 'new' && !P.value) return;   /* just recognised: let them type the password */
       const p = P.value;
       if (!p) { P.focus(); throw new Error('Enter your password.'); }
       ls.set('pl:keep', $('#pK').checked ? '1' : '0');
