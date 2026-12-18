@@ -389,7 +389,10 @@
     onEnter('#pE', '#pS');
     $('#pS').onclick = e => busy(e.currentTarget, async () => {
       const email = $('#pE').value.trim().toLowerCase();
-      if (!EMAIL_RE.test(email)) throw new Error('Enter a valid email address.');
+      if (!EMAIL_RE.test(email)) throw new Error('Kindly enter a valid email.');
+      /* this email already has an account: go to "Welcome back" and ask for the password instead of sending a sign-up code */
+      let has = false; try { has = await API.accountExists(email); } catch (_) {}
+      if (has) return vSignIn(email);
       const shown = await API.sendCode(email, true);
       vCode('signup', email, shown);
     });
