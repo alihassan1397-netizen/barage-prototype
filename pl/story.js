@@ -233,8 +233,11 @@
   async function open(r) {
     if (!r || !r.track || r.track.length < 3 || !window.UI) return;
     try { await Promise.all([loadLogo(), document.fonts && document.fonts.load(`italic 800 60px "Barlow Condensed"`), document.fonts && document.fonts.load(`800 40px Inter`)]); } catch (_) {}
-    const D = prep(r), canVideo = !!mime() && !!HTMLCanvasElement.prototype.captureStream;
-    let raf = 0, fmt = canVideo ? 'video' : 'photo', vid = null, img = null, prog = 0, failed = false;
+    const D = prep(r);
+    /* 3D story (pl/story3d.js, Ali Dec 19) when the phone can encode it; otherwise the 2D story below */
+    let use3d = false; try { use3d = !!(window.PLStory3D && await PLStory3D.can()); } catch (_) {}
+    const canVideo = use3d || (!!mime() && !!HTMLCanvasElement.prototype.captureStream);
+    let raf = 0, fmt = canVideo ? 'video' : 'photo', vid = null, img = null, prog = 0, failed = false, vidURL = null;
     UI.page(`${UI.backBar('Ride')}<h1 class="t2">Share ride story</h1><p class="hsub">Your ride as an animated story, ready for Instagram.</p>
       <canvas class="stcv" width="${W}" height="${H}" data-noswipe></canvas>
       ${canVideo ? `<div class="stfm" role="group" aria-label="Format"><button type="button" data-fm="video" class="on">Video</button><button type="button" data-fm="photo">Photo</button></div>` : ''}
@@ -251,12 +254,25 @@
       };
       /* after the first pass the preview keeps looping */
       const loop = () => { if (!cv.isConnected) return; const t0 = performance.now(); const f = () => { if (!cv.isConnected) return; const t = ((performance.now() - t0) / 1000) % (END + 1.2); frame(x, D, Math.min(t, END)); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); };
-      pngOf(D).then(b => { if (b) img = new File([b], name('png'), { type: 'image/png' }); ui(); });
-      if (canVideo) {
+      const record2d = () => {
+        pngOf(D).then(b => { if (b) img = new File([b], name('png'), { type: 'image/png' }); ui(); });
+        if (!mime() || !HTMLCanvasElement.prototype.captureStream) { failed = true; fmt = 'photo'; const t = m.querySelector('.stfm'); t && t.remove(); ui(); loop(); return; }
         record(cv, D, p => { if (Math.round(p * 100) !== Math.round(prog * 100)) { prog = p; ui(); } })
           .then(b => { vid = new File([b], name(b.type.includes('mp4') ? 'mp4' : 'webm'), { type: b.type }); ui(); loop(); })
           .catch(() => { failed = true; fmt = 'photo'; const t = m.querySelector('.stfm'); t && t.remove(); ui(); loop(); });
-      } else loop();
+      };
+      if (use3d) {
+        PLStory3D.make(r, cv, p => { if (Math.round(p * 100) !== Math.round(prog * 100)) { prog = p; ui(); } }, () => cv.isConnected)
+          .then(b => {
+            vid = new File([b], name('mp4'), { type: 'video/mp4' });
+            cv.toBlob(pb => { if (pb) img = new File([pb], name('png'), { type: 'image/png' }); ui(); }, 'image/png');
+            /* the finished video loops in place of the canvas */
+            const ve = document.createElement('video'); ve.className = 'stcv'; ve.muted = true; ve.loop = true; ve.autoplay = true; ve.playsInline = true; ve.setAttribute('playsinline', ''); ve.setAttribute('data-noswipe', '');
+            ve.src = vidURL = URL.createObjectURL(b); cv.replaceWith(ve); ve.play().catch(() => {}); ui();
+          })
+          .catch(e => { if (!cv.isConnected) return; console.warn('3D story failed, using 2D', e); prog = 0; record2d(); });
+      } else if (canVideo) record2d();
+      else pngOf(D).then(b => { if (b) img = new File([b], name('png'), { type: 'image/png' }); ui(); loop(); });
       m.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { fmt = b.dataset.fm; m.querySelectorAll('[data-fm]').forEach(y => y.classList.toggle('on', y === b)); ui(); });
       go.onclick = () => {
         const f = fmt === 'video' && !failed ? vid : img; if (!f) return;
@@ -264,7 +280,7 @@
           .catch(() => toast('Could not open sharing. Try again.'));
       };
       ui();
-    }, onClose: () => cancelAnimationFrame(raf) });
+    }, onClose: () => { cancelAnimationFrame(raf); if (vidURL) setTimeout(() => URL.revokeObjectURL(vidURL), 3000); } });
   }
 
   window.PLStory = { open, frame, prep, loadLogo, W, H, END };
