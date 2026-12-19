@@ -94,6 +94,7 @@
   [data-plbk]{cursor:pointer}
   .plbv{position:fixed;inset:0;z-index:400;background:#050506;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 28px);animation:plbvI .3s cubic-bezier(.22,1,.36,1) both;transition:transform .24s,opacity .24s}
   .plbv.out{transform:translateX(40%);opacity:0}
+  body:has(.plbv) #modal{z-index:410!important} /* medal popup opens on top of the bike page, not behind it */
   @keyframes plbvI{from{transform:translateX(30%);opacity:0}}
   .plbv h1{margin:14px 0 2px}
   .plbvp{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px;display:block;margin-top:8px;background:rgba(255,255,255,.05)}
