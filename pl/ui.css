@@ -652,11 +652,9 @@ html,body,*{scrollbar-width:none!important;-ms-overflow-style:none}
 body:has(.upg.wbar) .botfade{background:var(--bg)!important;opacity:1!important}
 
 /* pull to refresh */
-.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);z-index:80;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#1d1d20;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(-60px) scale(.6);box-shadow:0 6px 18px rgba(0,0,0,.45)}
-.ptr svg{width:22px;height:22px;color:#f2f2f4}
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);z-index:80;width:54px;height:54px;margin-left:-27px;border-radius:50%;background:#1d1d20;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(-60px) scale(.6);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.ptr svg{width:42px;height:42px;overflow:visible}
 .ptr.go{transition:transform .35s var(--ez2),opacity .3s}
-.ptr.spin svg{animation:ptrs .8s linear infinite}
-.ptr.ok svg{color:var(--acc)}
 @keyframes ptrs{to{transform:rotate(360deg)}}
 
 /* ---------- short phones (iPhone SE / 8, Ali 11:50Z Dec 16): Ride setup fits without the button covering the text ---------- */
