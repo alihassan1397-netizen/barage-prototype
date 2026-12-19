@@ -301,6 +301,8 @@ html.acclt .sw[aria-checked=true]::after{background:#111!important}
 .ntfhd .cap{flex:1}
 .nclr{background:none;border:0;color:#a6a6ad;font:500 15px/1 var(--sans);padding:6px 0}
 #ntfL{display:flex;flex-direction:column;gap:8px}
+/* rows sit inside swipe panes (.pfpn) since PR 124, so the gap goes on each pane (Ali Dec 19: rows were touching) */
+#ntfL .pfpn{display:flex;flex-direction:column;gap:10px}
 /* iPhone-sized notification rows (Ali 10:52Z Dec 16): compact by default, tap opens the buttons */
 .ntc{position:relative;display:flex;align-items:flex-start;gap:11px;background:var(--card);border-radius:22px;padding:12px 14px;min-height:64px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,transform .12s}
 .ntc:active{transform:scale(.985)}
