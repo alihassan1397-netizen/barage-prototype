@@ -13,14 +13,15 @@
   const sel = new Set();
 
   const css = `
+  #dmLst.noan .dmr{animation:none!important}
   #v-chats .dmr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;transition:transform .18s cubic-bezier(.22,1,.36,1),background .18s}
   #v-chats .dmr.held{transform:scale(.97);background:rgba(255,255,255,.06)}
   #v-chats .dmr .sck{flex:none;width:0;height:26px;margin-right:-16px;border-radius:50%;overflow:hidden;opacity:0;transition:width .25s cubic-bezier(.22,1,.36,1),margin .25s cubic-bezier(.22,1,.36,1),opacity .2s;box-sizing:border-box;border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;color:#fff}
   #v-chats .dmr .sck svg{width:15px;height:15px;opacity:0;transform:scale(.4);transition:transform .22s cubic-bezier(.22,1.4,.36,1),opacity .15s}
   #v-chats.plsel .dmr .sck{width:26px;margin-right:0;opacity:1}
-  #v-chats.plsel .dmr.on .sck{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
-  #v-chats.plsel .dmr.on .sck svg{opacity:1;transform:none}
-  #v-chats.plsel .dmr.on{background:rgba(255,255,255,.05)}
+  #v-chats.plsel .dmr.pk .sck{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+  #v-chats.plsel .dmr.pk .sck svg{opacity:1;transform:none}
+  #v-chats.plsel .dmr.pk{background:rgba(255,255,255,.05)}
   #v-chats .dmr .pinx{display:inline-flex;width:15px;height:15px;color:#a6a6ad;margin-left:6px;flex:none;align-self:center}
   #v-chats .dmr .mutx{display:inline-flex;width:15px;height:15px;color:#a6a6ad;margin-left:6px;flex:none;align-self:center}
   #v-chats .dmr .dl i.udot{min-width:14px!important;width:14px!important;height:14px!important;padding:0!important;border-radius:50%!important;background:#ff3b52!important}
@@ -133,7 +134,7 @@
     rows().forEach(r => {
       const id = r.dataset.dm;
       if (!r.querySelector('.sck')) r.insertAdjacentHTML('afterbegin', `<span class="sck" aria-hidden="true">${IC.ck}</span>`);
-      r.classList.toggle('on', on && sel.has(id));
+      r.classList.toggle('pk', on && sel.has(id)); /* 'on' is taken: it marks an online rider (pl/chat.js dots) */
       r.setAttribute('aria-pressed', on ? String(sel.has(id)) : 'false');
       const nm = r.querySelector('.dn b');
       if (nm && !r.querySelector('.mutx') && muted(id)) nm.insertAdjacentHTML('afterend', small(IC.mute, 'mutx'));

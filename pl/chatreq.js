@@ -59,7 +59,8 @@
     const v = document.getElementById('v-chats'); if (!v) return;
     let el = document.getElementById('dmRq'); const cap = v.querySelector('.cap.secl');
     if (!cap) return;
-    const t = document.createElement('div'); t.innerHTML = rowHTML(); const nu = t.firstChild;
+    const h = rowHTML(); if (el && el.isConnected && drawRow.last === h) return; /* unchanged: don't redraw (Chats flicker, Dec 19) */ drawRow.last = h;
+    const t = document.createElement('div'); t.innerHTML = h; const nu = t.firstChild;
     if (el) el.replaceWith(nu); else cap.before(nu);
     nu.onclick = list;
   }
