@@ -20,6 +20,8 @@
   const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
   const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M10 4h4M6.5 7l.9 12a2 2 0 0 0 2 1.8h5.2a2 2 0 0 0 2-1.8l.9-12M10 11v6M14 11v6"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg>';
+  /* Ali 07:30Z Dec 19 picked "Sport bike dash": voice messages show a rising LED rev bar (yellow -> orange -> red zone) that lights up through the seconds */
+  const LEDN = 24, LEDS = Array.from({ length: LEDN }, (_, i) => { const x = i / LEDN; return `<i class="${x >= .8 ? 'r' : x >= .6 ? 'o' : ''}" style="height:${Math.round(22 + Math.pow(x, 1.5) * 78)}%"></i>`; }).join('');
   const PAUSE = '<svg viewBox="0 0 24 24"><path d="M7.5 5h3v14h-3zM13.5 5h3v14h-3z" fill="#fff"/></svg>';
 
   const css = `
@@ -85,9 +87,8 @@
   .dmrt{display:flex;align-items:center;gap:7px;font:600 15px/1 var(--sans,system-ui);color:#fff;font-variant-numeric:tabular-nums;flex:none}
   .dmrt i{width:9px;height:9px;border-radius:50%;background:#ff3b4e;animation:dmrB 1s ease-in-out infinite}
   @keyframes dmrB{50%{opacity:.25}}
-  .dmrw{flex:1;min-width:0;height:28px;display:flex;align-items:center;justify-content:space-between;gap:2px;overflow:hidden}
-  .dmrw i{flex:1;max-width:4px;height:100%;border-radius:2px;background:#fff;transform:scaleY(.12);transition:transform .09s linear}
-  #dmC .cbub.hasa{width:min(68vw,250px)}
+  .dmrw{flex:1;min-width:0;height:30px!important}
+  #dmC .cbub.hasa{width:min(64vw,236px)}
   .cmau{display:flex;align-items:center;gap:10px;font-style:normal;min-height:40px}
   .cmap{width:38px;height:38px;flex:none;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.18);display:grid;place-items:center}
   .cmap b{display:grid;place-items:center}
@@ -97,10 +98,14 @@
   .cmau.play .cmap .i2{display:grid}
   .cmau.load .cmap{animation:cmSpinO .9s linear infinite}
   @keyframes cmSpinO{50%{opacity:.45}}
-  .cmaw{flex:1;min-width:0;height:30px;display:flex;align-items:center;gap:2px;font-style:normal}
-  .cmaw i{flex:1;max-width:4px;border-radius:2px;background:rgba(255,255,255,.4);transition:background .15s}
-  .cmaw i.on{background:#fff}
-  .cmad{font:600 12px/1 var(--sans,system-ui);color:rgba(255,255,255,.75);font-style:normal;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+  .cmal{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-style:normal}
+  .cmaw{height:26px;display:flex;align-items:flex-end;gap:2px;font-style:normal}
+  .cmaw i{flex:1;min-width:0;border-radius:1.5px;background:rgba(255,255,255,.16);transition:background .12s,box-shadow .12s}
+  .cmaw i.on{background:#ffd34d;box-shadow:0 0 4px rgba(255,190,50,.8)}
+  .cmaw i.o.on{background:#ff8a2b;box-shadow:0 0 4px rgba(255,138,43,.85)}
+  .cmaw i.r.on{background:#ff2d46;box-shadow:0 0 5px rgba(255,45,70,.9)}
+  .cmsg.me .cmaw i:not(.on){background:rgba(0,0,0,.22)}
+  .cmad{font:800 italic 17px/1 var(--sans,system-ui);color:#fff;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
   .cmr{position:fixed;inset:0;z-index:420;background:#000;display:flex;flex-direction:column;opacity:0;transform:translateY(24px);transition:opacity .22s,transform .24s cubic-bezier(.2,.8,.2,1);padding:calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 12px)}
   .cmr.on{opacity:1;transform:none}
   .cmrh{display:flex;align-items:center;justify-content:space-between;padding:0 14px;height:52px;flex:none}
@@ -143,7 +148,7 @@
       const on = key && key === auKey;
       return `<span class="cmau${on ? ' play' : ''}" data-key="${esc(key)}" data-p="${esc(a.p || '')}" data-c="${esc(m.c || '')}" data-d="${Math.round(a.d || 0)}">`
         + `<button class="cmap" type="button" aria-label="Play voice message"><b class="i1">${PLAY}</b><b class="i2">${PAUSE}</b></button>`
-        + `<i class="cmaw">${[...v].map(h => `<i style="height:${(18 + h * 9)}%"></i>`).join('')}</i><i class="cmad">${dur(a.d)}</i></span>`;
+        + `<i class="cmal"><i class="cmad">${dur(a.d)}</i><i class="cmaw">${LEDS}</i></i></span>`;
     }
     const L = m.c && LOCAL[m.c];
     const w = a.w || 4, h = a.h || 3, ratio = Math.max(.56, Math.min(1.8, w / h));
@@ -400,7 +405,7 @@
     const chunks = [], lv = [], t0 = Date.now(); let ac = null, an = null, buf = null;
     try { const AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); const src = ac.createMediaStreamSource(stream); an = ac.createAnalyser(); an.fftSize = 512; src.connect(an); buf = new Uint8Array(an.fftSize); } catch (_) { an = null; }
     const strip = document.createElement('div'); strip.className = 'dmrec';
-    strip.innerHTML = `<button class="dmrdel" type="button" aria-label="Delete recording">${TRASH}</button><span class="dmrt"><i></i><b>0:00</b></span><span class="dmrw">${'<i></i>'.repeat(26)}</span><button class="dmrgo" type="button" aria-label="Send voice message">${(window.UI && UI.I && UI.I.send) || ''}</button>`;
+    strip.innerHTML = `<button class="dmrdel" type="button" aria-label="Delete recording">${TRASH}</button><span class="dmrt"><i></i><b>0:00</b></span><span class="dmrw cmaw">${LEDS}</span><button class="dmrgo" type="button" aria-label="Send voice message">${(window.UI && UI.I && UI.I.send) || ''}</button>`;
     bar.append(strip); bar.classList.add('vrec');
     const bars = [...strip.querySelectorAll('.dmrw i')], tm = strip.querySelector('.dmrt b');
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -410,7 +415,7 @@
       const s = (Date.now() - t0) / 1000; tm.textContent = dur(Math.floor(s));
       let l = 0.04; if (an) { an.getByteTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; } l = Math.sqrt(sum / buf.length); }
       lv.push(l); const last = lv.slice(-bars.length);
-      bars.forEach((b, i) => { const v = last[i - (bars.length - last.length)]; b.style.transform = `scaleY(${v == null ? .12 : Math.max(.12, Math.min(1, v * 5))})`; });
+      const lvl = Math.min(1, Math.sqrt(l * 6)); bars.forEach((b, i) => b.classList.toggle('on', (i + .5) / bars.length <= lvl)); /* revs with your voice */
       if (s >= 120) finish(true);
     }, 90);
     function finish(go) {
