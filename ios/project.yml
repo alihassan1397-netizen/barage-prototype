@@ -8,7 +8,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.2.9"
+    MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Pitlean:
@@ -19,6 +19,11 @@ targets:
       - path: Shared
     dependencies:
       - target: PitleanWidgets
+    # the web app inside the app (offline use, Ali 09:55Z Dec 19): ios/scripts/bundle-web.sh -> Pitlean.app/web
+    preBuildScripts:
+      - name: Bundle web app
+        script: bash "$SRCROOT/scripts/bundle-web.sh"
+        basedOnDependencyAnalysis: false
     scheme: {}
     settings:
       base:
@@ -28,6 +33,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
     entitlements:
       path: Pitlean/Pitlean.entitlements
@@ -62,9 +68,6 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.pitlean.app
             CFBundleURLSchemes: [pitlean]
-        # Offline launch (Ali 16:02Z Dec 16): WKWebView only runs pitlean.com's service worker (sw.js, which keeps
-        # the app on the phone) when the site is an app-bound domain. Navigation to other sites still opens Safari.
-        WKAppBoundDomains: [pitlean.com, www.pitlean.com, qqylrwhldagfibiongkf.supabase.co, tiles.openfreemap.org]
         NSLocationWhenInUseUsageDescription: Pitlean uses your location to record your rides and, when you choose Visible, to show you on the Live map.
         NSLocationAlwaysAndWhenInUseUsageDescription: Pitlean keeps recording your ride while the screen is off or another app is open.
         NSMotionUsageDescription: Pitlean uses the motion sensors to measure your lean angle and G-force while you ride.

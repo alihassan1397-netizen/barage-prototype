@@ -4,7 +4,9 @@ import Network
 import CoreLocation
 
 final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
-    static let home = URL(string: "https://pitlean.com/")!
+    /// only used if a build ever ships without the bundled web app (ios/scripts/bundle-web.sh)
+    static let remote = URL(string: "https://pitlean.com/")!
+    private static let kLocal = "pl.web.local"
 
     private var web: WKWebView!
     private let geo = NativeGPS.shared
@@ -28,11 +30,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0") +
             "." + (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0")
         cfg.websiteDataStore = .default()
-        // Info.plist lists WKAppBoundDomains (0.2.3, for the service worker). With that key, WebKit only runs our
-        // Bridge.js user script, message handlers and evaluateJavaScript when the web view is limited to those
-        // domains; without this line window.__PLN never existed (no Live Activity, no native GPS bridge) since 0.2.3.
-        // Outside links are still opened in Safari by decidePolicyFor before they would be blocked.
-        cfg.limitsNavigationsToAppBoundDomains = true
+        // the web app's files come from inside the app (WebAssets: offline, kept up to date from pitlean.com).
+        // No WKAppBoundDomains any more: they were only there for pitlean.com's service worker.
+        cfg.setURLSchemeHandler(WebAssets.shared, forURLScheme: WebAssets.scheme)
         ucc = WKUserContentController()
         if let u = Bundle.main.url(forResource: "Bridge", withExtension: "js"), let js = try? String(contentsOf: u, encoding: .utf8) { bridgeJS = js }
         scripts()
@@ -66,14 +66,46 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
         NotificationCenter.default.addObserver(self, selector: #selector(active), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(background), name: UIApplication.didEnterBackgroundNotification, object: nil)
-        web.load(URLRequest(url: Self.home))
+        start()
         Push.shared.web = self
     }
+
+    // MARK: opening the app
+
+    private var migrating = false
+    private var importJSON: String?
+    private var runsLocal: Bool { UserDefaults.standard.bool(forKey: Self.kLocal) }
+
+    /// Opens the app from the files on the phone (pitlean-app://app/, works offline). The first time, what the old
+    /// version kept for pitlean.com in the web view (sign-in, rides not synced yet, settings) is copied over first,
+    /// so nothing is lost; with no internet for that copy, the offline screen waits for a connection.
+    private func start() {
+        guard WebAssets.shared.hasBundle else { web.load(URLRequest(url: Self.remote)); return }
+        if runsLocal || importJSON != nil { return openLocal() }
+        WKWebsiteDataStore.default().fetchDataRecords(ofTypes: [WKWebsiteDataTypeLocalStorage]) { [weak self] recs in
+            guard let self else { return }
+            if recs.contains(where: { $0.displayName.contains("pitlean") }) {
+                self.migrating = true
+                self.web.load(URLRequest(url: URL(string: "https://pitlean.com/privacy.html")!))
+            } else {
+                UserDefaults.standard.set(true, forKey: Self.kLocal)
+                self.openLocal()
+            }
+        }
+    }
+
+    private func openLocal() { scripts(); web.load(URLRequest(url: WebAssets.home)) }
 
     /// The bridge, plus what the page must know before its own scripts run: a ride the app kept recording
     /// (window.__PLN_RIDE -> __PLN.ride). Refreshed before every page load.
     private func scripts() {
         ucc.removeAllUserScripts()
+        // first launch of the app-inside-the-phone: what the old version kept on pitlean.com, copied in before
+        // the page's own scripts read it
+        if let j = importJSON {
+            ucc.addUserScript(WKUserScript(source: "(function(d){try{if(localStorage.getItem('__plmig'))return;for(var i=0;i<d.length;i++)localStorage.setItem(d[i][0],d[i][1]);localStorage.setItem('__plmig','1')}catch(e){}})(\(j));",
+                                           injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         var pre = "window.__PLN_RIDE=null;"
         if let r = geo.rideInfo, let d = try? JSONSerialization.data(withJSONObject: r), let s = String(data: d, encoding: .utf8) { pre = "window.__PLN_RIDE=\(s);" }
         ucc.addUserScript(WKUserScript(source: pre + bridgeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -107,7 +139,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     @objc private func active() {
         geo.becameActive()
         if pageReady { flushGPS() }
-        if !loadedOnce { web.load(URLRequest(url: Self.home)) }
+        if !loadedOnce && !migrating && !web.isLoading { start() }
     }
 
     @objc private func background() { geo.enteredBackground() }
@@ -176,12 +208,15 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let u = a.request.url else { return decisionHandler(.allow) }
-        if a.targetFrame?.isMainFrame == true, (u.host ?? "").hasSuffix("pitlean.com") {
+        if a.targetFrame?.isMainFrame == true, u.scheme == WebAssets.scheme || (u.host ?? "").hasSuffix("pitlean.com") {
             geo.pageReloading()
             scripts()
         }
+        if u.scheme == WebAssets.scheme { return decisionHandler(.allow) }
         let host = u.host ?? ""
-        let ours = host == "pitlean.com" || host.hasSuffix(".pitlean.com") || host.hasSuffix("supabase.co")
+        let site = host == "pitlean.com" || host.hasSuffix(".pitlean.com")
+        // once the app runs from the phone, pitlean.com links (shared profiles ...) open in Safari like other sites
+        let ours = (site && (migrating || !runsLocal)) || host.hasSuffix("supabase.co")
         if u.scheme == "http" || u.scheme == "https" {
             if !ours && (a.navigationType == .linkActivated || a.targetFrame == nil || a.targetFrame?.isMainFrame == true) {
                 UIApplication.shared.open(u); return decisionHandler(.cancel)
@@ -199,6 +234,23 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     }
 
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        if migrating, w.url?.scheme == "https" {
+            migrating = false
+            w.evaluateJavaScript("JSON.stringify(Object.keys(localStorage).map(function(k){return [k,localStorage.getItem(k)]}))") { [weak self] r, _ in
+                guard let self else { return }
+                self.importJSON = (r as? String) ?? "[]"
+                self.openLocal()
+            }
+            return
+        }
+        if importJSON != nil, w.url?.scheme == WebAssets.scheme {
+            w.evaluateJavaScript("localStorage.getItem('__plmig')") { [weak self] r, _ in
+                guard let self, (r as? String) == "1" else { return }
+                UserDefaults.standard.set(true, forKey: Self.kLocal)
+                self.importJSON = nil
+                self.scripts()
+            }
+        }
         loadedOnce = true; offline.isHidden = true; pageReady = true
         let q = queued; queued = []
         for js in q { w.evaluateJavaScript(js) }
@@ -217,6 +269,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     private func failed(_ e: Error) {
         if (e as NSError).code == NSURLErrorCancelled { return }
+        migrating = false
         if !loadedOnce { offline.isHidden = false; watchNet() }
     }
 
@@ -230,7 +283,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             DispatchQueue.main.async {
                 guard let self, !self.offline.isHidden else { return }
                 self.net?.cancel(); self.net = nil
-                self.offline.isHidden = true; self.web.load(URLRequest(url: WebVC.home))
+                self.offline.isHidden = true; self.start()
             }
         }
         m.start(queue: .global(qos: .utility))
@@ -239,11 +292,11 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     // MARK: permissions: motion sensors, camera, mic (iOS still asks the rider once for camera/mic)
 
     func webView(_ w: WKWebView, requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
-        decisionHandler(origin.host.hasSuffix("pitlean.com") ? .grant : .prompt)
+        decisionHandler(origin.protocol == WebAssets.scheme || origin.host.hasSuffix("pitlean.com") ? .grant : .prompt)
     }
 
     func webView(_ w: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
-        decisionHandler(origin.host.hasSuffix("pitlean.com") ? .grant : .prompt)
+        decisionHandler(origin.protocol == WebAssets.scheme || origin.host.hasSuffix("pitlean.com") ? .grant : .prompt)
     }
 
     // alert / confirm / prompt from the page
@@ -276,7 +329,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         b.backgroundColor = UIColor(red: 1, green: 0.18, blue: 0.24, alpha: 1)
         b.layer.cornerRadius = 14
         b.contentEdgeInsets = UIEdgeInsets(top: 12, left: 28, bottom: 12, right: 28)
-        b.addAction(UIAction { [weak self] _ in self?.offline.isHidden = true; self?.web.load(URLRequest(url: WebVC.home)) }, for: .touchUpInside)
+        b.addAction(UIAction { [weak self] _ in self?.offline.isHidden = true; self?.start() }, for: .touchUpInside)
         let st = UIStackView(arrangedSubviews: [l, b])
         st.axis = .vertical; st.spacing = 20; st.alignment = .center
         st.translatesAutoresizingMaskIntoConstraints = false
