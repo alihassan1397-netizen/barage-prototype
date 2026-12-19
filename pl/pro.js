@@ -84,7 +84,11 @@
   css.textContent = `
   .plpb{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font:800 11px/1 Barlow,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;vertical-align:middle}
   .plpb.tick{width:24px;height:24px;padding:6px;box-sizing:border-box;justify-content:center;color:#fff;background:linear-gradient(135deg,#4aa8ff,#1d6fff);clip-path:polygon(50% 0,61% 11%,77% 7%,80% 23%,95% 30%,89% 45%,97% 60%,83% 69%,82% 85%,66% 86%,57% 99%,43% 91%,28% 99%,20% 85%,5% 82%,8% 66%,0 52%,10% 39%,6% 23%,22% 18%,30% 4%,45% 9%);filter:drop-shadow(0 0 6px rgba(45,140,255,.8))}
+  .plpb.tick{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .plpb.tick svg{width:12px;height:12px}
+  .plpb.tick.big{width:64px;height:64px;padding:17px;cursor:default}.plpb.tick.big svg{width:30px;height:30px}
+  .plpx{text-align:center;padding:6px 4px 2px}.plpx .big{margin:4px auto 14px;display:flex}.plpx h3{margin:0 0 8px;font:700 22px/1.1 Barlow,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+  .plpx p{margin:0 0 18px;color:rgba(255,255,255,.75);font-size:15px;line-height:1.4}.plpx .btn{width:100%;margin-top:8px}
   .pfh.pfpro{box-shadow:inset 0 -2px 0 #2d8cff,0 10px 30px -10px rgba(45,140,255,.5)}
   .pfh.pfpro .pfi .pfa{border:0!important;box-shadow:0 0 0 3px #0b0b0d,0 0 0 5px #2d8cff,0 0 24px rgba(45,140,255,.55)!important}
   .plpb.off{color:rgba(255,255,255,.62);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);letter-spacing:.06em;text-transform:none;font-weight:700;font-size:12px}
@@ -439,8 +443,21 @@
   }
   const BOLT = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 13.5h6.2L9 22l10-12h-6.4z"/></svg>';
   /* Ali 08:15Z Dec 19 picked design D, 08:16Z: in BLUE: blue bolt "verified" tick by the name + blue ring round the avatar + blue glow under the card */
-  function badge(on) { return on == null ? '' : on ? `<span class="plpb tick" role="img" aria-label="Pitlean Pro member" title="Pitlean Pro member">${BOLT}</span>` : '<span class="plpb off" title="Not a Pro member">Free</span>'; }
+  function badge(on) { return on == null ? '' : on ? `<button type="button" class="plpb tick" aria-label="Pitlean Pro member. Tap for details">${BOLT}</button>` : '<span class="plpb off" title="Not a Pro member">Free</span>'; }
   function fill(el, uid) { const s = el && el.querySelector('[data-plpro]'); if (!s) return; (window.PRO && PRO.of || of)(uid).then(v => { if (!s.isConnected || v == null) return; s.innerHTML = badge(v); s.classList.add('in'); const h = s.closest('.pfh'); if (h) h.classList.toggle('pfpro', !!v); }); }
+  /* Ali 08:34Z Dec 19: tapping the blue tick explains it ("Pitlean Pro member", not "subscriber") */
+  function tickInfo(btn) {
+    const h = btn.closest('.pfh'), u = h && h.querySelector('.pfu'), handle = u ? (u.textContent.split('·')[0] || '').trim() : '';
+    const own = !!btn.closest('#v-riders'), md = window.modal;
+    const html = `<div class="plpx"><span class="plpb tick big">${BOLT}</span><h3>Pitlean Pro member</h3><p>${own ? 'You are' : esc(handle || 'This rider') + ' is'} a member of the Pitlean fam. The blue tick shows on the profile of every Pro member.</p>`
+      + (is() ? '' : '<button class="btn" type="button" data-plpj>Join the Pitlean fam</button>') + '<button class="btn pri" type="button" data-plpok>Got it</button></div>';
+    if (typeof md !== 'function') return;
+    md(html);
+    const mc = document.getElementById('mc'); if (!mc) return;
+    const ok = mc.querySelector('[data-plpok]'); if (ok) ok.onclick = () => window.closeModal && closeModal();
+    const j = mc.querySelector('[data-plpj]'); if (j) j.onclick = () => { window.closeModal && closeModal(); setTimeout(() => paywall(), 120); };
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.plpb.tick:not(.big)'); if (!b) return; e.preventDefault(); e.stopPropagation(); tickInfo(b); }, true);
 
   window.PRO = {
     is, gate, paywall, load, startTrial, rideLocked, rideBlock, sensorCards, lockHTML, storyBtn, shareBtn, swipeHint, wire,

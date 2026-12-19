@@ -53,7 +53,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/ui.js?v=10"></script>
 <script src="pl/ptr.js?v=2" defer></script>
 <script src="pl/admin.js?v=1"></script>
-<script src="pl/pro.js?v=5"></script>
+<script src="pl/pro.js?v=6"></script>
 <script src="pl/story.js?v=3"></script><script src="pl/story3d.js?v=1"></script>
 <script src="pl/push.js?v=2"></script>
 <script src="pl/native.js?v=2"></script>
@@ -3266,7 +3266,7 @@ let rideSel=null;
 let PF_TAB='rides',PF_SEEN=0;
 function pfCover(bikes){const b=(bikes||[]).find(x=>safeImg(x.photo||x.p));return b?safeImg(b.photo||b.p):''}
 function pfHero(o){/* o: {cover,av,name,handle,city,lvl,live,id} */const T=o.id?t5Rank(o.id):null;return `<div class="pfh${o.cover?' pfph':''}${T?' pfgold':''}${o.pro?' pfpro':''}"${T?` data-t5id="${esc(o.id)}" role="button" aria-label="Today's top 5, number ${T.n}. Tap to learn more"`:''}>${o.cover?`<img class="pfc" src="${esc(o.cover)}" alt="">`:''}<i class="pfg"></i>${T?`<button type="button" class="pft5">${CROWN_(15)}<span>Today's top ${T.n}</span></button>`:''}
-  ${o.lvl?`<span class="pfl">${esc(o.lvl)}</span>`:''}<div class="pfi"><span class="av pfa">${o.av}</span><div class="sp"><span class="pfnr"><b class="pfn">${esc(o.name)}</b><span data-plpro${o.pro!=null&&window.PRO?' class="in"':''}>${o.pro!=null&&window.PRO?PRO.badge(o.pro):''}</span></span><span class="pfu">@${esc(o.handle)}${o.city?' · '+esc(o.city):''}</span>${o.live?'<span class="pflv"><i></i>Riding now</span>':''}</div></div></div>`}
+  ${o.lvl?`<span class="pfl">${esc(o.lvl)}</span>`:''}<div class="pfi"><span class="av pfa">${o.av}</span><div class="sp"><span class="pfnr"><b class="pfn">${esc(o.name)}</b><span data-plpro${o.pro!=null&&window.PRO?' class="in"':''}>${o.pro!=null&&window.PRO?PRO.badge(o.pro):''}</span></span><span class="pfu">@${esc(o.handle)}${o.city?' · '+esc(o.city):''}</span>${o.live?'<span class="pflv"><i></i>Riding now</span>':''}</div></div>${o.ig?`<a class="pfigc" href="https://www.instagram.com/${encodeURIComponent(o.ig)}/" target="_blank" rel="noopener" aria-label="Instagram @${esc(o.ig)}">${ICO.ig}</a>`:''}</div>`}
 function pfTabs(cur,L){return `<div class="pft" role="tablist">${L.map(([k,n])=>`<button type="button" role="tab" data-pft="${k}" class="${cur===k?'on':''}">${n}</button>`).join('')}</div>`}
 function pfHist(rides,km){return `<div class="pfhc"><small>Ride history</small><div class="pfbig"><b class="pfnum">${fmt(rides)}</b><em>${rides===1?'ride':'rides'}</em></div><div class="pfrow"><span>Total distance</span><b class="pfnum">${fmt(km)} km</b></div></div>`}
 function pfStats(L){return `<div class="pfs">${L.map(([v,n])=>`<div><b class="pfnum">${v}</b><span>${n}</span></div>`).join('')}</div>`}
@@ -4959,9 +4959,9 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
   const el=document.createElement('section');el.className='rpg';el.setAttribute('role','dialog');el.setAttribute('aria-label',r.name+"'s profile");
   const ridesTab=()=>`${pfHist(r.rides||0,r.km||0)}${pfStats([[`${fmt(r.wk||0)} km`,'This week'],[(r.lean||0)+'°','Maximum lean']])}<h2>Recent rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:real?PLS.ridesHTML(r):'<div class="empty">No rides to show.</div>'}`;
   el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Rider profile</span><i class="plshsp"></i>${window.PLShare?PLShare.btn('rpgS'):''}</div>
-   ${pfHero({id,cover,av:avatar(r),name:r.name,handle:r.handle,city:r.city,live:window.PLL&&PLL.has?PLL.has(id):0})}
+   ${pfHero({id,cover,av:avatar(r),name:r.name,handle:r.handle,city:r.city,ig:igOk?ig:'',live:window.PLL&&PLL.has?PLL.has(id):0})}
    ${npCard(id)}
-   <div class="row pfa3">${fbtn}${isBlk(id)?'':`<button class="btn pri" id="rpgM" type="button">Message</button>`}${igOk?`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">${ICO.ig}Instagram</a>`:''}</div>
+   <div class="row pfa3">${fbtn}${isBlk(id)?'':`<button class="btn pri" id="rpgM" type="button">Message</button>`}</div>
    ${pfTabs('rides',[['rides','Rides'],['garage','Garage'],...(real?[['friends','Friends']]:[])])}<div class="pfbody">${pfPanes(real?['rides','garage','friends']:['rides','garage'],'rides',k=>k==='garage'?pfBikes(bikes):k==='friends'?'<div class="empty">Loading…</div>':ridesTab())}</div>`;
   {/* Ali 18:49Z Dec 17: Friends is a normal tab here too (slides in like Rides/Garage), not a separate full screen page */
    const fp=el.querySelector('.pfpn[data-k="friends"]');if(fp&&window.PLP&&PLP.friends)PLP.friends(id,1).then(l=>{if(!el.isConnected)return;const me=window.PL&&PL.user&&PL.user.id;
@@ -5920,7 +5920,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .pfl{position:absolute;top:12px;right:12px;padding:6px 11px;border-radius:999px;background:rgba(10,10,12,.72);font:800 12px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:#f2f2f4;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .pfi{position:relative;display:flex;align-items:center;gap:12px;padding:16px;width:100%}
 .pfi .pfa{width:68px;height:68px;border:2.5px solid #f2ede6;flex:none;box-shadow:0 4px 18px rgba(0,0,0,.5)}
-.pfnr{display:flex;align-items:center;gap:8px;min-width:0}.pfnr .pfn{min-width:0}.pfh .pfn{text-transform:none!important}.pfn{display:block;font:700 30px/1.05 Barlow,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfnr{display:flex;align-items:center;gap:8px;min-width:0}.pfnr .pfn{min-width:0}.pfigc{position:absolute;right:12px;bottom:12px;z-index:3;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;background:rgba(10,10,12,.55);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}.pfigc .i{width:18px!important;height:18px!important}.pfh:has(.pfigc) .pfi{padding-right:56px}.pfh .pfn{text-transform:none!important}.pfn{display:block;font:700 30px/1.05 Barlow,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfu{display:block;margin-top:4px;font-size:15px;color:rgba(255,255,255,.82)}
 .pfmap{margin-left:4px;padding:2px 0 2px 10px;border:0;border-left:1px solid rgba(255,255,255,.22);background:none;color:#fff;font:600 12px/1 Barlow,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.45);cursor:pointer}.pflv{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:600;color:#3dff8e}.pflv i{width:7px;height:7px;border-radius:50%;background:#3dff8e}
 .rpg .rpgt span{font:700 19px/1 Barlow,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#fff}
