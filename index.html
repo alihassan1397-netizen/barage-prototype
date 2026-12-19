@@ -1739,7 +1739,7 @@ a.ig{height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2)
 <body data-tag="1">
 <!-- Launch cover (Ali 18:51Z Dec 17): painted first, before any app markup, so a fresh phone never flashes the bare dock/Ride button while the app loads -->
 <div class="boot" id="plBoot" style="z-index:201"><div><b>Pitlean</b><div class="bar"><i id="ldI" style="width:4%"></i></div><span class="mut small" id="ldT">Loading the street map</span></div></div>
-<script src="pl/launch.js?v=3"></script>
+<script src="pl/launch.js?v=4"></script>
 <div class="wrap">
   <section class="view on" id="v-home" aria-label="Home"></section>
   <section class="view" id="v-rides" aria-label="Rides"></section>
@@ -4894,7 +4894,7 @@ function lviIdle(m,ms){return new Promise(r=>{let d=0;const f=()=>{if(d)return;d
 function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.intro||window.BRG_NOINTRO)return;LV.intro=1;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(_){}
   /* at app launch the loading screen + launch clip are the cover: no drawing, the map warms up behind them (Ali 06:11Z Dec 19) */
-  let bootCv=LV.boot||null;LV.boot=null;const bootMode=!!bootCv;const uncover=()=>{if(!bootCv)return;const c=bootCv;bootCv=null;window.PLLaunch?PLLaunch.done(c):c.remove()};
+  let bootCv=LV.boot||null;LV.boot=null;let bootMode=!!bootCv,coAt=0;const tStart=performance.now();const uncover=()=>{if(!bootCv)return;const c=bootCv;bootCv=null;window.PLLaunch?PLLaunch.done(c):c.remove()};
   const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d',D=lviDots();
   host.classList.add('lvintro');const ov=document.createElement('div');ov.className='lvin';ov.setAttribute('aria-label','Loading the map');
   ov.innerHTML='<canvas></canvas><div class="lvinc"><b>Building map</b><span>&nbsp;</span></div>';if(bootCv)ov.style.visibility='hidden';host.appendChild(ov);
@@ -4932,9 +4932,9 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
     /* hand over to the real globe once the map is ready (or after 14 s whatever happens) */
     /* hand over once the drawing is done AND the tiles are cached (warm-up capped at 3.6 s, 1.2 s after a tap). The map not ready at all:
        keep the cover (it says "Loading your area") until it is, or until the map gives up and falls back, 16 s at most */
-    const rs=(now-t0)/1000,wt=warmT?(performance.now()-warmT)/1000:0;
-    if(!xf&&!ready&&(v.dead||v.fail||rs>(bootCv?10:16)))return bail('map not ready');
-    if(!xf&&t>=2.75&&ready&&jumped&&(warm||wt>(skip?1.2:3.6))&&(!bootCv||!window.PLLaunch||!PLLaunch.over||PLLaunch.over())){xf=1;const m=v.map;try{m.stop();globeCam(tg)}catch(_){}ov.classList.add('out');if(bootCv){uncover();if(!snd){snd=1;try{window.sfx&&sfx('intro')}catch(_){}}}
+    const rs=(performance.now()-tStart)/1000,wt=warmT?(performance.now()-warmT)/1000:0;
+    if(!xf&&!ready&&(v.dead||v.fail||rs>16))return bail('map not ready');/* Ali 09:01Z Dec 19 "takes tooooo long, zoom in not even there": the launch screen never waits for the map. The map loads behind the clip; the moment the clip is over the launch screen lifts and the usual globe drawing + zoom-in plays (the map has had a head start) */if(bootMode&&(!window.PLLaunch||!PLLaunch.over||PLLaunch.over())){bootMode=false;coAt=1;ov.style.visibility='';uncover();t0=now;t=0}
+    if(!xf&&!bootMode&&t>=2.75&&ready&&jumped&&(warm||wt>(skip?1.2:3.6))){xf=1;const m=v.map;try{m.stop();globeCam(tg)}catch(_){}ov.classList.add('out');if(bootCv){uncover();if(!snd){snd=1;try{window.sfx&&sfx('intro')}catch(_){}}}
       const f=finCam(tg);let touched=0;host.addEventListener('pointerdown',()=>{touched=1},{once:true,capture:true});
       setTimeout(()=>{if(v.dead)return end();m.once('moveend',()=>{try{S.me.lastLoc=myLive&&myLive.lat?[myLive.lng,myLive.lat]:S.me.lastLoc;save()}catch(_){}});m.flyTo({...f,duration:1600,curve:1.3,essential:true});setTimeout(()=>{try{v.wire&&v.wire(0)}catch(_){}},1000);
         /* the flight got cut short by something other than your finger: finish it, never leave you on the globe */
