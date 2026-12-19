@@ -160,10 +160,14 @@
           fs === 'friend' ? 'Remove friend' : 'Cancel request', async () => { await PLF.remove(id); delete cache[id]; riderPage(id); });
       }
     }
-    const row = el.querySelector('#rpgM')?.parentElement || el.querySelector('#rpgF')?.parentElement;
-    if (row && live(id) && !isBlk(id)) {
-      const m = document.createElement('button'); m.type = 'button'; m.className = 'btn'; m.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Show on map';
-      m.onclick = () => { close(); showOnMap(id); }; row.append(m);
+    /* Ali 07:46Z Dec 19: the big "Show on map" button was too big. Now a small link next to "Riding now" in the header */
+    if (live(id) && !isBlk(id)) {
+      let lv = el.querySelector('.pfh .pflv');
+      if (!lv) { const u = el.querySelector('.pfh .pfu'); if (u) { lv = document.createElement('span'); lv.className = 'pflv'; lv.innerHTML = '<i></i>Online'; u.after(lv); } }
+      if (lv) {
+        const m = document.createElement('button'); m.type = 'button'; m.className = 'pfmap'; m.textContent = 'Show on map';
+        m.onclick = () => { close(); showOnMap(id); }; lv.append(m);
+      }
     }
     const msg = el.querySelector('#rpgM'); if (msg) msg.onclick = () => { close(); setTimeout(() => dmOpen(id), 60); };
     const bl = document.createElement('button'); bl.type = 'button';

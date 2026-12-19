@@ -82,6 +82,11 @@
   /* ---------- styles ---------- */
   const css = document.createElement('style');
   css.textContent = `
+  .plpb{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font:800 11px/1 Barlow,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;vertical-align:middle}
+  .plpb.on{color:#fff;background:linear-gradient(135deg,#ff4a5e,#c8102e);box-shadow:0 0 0 1px rgba(255,255,255,.18) inset,0 0 14px rgba(232,48,74,.55)}
+  .plpb.off{color:rgba(255,255,255,.62);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);letter-spacing:.06em;text-transform:none;font-weight:700;font-size:12px}
+  [data-plpro]{display:inline-flex;flex:none;opacity:0;transform:scale(.85);transition:opacity .3s,transform .35s cubic-bezier(.22,1.4,.36,1)}
+  [data-plpro].in{opacity:1;transform:none}
   .prlk{position:relative;margin:14px 0 6px;border-radius:24px;overflow:hidden}
   .prlk>.prin{filter:blur(9px) saturate(.75);opacity:.75;pointer-events:none;user-select:none;-webkit-user-select:none}
   .prlk>.prcta{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;
@@ -417,9 +422,25 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
   setInterval(() => { if (st.until && st.active && st.until <= Date.now()) set({}); }, 60000);
 
+  /* ---------- other riders: are they Pro? (Ali 07:43Z Dec 19: rider profiles show Pro or not) ---------- */
+  /* is_pro(uid) is a security definer RPC any signed-in rider can call; it returns only true/false, never plan or dates */
+  const ofC = {};
+  function of(uid) {
+    const me = window.PL && PL.user && PL.user.id;
+    if (!uid) return Promise.resolve(null);
+    if (uid === 'me' || uid === me) return Promise.resolve(is());
+    const c = sb(); if (!c) return Promise.resolve(null);
+    const h = ofC[uid]; if (h && Date.now() - h.t < 60000) return h.p;
+    const p = c.rpc('is_pro', { uid }).then(({ data, error }) => error ? null : !!data, () => null);
+    ofC[uid] = { t: Date.now(), p }; return p;
+  }
+  const BOLT = '<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 13.5h6.2L9 22l10-12h-6.4z"/></svg>';
+  function badge(on) { return on == null ? '' : on ? `<span class="plpb on" title="Pitlean Pro member">${BOLT}PRO</span>` : '<span class="plpb off" title="Not a Pro member">Free</span>'; }
+  function fill(el, uid) { const s = el && el.querySelector('[data-plpro]'); if (!s) return; (window.PRO && PRO.of || of)(uid).then(v => { if (!s.isConnected || v == null) return; s.innerHTML = badge(v); s.classList.add('in'); }); }
+
   window.PRO = {
     is, gate, paywall, load, startTrial, rideLocked, rideBlock, sensorCards, lockHTML, storyBtn, shareBtn, swipeHint, wire,
     accent, themeStyle, restyleOpen, settingsHTML, settingsWire, boardNote, FREE_DAYS,
-    isAdmin: () => admin, state: () => ({ ...st, active: is() }), on: f => subs.add(f), icons: IC
+    isAdmin: () => admin, of, badge, fill, state: () => ({ ...st, active: is() }), on: f => subs.add(f), icons: IC
   };
 })();
