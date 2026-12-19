@@ -8,6 +8,7 @@ const TYPES = {
   webp: "image/webp", png: "image/png", jpg: "image/jpeg", svg: "image/svg+xml", ico: "image/x-icon",
   woff2: "font/woff2", wasm: "application/wasm", webmanifest: "application/manifest+json",
   apk: "application/vnd.android.package-archive",
+  mp4: "video/mp4",   /* launch clips (Ali Dec 19: without this every clip was a 404 and never played) */
 };
 /* only the iPhone app opens straight into the app at "/"; every browser (computer or phone) gets the website there
    (Ali 08:48Z Dec 17: phones get the website too, the app opens from "Launch web app" = /?app=1) */
@@ -159,7 +160,7 @@ export default {
       const h = new Headers();
       h.set("content-type", TYPES[ext]);
       h.set("content-length", String(ent[1]));
-      h.set("cache-control", ext === "html" ? "public, max-age=0, must-revalidate" : ext === "apk" ? "no-cache" : (/^(wasm|woff2|webp|png|jpg|ico)$/.test(ext) ? "public, max-age=86400" : "public, max-age=300"));
+      h.set("cache-control", ext === "html" ? "public, max-age=0, must-revalidate" : ext === "apk" ? "no-cache" : (/^(wasm|woff2|webp|png|jpg|ico|mp4)$/.test(ext) ? "public, max-age=86400" : "public, max-age=300"));
       h.set("x-content-type-options", "nosniff");
       h.set("referrer-policy", "strict-origin-when-cross-origin");
       h.set("etag", '"' + ent[0].slice(0, 16) + '"');

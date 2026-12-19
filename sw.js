@@ -54,7 +54,7 @@ self.addEventListener('fetch', e => {
   /* anything else (Supabase, Instagram, music links...) goes straight to the network */
 });
 
-/* the app page: fresh when the network answers within 3 s, else the saved copy */
+/* the app page: fresh when the network answers within 0.7 s, else the saved copy (refreshed in the background) */
 async function page(req) {
   const c = await caches.open(APP);
   /* "/" is the website in a browser and the app with ?app=1 (or in the iPhone app): only the app page is kept for offline */
@@ -65,7 +65,7 @@ async function page(req) {
   if (!app) return net.catch(() => saved);   /* the website: always the network; the saved app only when offline */
   return Promise.race([
     net.catch(() => saved),
-    new Promise(res => setTimeout(() => res(saved), 3000))
+    new Promise(res => setTimeout(() => res(saved), 700))   /* Ali 09:07Z Dec 19 "very very slow": the app never waits long for the network; a newer page shows next launch */
   ]);
 }
 
