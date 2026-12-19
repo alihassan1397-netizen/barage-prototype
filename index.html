@@ -3619,7 +3619,7 @@ function onMotion(e){const now=performance.now();let dt=(now-R.lastT)/1000;R.las
    with no turn (gyro and GPS) = the bike is upright, so that gravity becomes "upright" for this ride. */
 function leanZero(gr,dt){if(R.uz||R.test||R.demo)return;const ok=R.speed>4&&Math.abs(SNS.yf||0)*R2D<3&&(!SNS.gyAt||Date.now()-SNS.gyAt>3500||Math.abs(SNS.gy||0)<3);
   if(!ok){R.zs=null;return}const z=R.zs||(R.zs={v:[0,0,0],t:0});z.v=z.v.map((x,i)=>x+gr[i]*dt);z.t+=dt;
-  if(z.t>=1.5){R.u=norm(z.v);R._fr=null;R.uz=true;SNS.off=0;R.zs=null}}
+  if(z.t>=1.5){R.u=norm(z.v);R._fr=null;R.uz=true;SNS.off=0;R.zs=null;$('#calOv')?.classList.remove('on')}}
 function mcTilt(gn,m){return Math.max(-70,Math.min(70,-Math.atan2(dot(gn,m.s),dot(gn,m.u))*R2D))}
 const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 /* MOUNT CALIBRATION wizard: every mount holds the phone at its own angle, so the rider stands the bike upright, tilts it a little
