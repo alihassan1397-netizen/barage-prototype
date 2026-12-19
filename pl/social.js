@@ -95,6 +95,7 @@
   .plvw img{max-width:100%;max-height:100%;object-fit:contain}
   @keyframes plvI{from{opacity:0}}
   [data-plbk]{cursor:pointer}
+  .plrow[data-plride]{cursor:pointer;transition:transform .15s}.plrow[data-plride]:active{transform:scale(.98)}.plchev{color:var(--dim,#777);flex:none;align-self:center}
   .plbv{position:fixed;inset:0;z-index:400;background:#050506;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 28px);animation:plbvI .3s cubic-bezier(.22,1,.36,1) both;transition:transform .24s,opacity .24s}
   .plbv.out{transform:translateX(40%);opacity:0}
   body:has(.plbv) #modal{z-index:410!important} /* medal popup opens on top of the bike page, not behind it */
@@ -112,7 +113,7 @@
   function ridesHTML(r) {
     const L = r.recent || [];
     if (!L.length) return `<div class="empty">No rides recorded yet.</div>`;
-    return `<div class="list">${L.map(x => `<div class="li" style="flex-wrap:wrap"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${(typeof X().ICO !== 'undefined' && X().ICO.road) || ''}</div><div class="sp"><div class="t">${esc(x.at || 'Ride')}</div><div class="s">${esc(new Date(x.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))} · ${esc(x.km)} km${x.lean ? ' · ' + esc(x.lean) + '° lean' : ''}</div></div>${(x.ph || []).filter(isMedia).length ? `<div class="plrp" style="flex-basis:100%">${x.ph.filter(isMedia).map(u => `<img src="${esc(u)}" alt="Ride photo" data-plv loading="lazy">`).join('')}</div>` : ''}</div>`).join('')}</div>`;
+    return `<div class="list">${L.map(x => `<div class="li plrow" style="flex-wrap:wrap"${x.id ? ` data-plride="${esc(x.id)}" data-who="${esc(r.id)}" role="button" tabindex="0" aria-label="Open ride details"` : ''}><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${(typeof X().ICO !== 'undefined' && X().ICO.road) || ''}</div><div class="sp"><div class="t">${esc(x.at || 'Ride')}</div><div class="s">${esc(new Date(x.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))} · ${esc(x.km)} km${x.lean ? ' · ' + esc(x.lean) + '° lean' : ''}</div></div>${x.id ? '<svg class="plchev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' : ''}${(x.ph || []).filter(isMedia).length ? `<div class="plrp" style="flex-basis:100%">${x.ph.filter(isMedia).map(u => `<img src="${esc(u)}" alt="Ride photo" data-plv loading="lazy">`).join('')}</div>` : ''}</div>`).join('')}</div>`;
   }
   function bikeView(rid, i) {
     const r = X().RIDERS && X().RIDERS.find(x => x.id === rid); if (!r) return;
@@ -240,6 +241,6 @@
   }
 
   { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).append(st); }
-  window.PLS = { start, pubExtra, riderExtra, bikesHTML, ridesHTML, isMedia, MEDIA };
+  window.PLS = { start, pubExtra, riderExtra, bikesHTML, ridesHTML, isMedia, MEDIA, url: urlFor };
   window.PLL = { list, has: id => others.has(id), hid, feed };
 })();

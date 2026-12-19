@@ -736,6 +736,7 @@
     catch (e) { pending = pending || p; netFail = /fetch|network|load failed|timed? ?out/i.test(String(e && (e.message || e))); syncT = setTimeout(flush, 15000); }
     syncing = false; syncEmit();
     if (ok) try { const pub = pubOf(p.S), k = JSON.stringify(pub); if (k !== lastPub) { await API.pushPub(me.id, pub); lastPub = k; } } catch (_) {}
+    if (ok) try { window.PLR && PLR.publish(p.S); } catch (_) {}
     if (pending && ok) { clearTimeout(syncT); syncT = setTimeout(flush, 800); }
   }
   document.addEventListener('visibilitychange', () => {

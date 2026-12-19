@@ -21,7 +21,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/supabase.js"></script>
 <script src="pl/helmet.js?v=2"></script>
 <script src="pl/kbdismiss.js?v=1"></script>
-<script src="pl/auth.js?v=24"></script>
+<script src="pl/auth.js?v=25"></script>
 <script src="pl/occlude.js?v=3"></script>
 <script src="pl/reports.js?v=23"></script>
 <script src="pl/crash.js?v=5"></script>
@@ -37,7 +37,8 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/chatmenu.js?v=1"></script>
 <script src="pl/msginfo.js?v=2"></script>
 <script src="pl/chatsel.js?v=1"></script>
-<script src="pl/social.js?v=8"></script>
+<script src="pl/social.js?v=9"></script>
+<script src="pl/pubrides.js?v=1"></script>
 <script src="pl/spectators.js?v=9"></script>
 <script src="pl/kbsearch.js?v=4"></script>
 <script src="pl/friends.js?v=3"></script>
@@ -1822,7 +1823,7 @@ const bikeName=id=>bike(id)?.name||'Bike';
 const ridesOf=bid=>S.rides.filter(r=>!bid||r.bike===bid).sort((a,b)=>b.t0-a.t0);
 const placeName=id=>{const p=S.places.find(p=>p.id===id);return p?(p.name||'Unnamed place'):''};
 /* Ali 05:57Z: rides never need a name; a ride without a named place is called by its distance */
-function rideTitle(r,to){const p=r&&S.places.find(q=>q.id===r.place);if(p&&p.name)return (to?'Ride to ':'')+p.name;return `${fmt((r&&r.km)||0,1)} km ride`}
+function rideTitle(r,to){if(r&&r._pub&&r.at)return (to?'Ride to ':'')+r.at;const p=r&&!r._pub&&S.places.find(q=>q.id===r.place);if(p&&p.name)return (to?'Ride to ':'')+p.name;return `${fmt((r&&r.km)||0,1)} km ride`}
 
 /* ---------- sample data ---------- */
 let MAPD=null;
@@ -2845,7 +2846,7 @@ function phTile(x,i){return `<button class="pht" data-ph="${i}" type="button" ar
 function phStrip(rs){const L=allPhotos(rs);return `<section class="phs"><div class="phh"><b>Ride photos</b><small>${L.length?L.length+' shot'+(L.length>1?'s':''):'Your rides, your shots'}</small><span class="sp"></span>${rs.length?`<button class="chip" data-phadd type="button">${ICO.plus}Add</button>`:''}</div>
   <div class="phrow">${rs.length?`<button class="phadd" data-phadd type="button">${ICO.cam}<span>Add photos</span></button>`:''}${L.map(phTile).join('')}${!L.length?`<div class="phe">${rs.length?'Add shots from the road. They go on your latest ride; open a ride to add to that one.':'Record a ride first, then add its photos here.'}</div>`:''}</div></section>`}
 function phGrid(r){const L=(r.photos||[]).map(ph=>({r,ph}));return `<section class="phs in"><div class="phh"><b>Ride photos</b><small>${L.length||'No'} photo${L.length===1?'':'s'}</small></div>
-  <div class="phgrid"><button class="phadd" data-phadd type="button">${ICO.cam}<span>Add photos</span></button>${L.map(phTile).join('')}</div></section>`}
+  <div class="phgrid">${r._pub?'':`<button class="phadd" data-phadd type="button">${ICO.cam}<span>Add photos</span></button>`}${L.map(phTile).join('')}</div></section>`}
 function phWire(root,rs,redo,keep){const L=allPhotos(rs);
   $$('[data-phadd]',root).forEach(b=>b.onclick=()=>{const r=[...rs].sort((a,b)=>b.t0-a.t0)[0];r&&addRidePhotos(r,redo)});
   $$('[data-ph]',root).forEach(b=>b.onclick=()=>phView(L,+b.dataset.ph,redo))}
@@ -2857,9 +2858,9 @@ function phView(L,i,redo){let v=$('#phv');if(!v){v=document.createElement('div')
   const draw=()=>{const x=L[i];if(!x){close();return}const d=new Date(x.r.t0);
     v.innerHTML=`<div class="phtop"><span>${i+1} / ${L.length}</span><span class="sp"></span><button class="ibtn glass" data-x type="button" aria-label="Close">${ICO.x}</button></div>
     <div class="phimg"><img src="${safeImg(x.ph.src)}" alt="Ride photo"></div>
-    <div class="phbot glass"><div><b class="favn">${esc(rideTitle(x.r))}</b><span>${niceS(d)} · ${esc(bikeName(x.r.bike))} · ${fmt(x.r.km,1)} km</span></div><span class="sp"></span>${L.length>1?`<button class="ibtn glass" data-p type="button" aria-label="Previous">${ICO.l}</button><button class="ibtn glass" data-n type="button" aria-label="Next">${ICO.r}</button>`:''}<button class="ibtn glass" data-del type="button" aria-label="Delete photo"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`;
+    <div class="phbot glass"><div><b class="favn">${esc(rideTitle(x.r))}</b><span>${niceS(d)} · ${esc(x.r._pub?x.r.bk||'Bike':bikeName(x.r.bike))} · ${fmt(x.r.km,1)} km</span></div><span class="sp"></span>${L.length>1?`<button class="ibtn glass" data-p type="button" aria-label="Previous">${ICO.l}</button><button class="ibtn glass" data-n type="button" aria-label="Next">${ICO.r}</button>`:''}${x.r._pub?'':`<button class="ibtn glass" data-del type="button" aria-label="Delete photo"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`}</div>`;
     $('[data-x]',v).onclick=close;$('[data-p]',v)&&($('[data-p]',v).onclick=()=>{i=(i-1+L.length)%L.length;draw()});$('[data-n]',v)&&($('[data-n]',v).onclick=()=>{i=(i+1)%L.length;draw()});
-    $('[data-del]',v).onclick=()=>ask('Delete this photo?','Delete',()=>{x.r.photos=x.r.photos.filter(p=>p.id!==x.ph.id);save();L.splice(i,1);if(i>=L.length)i=L.length-1;redo&&redo();L.length?draw():close()})};
+    $('[data-del]',v)&&($('[data-del]',v).onclick=()=>ask('Delete this photo?','Delete',()=>{x.r.photos=x.r.photos.filter(p=>p.id!==x.ph.id);save();L.splice(i,1);if(i>=L.length)i=L.length-1;redo&&redo();L.length?draw():close()}))};
   const close=()=>{v.classList.remove('on');document.removeEventListener('keydown',key,true)};
   const key=e=>{if(!v.classList.contains('on'))return;if(e.key==='Escape'){e.stopPropagation();close()}else if(e.key==='ArrowRight'&&L.length>1){i=(i+1)%L.length;draw()}else if(e.key==='ArrowLeft'&&L.length>1){i=(i-1+L.length)%L.length;draw()}};
   let sx=0,sy=0,dn=0;v.onpointerdown=e=>{if(e.target.closest('button'))return;dn=1;sx=e.clientX;sy=e.clientY};
@@ -2868,24 +2869,24 @@ function phView(L,i,redo){let v=$('#phv');if(!v){v=document.createElement('div')
 /* change which bike a ride counts for, also after it ended (Ali 18:46Z Dec 15). Odometer, km and medals follow the ride. */
 function rbPickHTML(r){if(!S.bikes||S.bikes.length<2)return '';return `<div class="rbpk" role="group" aria-label="Bike for this ride">${S.bikes.map(b=>`<button type="button" data-rbk="${esc(b.id)}" class="${b.id===r.bike?'on':''}" style="--c:${esc(b.color||'#ff2d3d')}"><i></i>${esc(bikeDisp(b))}</button>`).join('')}</div>`}
 function rbPickWire(m,r,after){$$('[data-rbk]',m).forEach(x=>x.onclick=e=>{e.stopPropagation();if(r.bike===x.dataset.rbk)return;r.bike=x.dataset.rbk;save();$$('[data-rbk]',m).forEach(y=>y.classList.toggle('on',y===x));try{window.sfx&&sfx('tick')}catch(_){}toast('Ride moved to '+bikeDisp(bike(r.bike)));after&&after()})}
-function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&rideSheet.tmp.id===id?rideSheet.tmp:null);if(!r)return;if(window.PRO&&PRO.rideLocked(r)){PRO.paywall('history');return}const PROK=!window.PRO||PRO.is();const d=new Date(r.t0),pl=S.places.find(p=>p.id===r.place);
+function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&rideSheet.tmp.id===id?rideSheet.tmp:null);if(!r)return;const PUB=r._pub;/* another rider's public ride (pl/pubrides.js, Ali 07:58Z Dec 19): same Ride log, read only */if(!PUB&&window.PRO&&PRO.rideLocked(r)){PRO.paywall('history');return}const PROK=!window.PRO||PRO.is();const d=new Date(r.t0),pl=PUB?null:S.places.find(p=>p.id===r.place);
   /* Ali's mockup 16 Dec: "Ride log" page. Place as the title, map with the route, one stats card, photos, then G-force and laps */
   const IDL=rideIdle(r);const g=r.g?r.g.toFixed(2)+' G':(r.track&&r.track.some(p=>p[5]>5)?(Math.max(...r.track.map(p=>p[5]||0))/100).toFixed(2)+' G':'–');
-  UI.page(`${UI.backBar('Ride log',[{id:'rlM',ico:'dots',label:'Ride options'}])}<div class="umenu" id="rlMenu">${pl?'<button type="button" data-rl="name">Rename place</button>':''}<button type="button" data-rl="photo">Add photo</button>${r.demo?'':'<button type="button" data-rl="del" class="red">Delete ride</button>'}</div>
-  <h1 class="t2 rlh">${esc(rideTitle(r))}</h1><div class="rlsub"><p class="hsub">${r.mode==='track'?'Track · ':''}${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · Demo':''}</p>${window.PRO?PRO.shareBtn(r):''}</div>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
+  UI.page(`${PUB?UI.backBar('Ride log',[]):`${UI.backBar('Ride log',[{id:'rlM',ico:'dots',label:'Ride options'}])}<div class="umenu" id="rlMenu">${pl?'<button type="button" data-rl="name">Rename place</button>':''}<button type="button" data-rl="photo">Add photo</button>${r.demo?'':'<button type="button" data-rl="del" class="red">Delete ride</button>'}</div>`}
+  <h1 class="t2 rlh">${esc(rideTitle(r))}</h1><div class="rlsub"><p class="hsub">${r.mode==='track'?'Track · ':''}${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()} · ${hm(d)} · ${esc(PUB?r.bk||'Bike':bikeName(r.bike))}${r.demo?' · Demo':''}${PUB&&PUB.handle?` · <b class="rlwho">@${esc(PUB.handle)}</b>`:''}</p>${window.PRO&&!PUB?PRO.shareBtn(r):''}</div>${PUB||r.demo||S.bikes.length<2?'':rbPickHTML(r)}
   <div class="mapc rlmap" id="rMap"><span class="mlbl">Route · Start to finish</span></div>
   <div class="ucard rlst"><span class="cap">Ride distance</span><div class="bignum"><b class="cu">${fmt(r.km,1)}</b><em>km</em></div>
    <div class="st3"><div><b>${dur(r.secs)}</b><span>Ride time</span>${IDL.idle?`<em class="idl">${idleTxt(IDL.idle)} idle</em>`:''}</div><div><b>${fmt(r.avg)} km/h</b><span>Average</span></div><div><b>${fmt(r.top)} km/h</b><span>Top speed</span></div></div>${PROK?`<div class="hr"></div>
    <div class="st3"><div><b>${r.leanL||0}°</b><span>Left lean</span></div><div><b>${r.leanR||0}°</b><span>Right lean</span></div><div><b>${g}</b><span>Peak force</span></div></div>`:''}</div>
   ${window.PRO&&!PROK?PRO.rideBlock(r,1):''}
   ${IDL.stops.length?`<h2>Idle stops <small>${IDL.stops.length} · ${idleTxt(IDL.idle)}</small></h2><div class="lapl idll">${IDL.stops.map((x,i)=>`<button type="button" data-idl="${i}" aria-label="Show stop ${i+1} on the map"><span>Stop ${i+1}</span><b>${hm(new Date(r.t0+x.at*1000))}</b><em>${idleTxt(x.s)}</em></button>`).join('')}</div>`:''}
-  ${phGrid(r)}
+  ${PUB&&!(r.photos||[]).length?'':phGrid(r)}
   ${PROK&&r.track&&r.track.some(p=>p[5]>5)?`<h2>G-force</h2><div class="gch ucard"><canvas></canvas></div>`:''}
   ${PROK&&r.track&&r.track.length>2?`<h2>Lean angle</h2><div class="lch ucard"><div class="lgg">${lgGauge()}</div><div class="lgt">Max lean · drag the graph</div><div class="lgc"><canvas></canvas></div></div>`:''}
   ${PROK&&r.laps&&r.laps.length?(()=>{const bst=Math.min(...r.laps);return `<h2>Laps <small>${r.laps.length} · best ${lapF(bst)}</small></h2><div class="lapl">${r.laps.map((x,i)=>`<div class="${x===bst?'best':''}"><span>Lap ${i+1}</span><b>${lapF(x)}</b><em>${x===bst?'Best':'+'+(x-bst).toFixed(1)+' s'}</em></div>`).join('')}</div>`})():''}`,
-  {cls:'rlpg',bar:false,down:true,wire:m=>{rbPickWire(m,r);window.PRO&&PRO.wire(m,[r]);
+  {cls:PUB?'rlpg rlpub':'rlpg',bar:false,down:true,wire:m=>{if(!PUB){rbPickWire(m,r);window.PRO&&PRO.wire(m,[r])}else if(window.PRO&&!PROK)PRO.wire(m,[r]);
    rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);try{rlFull($('#rMap',m),rideMap)}catch(_){}{const mv=rideMap;setTimeout(()=>{if(rideMap!==mv||mv.dead)return;mv.resize&&mv.resize();mv.o.fit();try{routeDraw(mv,r)}catch(_){}},80)}countUp(m,'.rlst .cu',900,180);try{gChart(m,r)}catch(_){}$$('[data-idl]',m).forEach(b=>b.onclick=()=>{const x=IDL.stops[+b.dataset.idl];x&&idleGo($('#rMap',m),rideMap,x,+b.dataset.idl)});
-   const phR=()=>{const gg=$('.phs',m);gg.outerHTML=phGrid(r);phWire(m,[r],phR)};phWire(m,[r],phR);
+   const phR=()=>{const gg=$('.phs',m);if(gg){gg.outerHTML=phGrid(r);phWire(m,[r],phR)}};phWire(m,[r],phR);if(PUB)return;
    const mn=$('#rlMenu',m),mb=$('#rlM',m);mb.onclick=e=>{e.stopPropagation();mn.classList.toggle('on')};m.addEventListener('click',e=>{if(!e.target.closest('#rlMenu,#rlM'))mn.classList.remove('on')});
    $$('[data-rl]',mn).forEach(b=>b.onclick=()=>{mn.classList.remove('on');const k=b.dataset.rl;
      if(k==='name'){const v=prompt('Name this place',pl.name||'');if(v!=null&&v.trim()){pl.name=v.trim();save();$('.rlh',m).textContent=pl.name;toast('Place renamed')}}
