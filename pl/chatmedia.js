@@ -11,12 +11,16 @@
   const sb = () => window.PL && PL.client;
   const uid = () => window.PL && PL.user && PL.user.id;
   const MAX_VID = 50 * 1024 * 1024, MAX_FILES = 10, LONG = 1600;
-  const LABEL = { img: '📷 Photo', vid: '🎥 Video' };
+  const LABEL = { img: '📷 Photo', vid: '🎥 Video', aud: '🎤 Voice message' };
   const LOCAL = {};   /* client id -> { u: preview url, t: cover url, f: file/blob to upload, tb: cover blob, ext, type } (this session only) */
   const URLS = {};    /* storage path -> { u, exp } */
 
   const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="M4.5 17.5l5-5 3.5 3.5 2.5-2.5 4 4"/></svg>';
+  const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.6"/></svg>';
+  const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+  const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M10 4h4M6.5 7l.9 12a2 2 0 0 0 2 1.8h5.2a2 2 0 0 0 2-1.8l.9-12M10 11v6M14 11v6"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg>';
+  const PAUSE = '<svg viewBox="0 0 24 24"><path d="M7.5 5h3v14h-3zM13.5 5h3v14h-3z" fill="#fff"/></svg>';
 
   const css = `
   .cinp.hasatt{padding-left:4px}
@@ -46,13 +50,84 @@
   .cmv img,.cmv video{max-width:100%;max-height:100%;object-fit:contain;transition:transform .22s}
   .cmv video{width:100%;touch-action:auto}
   .cmv .cmx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;z-index:2}
-  .cmv .cmx svg{width:22px;height:22px}`;
+  .cmv .cmx svg{width:22px;height:22px}
+  .cinp.has2 .dmatt{width:40px;margin-right:0}
+  .cinp.has2 #dmA{margin-right:4px}
+  .dmmic{display:none}
+  .cinp.empty .dmmic{display:grid}
+  .cinp.empty #dmS{display:none}
+  .cinp.vrec>*:not(.dmrec){display:none!important}
+  .cinp.vrec{padding:0 5px!important}
+  .dmrec{flex:1;display:flex;align-items:center;gap:8px;height:100%;min-width:0;animation:dmrIn .2s ease-out}
+  @keyframes dmrIn{from{opacity:0;transform:translateY(6px)}}
+  .dmrec button{width:44px;height:44px;flex:none;border-radius:50%;border:0;display:grid;place-items:center}
+  .dmrec button svg{width:22px;height:22px}
+  .dmrdel{background:none;color:#ff5a6a}
+  .dmrgo{background:var(--acc,#e0284a);color:var(--on-acc,#fff)}
+  .dmrec button:active{transform:scale(.9)}
+  .dmrt{display:flex;align-items:center;gap:7px;font:600 15px/1 var(--sans,system-ui);color:#fff;font-variant-numeric:tabular-nums;flex:none}
+  .dmrt i{width:9px;height:9px;border-radius:50%;background:#ff3b4e;animation:dmrB 1s ease-in-out infinite}
+  @keyframes dmrB{50%{opacity:.25}}
+  .dmrw{flex:1;min-width:0;height:28px;display:flex;align-items:center;justify-content:space-between;gap:2px;overflow:hidden}
+  .dmrw i{flex:1;max-width:4px;height:100%;border-radius:2px;background:#fff;transform:scaleY(.12);transition:transform .09s linear}
+  #dmC .cbub.hasa{width:min(68vw,250px)}
+  .cmau{display:flex;align-items:center;gap:10px;font-style:normal;min-height:40px}
+  .cmap{width:38px;height:38px;flex:none;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.18);display:grid;place-items:center}
+  .cmap b{display:grid;place-items:center}
+  .cmap svg{width:18px;height:18px}
+  .cmap .i1 svg{margin-left:2px}
+  .cmap .i2,.cmau.play .cmap .i1{display:none}
+  .cmau.play .cmap .i2{display:grid}
+  .cmau.load .cmap{animation:cmSpinO .9s linear infinite}
+  @keyframes cmSpinO{50%{opacity:.45}}
+  .cmaw{flex:1;min-width:0;height:30px;display:flex;align-items:center;gap:2px;font-style:normal}
+  .cmaw i{flex:1;max-width:4px;border-radius:2px;background:rgba(255,255,255,.4);transition:background .15s}
+  .cmaw i.on{background:#fff}
+  .cmad{font:600 12px/1 var(--sans,system-ui);color:rgba(255,255,255,.75);font-style:normal;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+  .cmr{position:fixed;inset:0;z-index:420;background:#000;display:flex;flex-direction:column;opacity:0;transform:translateY(24px);transition:opacity .22s,transform .24s cubic-bezier(.2,.8,.2,1);padding:calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 12px)}
+  .cmr.on{opacity:1;transform:none}
+  .cmrh{display:flex;align-items:center;justify-content:space-between;padding:0 14px;height:52px;flex:none}
+  .cmrh b{font:600 16px/1 var(--sans,system-ui);color:#fff}
+  .cmrh i{width:44px}
+  .cmrx{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
+  .cmrx svg{width:22px;height:22px}
+  .cmrbig{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 0}
+  .cmrbig img,.cmrbig video{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .cmrbig video{width:100%}
+  .cmrs{flex:none;display:flex;gap:10px;overflow-x:auto;padding:12px 16px 6px;scrollbar-width:none}
+  .cmrs::-webkit-scrollbar{display:none}
+  .cmrt{position:relative;width:64px;height:64px;flex:none;border-radius:14px;border:2px solid transparent;padding:0;background:#1b1b1f;overflow:visible}
+  .cmrt img,.cmrt video{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block;pointer-events:none}
+  .cmrt.sel{border-color:#fff}
+  .cmrt b{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}
+  .cmrt b svg{width:13px;height:13px;margin-left:2px}
+  .cmrt i{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;background:#ff3b4e;color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px #000}
+  .cmrt i svg{width:13px;height:13px}
+  .cmradd{border:2px dashed rgba(255,255,255,.35);color:#fff;font:300 30px/1 var(--sans,system-ui);background:none}
+  .cmrs{padding-top:14px}
+  .cmrcap{flex:none;padding:8px 16px}
+  .cmrcap input{width:100%;height:50px;border-radius:25px;border:0!important;outline:0;background:#202024!important;color:#fff;padding:0 20px!important;font:400 17px/1 var(--sans,system-ui)!important;box-sizing:border-box}
+  .cmrcap input::placeholder{color:#9a9aa2}
+  .cmrb{flex:none;display:flex;gap:12px;padding:6px 16px 0}
+  .cmrb button{flex:1;height:54px;border-radius:27px;border:0;display:flex;align-items:center;justify-content:center;gap:8px;font:600 17px/1 var(--sans,system-ui)}
+  .cmrb svg{width:21px;height:21px}
+  .cmrdel{background:#202024;color:#ff5a6a}
+  .cmrgo{background:var(--acc,#e0284a);color:var(--on-acc,#fff)}
+  .cmrb button:active{transform:scale(.97)}
+  .cmr.busy .cmrgo{opacity:.6;pointer-events:none}`;
 
   /* ---------- bubble HTML (called from dmHTML in index.html) ---------- */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dur = d => { d = Math.round(d || 0); return Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0'); };
   function html(m) {
     const a = m.a; if (!a) return '';
+    if (a.k === 'aud') {
+      const v = String(a.v || '').replace(/[^1-9]/g, '').padEnd(28, '3').slice(0, 28), key = a.p || m.c || '';
+      const on = key && key === auKey;
+      return `<span class="cmau${on ? ' play' : ''}" data-key="${esc(key)}" data-p="${esc(a.p || '')}" data-c="${esc(m.c || '')}" data-d="${Math.round(a.d || 0)}">`
+        + `<button class="cmap" type="button" aria-label="Play voice message"><b class="i1">${PLAY}</b><b class="i2">${PAUSE}</b></button>`
+        + `<i class="cmaw">${[...v].map(h => `<i style="height:${(18 + h * 9)}%"></i>`).join('')}</i><i class="cmad">${dur(a.d)}</i></span>`;
+    }
     const L = m.c && LOCAL[m.c];
     const w = a.w || 4, h = a.h || 3, ratio = Math.max(.56, Math.min(1.8, w / h));
     const cover = a.k === 'vid' ? a.t : a.p;
@@ -63,7 +138,7 @@
       + (a.k === 'vid' ? `<i class="cmpl">${PLAY}</i>${a.d ? `<i class="cmdu">${dur(a.d)}</i>` : ''}` : '')
       + '</button>';
   }
-  const bubClass = m => m.a ? ' hasm' + (m.a.nc ? ' nocap' : '') : '';
+  const bubClass = m => !m.a ? '' : m.a.k === 'aud' ? ' hasa' : ' hasm' + (m.a.nc ? ' nocap' : '');
   const showText = m => !(m.a && m.a.nc);
 
   /* ---------- signed links for the covers on screen ---------- */
@@ -126,29 +201,210 @@
     });
   }
 
+  /* ---------- picking -> review screen (Ali 06:48Z Dec 19: "if I send photo it asks send or delete, because I accidentally selected more") ----------
+     Picked (or camera) photos/videos open a full screen review first: big preview, thumbnail strip (× on each), caption,
+     Delete (drops the one shown) and Send N. Nothing is uploaded until Send. */
   let picker = null;
-  function pick(id, input) {
-    if (!uid()) { toast('Sign in to send photos and videos'); return; }
-    if (!picker) { picker = document.createElement('input'); picker.type = 'file'; picker.accept = 'image/*,video/*'; picker.multiple = true; picker.style.display = 'none'; document.body.append(picker); }
+  function filePicker(cam, onFiles) {
+    if (!picker) { picker = document.createElement('input'); picker.type = 'file'; picker.style.display = 'none'; document.body.append(picker); }
+    picker.accept = 'image/*,video/*'; picker.multiple = !cam;
+    if (cam) picker.setAttribute('capture', 'environment'); else picker.removeAttribute('capture');
     picker.value = '';
-    picker.onchange = async () => {
-      let files = [...(picker.files || [])]; if (!files.length) return;
-      if (files.length > MAX_FILES) { toast('Up to ' + MAX_FILES + ' at a time'); files = files.slice(0, MAX_FILES); }
-      let cap = input ? input.value.trim().slice(0, 1000) : ''; if (input && cap) input.value = '';
-      for (const f of files) {
-        const k = /^video\//.test(f.type) ? 'vid' : /^image\//.test(f.type) ? 'img' : null;
-        if (!k) { toast('Only photos and videos'); continue; }
-        let P; try { P = k === 'img' ? await prepImage(f) : await prepVideo(f); } catch (e) { toast(e.message || 'Could not add that file'); continue; }
-        const c = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
-        LOCAL[c] = P;
-        const m = { u: 'me', t: Date.now(), x: cap || LABEL[k], a: { k, w: P.w, h: P.h }, c };
-        if (k === 'vid' && P.d) m.a.d = Math.round(P.d * 10) / 10;
-        if (!cap) m.a.nc = 1; cap = '';
-        const d = X().S.dm[id] || (X().S.dm[id] = { read: Date.now(), m: [] }); d.m.push(m); d.read = Date.now(); save();
-        window.PLC && PLC.send(id, m);
-      }
-    };
+    picker.onchange = () => { const f = [...(picker.files || [])]; if (f.length) onFiles(f); };
     picker.click();
+  }
+  function pick(id, input, cam) {
+    if (!uid()) { toast('Sign in to send photos and videos'); return; }
+    filePicker(cam, files => review(id, files, input));
+  }
+
+  let rv = null;
+  const newId = () => Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+  function review(id, files, input) {
+    if (!rv) {
+      const el = document.createElement('div'); el.className = 'cmr';
+      el.innerHTML = `<div class="cmrh"><button class="cmrx" type="button" aria-label="Discard all">${(window.UI && UI.I && UI.I.x) || '×'}</button><b class="cmrn"></b><i></i></div>
+        <div class="cmrbig"></div>
+        <div class="cmrs"></div>
+        <div class="cmrcap"><input maxlength="1000" placeholder="Add a caption" enterkeyhint="done" autocomplete="off"></div>
+        <div class="cmrb"><button class="cmrdel" type="button">${TRASH}<span>Delete</span></button><button class="cmrgo" type="button"><span>Send</span>${(window.UI && UI.I && UI.I.send) || ''}</button></div>`;
+      document.body.append(el); requestAnimationFrame(() => el.classList.add('on'));
+      rv = { id, el, items: [], cur: 0, input };
+      const cap = el.querySelector('.cmrcap input');
+      if (input && input.value.trim()) cap.value = input.value.trim().slice(0, 1000);
+      cap.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cap.blur(); } };
+      el.querySelector('.cmrx').onclick = () => closeReview();
+      el.querySelector('.cmrdel').onclick = () => { const it = rv.items[rv.cur]; if (it) dropItem(it); };
+      el.querySelector('.cmrgo').onclick = () => sendReview();
+      el.querySelector('.cmrs').onclick = e => {
+        const x = e.target.closest('.cmrt i'); const t = e.target.closest('.cmrt'); const add = e.target.closest('.cmradd');
+        if (add) { filePicker(false, f => review(rv.id, f)); return; }
+        if (!t) return; const it = rv.items.find(q => q.key === t.dataset.key); if (!it) return;
+        if (x) dropItem(it); else { rv.cur = rv.items.indexOf(it); drawReview(); }
+      };
+    }
+    let over = false;
+    for (const f of files) {
+      if (rv.items.length >= MAX_FILES) { over = true; break; }
+      const k = /^video\//.test(f.type) ? 'vid' : /^image\//.test(f.type) ? 'img' : null;
+      if (!k) { toast('Only photos and videos'); continue; }
+      const it = { key: newId(), k, raw: URL.createObjectURL(f), P: null };
+      it.pr = (k === 'img' ? prepImage(f) : prepVideo(f)).then(P => { it.P = P; }, e => { toast(e.message || 'Could not add that file'); dropItem(it); });
+      rv.items.push(it);
+    }
+    if (over) toast('Up to ' + MAX_FILES + ' at a time');
+    if (!rv.items.length) { closeReview(); return; }
+    rv.cur = Math.max(0, rv.items.length - 1 - (files.length > 1 ? files.length - 1 : 0));
+    if (rv.cur >= rv.items.length) rv.cur = rv.items.length - 1;
+    drawReview();
+  }
+  function drawReview() {
+    if (!rv) return; const n = rv.items.length, el = rv.el;
+    el.querySelector('.cmrn').textContent = n === 1 ? '1 selected' : n + ' selected';
+    el.querySelector('.cmrgo span').textContent = n > 1 ? 'Send ' + n : 'Send';
+    const it = rv.items[rv.cur], big = el.querySelector('.cmrbig');
+    if (it && big.dataset.key !== it.key) {
+      big.dataset.key = it.key;
+      big.innerHTML = it.k === 'vid' ? `<video src="${esc(it.raw)}" controls playsinline muted></video>` : `<img src="${esc(it.raw)}" alt="">`;
+    }
+    el.querySelector('.cmrs').innerHTML = rv.items.map((q, i) => `<button class="cmrt${i === rv.cur ? ' sel' : ''}" type="button" data-key="${q.key}" aria-label="Show ${q.k === 'vid' ? 'video' : 'photo'} ${i + 1}">`
+      + (q.k === 'vid' ? `<video src="${esc(q.raw)}#t=0.3" muted playsinline preload="metadata"></video><b>${PLAY}</b>` : `<img src="${esc(q.raw)}" alt="">`)
+      + `<i role="button" aria-label="Remove">${(window.UI && UI.I && UI.I.x) || '×'}</i></button>`).join('')
+      + (n < MAX_FILES ? `<button class="cmrt cmradd" type="button" aria-label="Add more">+</button>` : '');
+    const s = el.querySelector('.cmrt.sel'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  function dropItem(it) {
+    if (!rv) return; const i = rv.items.indexOf(it); if (i < 0) return;
+    rv.items.splice(i, 1); try { URL.revokeObjectURL(it.raw); } catch (_) {}
+    if (!rv.items.length) { closeReview(); return; }
+    if (rv.cur >= rv.items.length) rv.cur = rv.items.length - 1; else if (i < rv.cur) rv.cur--;
+    drawReview();
+  }
+  function closeReview(keep) {
+    if (!rv) return; const r = rv; rv = null;
+    if (!keep) r.items.forEach(q => { try { URL.revokeObjectURL(q.raw); } catch (_) {} });
+    const v = r.el.querySelector('.cmrbig video'); if (v) v.pause();
+    r.el.classList.remove('on'); setTimeout(() => r.el.remove(), 240);
+  }
+  async function sendReview() {
+    if (!rv || rv.busy) return; const r = rv; r.busy = 1; r.el.classList.add('busy');
+    await Promise.all(r.items.map(q => q.pr));
+    const id = r.id, items = r.items.filter(q => q.P);
+    let cap = r.el.querySelector('.cmrcap input').value.trim().slice(0, 1000);
+    if (r.input && r.input.value.trim()) r.input.value = '';
+    closeReview(true);
+    for (const q of items) {
+      const P = q.P, k = q.k, c = newId();
+      if (P.u !== q.raw) setTimeout(() => { try { URL.revokeObjectURL(q.raw); } catch (_) {} }, 2000);
+      LOCAL[c] = P;
+      const m = { u: 'me', t: Date.now(), x: cap || LABEL[k], a: { k, w: P.w, h: P.h }, c };
+      if (k === 'vid' && P.d) m.a.d = Math.round(P.d * 10) / 10;
+      if (!cap) m.a.nc = 1; cap = '';
+      pushMsg(id, m);
+    }
+  }
+  function pushMsg(id, m) {
+    const d = X().S.dm[id] || (X().S.dm[id] = { read: Date.now(), m: [] }); d.m.push(m); d.read = Date.now(); save();
+    window.PLC && PLC.send(id, m);
+  }
+
+  /* ---------- voice messages + camera button (Ali 06:48Z Dec 19 "I want there to be voice messages and camera icon") ----------
+     Chat bar: [camera][photos] message [send | mic]. The mic shows while the box is empty. Tap it to record:
+     the bar turns into [Delete] ● 0:07 live wave [Send]. Max 2 minutes. Files go to the same private "dm" bucket (k 'aud'). */
+  const canRec = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  function mount(id, root, T) {
+    const bar = root.querySelector('.cinp'), S = root.querySelector('#dmS'), A = root.querySelector('#dmA');
+    if (!bar || !S) return;
+    if (A) {
+      A.onclick = () => pick(id, T);
+      const cam = document.createElement('button'); cam.className = 'dmatt dmcam'; cam.id = 'dmCam'; cam.type = 'button';
+      cam.setAttribute('aria-label', 'Take a photo or video'); cam.innerHTML = CAM; cam.onclick = () => pick(id, T, true);
+      A.before(cam); bar.classList.add('has2');
+    }
+    if (!canRec()) return;
+    const mic = document.createElement('button'); mic.className = 'dmsend dmmic'; mic.id = 'dmM'; mic.type = 'button';
+    mic.setAttribute('aria-label', 'Record a voice message'); mic.innerHTML = MIC; S.after(mic);
+    const upd = () => bar.classList.toggle('empty', !T.value.trim());
+    T.addEventListener('input', upd); S.addEventListener('click', () => setTimeout(upd, 0));
+    T.addEventListener('keydown', e => { if (e.key === 'Enter') setTimeout(upd, 0); }); upd();
+    mic.onclick = () => record(id, bar, T, upd);
+  }
+
+  let recNow = null;
+  async function record(id, bar, T, upd) {
+    if (recNow) return;
+    if (!uid()) { toast('Sign in to send voice messages'); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (_) { toast('Allow the microphone to send voice messages'); return; }
+    const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+    let rec; try { rec = new MediaRecorder(stream, mt ? { mimeType: mt, audioBitsPerSecond: 48000 } : undefined); }
+    catch (_) { stream.getTracks().forEach(t => t.stop()); toast("Voice messages don't work on this phone"); return; }
+    const chunks = [], lv = [], t0 = Date.now(); let ac = null, an = null, buf = null;
+    try { const AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); const src = ac.createMediaStreamSource(stream); an = ac.createAnalyser(); an.fftSize = 512; src.connect(an); buf = new Uint8Array(an.fftSize); } catch (_) { an = null; }
+    const strip = document.createElement('div'); strip.className = 'dmrec';
+    strip.innerHTML = `<button class="dmrdel" type="button" aria-label="Delete recording">${TRASH}</button><span class="dmrt"><i></i><b>0:00</b></span><span class="dmrw">${'<i></i>'.repeat(26)}</span><button class="dmrgo" type="button" aria-label="Send voice message">${(window.UI && UI.I && UI.I.send) || ''}</button>`;
+    bar.append(strip); bar.classList.add('vrec');
+    const bars = [...strip.querySelectorAll('.dmrw i')], tm = strip.querySelector('.dmrt b');
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.start(250);
+    let fin = false;
+    const tick = setInterval(() => {
+      const s = (Date.now() - t0) / 1000; tm.textContent = dur(Math.floor(s));
+      let l = 0.04; if (an) { an.getByteTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; } l = Math.sqrt(sum / buf.length); }
+      lv.push(l); const last = lv.slice(-bars.length);
+      bars.forEach((b, i) => { const v = last[i - (bars.length - last.length)]; b.style.transform = `scaleY(${v == null ? .12 : Math.max(.12, Math.min(1, v * 5))})`; });
+      if (s >= 120) finish(true);
+    }, 90);
+    function finish(go) {
+      if (fin) return; fin = true; clearInterval(tick); recNow = null;
+      const secs = (Date.now() - t0) / 1000;
+      rec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop()); try { ac && ac.close(); } catch (_) {}
+        strip.remove(); bar.classList.remove('vrec'); upd();
+        if (!go) return;
+        if (secs < 0.8 || !chunks.length) { toast('Too short. Tap the mic and talk'); return; }
+        const type = (rec.mimeType || mt || 'audio/mp4').split(';')[0], ext = /webm/.test(type) ? 'webm' : /ogg/.test(type) ? 'ogg' : 'm4a';
+        const blob = new Blob(chunks, { type }), c = newId();
+        LOCAL[c] = { u: URL.createObjectURL(blob), f: blob, ext, type };
+        pushMsg(id, { u: 'me', t: Date.now(), x: LABEL.aud, a: { k: 'aud', d: Math.round(secs * 10) / 10, v: wave(lv), nc: 1 }, c });
+      };
+      try { rec.state !== 'inactive' ? rec.stop() : rec.onstop(); } catch (_) { rec.onstop(); }
+    }
+    recNow = finish;
+    strip.querySelector('.dmrdel').onclick = () => finish(false);
+    strip.querySelector('.dmrgo').onclick = () => finish(true);
+  }
+  /* 28 bar heights 1..9 as a short string, saved with the message so both riders see the same wave */
+  function wave(lv) {
+    const N = 28; if (!lv.length) return '3'.repeat(N);
+    const out = []; for (let i = 0; i < N; i++) { const a = Math.floor(i * lv.length / N), b = Math.max(a + 1, Math.floor((i + 1) * lv.length / N)); let m = 0, n = 0; for (let j = a; j < b && j < lv.length; j++) { m += lv[j]; n++; } out.push(n ? m / n : 0); }
+    const mx = Math.max(...out, 0.02); return out.map(v => Math.max(1, Math.min(9, Math.round(Math.sqrt(v / mx) * 9)))).join('');
+  }
+
+  /* ---------- voice message playback ---------- */
+  let au = null, auKey = null, auRaf = 0;
+  function auEl(key) { return document.querySelector(`#dmC .cmau[data-key="${CSS.escape(key)}"]`); }
+  function auPaint() {
+    auRaf = 0; if (!au || !auKey) return; const el = auEl(auKey);
+    if (el) { const d = au.duration && isFinite(au.duration) ? au.duration : (+el.dataset.d || 1), pr = Math.min(1, au.currentTime / d);
+      el.classList.add('play'); el.style.setProperty('--pr', pr);
+      el.querySelectorAll('.cmaw i').forEach((b, i, A) => b.classList.toggle('on', (i + .5) / A.length <= pr));
+      const t = el.querySelector('.cmad'); if (t) t.textContent = dur(Math.floor(au.currentTime)); }
+    if (!au.paused) auRaf = requestAnimationFrame(auPaint);
+  }
+  function auReset(key) { const el = key && auEl(key); if (!el) return; el.classList.remove('play'); el.querySelectorAll('.cmaw i.on').forEach(b => b.classList.remove('on')); const t = el.querySelector('.cmad'); if (t) t.textContent = dur(+el.dataset.d); }
+  async function auToggle(el) {
+    const key = el.dataset.key;
+    if (au && auKey === key) { if (au.paused) { au.play().catch(() => {}); auPaint(); } else { au.pause(); el.classList.remove('play'); } return; }
+    if (au) { au.pause(); auReset(auKey); }
+    const c = el.dataset.c, p = el.dataset.p, L = c && LOCAL[c];
+    let src = L ? L.u : fresh(p); if (!src && p) { el.classList.add('load'); await links([p]); src = fresh(p); el.classList.remove('load'); }
+    if (!src) { toast('Could not play it. Check your connection'); return; }
+    au = new Audio(src); auKey = key; au.playsInline = true;
+    au.onended = () => { const k = auKey; au = null; auKey = null; auReset(k); };
+    au.onerror = () => { const k = auKey; au = null; auKey = null; auReset(k); toast("This voice message can't play here"); };
+    au.play().then(auPaint, () => { const k = auKey; au = null; auKey = null; auReset(k); });
   }
 
   /* ---------- upload (called by chat.js before the message row is written) ---------- */
@@ -164,7 +420,7 @@
     m.a.p = base + '.' + L.ext; if (tp) m.a.t = tp;
     return true;
   }
-  const att = m => { const a = m.a, o = { k: a.k, p: a.p, w: a.w, h: a.h }; if (a.t) o.t = a.t; if (a.d) o.d = a.d; if (a.nc) o.nc = 1; return o; };
+  const att = m => { const a = m.a, o = { k: a.k, p: a.p, w: a.w, h: a.h }; if (a.t) o.t = a.t; if (a.d) o.d = a.d; if (a.v) o.v = String(a.v).slice(0, 40); if (a.nc) o.nc = 1; if (a.k === 'aud') { delete o.w; delete o.h; } return o; };
 
   /* ---------- full screen viewer ---------- */
   async function view(el) {
@@ -186,6 +442,8 @@
   }
 
   document.addEventListener('click', e => {
+    const ap = e.target.closest && e.target.closest('#dmC .cmap');
+    if (ap) { if (ap.closest('.cmsg.fail')) return; e.preventDefault(); auToggle(ap.closest('.cmau')); return; }
     const el = e.target.closest && e.target.closest('#dmC .cmed'); if (!el) return;
     if (el.closest('.cmsg.fail')) return; /* the row's tap-to-retry handles it */
     e.preventDefault(); view(el);
@@ -197,5 +455,5 @@
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 
-  window.PLCM = { html, bubClass, showText, pick, upload, att, icon: ICON, label: LABEL, _local: LOCAL, _urls: URLS };
+  window.PLCM = { html, bubClass, showText, pick, mount, upload, att, icon: ICON, label: LABEL, _local: LOCAL, _urls: URLS };
 })();

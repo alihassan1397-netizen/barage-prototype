@@ -12,3 +12,6 @@ create policy "own marks remove" on public.dm_marks for delete to authenticated 
 grant select, insert, update, delete on public.dm_marks to authenticated;
 -- dm_are_friends(a,b): accepted friend_requests either way. dm_focus(msg, turn_on): participants + friends only, pings the other
 -- rider (push kind 'focus'). dm_unsend(msg): sender only, body -> 'Message deleted', att null, gone_at now(). See the migration for bodies.
+
+-- Dec 19 voice messages (migration dm_voice_messages): att.k may be 'aud' (v = 28-digit wave string, d = seconds);
+-- bucket "dm" also allows audio/mp4, audio/x-m4a, audio/aac, audio/webm, audio/ogg, audio/mpeg.
