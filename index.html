@@ -53,7 +53,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/ui.js?v=10"></script>
 <script src="pl/ptr.js?v=2" defer></script>
 <script src="pl/admin.js?v=1"></script>
-<script src="pl/pro.js?v=4"></script>
+<script src="pl/pro.js?v=5"></script>
 <script src="pl/story.js?v=3"></script><script src="pl/story3d.js?v=1"></script>
 <script src="pl/push.js?v=2"></script>
 <script src="pl/native.js?v=2"></script>
@@ -3265,7 +3265,7 @@ let rideSel=null;
    Rides / Garage / Friends tabs, a ride history card and big plain numbers that count up the first time you open it. */
 let PF_TAB='rides',PF_SEEN=0;
 function pfCover(bikes){const b=(bikes||[]).find(x=>safeImg(x.photo||x.p));return b?safeImg(b.photo||b.p):''}
-function pfHero(o){/* o: {cover,av,name,handle,city,lvl,live,id} */const T=o.id?t5Rank(o.id):null;return `<div class="pfh${o.cover?' pfph':''}${T?' pfgold':''}"${T?` data-t5id="${esc(o.id)}" role="button" aria-label="Today's top 5, number ${T.n}. Tap to learn more"`:''}>${o.cover?`<img class="pfc" src="${esc(o.cover)}" alt="">`:''}<i class="pfg"></i>${T?`<i class="pfsh"></i><button type="button" class="pft5">${CROWN_()}<b>Today's top 5</b><em>#${T.n}</em></button>`:''}
+function pfHero(o){/* o: {cover,av,name,handle,city,lvl,live,id} */const T=o.id?t5Rank(o.id):null;return `<div class="pfh${o.cover?' pfph':''}${T?' pfgold':''}${o.pro?' pfpro':''}"${T?` data-t5id="${esc(o.id)}" role="button" aria-label="Today's top 5, number ${T.n}. Tap to learn more"`:''}>${o.cover?`<img class="pfc" src="${esc(o.cover)}" alt="">`:''}<i class="pfg"></i>${T?`<i class="pfsh"></i><button type="button" class="pft5">${CROWN_()}<b>Today's top 5</b><em>#${T.n}</em></button>`:''}
   ${o.lvl?`<span class="pfl">${esc(o.lvl)}</span>`:''}<div class="pfi">${T?`<i class="pfcr">${CROWN_()}</i>`:''}<span class="av pfa">${o.av}</span><div class="sp"><span class="pfnr"><b class="pfn">${esc(o.name)}</b><span data-plpro${o.pro!=null&&window.PRO?' class="in"':''}>${o.pro!=null&&window.PRO?PRO.badge(o.pro):''}</span></span><span class="pfu">@${esc(o.handle)}${o.city?' · '+esc(o.city):''}</span>${o.live?'<span class="pflv"><i></i>Riding now</span>':''}</div></div></div>`}
 function pfTabs(cur,L){return `<div class="pft" role="tablist">${L.map(([k,n])=>`<button type="button" role="tab" data-pft="${k}" class="${cur===k?'on':''}">${n}</button>`).join('')}</div>`}
 function pfHist(rides,km){return `<div class="pfhc"><small>Ride history</small><div class="pfbig"><b class="pfnum">${fmt(rides)}</b><em>${rides===1?'ride':'rides'}</em></div><div class="pfrow"><span>Total distance</span><b class="pfnum">${fmt(km)} km</b></div></div>`}

@@ -83,7 +83,10 @@
   const css = document.createElement('style');
   css.textContent = `
   .plpb{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font:800 11px/1 Barlow,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;vertical-align:middle}
-  .plpb.on{color:#fff;background:linear-gradient(135deg,#ff4a5e,#c8102e);box-shadow:0 0 0 1px rgba(255,255,255,.18) inset,0 0 14px rgba(232,48,74,.55)}
+  .plpb.tick{width:24px;height:24px;padding:6px;box-sizing:border-box;justify-content:center;color:#fff;background:linear-gradient(135deg,#4aa8ff,#1d6fff);clip-path:polygon(50% 0,61% 11%,77% 7%,80% 23%,95% 30%,89% 45%,97% 60%,83% 69%,82% 85%,66% 86%,57% 99%,43% 91%,28% 99%,20% 85%,5% 82%,8% 66%,0 52%,10% 39%,6% 23%,22% 18%,30% 4%,45% 9%);filter:drop-shadow(0 0 6px rgba(45,140,255,.8))}
+  .plpb.tick svg{width:12px;height:12px}
+  .pfh.pfpro{box-shadow:inset 0 -2px 0 #2d8cff,0 10px 30px -10px rgba(45,140,255,.5)}
+  .pfh.pfpro .pfi .pfa{border:0!important;box-shadow:0 0 0 3px #0b0b0d,0 0 0 5px #2d8cff,0 0 24px rgba(45,140,255,.55)!important}
   .plpb.off{color:rgba(255,255,255,.62);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);letter-spacing:.06em;text-transform:none;font-weight:700;font-size:12px}
   [data-plpro]{display:inline-flex;flex:none;opacity:0;transform:scale(.85);transition:opacity .3s,transform .35s cubic-bezier(.22,1.4,.36,1)}
   [data-plpro].in{opacity:1;transform:none}
@@ -434,9 +437,10 @@
     const p = c.rpc('is_pro', { uid }).then(({ data, error }) => error ? null : !!data, () => null);
     ofC[uid] = { t: Date.now(), p }; return p;
   }
-  const BOLT = '<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 13.5h6.2L9 22l10-12h-6.4z"/></svg>';
-  function badge(on) { return on == null ? '' : on ? `<span class="plpb on" title="Pitlean Pro member">${BOLT}PRO</span>` : '<span class="plpb off" title="Not a Pro member">Free</span>'; }
-  function fill(el, uid) { const s = el && el.querySelector('[data-plpro]'); if (!s) return; (window.PRO && PRO.of || of)(uid).then(v => { if (!s.isConnected || v == null) return; s.innerHTML = badge(v); s.classList.add('in'); }); }
+  const BOLT = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 13.5h6.2L9 22l10-12h-6.4z"/></svg>';
+  /* Ali 08:15Z Dec 19 picked design D, 08:16Z: in BLUE: blue bolt "verified" tick by the name + blue ring round the avatar + blue glow under the card */
+  function badge(on) { return on == null ? '' : on ? `<span class="plpb tick" role="img" aria-label="Pitlean Pro member" title="Pitlean Pro member">${BOLT}</span>` : '<span class="plpb off" title="Not a Pro member">Free</span>'; }
+  function fill(el, uid) { const s = el && el.querySelector('[data-plpro]'); if (!s) return; (window.PRO && PRO.of || of)(uid).then(v => { if (!s.isConnected || v == null) return; s.innerHTML = badge(v); s.classList.add('in'); const h = s.closest('.pfh'); if (h) h.classList.toggle('pfpro', !!v); }); }
 
   window.PRO = {
     is, gate, paywall, load, startTrial, rideLocked, rideBlock, sensorCards, lockHTML, storyBtn, shareBtn, swipeHint, wire,
