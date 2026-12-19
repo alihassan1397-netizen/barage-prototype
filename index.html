@@ -4884,7 +4884,10 @@ function handWait(c){const host=()=>$('#lvMap');let sent=0;const park=()=>{const
     setTimeout(()=>{try{v.map.flyTo({center:c,zoom:15.4,pitch:58,bearing:0,duration:1900,curve:1.2,essential:true})}catch(_){}
       if(h){h.classList.remove('lvintro');h.classList.add('lvintro-out');setTimeout(()=>h.classList.remove('lvintro-out'),900)}
       const H=document.documentElement;H.classList.add('plrev');H.classList.remove('plhand');setTimeout(()=>H.classList.remove('plrev'),1200)},250)})}
-function lviTgt(){if(myLive&&myLive.lat)return[myLive.lng,myLive.lat];try{if(S.me.lastLoc)return S.me.lastLoc}catch(_){}return[P.home[1],P.home[0]]}
+/* where the Live map intro lands (Ali 10:33Z Dec 19): your current location, else Burj Khalifa. Never an old saved camera */
+function lviTgt(){if(myLive&&myLive.lat)return[myLive.lng,myLive.lat];if(LV.fix1)return LV.fix1;return[55.274156,25.19722]}
+/* one quick position for the intro, also in Ghost mode (Ghost only hides you from others; this stays on the phone) */
+function lviFix(){try{if(!navigator.geolocation)return;const go=()=>navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;if(isFinite(c.latitude))LV.fix1=[c.longitude,c.latitude]},()=>{},{enableHighAccuracy:false,maximumAge:600000,timeout:8000});if(document.documentElement.classList.contains('pl-native')||/PitleanApp\//.test(navigator.userAgent)||(S&&S.me&&S.me.locOK))return go();/* a browser: only when location is already allowed, never a permission prompt at launch */navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state==='granted')go()}).catch(()=>{})}catch(_){}}
 function lviDots(){if(LVI.d)return LVI.d;const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',q={};for(let i=0;i<64;i++)q[A[i]]=i;const s=LVI_D,o=new Float32Array(s.length/3*4);
   for(let i=0,j=0;i<s.length;i+=3){const v=(q[s[i]]<<12)|(q[s[i+1]]<<6)|q[s[i+2]],lo=((v%720)/2-180)*Math.PI/180,la=(Math.floor(v/720)/2-90)*Math.PI/180;o[j++]=lo;o[j++]=Math.sin(la);o[j++]=Math.cos(la);o[j++]=0}return LVI.d=o}
 const LVI={};
@@ -4894,7 +4897,7 @@ function lviIdle(m,ms){return new Promise(r=>{let d=0;const f=()=>{if(d)return;d
 function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.intro||window.BRG_NOINTRO)return;LV.intro=1;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(_){}
   /* at app launch the loading screen + launch clip are the cover: no drawing, the map warms up behind them (Ali 06:11Z Dec 19) */
-  LV.introOn=1;let bootCv=LV.boot||null;LV.boot=null;let bootMode=!!bootCv,coAt=0;const tStart=performance.now();const uncover=()=>{if(!bootCv)return;const c=bootCv;bootCv=null;window.PLLaunch?PLLaunch.done(c):c.remove()};
+  LV.introOn=1;lviFix();let bootCv=LV.boot||null;LV.boot=null;let bootMode=!!bootCv,coAt=0;const tStart=performance.now();const uncover=()=>{if(!bootCv)return;const c=bootCv;bootCv=null;window.PLLaunch?PLLaunch.done(c):c.remove()};
   const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d',D=lviDots();
   host.classList.add('lvintro');const ov=document.createElement('div');ov.className='lvin';ov.setAttribute('aria-label','Loading the map');
   ov.innerHTML='<canvas></canvas><div class="lvinc"><b>Building map</b><span>&nbsp;</span></div>';if(bootCv)ov.style.visibility='hidden';host.appendChild(ov);
@@ -4912,7 +4915,7 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   const globeCam=tg=>{const m=v.map;let z=1;qj({center:tg,zoom:z,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});for(let i=0;i<3;i++){z=Math.max(0,z+Math.log2(R/limb(m,tg)));qj({zoom:z})}};
   const end=()=>{uncover();if(gone)return;gone=1;LV.introOn=0;if(LV.rePend){LV.rePend=0;setTimeout(()=>{try{if(VIEW==='live'&&!LV.introOn)render()}catch(_){}},1900)}cancelAnimationFrame(raf);ov.classList.add('out');ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),320);if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
   /* where the fly-in lands. No GPS fix yet (or a junk camera from an empty fit) = still fly down to the last known spot, never stay on the globe */
-  const finCam=tg=>(myLive&&myLive.lat)||!fin||!(fin.z>=8)||!fin.c||!isFinite(fin.c[0])||Math.abs(fin.c[1])>85?{center:tg,zoom:15.4,pitch:58,bearing:0}:{center:fin.c,zoom:fin.z,pitch:fin.p,bearing:fin.b};
+  const finCam=tg=>({center:tg,zoom:15.4,pitch:58,bearing:0});
   /* Ali 10:58Z Dec 17: the zoom must never fade into a grey, half-drawn map. While the drawing plays (it covers the map), the real map
      quietly visits the landing spot, a mid zoom and the globe so their tiles are downloaded and cached. The fly-in then always has
      real ground to show (MapLibre fills any missing zoom level from the cached ones). Each step gives up after a short wait. */
@@ -4938,7 +4941,9 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
       const f=finCam(tg);let touched=0;host.addEventListener('pointerdown',()=>{touched=1},{once:true,capture:true});
       setTimeout(()=>{if(v.dead)return end();m.once('moveend',()=>{try{S.me.lastLoc=myLive&&myLive.lat?[myLive.lng,myLive.lat]:S.me.lastLoc;save()}catch(_){}});m.flyTo({...f,duration:1600,curve:1.3,essential:true});setTimeout(()=>{try{v.wire&&v.wire(0)}catch(_){}},1000);
         /* the flight got cut short by something other than your finger: finish it, never leave you on the globe */
-        setTimeout(()=>{try{if(!touched&&!v.dead&&v.map===m&&!m.isMoving()&&m.getZoom()<f.zoom-2)m.easeTo({...f,duration:700})}catch(_){}},2400)},90);
+        setTimeout(()=>{try{if(!touched&&!v.dead&&v.map===m&&!m.isMoving()&&m.getZoom()<f.zoom-2)m.easeTo({...f,duration:700})}catch(_){}},2400);
+        /* landed before your position came in: glide there once it does (10 s at most, never after you touched the map) */
+        {const c0=f.center,t1=Date.now(),iv=setInterval(()=>{try{const p=lviTgt();if(touched||v.dead||v.map!==m||Date.now()-t1>10000)return clearInterval(iv);if(m.isMoving())return;if(Math.abs(p[0]-c0[0])+Math.abs(p[1]-c0[1])>.003){clearInterval(iv);m.easeTo({center:p,zoom:15.4,pitch:58,bearing:0,duration:1400})}}catch(_){clearInterval(iv)}},400)}},90);
       setTimeout(end,1050);setTimeout(()=>{ov.style.pointerEvents='none'},120)}
     if(bootMode)return;
     /* drawing */
