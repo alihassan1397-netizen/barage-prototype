@@ -23,7 +23,7 @@
   #v-chats.plsel .dmr.on{background:rgba(255,255,255,.05)}
   #v-chats .dmr .pinx{display:inline-flex;width:15px;height:15px;color:#a6a6ad;margin-left:6px;flex:none;align-self:center}
   #v-chats .dmr .mutx{display:inline-flex;width:15px;height:15px;color:#a6a6ad;margin-left:6px;flex:none;align-self:center}
-  #v-chats .dmr .dl i.udot{min-width:12px;width:12px;height:12px;padding:0;border-radius:50%}
+  #v-chats .dmr .dl i.udot{min-width:14px!important;width:14px!important;height:14px!important;padding:0!important;border-radius:50%!important;background:#ff3b52!important}
   #v-chats .csh{display:none;align-items:center;gap:10px;width:100%}
   #v-chats .csh b{flex:1;font:700 26px/1.1 var(--sans,system-ui);letter-spacing:-.03em;color:var(--ink,#fff)}
   #v-chats .csh button{background:rgba(255,255,255,.1);border:0;color:#fff;font:600 15px/1 var(--sans,system-ui);padding:11px 16px;border-radius:999px}
@@ -37,6 +37,8 @@
   .plsb button{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px 9px;background:none;border:0;border-radius:24px;color:#fff;font:600 12.5px/1 var(--sans,system-ui);min-width:0;transition:opacity .15s,background .15s}
   .plsb button:active{background:rgba(255,255,255,.08)}
   .plsb button svg{width:24px;height:24px}
+  .plsb button svg.hb{width:30px;height:24px;color:#62d2ff;filter:drop-shadow(0 0 4px rgba(98,210,255,.65));overflow:visible}
+  .plsb button svg.udt{filter:drop-shadow(0 0 5px rgba(255,59,82,.55))}
   .plsb button.red{color:#ff4d63}
   .plsb button.arm{background:#ff3b52;color:#fff}
   .plsb button:disabled{opacity:.35}`;
@@ -46,8 +48,9 @@
     ck: sv('<path d="M5 12.5l4.2 4.2L19 7"/>').replace('stroke-width="2"', 'stroke-width="3"'),
     pin: sv('<path d="M15 3l6 6-3 1-4 4 1 5-2 2-4.5-4.5L4 21l-1-1 4.5-4.5L3 11l2-2 5 1 4-4z"/>'),
     unpin: sv('<path d="M15 3l6 6-3 1-1.5 1.5M12.5 9.5 14 6M10 10 5 9l-2 2 4.5 4.5L3 20l1 1 4.5-4.5L13 21l2-2-1-5"/><path d="M3 3l18 18"/>'),
-    read: sv('<path d="M4 12.5l4 4L14 9"/><path d="M11 15.5l1 1L20 8"/>'),
-    unread: sv('<path d="M20 12a8 8 0 1 1-4.4-7.1"/><circle cx="19" cy="5" r="3" fill="currentColor" stroke="none"/>'),
+    /* Ali 08:17Z Dec 19: same headlight as the message ticks (pl/ticks.js): blue high beam = read; unread is just a red circle */
+    read: '<svg class="hb" viewBox="0 0 15 12" fill="none"><path d="M9 2.2c3.6 0 5.2 1.7 5.2 3.8S12.6 9.8 9 9.8z" fill="currentColor"/><path d="M6.8 3.2H2M6.8 6H2M6.8 8.8H2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+    unread: '<svg class="udt" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#ff3b52"/></svg>',
     mute: sv('<path d="M6 8a6 6 0 0 1 9.3-5M18 8c0 7 3 8 3 8H8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/><path d="M3 3l18 18"/>'),
     bell: sv('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/>'),
     del: sv('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>')
@@ -60,7 +63,7 @@
   const muted = id => list('dmMute').includes(id);
   const unr = id => list('dmUnr').includes(id);
   const setIn = (k, id, yes) => { const l = new Set(list(k)); yes ? l.add(id) : l.delete(id); me()[k] = [...l]; };
-  const realUnread = id => typeof dmUnread === 'function' ? dmUnread(id) : 0;
+  const realUnread = id => { const d = S().dm && S().dm[id]; return d ? d.m.filter(m => m.u !== 'me' && m.t > (d.read || 0)).length : 0; }; /* without the forced Unread mark */
   const haptic = k => { try { window.plHaptic && plHaptic(k || 'light'); } catch (_) {} };
   const rows = () => [...document.querySelectorAll('#v-chats [data-dm]')];
   const ids = () => rows().map(r => r.dataset.dm);
@@ -136,7 +139,7 @@
       if (nm && !r.querySelector('.mutx') && muted(id)) nm.insertAdjacentHTML('afterend', small(IC.mute, 'mutx'));
       if (nm && !r.querySelector('.pinx') && pinned(id)) nm.insertAdjacentHTML('afterend', small(IC.pin, 'pinx'));
       const dl = r.querySelector('.dl');
-      if (dl && unr(id) && !realUnread(id) && !dl.querySelector('i')) { dl.insertAdjacentHTML('beforeend', '<i class="udot" aria-label="Unread"></i>'); r.classList.add('un'); }
+      if (dl && unr(id) && !realUnread(id)) { const b = dl.querySelector('i'); if (b) { b.className = 'udot'; b.textContent = ''; b.setAttribute('aria-label', 'Unread'); } else dl.insertAdjacentHTML('beforeend', '<i class="udot" aria-label="Unread"></i>'); r.classList.add('un'); }
     });
     if (on) {
       /* a chat that vanished (deleted elsewhere) drops out of the selection */
