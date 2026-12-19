@@ -13,6 +13,17 @@
   var hand = /[?&]hand=/.test(location.search);
   var signedIn = !!ls('pl:user');
   var reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  /* TEMP launch check (Ali 08:59Z Dec 19 "startup animation still not fixed" on the iPhone): every step of the launch
+     clip is written down and saved once to public.app_diag {kind:'launch'} after sign-in, so the broken step shows. */
+  var T0 = Date.now(), diag = { kind: 'launch', ver: (navigator.userAgent.match(/PitleanApp\/([\w.]+)/) || [])[1] || 'web', js: 4, steps: [] };
+  var dg = function (k, v) { try { diag.steps.push([Date.now() - T0, k, v == null ? 1 : v]); } catch (_) {} };
+  var dgSent = false, dgSend = function () {
+    if (dgSent) return; dgSent = true;
+    var go = function () { try { window.PL && PL.client && PL.client.from('app_diag').insert({ d: diag }).then(function () {}, function () {}); } catch (_) {} };
+    if (window.PL && PL.ready && PL.ready.then) PL.ready.then(function () { setTimeout(go, 1500); }); else setTimeout(go, 3000);
+  };
+  setTimeout(dgSend, 9000);
+  dg('env', { phone: phone, native: nativeApp, hand: hand, signedIn: !!ls('pl:user'), reduce: reduce, caches: typeof caches !== 'undefined', vis: d.visibilityState, w: innerWidth, h: innerHeight });
 
   /* ---------- loading cover: logo + funny lines ---------- */
   var LINES = ['Warming up the tyres…', 'Wiping bugs off the visor…', 'Kicking the side stand up…', 'Checking the chain…',
@@ -29,7 +40,7 @@
     '#plBoot .pllc b{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e81824;margin-right:8px;vertical-align:1px;animation:pllp 1s ease-in-out infinite}' +
     '@keyframes pllp{50%{opacity:.25}}' +
     '#plLa{position:fixed;inset:0;z-index:460;background:transparent;pointer-events:none;transition:opacity .28s ease}#plLa.on{background:#000;pointer-events:auto}#plLa.out{opacity:0;pointer-events:none}' +
-    '#plLa video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}#plLa.on video{opacity:1}' +
+    '#plLa video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.01}#plLa.on video{opacity:1}' +
     /* Ali 06:54Z Dec 19: one animation only. While a clip is coming, the cover shows no logo; when the clip ends its last
        frame stays and the funny line + loading bar sit below the logo in it, until the app is ready */
     '#plBoot.pl-clip .pllw{visibility:hidden}' +
@@ -74,6 +85,7 @@
   window.PLLaunch = {
     done: function (el) {
       el = el || cover; clearInterval(rot);
+      dg('done', { el: el === cover ? 'cover' : '?', held: !!heldDone });
       if (el === cover && heldDone) { var bi = d.getElementById('ldI'); if (bi) bi.style.width = '100%'; heldDone(); }
       el.classList.add('out'); setTimeout(function () { el.remove(); }, 320);
     },
@@ -108,14 +120,16 @@
   var getClip = function (n) {
     var u = url(n);
     var net = function () {
+      dg('net');
       return fetch(u).then(function (r) {
+        dg('netres', { st: r.status, ct: r.headers.get('content-type') });
         if (!r.ok) throw 0;
         if (hasCaches) { var c = r.clone(); caches.open(CACHE).then(function (k) { return k.put(u, c); }).catch(function () {}); }
         return r.blob();
       });
     };
     if (!hasCaches) return net();
-    return caches.open(CACHE).then(function (k) { return k.match(u); }).then(function (hit) { return hit ? hit.blob() : net(); }, net);
+    return caches.open(CACHE).then(function (k) { return k.match(u); }).then(function (hit) { dg(hit ? 'cachehit' : 'cachemiss'); return hit ? hit.blob() : net(); }, function (e) { dg('cacheerr', String(e)); return net(); });
   };
   /* keep all 9 on the phone (3.3 MB, once), quietly, after the app has settled */
   var keepAll = function () {
@@ -141,8 +155,9 @@
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
     la.appendChild(v); d.body.appendChild(la);
     var gone = false, started = false, held = false, timers = [];
-    var finish = function () {
+    var finish = function (why) {
       if (gone) return; gone = true; playing = null; heldDone = null;
+      dg('finish', { why: typeof why === 'string' ? why : (why && why.type) || '?', started: started, held: held });
       timers.forEach(clearTimeout);
       /* no clip at all: the loading cover shows its logo after all */
       if (!started) cover.classList.remove('pl-clip');
@@ -153,7 +168,7 @@
     var ended = function () {
       if (gone || held) return;
       if (!hold || !cover.isConnected || cover.classList.contains('out')) return finish();
-      held = true; timers.forEach(clearTimeout); try { v.pause(); } catch (_) {}
+      held = true; dg('held'); timers.forEach(clearTimeout); try { v.pause(); } catch (_) {}
       var box = d.createElement('div'); box.className = 'plle';
       var t = cover.querySelector('#ldT'), b = cover.querySelector('.bar');
       if (t) box.appendChild(t);
@@ -163,18 +178,23 @@
       setOver(true);
     };
     playing = finish;
-    v.onended = ended; v.onerror = finish;
+    v.onended = ended; v.onerror = function () { dg('verr', v.error ? v.error.code + ' ' + (v.error.message || '') : '?'); finish('verr'); };
+    ['loadedmetadata', 'canplay', 'stalled', 'suspend', 'waiting'].forEach(function (e) { v.addEventListener(e, function () { dg(e); }, { once: true }); });
+    dg('play', { clip: clip, hold: !!hold });
     /* never hold the phone on the clip: no clip in 4 s -> skip it; a clip that started ends by itself (2 s), 3.4 s at most */
-    timers.push(setTimeout(function () { if (!started) finish(); }, 4000));
+    timers.push(setTimeout(function () { if (!started) finish('nostart4s'); }, 4000));
     v.addEventListener('playing', function () {
-      if (started) return; started = true; la.classList.add('on');
+      if (started) return; started = true; dg('playing'); la.classList.add('on');
       timers.push(setTimeout(ended, 3400));
     });
     getClip(clip).then(function (b) {
+      dg('blob', { n: b && b.size, t: b && b.type, gone: gone });
       if (gone) return;
+      /* Safari won't play a blob without a video type (the saved copy can come back typeless) */
+      if (b && b.type !== 'video/mp4') b = new Blob([b], { type: 'video/mp4' });
       v.src = URL.createObjectURL(b);
-      var p = v.play(); if (p && p.catch) p.catch(finish);
-    }).catch(finish);
+      var p = v.play(); if (p && p.then) p.then(function () { dg('playok'); }, function (e) { dg('playrej', (e && e.name) + ' ' + (e && e.message)); finish('playrej'); });
+    }).catch(function (e) { dg('getfail', String(e)); finish('getfail'); });
   };
 
   play(choose(), signedIn);   /* not signed in: the sign-up screen is under the clip, never hold over it */
