@@ -4,9 +4,32 @@
 (() => {
   const PULL = 64, MAX = 110;
   let st = null, busy = false;
-  const ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+  /* Ali 08:49Z Dec 19 picked "7 Line art" of 10 piston start-ups (previews/pull-refresh/pistons-10-options.mp4):
+     grey crank wheel + rod + piston. Pulling cranks it by hand, loading = sputtering with small sparks, done = it fires up and revs. */
+  const G1 = '#6a6a72', G2 = '#a4a4ac', G3 = '#dcdce2', R = 6, LR = 15, CY = 9;
+  let ang = 0, mode = 'pull', t0 = 0, raf = 0, last = 0;
+  const spark = a => { if (!a) return ''; const r = 3 + 4 * a; return `<path transform="translate(0 -27)" opacity="${a}" d="M0 ${-r}L${r * .28} ${-r * .28}L${r} 0L${r * .28} ${r * .28}L0 ${r}L${-r * .28} ${r * .28}L${-r} 0L${-r * .28} ${-r * .28}Z" fill="#f2f2f5"/>`; };
+  const drawEngine = (sp, fast, shake) => {
+    const th = ang * Math.PI / 180, d = R * Math.cos(th) + Math.sqrt(LR * LR - Math.pow(R * Math.sin(th), 2)), px = Math.sin(th) * R, py = CY - Math.cos(th) * R;
+    const pc = fast > .2 ? G3 : G2;
+    return `<svg viewBox="-24 -24 48 48" fill="none"><g transform="translate(${shake} 0)" stroke-linecap="round">${spark(sp)}
+      <circle cx="0" cy="${CY}" r="${R + 3}" stroke="${G1}" stroke-width="1.6"/>
+      <line x1="0" y1="${CY}" x2="${px}" y2="${py}" stroke="${G2}" stroke-width="1.6"/>
+      <line x1="${px}" y1="${py}" x2="0" y2="${CY - d}" stroke="${G2}" stroke-width="1.6"/>
+      <rect x="-8" y="${CY - d - 5.5}" width="16" height="11" rx="2" fill="${pc}" stroke="none"/></g></svg>`;
+  };
   let el = null;
-  const ind = () => { if (!el) { el = document.createElement('div'); el.className = 'ptr'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = ico; document.body.append(el); } return el; };
+  const ind = () => { if (!el) { el = document.createElement('div'); el.className = 'ptr'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = drawEngine(0, 0, 0); document.body.append(el); } return el; };
+  /* engine loop while loading ('try') and firing up ('fire') */
+  const loop = now => {
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; const u = (now - t0) / 1000; let spd, sp = 0, shake = 0, fast = 0;
+    if (mode === 'try') { spd = 300 + 160 * Math.sin(u * 11) + 120 * Math.sin(u * 23); sp = (Math.sin(u * 37) > .82) ? .55 : 0; shake = Math.sin(u * 60) * .3; }
+    else if (mode === 'fire') { const k = Math.min(1, u / .45); spd = 500 + 3400 * k; fast = k; sp = Math.floor(now / 33) % 2 ? 1 : .5; shake = Math.sin(u * 170) * .9; }
+    else { raf = 0; return; }
+    ang += spd * dt; ind().innerHTML = drawEngine(sp, fast, shake); raf = requestAnimationFrame(loop);
+  };
+  const run = m => { mode = m; t0 = performance.now(); last = 0; if (!raf) raf = requestAnimationFrame(loop); };
+  const stop = () => { mode = 'pull'; if (raf) cancelAnimationFrame(raf); raf = 0; };
   /* VIEW lives inside index.html's block scope, so read it through window.PLX (Dec 17) */
   const view = () => { try { return (window.PLX && PLX.VIEW) || ''; } catch (_) { return ''; } };
   /* Ali 08:37Z Dec 19 "swipe down doesn't refresh": the Live map stays in the page (hidden) with .lvfs, which blocked pulling on every tab.
@@ -16,10 +39,10 @@
   const blocked = t => (view() === 'live' && !document.querySelector('.rpg')) || window.scrollY > 0 || seen('.upg,#sheet.on,#modal.on,#rec.on,.mscrim,.crop,.phv.on,.mapc.full') || document.body.classList.contains('locked') ||
     (t && (scrolled(t) || (t.closest && t.closest('canvas,.mapc,input,textarea,select,.chips,.phrow,.rbk,.rbpk,.dock,.top5,[data-noptr],.plsb,.plcx'))));
   const show = (p, go) => { const e = ind(); e.classList.toggle('go', !!go); const k = Math.min(1, p / PULL);
-    e.style.opacity = String(k); e.style.transform = `translateY(${p - 44}px) scale(${.6 + .4 * k})`; e.firstChild.style.transform = e.classList.contains('spin') ? '' : `rotate(${p * 3.2}deg)`; };
-  const hide = () => { const e = ind(); e.classList.add('go'); e.style.opacity = '0'; e.style.transform = 'translateY(-60px) scale(.6)'; setTimeout(() => e.classList.remove('spin', 'ok'), 350); };
+    e.style.opacity = String(k); e.style.transform = `translateY(${p - 44}px) scale(${.6 + .4 * k})`; if (mode === 'pull') { ang = p * 4.5; e.innerHTML = drawEngine(0, 0, 0); } };
+  const hide = () => { const e = ind(); e.classList.add('go'); e.style.opacity = '0'; e.style.transform = 'translateY(-60px) scale(.6)'; setTimeout(() => { e.classList.remove('spin', 'ok'); stop(); }, 350); };
   async function refresh() {
-    busy = true; const e = ind(); e.classList.add('spin'); e.firstChild.style.transform = ''; show(PULL, true);
+    busy = true; const e = ind(); show(PULL, true); e.classList.add('spin'); run('try');
     const t0 = performance.now();
     const jobs = [];
     try { window.PLF && PLF.load && jobs.push(PLF.load(true)); } catch (_) {}
@@ -37,8 +60,9 @@
     try { typeof render === 'function' && render(); } catch (_) {}
     if (pg && pg.isConnected && typeof riderPage === 'function') { try { riderPage.quiet = 1; riderPage(pg.dataset.rid); } catch (_) {} riderPage.quiet = 0; }
     const wait = Math.max(0, 650 - (performance.now() - t0)); await new Promise(r => setTimeout(r, wait));
-    e.classList.remove('spin'); e.classList.add('ok'); navigator.vibrate && navigator.vibrate(8);
-    setTimeout(() => { hide(); busy = false; }, 250);
+    /* refreshed: the engine fires up and revs, then slides away */
+    e.classList.remove('spin'); e.classList.add('ok'); run('fire'); try { window.plHaptic ? plHaptic('medium') : navigator.vibrate && navigator.vibrate(8); } catch (_) {}
+    setTimeout(() => { hide(); busy = false; }, 750);
   }
   document.addEventListener('touchstart', e => {
     st = null; if (busy || e.touches.length !== 1 || blocked(e.target)) return;
