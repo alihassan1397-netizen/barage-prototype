@@ -2910,7 +2910,7 @@ function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&ri
   {cls:PUB?'rlpg rlpub':'rlpg',bar:false,down:true,wire:m=>{if(!PUB){rbPickWire(m,r);window.PRO&&PRO.wire(m,[r])}else if(window.PRO&&!PROK)PRO.wire(m,[r]);
    rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);try{rlFull($('#rMap',m),rideMap)}catch(_){}{const mv=rideMap;setTimeout(()=>{if(rideMap!==mv||mv.dead)return;mv.resize&&mv.resize();mv.o.fit();try{routeDraw(mv,r)}catch(_){}},80)}countUp(m,'.rlst .cu',900,180);try{gChart(m,r)}catch(_){}$$('[data-idl]',m).forEach(b=>b.onclick=()=>{const x=IDL.stops[+b.dataset.idl];x&&idleGo($('#rMap',m),rideMap,x,+b.dataset.idl)});
    const phR=()=>{const gg=$('.phs',m);if(gg){gg.outerHTML=phGrid(r);phWire(m,[r],phR)}};phWire(m,[r],phR);if(PUB)return;
-   const mn=$('#rlMenu',m),mb=$('#rlM',m);mb.onclick=e=>{e.stopPropagation();mn.classList.toggle('on')};m.addEventListener('click',e=>{if(!e.target.closest('#rlMenu,#rlM'))mn.classList.remove('on')});
+   const mn=$('#rlMenu',m),mb=$('#rlM',m);mb.onclick=e=>{e.stopPropagation();umenuAt(mn,mb);mn.classList.toggle('on')};m.addEventListener('click',e=>{if(!e.target.closest('#rlMenu,#rlM'))mn.classList.remove('on')});
    $$('[data-rl]',mn).forEach(b=>b.onclick=()=>{mn.classList.remove('on');const k=b.dataset.rl;
      if(k==='name'){const v=prompt('Name this place',pl.name||'');if(v!=null&&v.trim()){pl.name=v.trim();save();$('.rlh',m).textContent=pl.name;toast('Place renamed')}}
      else if(k==='photo'){const a=$('.phs [data-phadd]',m)||$('.phs button',m);a&&a.click()}
@@ -3965,6 +3965,8 @@ function motoSVG(cx,cy,u,L){const s=L>=0?1:-1,a=Math.min(1,Math.abs(L)/50),k=a*a
    <path d="M86 91 Q100 85 114 91 M100 93 V154 M80 143 Q100 150 120 143" fill="none" stroke="${C}" stroke-width="2.2"/>
   </g></g>`}
 function recStop(){clearInterval(R.snapT);R.on=false;R.min=false;clearTimeout(R.tmo);setTimeout(rideBtnUpd,0);R.map&&R.map.destroy();R.map=null;cancelAnimationFrame(R.raf);clearInterval(R.timer);if(R.watch!=null)navigator.geolocation.clearWatch(R.watch);window.removeEventListener('devicemotion',onMotion);try{R.wake?.release()}catch(_){}R.wake=null}
+/* Ali 08:57Z Dec 19: a ⋯ menu opens just under its button, right edges lined up (the CSS top counted the notch twice on iPhones) */
+function umenuAt(mn,mb){try{const p=mn.offsetParent.getBoundingClientRect(),b=mb.getBoundingClientRect();mn.style.top=Math.round(b.bottom-p.top+8)+'px';mn.style.right=Math.round(p.right-b.right)+'px'}catch(_){}}
 /* Delete one ride (asked first). Remembered in S.ridesGone so other phones drop it on sync, and taken off the public profile list right away. */
 function rideDel(id,after){ask('Delete this ride? It is removed from your account.','Delete',()=>{S.ridesGone=(S.ridesGone||[]).concat([id]);S.rides=S.rides.filter(x=>x.id!==id);save();try{window.PLR&&PLR.drop&&PLR.drop(id)}catch(_){}toast('Ride deleted');after&&after()})}
 function rideDone(r){if(!r.demo)setTimeout(()=>{try{window.sfx&&sfx('save')}catch(_){}},200);try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r&&x.id!==r.id)),true).filter(b=>b.got).map(b=>b.id));const now=badgeList(agg(S.rides),true).filter(b=>b.got&&!was.has(b.id));
@@ -3978,7 +3980,7 @@ function rideDone(r){if(!r.demo)setTimeout(()=>{try{window.sfx&&sfx('save')}catc
   <div class="b2row"><button class="btn" id="dClose" type="button">Close</button><button class="btn wh" id="dDet" type="button">Ride details</button></div>${window.PRO?PRO.rideBlock(r)+PRO.swipeHint():''}`,
   {cls:'dnpg',bar:false,down:true,wire:(m,rec)=>{rbPickWire(m,r);window.PRO&&PRO.wire(m,[r]);countUp(m,'.rlst .cu',1100,250);rideMap&&rideMap.destroy&&rideMap.destroy();dm=rideMap=new MapView($('#dMap',m));dm.set({hi:[r],marks:1});dm.o.fit=()=>dm.fit(boundsOf([r]),40);try{rlFull($('#dMap',m),dm)}catch(_){}setTimeout(()=>{if(!dm||dm.dead)return;dm.resize&&dm.resize();dm.o.fit();try{routeDraw(dm,r)}catch(_){}},80);
    $('#dClose',m).onclick=()=>UI.close(rec);$('#dDet',m).onclick=()=>rideSheet(r.id,1);
-   const mn=$('#dsMenu',m),mb=$('#dsM',m);if(mn&&mb){mb.onclick=e=>{e.stopPropagation();mn.classList.toggle('on')};m.addEventListener('click',e=>{if(!e.target.closest('#dsMenu,#dsM'))mn.classList.remove('on')});
+   const mn=$('#dsMenu',m),mb=$('#dsM',m);if(mn&&mb){mb.onclick=e=>{e.stopPropagation();umenuAt(mn,mb);mn.classList.toggle('on')};m.addEventListener('click',e=>{if(!e.target.closest('#dsMenu,#dsM'))mn.classList.remove('on')});
     $('[data-ds="del"]',mn).onclick=()=>{mn.classList.remove('on');rideDel(r.id,()=>{gone=true;UI.close(rec);setTimeout(()=>{try{render()}catch(_){}},300)})}}},
    onClose:()=>{if(rideMap===dm)rideMap=null;dm&&dm.destroy&&dm.destroy();if(r.demo||gone)return;toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}}})}
 /* Ali 09:02Z Dec 17: "i closed the app and the ride got deleted". A ride in progress lived only in memory, so closing the app
