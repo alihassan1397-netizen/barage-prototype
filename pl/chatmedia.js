@@ -10,7 +10,7 @@
   const X = () => window.PLX || {};
   const sb = () => window.PL && PL.client;
   const uid = () => window.PL && PL.user && PL.user.id;
-  const MAX_VID = 50 * 1024 * 1024, MAX_FILES = 10, LONG = 1600;
+  const MAX_VID = 50 * 1024 * 1024, MAX_FILES = 10, LONG = 1280, MAX_SEC = 60; /* Ali 07:03Z Dec 19: photos compressed harder (1280 px, q .72); videos over 1 min must be trimmed to a 1 min part */
   const LABEL = { img: '📷 Photo', vid: '🎥 Video', aud: '🎤 Voice message' };
   const LOCAL = {};   /* client id -> { u: preview url, t: cover url, f: file/blob to upload, tb: cover blob, ext, type } (this session only) */
   const URLS = {};    /* storage path -> { u, exp } */
@@ -51,6 +51,23 @@
   .cmv video{width:100%;touch-action:auto}
   .cmv .cmx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;z-index:2}
   .cmv .cmx svg{width:22px;height:22px}
+  .cinp #dmT{height:44px!important;min-height:44px;align-self:center;line-height:normal!important;-webkit-text-fill-color:#fff}
+  .cinp #dmT::placeholder{-webkit-text-fill-color:#9a9aa2;color:#9a9aa2}
+  .cmtr{flex:none;padding:10px 16px 0}
+  .cmtrh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+  .cmtrh b{font:600 13px/1.2 var(--sans,system-ui);color:#fff}
+  .cmtrt{font:600 13px/1 var(--sans,system-ui);color:#ffd34d;font-variant-numeric:tabular-nums;flex:none}
+  .cmtrs{position:relative;height:52px;border-radius:12px;overflow:hidden;background:#1b1b1f;touch-action:none;cursor:grab}
+  .cmtrf{position:absolute;inset:0;display:flex}
+  .cmtrf img{flex:1;min-width:0;height:100%;object-fit:cover;opacity:.45}
+  .cmtrw{position:absolute;top:0;bottom:0;border:3px solid #ffd34d;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.45);background:rgba(255,211,77,.08)}
+  .cmtrw i{position:absolute;top:50%;width:4px;height:20px;margin-top:-10px;border-radius:2px;background:#ffd34d}
+  .cmtrw i:first-child{left:4px}.cmtrw i:last-child{right:4px}
+  .cmtrw.drag{background:rgba(255,211,77,.18)}
+  .cmrt u{position:absolute;left:4px;bottom:4px;font:700 10px/1 var(--sans,system-ui);text-decoration:none;color:#111;background:#ffd34d;padding:2px 4px;border-radius:5px}
+  .dmptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 84px);width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#202024;color:#fff;display:grid;place-items:center;z-index:5;opacity:0;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  .dmptr svg{width:20px;height:20px}
+  .dmptr.spin svg{animation:cmSpin .8s linear infinite}
   .cinp.has2 .dmatt{width:40px;margin-right:0}
   .cinp.has2 #dmA{margin-right:4px}
   .dmmic{display:none}
@@ -133,7 +150,7 @@
     const cover = a.k === 'vid' ? a.t : a.p;
     const src = L ? (a.k === 'vid' ? L.t : L.u) : (cover && URLS[cover] && URLS[cover].u);
     const ok = !!src || (a.k === 'vid' && !cover && !!a.p);
-    return `<button class="cmed${ok ? ' ok' : ''}" type="button" data-k="${a.k}" data-p="${esc(a.p || '')}" data-cv="${esc(cover || '')}" data-c="${esc(m.c || '')}" style="aspect-ratio:${ratio.toFixed(3)}" aria-label="${a.k === 'vid' ? 'Play video' : 'Open photo'}">`
+    return `<button class="cmed${ok ? ' ok' : ''}" type="button" data-k="${a.k}" data-p="${esc(a.p || '')}" data-cv="${esc(cover || '')}" data-c="${esc(m.c || '')}"${a.e ? ` data-s="${+a.s || 0}" data-e="${+a.e}"` : ''} style="aspect-ratio:${ratio.toFixed(3)}" aria-label="${a.k === 'vid' ? 'Play video' : 'Open photo'}">`
       + (src ? `<img src="${esc(src)}" alt="" class="in">` : cover ? '<img alt="">' : '')
       + (a.k === 'vid' ? `<i class="cmpl">${PLAY}</i>${a.d ? `<i class="cmdu">${dur(a.d)}</i>` : ''}` : '')
       + '</button>';
@@ -173,7 +190,7 @@
     if (f.type === 'image/gif' && f.size < 8e6) return { u: url, f, ext: 'gif', type: 'image/gif', w: w0, h: h0 }; /* keep animation */
     const s = Math.min(1, LONG / Math.max(w0, h0)), w = Math.round(w0 * s), h = Math.round(h0 * s);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(im, 0, 0, w, h);
-    const b = await toBlob(cv, .82); URL.revokeObjectURL(url);
+    const b = await toBlob(cv, .72); URL.revokeObjectURL(url);
     if (!b) throw new Error("This photo couldn't be prepared");
     return { u: URL.createObjectURL(b), f: b, ext: 'jpg', type: 'image/jpeg', w, h };
   }
@@ -249,7 +266,7 @@
       const k = /^video\//.test(f.type) ? 'vid' : /^image\//.test(f.type) ? 'img' : null;
       if (!k) { toast('Only photos and videos'); continue; }
       const it = { key: newId(), k, raw: URL.createObjectURL(f), P: null };
-      it.pr = (k === 'img' ? prepImage(f) : prepVideo(f)).then(P => { it.P = P; }, e => { toast(e.message || 'Could not add that file'); dropItem(it); });
+      it.pr = (k === 'img' ? prepImage(f) : prepVideo(f)).then(P => { it.P = P; if (k === 'vid' && P.d > MAX_SEC + .5) { it.s = 0; it.e = MAX_SEC; it.long = 1; if (rv && rv.items[rv.cur] === it) drawReview(true); else if (rv) drawReview(); } }, e => { toast(e.message || 'Could not add that file'); dropItem(it); });
       rv.items.push(it);
     }
     if (over) toast('Up to ' + MAX_FILES + ' at a time');
@@ -258,20 +275,59 @@
     if (rv.cur >= rv.items.length) rv.cur = rv.items.length - 1;
     drawReview();
   }
-  function drawReview() {
+  function drawReview(force) {
     if (!rv) return; const n = rv.items.length, el = rv.el;
     el.querySelector('.cmrn').textContent = n === 1 ? '1 selected' : n + ' selected';
     el.querySelector('.cmrgo span').textContent = n > 1 ? 'Send ' + n : 'Send';
     const it = rv.items[rv.cur], big = el.querySelector('.cmrbig');
-    if (it && big.dataset.key !== it.key) {
+    if (it && (big.dataset.key !== it.key || force)) {
       big.dataset.key = it.key;
       big.innerHTML = it.k === 'vid' ? `<video src="${esc(it.raw)}" controls playsinline muted></video>` : `<img src="${esc(it.raw)}" alt="">`;
+      trimUI(it);
     }
     el.querySelector('.cmrs').innerHTML = rv.items.map((q, i) => `<button class="cmrt${i === rv.cur ? ' sel' : ''}" type="button" data-key="${q.key}" aria-label="Show ${q.k === 'vid' ? 'video' : 'photo'} ${i + 1}">`
-      + (q.k === 'vid' ? `<video src="${esc(q.raw)}#t=0.3" muted playsinline preload="metadata"></video><b>${PLAY}</b>` : `<img src="${esc(q.raw)}" alt="">`)
+      + (q.k === 'vid' ? `<video src="${esc(q.raw)}#t=0.3" muted playsinline preload="metadata"></video><b>${PLAY}</b>${q.long ? '<u>1:00</u>' : ''}` : `<img src="${esc(q.raw)}" alt="">`)
       + `<i role="button" aria-label="Remove">${(window.UI && UI.I && UI.I.x) || '×'}</i></button>`).join('')
       + (n < MAX_FILES ? `<button class="cmrt cmradd" type="button" aria-label="Add more">+</button>` : '');
     const s = el.querySelector('.cmrt.sel'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  /* ---------- 1 minute video trim (Ali 07:03Z Dec 19: "if it's longer than 1 minute it asks to trim it", "select 1 minute out of that") ----------
+     A strip of frames under the preview with a 1:00 window you drag. The preview loops only that minute.
+     Sent as the same file plus s/e (start/end seconds): every player in the app plays only that minute. */
+  function trimUI(it) {
+    const old = rv.el.querySelector('.cmtr'); if (old) old.remove();
+    if (!it.long || !it.P) return;
+    const D = it.P.d, box = document.createElement('div'); box.className = 'cmtr';
+    box.innerHTML = `<div class="cmtrh"><b>Video is ${dur(D)} long. Pick the 1 minute to send</b><span class="cmtrt"></span></div><div class="cmtrs"><div class="cmtrf"></div><div class="cmtrw"><i></i><i></i></div></div>`;
+    rv.el.querySelector('.cmrbig').after(box);
+    const strip = box.querySelector('.cmtrs'), win = box.querySelector('.cmtrw'), lab = box.querySelector('.cmtrt'), v = rv.el.querySelector('.cmrbig video');
+    const draw = () => { const W = strip.clientWidth; win.style.width = (MAX_SEC / D * 100) + '%'; win.style.left = (it.s / D * 100) + '%'; lab.textContent = dur(it.s) + ' – ' + dur(it.e); };
+    draw();
+    if (v) {
+      v.addEventListener('loadedmetadata', () => { try { v.currentTime = it.s; } catch (_) {} });
+      v.addEventListener('timeupdate', () => { if (v.currentTime < it.s - .3 || v.currentTime > it.e) { try { v.currentTime = it.s; } catch (_) {} } });
+    }
+    let x0 = null, s0 = 0;
+    const down = e => { const t = e.touches ? e.touches[0] : e; x0 = t.clientX; s0 = it.s; win.classList.add('drag'); e.preventDefault(); };
+    const move = e => { if (x0 == null) return; const t = e.touches ? e.touches[0] : e, W = strip.clientWidth || 1;
+      it.s = Math.max(0, Math.min(D - MAX_SEC, s0 + (t.clientX - x0) / W * D)); it.e = it.s + MAX_SEC; draw();
+      if (v) { try { v.pause(); v.currentTime = it.s; } catch (_) {} } e.preventDefault(); };
+    const up = () => { if (x0 == null) return; x0 = null; win.classList.remove('drag'); it.s = Math.round(it.s * 10) / 10; it.e = Math.round((it.s + MAX_SEC) * 10) / 10; draw(); };
+    strip.addEventListener('touchstart', down, { passive: false }); strip.addEventListener('mousedown', down);
+    window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('mousemove', move);
+    window.addEventListener('touchend', up); window.addEventListener('mouseup', up);
+    /* frames along the strip */
+    const fr = box.querySelector('.cmtrf'), N = 9;
+    if (it.frames) { fr.innerHTML = it.frames.map(u => `<img src="${u}" alt="">`).join(''); return; }
+    const vv = document.createElement('video'); vv.muted = true; vv.playsInline = true; vv.preload = 'auto'; vv.setAttribute('playsinline', ''); vv.src = it.raw;
+    const out = []; let i = 0, done = false; const stop = () => { if (done) return; done = true; vv.removeAttribute('src'); try { vv.load(); } catch (_) {} };
+    vv.onloadeddata = () => { try { vv.currentTime = D * .5 / N; } catch (_) { stop(); } };
+    vv.onseeked = () => {
+      try { const c = document.createElement('canvas'), h = 80, w = Math.round(h * (vv.videoWidth || 9) / (vv.videoHeight || 16)); c.width = w; c.height = h; c.getContext('2d').drawImage(vv, 0, 0, w, h); out.push(c.toDataURL('image/jpeg', .6)); } catch (_) {}
+      fr.innerHTML = out.map(u => `<img src="${u}" alt="">`).join('');
+      if (++i < N && !done) { try { vv.currentTime = D * (i + .5) / N; } catch (_) { stop(); } } else { it.frames = out; stop(); }
+    };
+    setTimeout(stop, 12000);
   }
   function dropItem(it) {
     if (!rv) return; const i = rv.items.indexOf(it); if (i < 0) return;
@@ -299,6 +355,7 @@
       LOCAL[c] = P;
       const m = { u: 'me', t: Date.now(), x: cap || LABEL[k], a: { k, w: P.w, h: P.h }, c };
       if (k === 'vid' && P.d) m.a.d = Math.round(P.d * 10) / 10;
+      if (k === 'vid' && q.long) { m.a.s = q.s; m.a.e = q.e; m.a.d = Math.round((q.e - q.s) * 10) / 10; }
       if (!cap) m.a.nc = 1; cap = '';
       pushMsg(id, m);
     }
@@ -420,17 +477,22 @@
     m.a.p = base + '.' + L.ext; if (tp) m.a.t = tp;
     return true;
   }
-  const att = m => { const a = m.a, o = { k: a.k, p: a.p, w: a.w, h: a.h }; if (a.t) o.t = a.t; if (a.d) o.d = a.d; if (a.v) o.v = String(a.v).slice(0, 40); if (a.nc) o.nc = 1; if (a.k === 'aud') { delete o.w; delete o.h; } return o; };
+  const att = m => { const a = m.a, o = { k: a.k, p: a.p, w: a.w, h: a.h }; if (a.t) o.t = a.t; if (a.d) o.d = a.d; if (a.v) o.v = String(a.v).slice(0, 40); if (a.e) { o.s = a.s || 0; o.e = a.e; } if (a.nc) o.nc = 1; if (a.k === 'aud') { delete o.w; delete o.h; } return o; };
 
   /* ---------- full screen viewer ---------- */
   async function view(el) {
-    const k = el.dataset.k, p = el.dataset.p, c = el.dataset.c, L = c && LOCAL[c];
+    const k = el.dataset.k, p = el.dataset.p, c = el.dataset.c, L = c && LOCAL[c], vs = +el.dataset.s || 0, ve = +el.dataset.e || 0;
     let src = L ? L.u : fresh(p); if (!src && p) { await links([p]); src = fresh(p); }
     if (!src) { toast('Could not open it. Check your connection'); return; }
     const v = document.createElement('div'); v.className = 'cmv'; v.setAttribute('data-scroll', '');
     v.innerHTML = `<button class="cmx" type="button" aria-label="Close">${(window.UI && UI.I && UI.I.x) || '×'}</button>`
       + (k === 'vid' ? `<video src="${esc(src)}" controls autoplay playsinline></video>` : `<img src="${esc(src)}" alt="">`);
     document.body.append(v); requestAnimationFrame(() => v.classList.add('on'));
+    const vd0 = v.querySelector('video');
+    if (vd0 && ve) { /* trimmed video: play only the chosen minute */
+      vd0.addEventListener('loadedmetadata', () => { try { vd0.currentTime = vs; } catch (_) {} });
+      vd0.addEventListener('timeupdate', () => { if (vd0.currentTime > ve) { vd0.pause(); try { vd0.currentTime = vs; } catch (_) {} } else if (vd0.currentTime < vs - .3) { try { vd0.currentTime = vs; } catch (_) {} } });
+    }
     const close = () => { const vd = v.querySelector('video'); if (vd) vd.pause(); v.classList.remove('on'); setTimeout(() => v.remove(), 230); };
     v.querySelector('.cmx').onclick = close;
     if (k !== 'vid') v.onclick = e => { if (e.target === v || e.target.tagName === 'IMG') close(); };
@@ -447,6 +509,29 @@
     const el = e.target.closest && e.target.closest('#dmC .cmed'); if (!el) return;
     if (el.closest('.cmsg.fail')) return; /* the row's tap-to-retry handles it */
     e.preventDefault(); view(el);
+  });
+
+  /* ---------- pull down in an open chat to refresh it (Ali 07:04Z Dec 19) ----------
+     When the conversation is scrolled to its top, pulling down shows a spinner; let go past the line and the chat reloads. */
+  const RICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+  let pt = null, pBusy = false, pEl = null;
+  const pInd = () => { if (!pEl || !pEl.isConnected) { pEl = document.createElement('div'); pEl.className = 'dmptr'; pEl.innerHTML = RICO; document.body.append(pEl); } return pEl; };
+  const pShow = d => { const e = pInd(), k = Math.min(1, d / 70); e.style.transition = 'none'; e.style.opacity = String(k); e.style.transform = `translateY(${Math.min(d, 110) * .5 - 20}px) scale(${.6 + .4 * k})`; e.firstChild.style.transform = `rotate(${d * 3}deg)`; };
+  const pHide = () => { const e = pInd(); e.style.transition = 'opacity .25s,transform .25s'; e.style.opacity = '0'; e.style.transform = 'translateY(-20px) scale(.6)'; setTimeout(() => e.classList.remove('spin'), 260); };
+  document.addEventListener('touchstart', e => {
+    pt = null; if (pBusy || rv || recNow || !document.getElementById('dmC')) return;
+    const sb = document.getElementById('sbd'); if (!sb || sb.scrollTop > 2) return;
+    if (e.target.closest && e.target.closest('.cin,.cmv,.cmr,input,button.dmhd')) return;
+    pt = { y: e.touches[0].clientY, d: 0 };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => { if (!pt) return; const sb = document.getElementById('sbd'); pt.d = e.touches[0].clientY - pt.y; if (pt.d <= 0 || (sb && sb.scrollTop > 2)) { if (pt.d < 0) { pt = null; pHide(); } return; } pShow(pt.d); }, { passive: true });
+  document.addEventListener('touchend', async () => {
+    if (!pt) return; const d = pt.d; pt = null;
+    if (d < 70 || !window.PLC || !PLC.reload) { pHide(); return; }
+    pBusy = true; const e = pInd(); e.classList.add('spin'); e.style.transition = 'transform .2s'; e.style.transform = 'translateY(14px) scale(1)'; e.style.opacity = '1'; e.firstChild.style.transform = '';
+    try { window.plHaptic && plHaptic('light'); } catch (_) {}
+    try { await Promise.race([PLC.reload(), new Promise(r => setTimeout(r, 6000))]); } catch (_) {}
+    pBusy = false; pHide();
   });
 
   function start() {
