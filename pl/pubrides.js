@@ -109,5 +109,5 @@
     e.preventDefault(); open(t.dataset.who, t.dataset.plride);
   });
 
-  window.PLR = { publish, open };
+  window.PLR = Object.assign(window.PLR || {}, { publish, open }); /* PLR is shared with chatreq.js and reports.js: add to it, never replace it */
 })();
