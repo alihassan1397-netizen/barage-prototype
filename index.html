@@ -1712,7 +1712,7 @@ a.ig{height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line2)
 <body data-tag="1">
 <!-- Launch cover (Ali 18:51Z Dec 17): painted first, before any app markup, so a fresh phone never flashes the bare dock/Ride button while the app loads -->
 <div class="boot" id="plBoot" style="z-index:201"><div><b>Pitlean</b><div class="bar"><i id="ldI" style="width:4%"></i></div><span class="mut small" id="ldT">Loading the street map</span></div></div>
-<script src="pl/launch.js?v=1"></script>
+<script src="pl/launch.js?v=2"></script>
 <div class="wrap">
   <section class="view on" id="v-home" aria-label="Home"></section>
   <section class="view" id="v-rides" aria-label="Rides"></section>
@@ -3959,7 +3959,7 @@ function recFinish(){if(!R.on)return;recStop();if(R.test){recIdle();toast('Senso
 /* ---------- start ---------- */
 (async()=>{const HAND=handArg();if(HAND){window.BRG_NOINTRO=1;document.documentElement.classList.add('plhand')}let ld=document.getElementById('plBoot');if(!ld){ld=document.createElement('div');ld.className='boot';ld.innerHTML='<div><b>Pitlean</b><div class="bar"><i id="ldI" style="width:4%"></i></div><span class="mut small" id="ldT">Loading the street map</span></div>';document.body.append(ld)}
   try{await loadMap(n=>{const i=$('#ldI');if(i)i.style.width=Math.min(100,n/13150)+'%'})}catch(e){$('#ldT').textContent='Could not load the map data. Reload to try again.';return}
-  if(window.PL)await PL.ready;boot();window.PLX={toast,save,render,go,closeSheet,rideTitle,get MapView(){return MapView},MX,MY,get LV(){return LV},get BADGES(){return BADGES},get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},recRestore,rideIdleNow,recOpen,recStart,recFinish,rideRestore,ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLI&&setTimeout(PLI.start,400);window.PLS&&setTimeout(PLS.start,400);window.PLSpec&&setTimeout(PLSpec.start,600);window.PLF&&setTimeout(PLF.start,500);window.PLR&&setTimeout(PLR.start,450);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}window.PLLaunch?PLLaunch.done(ld):ld.remove();setTimeout(loadUAE,400);const h=location.hash.slice(1);go(['home','rides','live','chats','garage','riders'].includes(h)?h:'home');if(HAND)handWait(HAND);setTimeout(()=>{try{rideRestore()}catch(_){}},1200);
+  if(window.PL)await PL.ready;boot();window.PLX={toast,save,render,go,closeSheet,rideTitle,get MapView(){return MapView},MX,MY,get LV(){return LV},get BADGES(){return BADGES},get S(){return S},get RIDERS(){return RIDERS},get VIEW(){return VIEW},get myLive(){return myLive},get R(){return R},recRestore,rideIdleNow,recOpen,recStart,recFinish,rideRestore,ICO,esc,safeImg,DEFAV,hav};if(window.PL){plClean();window.PLC&&setTimeout(PLC.start,300);window.PLI&&setTimeout(PLI.start,400);window.PLS&&setTimeout(PLS.start,400);window.PLSpec&&setTimeout(PLSpec.start,600);window.PLF&&setTimeout(PLF.start,500);window.PLR&&setTimeout(PLR.start,450);PL.riders().then(L=>{if(L&&L.length){RIDERS.push(...L);render()}}).catch(()=>{})}/* Ali 06:11Z Dec 19: the app always opens on the Live map (phones), and the map loads behind the loading screen / launch clip: lvIntro takes the cover (LV.boot) and only lifts it once the map is drawn and the clip is over */setTimeout(loadUAE,400);const h=location.hash.slice(1),TABS=['home','rides','live','chats','garage','riders'],ph=matchMedia('(pointer:coarse)').matches&&!HAND;const tv=ph?'live':(TABS.includes(h)?h:'home');if(tv==='live'&&ph){LV.boot=ld;VIEW='live'}go(tv);if(LV.boot===ld||!ph){LV.boot=null;window.PLLaunch?PLLaunch.done(ld):ld.remove()}else setTimeout(()=>{if(ld.isConnected){LV.boot=null;window.PLLaunch?PLLaunch.done(ld):ld.remove()}},14000);if(HAND)handWait(HAND);setTimeout(()=>{try{rideRestore()}catch(_){}},1200);
   window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==VIEW&&['home','rides','live','chats','garage','riders'].includes(v))go(v)})})();
 /* lean smoothing (Ali: jitter/flicker at low angles). Raw R.lean is untouched (max lean still uses it).
    Display = time-based low-pass (calmer when stopped) + soft dead zone near 0 + number hysteresis. */
@@ -4817,9 +4817,11 @@ const LVI_SP=2;
 function lviIdle(m,ms){return new Promise(r=>{let d=0;const f=()=>{if(d)return;d=1;clearTimeout(to);r()};const to=setTimeout(f,ms);try{m.once('idle',f);m.triggerRepaint()}catch(_){f()}})}
 function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.intro||window.BRG_NOINTRO)return;LV.intro=1;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(_){}
+  /* at app launch the loading screen + launch clip are the cover: no drawing, the map warms up behind them (Ali 06:11Z Dec 19) */
+  let bootCv=LV.boot||null;LV.boot=null;const bootMode=!!bootCv;const uncover=()=>{if(!bootCv)return;const c=bootCv;bootCv=null;window.PLLaunch?PLLaunch.done(c):c.remove()};
   const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d',D=lviDots();
   host.classList.add('lvintro');const ov=document.createElement('div');ov.className='lvin';ov.setAttribute('aria-label','Loading the map');
-  ov.innerHTML='<canvas></canvas><div class="lvinc"><b>Building map</b><span>&nbsp;</span></div>';host.appendChild(ov);
+  ov.innerHTML='<canvas></canvas><div class="lvinc"><b>Building map</b><span>&nbsp;</span></div>';if(bootCv)ov.style.visibility='hidden';host.appendChild(ov);
   const cv=ov.querySelector('canvas'),g=cv.getContext('2d'),cap=ov.querySelector('b'),co=ov.querySelector('span');
   let W=0,H=0,dp=1,R=0,cx=0,cy=0,jumped=0,fin=null,xf=0,skip=0,snd=0,t0=performance.now(),raf=0,lastCap='',warm=0,warmT=0,gone=0;
   const size=()=>{W=host.clientWidth||innerWidth;H=host.clientHeight||innerHeight;dp=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*dp);cv.height=Math.round(H*dp);cv.style.width=W+'px';cv.style.height=H+'px';R=Math.min(W,H)*.34;cx=W/2;cy=H/2};size();
@@ -4832,7 +4834,7 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   /* Dec 17 (launch still not smooth): every camera jump here is quiet, so petrol/camera/place markers don't rebuild 4 times in one frame */
   const qj=o=>{const m=v.map;v.quiet?v.quiet(()=>m.jumpTo(o)):m.jumpTo(o)};
   const globeCam=tg=>{const m=v.map;let z=1;qj({center:tg,zoom:z,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});for(let i=0;i<3;i++){z=Math.max(0,z+Math.log2(R/limb(m,tg)));qj({zoom:z})}};
-  const end=()=>{if(gone)return;gone=1;cancelAnimationFrame(raf);ov.classList.add('out');ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),320);if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
+  const end=()=>{uncover();if(gone)return;gone=1;cancelAnimationFrame(raf);ov.classList.add('out');ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),320);if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
   /* where the fly-in lands. No GPS fix yet (or a junk camera from an empty fit) = still fly down to the last known spot, never stay on the globe */
   const finCam=tg=>(myLive&&myLive.lat)||!fin||!(fin.z>=8)||!fin.c||!isFinite(fin.c[0])||Math.abs(fin.c[1])>85?{center:tg,zoom:15.4,pitch:58,bearing:0}:{center:fin.c,zoom:fin.z,pitch:fin.p,bearing:fin.b};
   /* Ali 10:58Z Dec 17: the zoom must never fade into a grey, half-drawn map. While the drawing plays (it covers the map), the real map
@@ -4842,26 +4844,27 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
       qj({center:f.center,zoom:9.5,pitch:30,bearing:0});await lviIdle(m,900);if(xf||v.dead)return;
       globeCam(tg);await lviIdle(m,1200);if(xf||v.dead)return}catch(e){console.warn('intro warm',e)}warm=1};
   /* anything goes wrong: put the map on your spot without animation and fade the cover away, so nobody is left on a broken screen */
-  const bail=why=>{console.warn('intro bail',why);if(gone)return;xf=1;try{if(v.map&&v.loaded&&!v.dead){v.map.stop();v.map.jumpTo(finCam(lviTgt()))}}catch(_){}try{v.wire&&v.wire(0)}catch(_){}end()};
+  const bail=why=>{console.warn('intro bail',why);if(gone)return uncover();xf=1;try{if(v.map&&v.loaded&&!v.dead){v.map.stop();v.map.jumpTo(finCam(lviTgt()))}}catch(_){}try{v.wire&&v.wire(0)}catch(_){}if(bootCv&&window.PLLaunch)PLLaunch.whenOver(end);else end()};
   setTimeout(()=>{if(!gone&&!xf&&ov.isConnected&&VIEW==='live')bail('watchdog')},20000);
   const frame=now=>{raf=requestAnimationFrame(frame);try{draw(now)}catch(e){bail(e)}};
-  const draw=now=>{if(gone)return cancelAnimationFrame(raf);if(!ov.isConnected||VIEW!=='live'){cancelAnimationFrame(raf);host.classList.remove('lvintro');if(ov.isConnected&&document.documentElement.classList.contains('desk'))ov.remove();return}
+  const draw=now=>{if(gone)return cancelAnimationFrame(raf);if(!ov.isConnected||VIEW!=='live'){cancelAnimationFrame(raf);uncover();host.classList.remove('lvintro');if(ov.isConnected&&document.documentElement.classList.contains('desk'))ov.remove();return}
     if((host.clientWidth&&host.clientWidth!==W)||(host.clientHeight&&host.clientHeight!==H))size();
     /* Ali 12:51Z Dec 15: whole intro 3 s max. The drawing runs at double speed (its 2.75 s script plays in 1.4 s), then a 1.4 s fly-in */
-    let t=(now-t0)/1000*LVI_SP;if(skip&&t<2.75){t0-=(2.75-t)/LVI_SP*1000;t=2.75}
+    let t=(now-t0)/1000*LVI_SP;if(skip&&t<2.75){t0-=(2.75-t)/LVI_SP*1000;t=2.75}if(bootMode&&t<2.75)t=2.75;
     const tg=lviTgt(),ready=v.loaded&&v.map&&!v.dead;
     if(ready&&!jumped){jumped=1;fin=myLive&&myLive.lat?null:v.camGet();try{v.wire&&v.wire(1)}catch(e){console.warn(e)}warmUp(tg)}
     /* hand over to the real globe once the map is ready (or after 14 s whatever happens) */
     /* hand over once the drawing is done AND the tiles are cached (warm-up capped at 3.6 s, 1.2 s after a tap). The map not ready at all:
        keep the cover (it says "Loading your area") until it is, or until the map gives up and falls back, 16 s at most */
     const rs=(now-t0)/1000,wt=warmT?(performance.now()-warmT)/1000:0;
-    if(!xf&&!ready&&(v.dead||v.fail||rs>16))return bail('map not ready');
-    if(!xf&&t>=2.75&&ready&&jumped&&(warm||wt>(skip?1.2:3.6))){xf=1;const m=v.map;try{m.stop();globeCam(tg)}catch(_){}ov.classList.add('out');
+    if(!xf&&!ready&&(v.dead||v.fail||rs>(bootCv?10:16)))return bail('map not ready');
+    if(!xf&&t>=2.75&&ready&&jumped&&(warm||wt>(skip?1.2:3.6))&&(!bootCv||!window.PLLaunch||!PLLaunch.over||PLLaunch.over())){xf=1;const m=v.map;try{m.stop();globeCam(tg)}catch(_){}ov.classList.add('out');if(bootCv){uncover();if(!snd){snd=1;try{window.sfx&&sfx('intro')}catch(_){}}}
       const f=finCam(tg);let touched=0;host.addEventListener('pointerdown',()=>{touched=1},{once:true,capture:true});
       setTimeout(()=>{if(v.dead)return end();m.once('moveend',()=>{try{S.me.lastLoc=myLive&&myLive.lat?[myLive.lng,myLive.lat]:S.me.lastLoc;save()}catch(_){}});m.flyTo({...f,duration:1600,curve:1.3,essential:true});setTimeout(()=>{try{v.wire&&v.wire(0)}catch(_){}},1000);
         /* the flight got cut short by something other than your finger: finish it, never leave you on the globe */
         setTimeout(()=>{try{if(!touched&&!v.dead&&v.map===m&&!m.isMoving()&&m.getZoom()<f.zoom-2)m.easeTo({...f,duration:700})}catch(_){}},2400)},90);
       setTimeout(end,1050);setTimeout(()=>{ov.style.pointerEvents='none'},120)}
+    if(bootMode)return;
     /* drawing */
     g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,W,H);
     const e=eio(k(t,0,2.6)),l0=(tg[0]-115*(1-e))*Math.PI/180,p0=(tg[1]*e)*Math.PI/180,sp0=Math.sin(p0),cp0=Math.cos(p0);

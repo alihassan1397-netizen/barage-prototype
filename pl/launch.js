@@ -1,4 +1,4 @@
-/* Launch screen (Ali, Dec 18).
+/* Launch screen (Ali, Dec 18; Dec 19 fixes).
    - Phones: one of Ali's 2 s launch clips plays (pl/launch/v/); first run before sign-up is always 07 Lean Angle,
      after that a different clip every launch.
    - Under it, until the app is ready: the loading cover (#plBoot) with a small logo and a funny line.
@@ -28,7 +28,7 @@
     'font:600 13px Inter,system-ui,sans-serif;color:#8d8d96;opacity:0;transition:opacity .4s}#plBoot .pllc.on{opacity:1}' +
     '#plBoot .pllc b{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e81824;margin-right:8px;vertical-align:1px;animation:pllp 1s ease-in-out infinite}' +
     '@keyframes pllp{50%{opacity:.25}}' +
-    '#plLa{position:fixed;inset:0;z-index:460;background:#000;transition:opacity .28s ease}#plLa.out{opacity:0;pointer-events:none}' +
+    '#plLa{position:fixed;inset:0;z-index:460;background:transparent;pointer-events:none;transition:opacity .28s ease}#plLa.on{background:#000;pointer-events:auto}#plLa.out{opacity:0;pointer-events:none}' +
     '#plLa video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}#plLa.on video{opacity:1}';
   d.head.appendChild(st);
   var img = function (n) { return 'pl/launch/' + n + '.webp?v=1'; };
@@ -62,46 +62,113 @@
     addEventListener('online', function () { if (cn.classList.contains('on')) conn(); });
   }
 
+  /* the launch clip is "over" once it has played, was skipped, or never applies (computer, ?hand=, reduced motion).
+     The app keeps its loading cover up until then, so the Live map opens the moment the clip ends (index.html lvIntro). */
+  var over = true, waiters = [];
+  var setOver = function (v) { over = v; if (v) { var w = waiters; waiters = []; w.forEach(function (f) { try { f(); } catch (_) {} }); } };
   window.PLLaunch = {
     done: function (el) {
       el = el || cover; clearInterval(rot);
       el.classList.add('out'); setTimeout(function () { el.remove(); }, 320);
-    }
+    },
+    over: function () { return over; },
+    whenOver: function (f) { if (over) f(); else waiters.push(f); }
   };
 
   /* ---------- launch video (Ali 06:42Z Dec 18: his 9 clips, 2 s each, 1080x2340) ----------
      First run with nobody signed up: 07 Lean Angle. Every later launch: a different clip each time (never the last one).
-     The clip plays over everything (sign-up screen included), then fades to whatever is ready underneath: the app,
-     the sign-up screen, or the loading cover with its funny lines. Loaded as a blob through fetch, so the service
-     worker's saved copy plays offline (Safari won't play a cached mp4 through a service worker without range replies).
-     The next launch's clip is fetched quietly a few seconds after start, so it is already on the phone. */
+     The clip plays over everything (sign-up screen included), then fades to the Live map, which loaded underneath.
+     Ali 06:11Z Dec 19 ("uploaded 9 and I've seen none"): the clip was dropped whenever it had not started within 1.5 s,
+     which on a phone (941 KB page still parsing, clip coming from the network) was nearly always. Now:
+     - all 9 clips are kept on the phone in their own cache (pl-launch) after the first launch, so they start at once;
+     - the clip gets up to 4 s to start; until then the loading cover (logo + funny line) shows, not a black screen;
+     - coming back to the app after 5 minutes or more away counts as opening it again: a clip plays and it goes to
+       the Live map (never during a ride). */
   if (!phone || hand || reduce) return;
   var CLIPS = ['02-twin-apex', '03-redline', '04-lights-out', '05-flyby', '06-night-route', '07-lean-angle', '08-pinstripe', '09-brake-disc', '10-ignition'];
   var url = function (n) { return 'pl/launch/v/' + n + '.mp4?v=1'; };
   var set = function (k, v) { try { localStorage.setItem(k, v); } catch (_) {} };
-  var last = ls('pl:launchClip'), firstRun = !signedIn && !last;
+  var CACHE = 'pl-launch';
+  var hasCaches = typeof caches !== 'undefined' && location.protocol !== 'file:';
   var pickOther = function (not) { var c = CLIPS.filter(function (n) { return n !== not; }); return c[Math.floor(Math.random() * c.length)]; };
-  var clip = firstRun ? '07-lean-angle' : (ls('pl:launchNext') && ls('pl:launchNext') !== last ? ls('pl:launchNext') : pickOther(last));
-  set('pl:launchClip', clip);
-  var next = pickOther(clip); set('pl:launchNext', next);
-
-  var la = d.createElement('div'); la.id = 'plLa'; la.setAttribute('aria-hidden', 'true');
-  var v = d.createElement('video');
-  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
-  la.appendChild(v); d.body.appendChild(la);
-  var gone = false, finish = function () {
-    if (gone) return; gone = true;
-    la.classList.add('out'); setTimeout(function () { la.remove(); if (v.src) try { URL.revokeObjectURL(v.src); } catch (_) {} }, 300);
+  var choose = function () {
+    var last = ls('pl:launchClip'), firstRun = !signedIn && !last, nx = ls('pl:launchNext');
+    var clip = firstRun ? '07-lean-angle' : (nx && nx !== last && CLIPS.indexOf(nx) >= 0 ? nx : pickOther(last));
+    set('pl:launchClip', clip); set('pl:launchNext', pickOther(clip));
+    return clip;
   };
-  v.onended = finish; v.onerror = finish;
-  var started = false;
-  /* never hold the phone on a black screen: no clip in 1.5 s -> skip it; any clip gone after 4 s */
-  setTimeout(function () { if (!started) finish(); }, 1500); setTimeout(finish, 4000);
-  fetch(url(clip)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
-    if (gone) return;
-    v.src = URL.createObjectURL(b);
-    var p = v.play(); if (p && p.catch) p.catch(finish);
-  }).catch(finish);
-  v.addEventListener('playing', function () { started = true; la.classList.add('on'); });
-  setTimeout(function () { try { fetch(url(next)).catch(function () {}); } catch (_) {} }, 6000);
+  /* the clip as a blob: the phone's saved copy if there is one, else the network (and saved for next time) */
+  var getClip = function (n) {
+    var u = url(n);
+    var net = function () {
+      return fetch(u).then(function (r) {
+        if (!r.ok) throw 0;
+        if (hasCaches) { var c = r.clone(); caches.open(CACHE).then(function (k) { return k.put(u, c); }).catch(function () {}); }
+        return r.blob();
+      });
+    };
+    if (!hasCaches) return net();
+    return caches.open(CACHE).then(function (k) { return k.match(u); }).then(function (hit) { return hit ? hit.blob() : net(); }, net);
+  };
+  /* keep all 9 on the phone (3.3 MB, once), quietly, after the app has settled */
+  var keepAll = function () {
+    if (!hasCaches) return;
+    caches.open(CACHE).then(function (k) {
+      var i = 0, step = function () {
+        if (i >= CLIPS.length) return;
+        var u = url(CLIPS[i++]);
+        k.match(u).then(function (hit) { if (!hit) return fetch(u).then(function (r) { if (r.ok) return k.put(u, r); }); })
+          .catch(function () {}).then(function () { setTimeout(step, 200); });
+      };
+      step();
+    }).catch(function () {});
+  };
+
+  var playing = null;
+  var play = function (clip) {
+    if (playing) return;
+    setOver(false);
+    var la = d.createElement('div'); la.id = 'plLa'; la.setAttribute('aria-hidden', 'true');
+    var v = d.createElement('video');
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+    la.appendChild(v); d.body.appendChild(la);
+    var gone = false, started = false, timers = [];
+    var finish = function () {
+      if (gone) return; gone = true; playing = null;
+      timers.forEach(clearTimeout);
+      la.classList.add('out');
+      setTimeout(function () { la.remove(); if (v.src) try { URL.revokeObjectURL(v.src); } catch (_) {} }, 300);
+      setOver(true);
+    };
+    playing = finish;
+    v.onended = finish; v.onerror = finish;
+    /* never hold the phone on the clip: no clip in 4 s -> skip it; a clip that started ends by itself (2 s), 3.4 s at most */
+    timers.push(setTimeout(function () { if (!started) finish(); }, 4000));
+    v.addEventListener('playing', function () {
+      if (started) return; started = true; la.classList.add('on');
+      timers.push(setTimeout(finish, 3400));
+    });
+    getClip(clip).then(function (b) {
+      if (gone) return;
+      v.src = URL.createObjectURL(b);
+      var p = v.play(); if (p && p.catch) p.catch(finish);
+    }).catch(finish);
+  };
+
+  play(choose());
+  setTimeout(keepAll, 6000);
+
+  /* back after 5+ minutes away = a new launch (the iPhone keeps the app alive in the background, so a real
+     restart is rare): clip + Live map. Not during a ride, and not with the sign-up screen up. */
+  var hiddenAt = 0;
+  d.addEventListener('visibilitychange', function () {
+    if (d.hidden) { hiddenAt = Date.now(); if (playing) playing(); return; }
+    var away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+    if (away < 5 * 60 * 1000) return;
+    var X = window.PLX, riding = d.body.classList.contains('recup');
+    try { if (X && X.R && X.R.on) riding = true; } catch (_) {}
+    if (riding) return;
+    play(choose());
+    try { if (X && X.VIEW !== 'live') X.go('live'); } catch (_) {}
+  });
 })();

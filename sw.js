@@ -30,7 +30,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== APP && k !== TILES && k !== OSMW) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== APP && k !== TILES && k !== OSMW && k !== 'pl-launch') await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -43,6 +43,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === location.origin) {
     if (/\/sw\.js$/.test(url.pathname) || /\.apk$/.test(url.pathname)) return;
+    /* launch clips: the page keeps them in their own cache (pl-launch, pl/launch.js) */
+    if (url.pathname.includes('/pl/launch/v/')) return;
     if (isNav(req)) { if (url.pathname === '/' || url.pathname === '/index.html') e.respondWith(page(req)); return; }
     if (url.pathname.startsWith('/osm/w/') || url.pathname.startsWith('/map/osm/w/')) { e.respondWith(osmw(req)); return; }
     e.respondWith(asset(req, url));
