@@ -32,7 +32,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/places.js?v=2"></script>
 <script src="pl/ticks.js?v=2"></script>
 <script src="pl/chat.js?v=10"></script>
-<script src="pl/chatmedia.js?v=1"></script>
+<script src="pl/chatmedia.js?v=2"></script>
 <script src="pl/chatreq.js?v=3"></script>
 <script src="pl/chatmenu.js?v=1"></script>
 <script src="pl/msginfo.js?v=2"></script>
@@ -4490,7 +4490,7 @@ function dmOpen(id){dmSeed();if(isBlk(id))return toast('Unblock this rider to me
    const send=()=>{const x=T.value.trim();if(!x)return;const mm={u:'me',t:Date.now(),x};S.dm[id].m.push(mm);S.dm[id].read=Date.now();save();T.value='';C.innerHTML=dmHTML(id);down(1);T.focus();if(window.PLC){PLC.send(id,mm);return}
      clearTimeout(dmOpen.t1);clearTimeout(dmOpen.t2);dmOpen.t1=setTimeout(()=>{dmOpen.typ=id;if(dmOpen.cur===id&&$('#dmC')){$('#dmC').innerHTML=dmHTML(id);down(1)}},900);
      dmOpen.t2=setTimeout(()=>{dmOpen.typ=null;if(isBlk(id))return;S.dm[id].m.push({u:id,t:Date.now(),x:DM_REPLY[Math.floor(Math.random()*DM_REPLY.length)]});const here=dmOpen.cur===id&&$('#dmC');if(here){S.dm[id].read=Date.now();$('#dmC').innerHTML=dmHTML(id);down(1)}save();dmBadge();if(VIEW==='chats')rChats();if(!here)toast(who(id).name+' sent you a message')},2600+Math.random()*1800)};
-   window.PLR&&PLR.mount(id);$('#dmS',m).onclick=send;const A=$('#dmA',m);if(A)A.onclick=()=>PLCM.pick(id,T);T.addEventListener('input',()=>window.PLC&&PLC.typing(id));T.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}}},()=>{dmOpen.cur=null;window.PLC&&PLC.close(id);if(S.dm[id]){S.dm[id].read=Date.now();save()}dmBadge();if(VIEW==='chats')rChats()})}
+   window.PLR&&PLR.mount(id);$('#dmS',m).onclick=send;const A=$('#dmA',m);if(window.PLCM&&PLCM.mount)PLCM.mount(id,m,T);else if(A)A.onclick=()=>PLCM.pick(id,T);T.addEventListener('input',()=>window.PLC&&PLC.typing(id));T.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}}},()=>{dmOpen.cur=null;window.PLC&&PLC.close(id);if(S.dm[id]){S.dm[id].read=Date.now();save()}dmBadge();if(VIEW==='chats')rChats()})}
 /* Home: tap the bike card (not a swipe) or its Garage pill to open the Garage */
 let HPD=null;document.addEventListener('pointerdown',e=>{HPD=[e.clientX,e.clientY]},true);
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;if(t.closest('#v-home #hGar')){e.stopPropagation();return go('garage')}
