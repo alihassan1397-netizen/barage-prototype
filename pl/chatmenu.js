@@ -27,7 +27,7 @@
   #dmC .cmsg.me.fx .cbub{transform-origin:right center}
   @keyframes plFx{0%,100%{box-shadow:0 0 0 2px rgba(255,45,75,.75),0 0 6px 0 rgba(255,40,70,.25);filter:brightness(1)}50%{box-shadow:0 0 0 2.5px #ff3355,0 0 38px 12px rgba(255,40,70,.75);filter:brightness(1.18)}}
   #dmC .cmsg.fx .fxl{position:absolute;top:calc(100% + 8px);white-space:nowrap;font:600 11.5px/1 var(--sans,system-ui);font-style:normal;color:#ff4d63;letter-spacing:.01em}
-  #dmC .cmsg.fx:not(.me) .fxl{left:6px}
+  #dmC .cmsg.fx:not(.me) .fxl{left:44px}
   #dmC .cmsg.me.fx .fxl{right:6px}
   .plcx{position:fixed;inset:0;z-index:9000;-webkit-user-select:none;user-select:none}
   .plcx .bg{position:absolute;inset:0;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transition:opacity .22s}
@@ -215,7 +215,7 @@
   const cancel = () => { if (hold) { clearTimeout(hold.t); hold.el.classList.remove('held'); hold = null; } };
   document.addEventListener('pointerdown', e => {
     if (menuOpen || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    const el = e.target.closest && e.target.closest('#dmC .cmsg[data-i],#dmC .cmsg[data-c]'); if (!el || el.classList.contains('dmtyp')) return;
+    const el = e.target.closest && e.target.closest('#dmC .cmsg[data-i],#dmC .cmsg[data-c]'); if (!el || el.classList.contains('dmtyp') || e.target.closest('.cav')) return;
     const id = curChat(); if (!id) return;
     cancel();
     hold = { el, x: e.clientX, y: e.clientY, t: setTimeout(() => { const h = hold; hold = null; if (h) open(id, h.el); }, HOLD_MS) };

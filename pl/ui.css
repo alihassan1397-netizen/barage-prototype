@@ -819,3 +819,10 @@ body:has(.upg.wbar) .dock::before{height:var(--pgband,0px)}
 .plshbtns .btn svg{flex:none}
 .plshbtns .btn:active,.plshurl:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.plshc,.plshbg{transition:none}}
+/* Ali 08:44Z Dec 19: other rider's photo beside their chat messages (Instagram style); tap opens their profile */
+#dmC .cmsg:not(.me){align-items:flex-end;gap:8px}
+#dmC .cav{flex:0 0 30px;width:30px;height:30px;padding:0;margin:0 0 2px;border:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+#dmC .cav:active{transform:scale(.9)}
+#dmC .cav .av{width:30px!important;height:30px!important;border-radius:50%;overflow:hidden;display:grid;place-items:center;font:700 12px/1 var(--sans);box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+#dmC .cav.cavh{visibility:hidden;pointer-events:none}
+#dmC .cmsg:not(.me){max-width:calc(82% + 38px)!important}
