@@ -206,6 +206,7 @@
   /* ---------- paywall ---------- */
   const COPY = {
     ride: ['Your full ride data', 'Every lean angle, G-force peak and sensor card from this ride is saved. Join the Pitlean fam to see it all.'],
+    others: ['Other riders\' ride details', 'Open any public ride to see its route, lean, G-force and laps, just like your own. Part of the Pitlean fam.'],
     history: ['Your full ride history', `Every ride you have recorded is saved. Free riders see the last ${FREE_DAYS} days; the fam sees all of it.`],
     bike: ['More than one bike', 'Free riders keep one bike in the garage. Join the Pitlean fam for the whole stable.'],
     host: ['Host group rides', 'Joining rides is always free. Hosting your own is for the Pitlean fam.'],

@@ -38,7 +38,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/msginfo.js?v=2"></script>
 <script src="pl/chatsel.js?v=2"></script>
 <script src="pl/social.js?v=9"></script>
-<script src="pl/pubrides.js?v=3"></script>
+<script src="pl/pubrides.js?v=4"></script>
 <script src="pl/spectators.js?v=9"></script>
 <script src="pl/kbsearch.js?v=4"></script>
 <script src="pl/friends.js?v=3"></script>
@@ -3360,8 +3360,8 @@ function riderSheet(id){if(RIDERS.some(x=>x.id===id)){closePop&&closePop();rider
   ${npCard(id)}
   <div class="row" style="flex-wrap:wrap">${frSt(id)==='friend'?'<span class="btn" style="pointer-events:none;color:#5bd46f">✓ Friends</span>':frSt(id)==='sent'?'<span class="btn" style="pointer-events:none;color:var(--mut)">Request sent</span>':`<button class="btn pri" id="afr" type="button">${frSt(id)==='in'?'Accept friend request':'Add friend'}</button>`}${isBlk(id)?'':`<button class="btn" id="rdm" type="button">${DM_IC} Message</button>`}<button class="btn" id="rvp" type="button">View profile</button>${(LIVE_ROUTES[id]||window.PLL&&PLL.has(id))&&!isBlk(id)?`<button class="btn" id="smap" type="button">${ICO.pin||''} Show on map</button>`:''}${igLink(r.ig,!r.real)}</div>
   ${window.PLS&&r.real?PLS.bikesHTML(r):''}<div class="bgs" style="margin-top:12px">${(window.PLS&&r.real?[]:r.bikes).map(b=>`<span class="chip" style="height:30px">${esc(b)}</span>`).join('')}</div>
-  <div class="counters"><div><b>${fmt(r.wk)}<small class="mut" style="font-size:14px"> km</small></b><span>this week</span></div><div><b>${r.lean}°</b><span>max lean angle</span></div><div style="grid-column:1/-1"><b>${fmt(r.km)}</b><span>km in ${r.rides} rides</span></div></div>
-  <h2>Rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:window.PLS&&r.real?PLS.ridesHTML(r):`<div class="list">${[0,1,2].map(i=>{const d=new Date(Date.now()-(i*3+1)*864e5);return `<div class="li"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${ICO.road}</div><div class="sp"><div class="t">${esc(i===1?'Hatta loop':r.place)}</div><div class="s">${niceS(d)} · ${fmt(Math.round(r.wk/(3+i)),1)} km · ${r.lean-4*i}° lean</div></div></div>`}).join('')}</div>`}
+  ${r.hideRides?'':`<div class="counters"><div><b>${fmt(r.wk)}<small class="mut" style="font-size:14px"> km</small></b><span>this week</span></div><div><b>${r.lean}°</b><span>max lean angle</span></div><div style="grid-column:1/-1"><b>${fmt(r.km)}</b><span>km in ${r.rides} rides</span></div></div>`}
+  <h2>Rides</h2>${r.hideRides?ridesPriv(r):window.PLS&&r.real?PLS.ridesHTML(r):`<div class="list">${[0,1,2].map(i=>{const d=new Date(Date.now()-(i*3+1)*864e5);return `<div class="li"><div class="th" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;color:var(--dim)">${ICO.road}</div><div class="sp"><div class="t">${esc(i===1?'Hatta loop':r.place)}</div><div class="s">${niceS(d)} · ${fmt(Math.round(r.wk/(3+i)),1)} km · ${r.lean-4*i}° lean</div></div></div>`}).join('')}</div>`}
   ${isBlk(id)?'<button class="btn wide" id="ublk" type="button" style="margin-top:16px">Unblock @'+esc(r.handle)+'</button>':'<button class="btn danger wide" id="blk" type="button" style="margin-top:16px">Block @'+esc(r.handle)+'</button>'}
   ${r.real?'':'<p class="note">Sample rider. Instagram handles here are placeholders and don\'t link anywhere.</p>'}`,m=>{$('#sx',m).onclick=closeSheet;$('#blk',m)&&($('#blk',m).onclick=()=>blockRider(id,()=>{closeSheet();render()}));$('#ublk',m)&&($('#ublk',m).onclick=()=>{unblock(id);riderSheet(id)});$('#afr',m)&&($('#afr',m).onclick=()=>{addFriend(id);riderSheet(id)});$('#smap',m)&&($('#smap',m).onclick=()=>showOnMap(id));$('#rdm',m)&&($('#rdm',m).onclick=()=>dmOpen(id));$('#rvp',m)&&($('#rvp',m).onclick=()=>{closeSheet();setTimeout(()=>riderPage(id),120)})},()=>render())}
 /* search everyone who has signed up (name, @handle, bike, city), live or not; tap opens their profile */
@@ -4949,6 +4949,7 @@ if(!document.getElementById('sbar'))document.body.insertAdjacentHTML('beforeend'
   rc.addEventListener('touchend',fin);rc.addEventListener('touchcancel',fin)}
 
 /* full rider profile page (Ali 08:06Z): big header, stats, their bikes as garage cards, rides. Swipe right or Back closes. */
+function ridesPriv(r){return `<div class="rdpriv"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Rides hidden for privacy</b><span>@${esc(r.handle)} has turned off Show rides on profile.</span></div>`}
 function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.querySelector('.rpg')?.remove();const n=hostedBy(id),L=level(n),fs=frSt(id),real=!!(window.PLS&&r.real);
   /* Ali's mockup (Dec 16): photo hero, Friends / Message / Instagram, Rides / Garage / Friends tabs, ride history card, plain big numbers */
   const pics=r.bikePics||[];const cover=real?((pics.find(x=>x&&x.p&&!x.hid)||{}).p||''):'';
@@ -4957,7 +4958,8 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
   const ig=String(r.ig||'').replace(/^@/,'').trim(),igOk=ig&&!(!r.real)&&/^[A-Za-z0-9._]{1,30}$/.test(ig);
   const fbtn=fs==='friend'?'<span class="btn">✓ Friends</span>':fs==='sent'?'<span class="btn">Request sent</span>':`<button class="btn" id="rpgF" type="button">${fs==='in'?'Accept':'Add friend'}</button>`;
   const el=document.createElement('section');el.className='rpg';el.setAttribute('role','dialog');el.setAttribute('aria-label',r.name+"'s profile");
-  const ridesTab=()=>`${pfHist(r.rides||0,r.km||0)}${pfStats([[`${fmt(r.wk||0)} km`,'This week'],[(r.lean||0)+'°','Maximum lean']])}<h2>Recent rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:real?PLS.ridesHTML(r):'<div class="empty">No rides to show.</div>'}`;
+  /* Show rides on profile off (Ali 08:35Z Dec 19): no rides, counts or ride stats at all, only the privacy note */
+  const ridesTab=()=>r.hideRides?ridesPriv(r):`${pfHist(r.rides||0,r.km||0)}${pfStats([[`${fmt(r.wk||0)} km`,'This week'],[(r.lean||0)+'°','Maximum lean']])}<h2>Recent rides</h2>${real?PLS.ridesHTML(r):'<div class="empty">No rides to show.</div>'}`;
   el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Rider profile</span><i class="plshsp"></i>${window.PLShare?PLShare.btn('rpgS'):''}</div>
    ${pfHero({id,cover,av:avatar(r),name:r.name,handle:r.handle,city:r.city,ig:igOk?ig:'',live:window.PLL&&PLL.has?PLL.has(id):0})}
    ${npCard(id)}
@@ -5845,6 +5847,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 @media (prefers-reduced-motion:reduce){.m3.m3dots .m3oth::after{animation:none;opacity:0}}
 
 /* vp.py: full rider profile page */
+.rdpriv{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:34px 20px;margin-top:14px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--mut)}.rdpriv svg{color:var(--ink,#fff);opacity:.85;margin-bottom:4px}.rdpriv b{color:var(--ink,#fff);font-size:18px}.rdpriv span{font-size:14px}
 .rpg{position:fixed;inset:0;z-index:72;background:#050506;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 28px);animation:rpgIn .32s cubic-bezier(.22,1,.36,1) both;transition:transform .26s cubic-bezier(.22,1,.36,1)}
 .rpg.out{transform:translateX(100%)!important}
 @keyframes rpgIn{from{transform:translateX(100%)}to{transform:none}}

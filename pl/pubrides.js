@@ -78,11 +78,13 @@
   /* ---------- viewing someone else's ride ---------- */
   /* rider profiles (.rpg) sit at z 76, so the Ride log opened from one goes above it; its photo viewer above that */
   const st = document.createElement('style');
-  st.textContent = `.upg.rlpub{z-index:80!important}body:has(.rlpub) .phv{z-index:85!important}.rlwho{color:var(--ink,#fff);font-weight:700}`;
+  st.textContent = `.upg.rlpub{z-index:80!important}body:has(.rpg) .upg.prpg{z-index:82!important}body:has(.rlpub) .phv{z-index:85!important}.rlwho{color:var(--ink,#fff);font-weight:700}`;
   document.head.append(st);
   let opening = 0;
   async function open(who, id) {
     const c = sb(); if (!c || !who || !id) return;
+    /* opening other riders' ride details is a Pro (fam) feature, like full detail on your own (Ali 08:35Z Dec 19) */
+    if (window.PRO && !PRO.is()) { PRO.paywall('others'); return; }
     const tag = ++opening, toast = X().toast || (() => {});
     if (navigator.onLine === false) { toast("You're offline. Ride details need a connection."); return; }
     const t = setTimeout(() => { if (tag === opening) toast('Loading ride…'); }, 350);
