@@ -41,7 +41,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/kbsearch.js?v=4"></script>
 <script src="pl/friends.js?v=3"></script>
 <script src="pl/board.js?v=4"></script>
-<script src="pl/profile.js?v=5"></script>
+<script src="pl/profile.js?v=6"></script>
 <script src="pl/invites.js?v=2"></script>
 <script src="pl/music.js?v=1"></script>
 <script src="pl/smooth.js?v=4"></script>
@@ -51,7 +51,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/ui.js?v=10"></script>
 <script src="pl/ptr.js?v=2" defer></script>
 <script src="pl/admin.js?v=1"></script>
-<script src="pl/pro.js?v=3"></script>
+<script src="pl/pro.js?v=4"></script>
 <script src="pl/story.js?v=3"></script><script src="pl/story3d.js?v=1"></script>
 <script src="pl/push.js?v=2"></script>
 <script src="pl/native.js?v=2"></script>
@@ -3255,7 +3255,7 @@ let rideSel=null;
 let PF_TAB='rides',PF_SEEN=0;
 function pfCover(bikes){const b=(bikes||[]).find(x=>safeImg(x.photo||x.p));return b?safeImg(b.photo||b.p):''}
 function pfHero(o){/* o: {cover,av,name,handle,city,lvl,live} */return `<div class="pfh${o.cover?' pfph':''}">${o.cover?`<img class="pfc" src="${esc(o.cover)}" alt="">`:''}<i class="pfg"></i>
-  ${o.lvl?`<span class="pfl">${esc(o.lvl)}</span>`:''}<div class="pfi"><span class="av pfa">${o.av}</span><div class="sp"><b class="pfn">${esc(o.name)}</b><span class="pfu">@${esc(o.handle)}${o.city?' · '+esc(o.city):''}</span>${o.live?'<span class="pflv"><i></i>Riding now</span>':''}</div></div></div>`}
+  ${o.lvl?`<span class="pfl">${esc(o.lvl)}</span>`:''}<div class="pfi"><span class="av pfa">${o.av}</span><div class="sp"><span class="pfnr"><b class="pfn">${esc(o.name)}</b><span data-plpro${o.pro!=null&&window.PRO?' class="in"':''}>${o.pro!=null&&window.PRO?PRO.badge(o.pro):''}</span></span><span class="pfu">@${esc(o.handle)}${o.city?' · '+esc(o.city):''}</span>${o.live?'<span class="pflv"><i></i>Riding now</span>':''}</div></div></div>`}
 function pfTabs(cur,L){return `<div class="pft" role="tablist">${L.map(([k,n])=>`<button type="button" role="tab" data-pft="${k}" class="${cur===k?'on':''}">${n}</button>`).join('')}</div>`}
 function pfHist(rides,km){return `<div class="pfhc"><small>Ride history</small><div class="pfbig"><b class="pfnum">${fmt(rides)}</b><em>${rides===1?'ride':'rides'}</em></div><div class="pfrow"><span>Total distance</span><b class="pfnum">${fmt(km)} km</b></div></div>`}
 function pfStats(L){return `<div class="pfs">${L.map(([v,n])=>`<div><b class="pfnum">${v}</b><span>${n}</span></div>`).join('')}</div>`}
@@ -3310,7 +3310,7 @@ function pfPager(root,o){/* o: {keys, cur, onSet(k), row?, body?, attr?} ; body 
 function pfPanes(keys,cur,html){return `<div class="pfpg">${keys.map(k=>`<div class="pfpn${k===cur?' on':''}" data-k="${k}">${html(k)}</div>`).join('')}</div>`}
 function rRiders(){const a=agg(S.rides.filter(r=>!r.demo)),el=$('#v-riders'),n=hostedBy('me'),L=level(n);
   const ig=S.me.instagram?String(S.me.instagram).replace(/^@/,''):'';
-  const hero=pfHero({cover:pfCover(S.bikes),av:avatar(S.me),name:S.me.name||S.me.handle,handle:S.me.handle,city:S.me.city});
+  const hero=pfHero({cover:pfCover(S.bikes),av:avatar(S.me),name:S.me.name||S.me.handle,handle:S.me.handle,city:S.me.city,pro:window.PRO?PRO.is():null});
   const acts=`<div class="b2row pfb2"><button class="btn wh" id="pEd" type="button">Edit profile</button>${ig?`<a class="btn pfig" id="rIg" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">${ICO.ig}Instagram</a>`:`<button class="btn pfig" id="rIg" type="button">${ICO.ig}Instagram</button>`}</div>`;
   const fr=Object.entries(S.me.friends||{}).filter(([,v])=>v==='friend').map(([k])=>RIDERS.find(r=>r.id===k)).filter(Boolean);
   const v=rideVis();
@@ -4952,7 +4952,7 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
      fp.innerHTML=l==null?'<div class="empty">Could not load friends.</div>':L.length?pfPeople(L):'<div class="empty">No friends yet.</div>';
      fp.querySelectorAll('[data-pfu]').forEach(b=>b.onclick=()=>{const f=b.dataset.pfu;if(RIDERS.find(x=>x.id===f))riderPage(f);else toast('This rider is not loaded yet')})});
    const rv=riderPage.seen=riderPage.seen||{};const first=!rv[id];rv[id]=1;requestAnimationFrame(()=>pfAnim(el,first))}
-  document.body.appendChild(el);document.body.style.overflow='hidden';el._pg=pfPager(el,{keys:real?['rides','garage','friends']:['rides','garage'],cur:'rides'});
+  document.body.appendChild(el);if(real&&window.PRO&&PRO.fill)PRO.fill(el,id);document.body.style.overflow='hidden';el._pg=pfPager(el,{keys:real?['rides','garage','friends']:['rides','garage'],cur:'rides'});
   const close=()=>{if(el._c)return;el._c=1;el.classList.add('out');setTimeout(()=>{el.remove();if(!document.querySelector('.rpg'))document.body.style.overflow=''},260)};
   el.querySelector('#rpgX').onclick=close;el.querySelector('#rpgS')&&(el.querySelector('#rpgS').onclick=()=>PLShare.open({handle:r.handle,name:r.name,av:avatar(r)}));el.querySelector('#rpgF')&&(el.querySelector('#rpgF').onclick=()=>{addFriend(id);riderPage(id)});el.querySelector('#rpgM')&&(el.querySelector('#rpgM').onclick=()=>dmOpen(id));el.setAttribute('data-scroll','');window.PLP&&PLP.page(el,id,close);
   let x0=null,y0=0,dx=0;el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=(t.clientX<=28||!tabRowIn(el))?t.clientX:null;y0=t.clientY;dx=0},{passive:true});
@@ -5897,9 +5897,9 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .pfl{position:absolute;top:12px;right:12px;padding:6px 11px;border-radius:999px;background:rgba(10,10,12,.72);font:800 12px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:#f2f2f4;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .pfi{position:relative;display:flex;align-items:center;gap:12px;padding:16px;width:100%}
 .pfi .pfa{width:68px;height:68px;border:2.5px solid #f2ede6;flex:none;box-shadow:0 4px 18px rgba(0,0,0,.5)}
-.pfh .pfn{text-transform:none!important}.pfn{display:block;font:700 30px/1.05 Barlow,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfnr{display:flex;align-items:center;gap:8px;min-width:0}.pfnr .pfn{min-width:0}.pfh .pfn{text-transform:none!important}.pfn{display:block;font:700 30px/1.05 Barlow,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfu{display:block;margin-top:4px;font-size:15px;color:rgba(255,255,255,.82)}
-.pflv{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:600;color:#3dff8e}.pflv i{width:7px;height:7px;border-radius:50%;background:#3dff8e}
+.pfmap{margin-left:4px;padding:2px 0 2px 10px;border:0;border-left:1px solid rgba(255,255,255,.22);background:none;color:#fff;font:600 12px/1 Barlow,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.45);cursor:pointer}.pflv{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:600;color:#3dff8e}.pflv i{width:7px;height:7px;border-radius:50%;background:#3dff8e}
 .rpg .rpgt span{font:700 19px/1 Barlow,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#fff}
 .pfa3{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:14px 0 6px}
 .pfa3 .btn{min-height:48px;border-radius:14px;border:0!important;box-shadow:none!important;outline:0;font:600 15px/1 Barlow,system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:0 8px;background:#1b1b1f;border:0;color:#f2f2f4;white-space:nowrap}
