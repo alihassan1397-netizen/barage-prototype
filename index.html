@@ -4885,6 +4885,9 @@ function handWait(c){const host=()=>$('#lvMap');let sent=0;const park=()=>{const
       if(h){h.classList.remove('lvintro');h.classList.add('lvintro-out');setTimeout(()=>h.classList.remove('lvintro-out'),900)}
       const H=document.documentElement;H.classList.add('plrev');H.classList.remove('plhand');setTimeout(()=>H.classList.remove('plrev'),1200)},250)})}
 /* where the Live map intro lands (Ali 10:33Z Dec 19): your current location, else Burj Khalifa. Never an old saved camera */
+/* Ali 10:58Z Dec 19: the intro always zooms in on Burj Khalifa first; with location on it then flies on to you */
+const LVI_BURJ=[55.274156,25.19722];
+function lviMe(){if(myLive&&myLive.lat)return[myLive.lng,myLive.lat];return LV.fix1||null}
 function lviTgt(){if(myLive&&myLive.lat)return[myLive.lng,myLive.lat];if(LV.fix1)return LV.fix1;return[55.274156,25.19722]}
 /* one quick position for the intro, also in Ghost mode (Ghost only hides you from others; this stays on the phone) */
 function lviFix(){try{if(!navigator.geolocation)return;const go=()=>navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;if(isFinite(c.latitude))LV.fix1=[c.longitude,c.latitude]},()=>{},{enableHighAccuracy:false,maximumAge:600000,timeout:8000});if(document.documentElement.classList.contains('pl-native')||/PitleanApp\//.test(navigator.userAgent)||(S&&S.me&&S.me.locOK))return go();/* a browser: only when location is already allowed, never a permission prompt at launch */navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state==='granted')go()}).catch(()=>{})}catch(_){}}
@@ -4900,7 +4903,7 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   LV.introOn=1;lviFix();let bootCv=LV.boot||null;LV.boot=null;let bootMode=!!bootCv,coAt=0;const tStart=performance.now();const uncover=()=>{if(!bootCv)return;const c=bootCv;bootCv=null;window.PLLaunch?PLLaunch.done(c):c.remove()};
   const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d',D=lviDots();
   host.classList.add('lvintro');const ov=document.createElement('div');ov.className='lvin';ov.setAttribute('aria-label','Loading the map');
-  ov.innerHTML='<canvas></canvas><div class="lvinc"><b>Building map</b><span>&nbsp;</span></div>';if(bootCv)ov.style.visibility='hidden';host.appendChild(ov);
+  ov.innerHTML='<canvas></canvas><div class="lvinc"><b style="display:none"></b><span>&nbsp;</span></div>';if(bootCv)ov.style.visibility='hidden';host.appendChild(ov);
   const cv=ov.querySelector('canvas'),g=cv.getContext('2d'),cap=ov.querySelector('b'),co=ov.querySelector('span');
   let W=0,H=0,dp=1,R=0,cx=0,cy=0,jumped=0,fin=null,xf=0,skip=0,snd=0,t0=performance.now(),raf=0,lastCap='',warm=0,warmT=0,gone=0;
   const size=()=>{W=host.clientWidth||innerWidth;H=host.clientHeight||innerHeight;dp=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*dp);cv.height=Math.round(H*dp);cv.style.width=W+'px';cv.style.height=H+'px';R=Math.min(W,H)*.34;cx=W/2;cy=H/2};size();
@@ -4930,7 +4933,7 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
     if((host.clientWidth&&host.clientWidth!==W)||(host.clientHeight&&host.clientHeight!==H))size();
     /* Ali 12:51Z Dec 15: whole intro 3 s max. The drawing runs at double speed (its 2.75 s script plays in 1.4 s), then a 1.4 s fly-in */
     let t=(now-t0)/1000*LVI_SP;if(skip&&t<2.75){t0-=(2.75-t)/LVI_SP*1000;t=2.75}if(bootMode&&t<2.75)t=2.75;
-    const tg=lviTgt(),ready=v.loaded&&v.map&&!v.dead;
+    const tg=LVI_BURJ,ready=v.loaded&&v.map&&!v.dead;
     if(ready&&!jumped){jumped=1;fin=myLive&&myLive.lat?null:v.camGet();try{v.wire&&v.wire(1)}catch(e){console.warn(e)}warmUp(tg)}
     /* hand over to the real globe once the map is ready (or after 14 s whatever happens) */
     /* hand over once the drawing is done AND the tiles are cached (warm-up capped at 3.6 s, 1.2 s after a tap). The map not ready at all:
@@ -4943,7 +4946,7 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
         /* the flight got cut short by something other than your finger: finish it, never leave you on the globe */
         setTimeout(()=>{try{if(!touched&&!v.dead&&v.map===m&&!m.isMoving()&&m.getZoom()<f.zoom-2)m.easeTo({...f,duration:700})}catch(_){}},2400);
         /* landed before your position came in: glide there once it does (10 s at most, never after you touched the map) */
-        {const c0=f.center,t1=Date.now(),iv=setInterval(()=>{try{const p=lviTgt();if(touched||v.dead||v.map!==m||Date.now()-t1>10000)return clearInterval(iv);if(m.isMoving())return;if(Math.abs(p[0]-c0[0])+Math.abs(p[1]-c0[1])>.003){clearInterval(iv);m.easeTo({center:p,zoom:15.4,pitch:58,bearing:0,duration:1400})}}catch(_){clearInterval(iv)}},400)}},90);
+        {const c0=f.center,t1=Date.now(),iv=setInterval(()=>{try{const p=lviMe();if(touched||v.dead||v.map!==m||Date.now()-t1>15000)return clearInterval(iv);if(!p||m.isMoving())return;clearInterval(iv);if(Math.abs(p[0]-c0[0])+Math.abs(p[1]-c0[1])>.003)m.flyTo({center:p,zoom:15.4,pitch:58,bearing:0,duration:2200,curve:1.2,essential:true})}catch(_){clearInterval(iv)}},400)}},90);
       setTimeout(end,1050);setTimeout(()=>{ov.style.pointerEvents='none'},120)}
     if(bootMode)return;
     /* drawing */
@@ -4975,7 +4978,7 @@ if(mk>0){const q=pr(tg[0]*Math.PI/180,Math.sin(tg[1]*Math.PI/180),Math.cos(tg[1]
       if(t>2.75&&!xf){const pu=((t-2.75)%1.2)/1.2;g.globalAlpha=1-pu;g.beginPath();g.arc(X,Y,rm+pu*24,0,7);g.stroke();g.globalAlpha=1}}}
     /* corner ticks around the globe */
     {const q=eo(k(t,.5,1.2));if(q>0){const a=R+16,L=10*q;g.strokeStyle='#5a5a5f';g.lineWidth=1.5;g.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){g.moveTo(cx+sx*a,cy+sy*(a-L));g.lineTo(cx+sx*a,cy+sy*a);g.lineTo(cx+sx*(a-L),cy+sy*a)}g.stroke()}}
-    const cp=t<1.25?'Building map':t<2.05?'Loading the world':(t<2.75||ready)?'Finding you':'Loading your area';if(cp!==lastCap){lastCap=cp;cap.textContent=cp}
+    /* Ali 10:58Z Dec 19: no caption (Building map / Finding you...), only the coordinates */if(lastCap!=='-'){lastCap='-';cap.textContent='';cap.style.display='none'}
     const cn=k(t,1.2,2.4);co.textContent=t<1.2?' ':fmt(tg[1]*eo(cn),'N','S')+'  ·  '+fmt(tg[0]*eo(cn),'E','W');
     ov.style.setProperty('--cy',(cy+R+34)+'px')};
   raf=requestAnimationFrame(frame)}
