@@ -51,9 +51,19 @@
     if (!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
     if (!st.lock) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { st = null; return; } if (dx < 8 || dx < Math.abs(dy) * 1.2) return; st.lock = 1; }
     e.preventDefault(); e.stopPropagation();
-    { const x = Math.max(0, dx), now = performance.now(); if (now > (st.lt || 0)) { st.v = (x - (st.lx || 0)) / (now - (st.lt || st.t)); st.lx = x; st.lt = now; } st.dx = x; } const el = st.el;
-    el.style.transition = 'none'; el.style.transform = `translateX(${st.dx}px)`;
-    if (!st.view) el.style.boxShadow = '-18px 0 40px rgba(0,0,0,.5)';
+    { const x = Math.max(0, dx), now = performance.now(); if (now > (st.lt || 0)) { st.v = (x - (st.lx || 0)) / (now - (st.lt || st.t)); st.lx = x; st.lt = now; } st.dx = x; }
+    const el = st.el;
+    if (!st.live) {
+      /* Ali 09:20Z Dec 19 (laggy exit from a chat): pages like the chat sheet have a CSS transition marked !important, which beat the
+         old inline "transition:none", so every finger move restarted a half-second slide and the page dragged behind the finger.
+         Now the "none" is !important too, the page gets its own GPU layer once, and the shadow is set once, not on every move. */
+      st.live = 1;
+      el.style.setProperty('transition', 'none', 'important');
+      el.style.willChange = 'transform';
+      if (!st.view) el.style.boxShadow = '-18px 0 40px rgba(0,0,0,.5)';
+    }
+    /* one paint per screen frame, however many touch events arrive */
+    if (!st.raf) { const s = st; s.raf = requestAnimationFrame(() => { s.raf = 0; if (st === s) s.el.style.transform = `translate3d(${s.dx}px,0,0)`; }); }
   }, { capture: true, passive: false });
   const end = e => {
     if (!st) return; const s = st; st = null; if (!s.lock) return;
@@ -62,14 +72,18 @@
     /* iOS-style: a rightward flick or past ~40% closes; the finish speed follows the throw */
     const go = v > 0.35 || (s.dx > W * 0.4 && v > -0.2);
     const ms = Math.round(Math.max(150, Math.min(320, (go ? W - s.dx : s.dx) / Math.max(1.4, Math.abs(v)))));
-    el.style.transition = `transform ${ms}ms cubic-bezier(.2,.8,.25,1)`;
+    cancelAnimationFrame(s.raf);
+    const T = v => el.style.setProperty('transition', v, 'important');
+    const clean = () => { el.style.removeProperty('transition'); el.style.boxShadow = ''; el.style.willChange = ''; };
+    el.style.transform = `translate3d(${s.dx}px,0,0)`; void el.offsetWidth; /* start the finish from where the finger let go */
+    T(`transform ${ms}ms cubic-bezier(.2,.8,.25,1)`);
     if (go) {
-      el.style.transform = `translateX(${W}px)`;
+      el.style.transform = `translate3d(${W}px,0,0)`;
       /* once it is off screen, hide it and let the page close itself the normal way, then clean up */
-      setTimeout(() => { el.style.visibility = 'hidden'; s.close(); setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.boxShadow = ''; el.style.visibility = ''; requestAnimationFrame(() => { el.style.transition = ''; }); }, 480); }, ms);
+      setTimeout(() => { el.style.visibility = 'hidden'; s.close(); setTimeout(() => { T('none'); el.style.transform = ''; el.style.visibility = ''; requestAnimationFrame(clean); }, 480); }, ms);
     } else {
       el.style.transform = '';
-      setTimeout(() => { el.style.transition = ''; el.style.boxShadow = ''; }, 260);
+      setTimeout(clean, ms + 30);
     }
   };
   addEventListener('touchend', end, { capture: true });
