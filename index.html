@@ -1026,7 +1026,7 @@ body.recup .scrim{z-index:72}body.recup .sheet{z-index:73}body.recup .pop{z-inde
 /* ===== Live: full-screen map like Snapchat ===== */
 #v-live.on{min-height:calc(100lvh + 2px)}
 .mapc.lvmap.lvfs{position:fixed!important;inset:0!important;height:auto!important;min-height:0!important;margin:0!important;border-radius:0!important;border:0!important;z-index:4}
-.lvfs .mapctl{top:auto!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + var(--dockh,74px) + 150px)!important;gap:8px!important}
+.lvfs .mapctl{top:auto!important;right:12px!important;bottom:var(--lvctlb,calc(env(safe-area-inset-bottom) + var(--dockh,74px) + 150px))!important;gap:8px!important}
 .lvfs .mapctl [data-a=full],.lvfs .mapctl [data-a=in],.lvfs .mapctl [data-a=out]{display:none!important}
 .lvfs .mapctl button{width:46px!important;height:46px!important;border-radius:50%!important;background:rgba(22,22,26,.72)!important;border:1px solid rgba(255,255,255,.1)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .lvfs .mapattr{left:8px;right:auto;bottom:calc(env(safe-area-inset-bottom) + var(--dockh,74px) + 22px)}
@@ -4986,7 +4986,10 @@ function dockLive(){const box=document.querySelector('.drow .dlv'),a=document.ge
   if(!L.length){box.classList.add('solo');box.setAttribute('aria-label','Live map');return}
   const n=L.length-3;a.innerHTML=L.slice(0,3).map(r=>`<span class="dlvi">${avR(r)}</span>`).join('')+(n>0?`<em>+ ${n}</em>`:'');
   box.setAttribute('aria-label',`Live map, ${L.length} rider${L.length>1?'s':''} near you`);box.classList.remove('solo')}
-setInterval(()=>{if(!document.hidden)try{dockLive()}catch(_){}},3000);setTimeout(()=>{try{dockLive()}catch(_){}},800);
+setInterval(()=>{if(!document.hidden)try{dockLive()}catch(_){}},3000);
+/* Ali 09:18Z Dec 19: no empty space between the 3D / compass buttons and the Ride button: the buttons sit 10 px above Ride, measured */
+function lvCtlSnap(){const host=document.getElementById('lvMap'),c=host&&host.querySelector('.mapctl'),rb=document.getElementById('recBtn');if(!c||!rb||VIEW!=='live'||document.hidden)return;const hr=host.getBoundingClientRect(),r=rb.getBoundingClientRect();if(!r.height||!hr.height)return;const k=host.offsetHeight/hr.height||1,b=Math.round((hr.bottom-r.top)*k+10);if(b>40&&b<hr.height*k-120&&c._b!==b){c._b=b;host.style.setProperty('--lvctlb',b+'px')}}
+setInterval(lvCtlSnap,400);setTimeout(()=>{try{dockLive()}catch(_){}},800);
 /* ui15 (Ali 08:10-08:20Z Dec 15) */
 const APP_VER='0.0.1';document.documentElement.style.setProperty('--appv',JSON.stringify(APP_VER));
 /* solid strip under the iPhone status bar: Safari's own blur/fade there looked bad (Ali 08:20Z) */
