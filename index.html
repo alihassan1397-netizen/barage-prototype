@@ -48,7 +48,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/sfxdata.js?v=4"></script>
 <script src="pl/sfx.js?v=8"></script>
 <script src="pl/ghostfx.js?v=2"></script>
-<script src="pl/ui.js?v=9"></script>
+<script src="pl/ui.js?v=10"></script>
 <script src="pl/ptr.js?v=2" defer></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/pro.js?v=3"></script>
@@ -61,6 +61,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/livegv.js?v=1"></script>
 <script src="pl/haptic.js?v=2"></script>
 <script src="pl/maplink.js?v=1"></script>
+<script src="pl/sharepf.js?v=1"></script>
 <script src="pl/notify.js?v=5"></script>
 <script src="pl/netsync.js?v=5"></script>
 <script src="pl/desk.js?v=3"></script>
@@ -3319,7 +3320,7 @@ function rRiders(){const a=agg(S.rides.filter(r=>!r.demo)),el=$('#v-riders'),n=h
    garage:()=>pfBikes(S.bikes.map(b=>({pic:bikePic(b),n:bikeDisp(b),s:fmt(odoNow(b.id).km)+' km',attr:`data-pfb="${esc(b.id)}"`})))+`<button class="btn wide" id="pfAdd" type="button" style="margin-top:12px">+ Add a bike</button>`,
    friends:()=>`<div class="pffr"><div class="usearch">${UI.I.search}<input id="pfq" type="search" placeholder="Search friends" autocomplete="off" enterkeyhint="search"></div><button class="btn wh" id="rFind" type="button">Find friends</button></div><div id="pfFl">${pfPeople(fr)}</div>`};
   if(!tabBody[PF_TAB])PF_TAB='rides';
-  el.innerHTML=`<div class="pfhead">${UI.top('Rider',[{id:'pBell',ico:'bell',label:'Notifications',dot:unread()>0},{id:'pSet',ico:'sliders',label:'Settings'}])}${hero}${acts}${pfTabs(PF_TAB,[['rides','Rides'],['garage','Garage'],['friends','Friends'+(fr.length?' · '+fr.length:'')]])}</div><div class="pfbody">${pfPanes(['rides','garage','friends'],PF_TAB,k=>tabBody[k]())}</div>`;
+  el.innerHTML=`<div class="pfhead">${UI.top('Rider',[{id:'pShare',ico:'share',label:'Share my profile'},{id:'pBell',ico:'bell',label:'Notifications',dot:unread()>0},{id:'pSet',ico:'sliders',label:'Settings'}])}${hero}${acts}${pfTabs(PF_TAB,[['rides','Rides'],['garage','Garage'],['friends','Friends'+(fr.length?' · '+fr.length:'')]])}</div><div class="pfbody">${pfPanes(['rides','garage','friends'],PF_TAB,k=>tabBody[k]())}</div>`;
   const wire=()=>{const b=$('.pfbody',el);
     const ach=$('#pfAch',b);ach&&(ach.onclick=achPage);const hl=$('#pfHost',b);hl&&(hl.onclick=()=>hostLevelPage(n,L));
     $$('[data-pfb]',b).forEach(x=>x.onclick=()=>{S.me.cur=x.dataset.pfb;save();go('garage')});const ad=$('#pfAdd',b);ad&&(ad.onclick=()=>{go('garage');bikeEdit(null)});
@@ -3332,7 +3333,7 @@ function rRiders(){const a=agg(S.rides.filter(r=>!r.demo)),el=$('#v-riders'),n=h
   {const g=$('#rIg',el);if(g.tagName==='BUTTON')g.onclick=()=>{profileEdit();setTimeout(()=>{const i=$('#eI');i&&i.focus()},350);toast('Add your Instagram username')}}
   /* Ali 07:06Z: header, buttons and tabs stay put; only the part below the tabs scrolls */
   requestAnimationFrame(()=>{const h=$('.pfhead',el);if(h&&!scrollY)h.style.top=Math.max(0,Math.round(h.getBoundingClientRect().top))+'px'});
-  $('#pBell',el).onclick=openNotifs;$('#pSet',el).onclick=settings;
+  $('#pBell',el).onclick=openNotifs;$('#pShare',el)&&($('#pShare',el).onclick=()=>window.PLShare&&PLShare.open({handle:S.me.handle,name:S.me.name||S.me.handle,av:avatar(S.me),mine:1}));$('#pSet',el).onclick=settings;
   $('#pEd').onclick=profileEdit}
 /* Find riders: its own page with search (was a section at the bottom of the Rider tab) */
 function findRidersPage(){UI.page(`${UI.backBar('Rider')}<h1 class="t2">Find riders</h1><div class="usearch">${UI.I.search}<input id="rq" type="search" placeholder="Name, @handle, bike or city" value="${esc(rq)}" autocomplete="off" enterkeyhint="search"></div><div class="list frl" id="rList">${riderRows(rq)}</div>`,{wire:el=>{const wl=()=>$$('#rList [data-u]',el).forEach(x=>x.onclick=()=>riderSheet(x.dataset.u));wl();$('#rq',el).oninput=e=>{rq=e.target.value;$('#rList',el).innerHTML=riderRows(rq);wl()}}})}
@@ -4940,7 +4941,7 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
   const fbtn=fs==='friend'?'<span class="btn">✓ Friends</span>':fs==='sent'?'<span class="btn">Request sent</span>':`<button class="btn" id="rpgF" type="button">${fs==='in'?'Accept':'Add friend'}</button>`;
   const el=document.createElement('section');el.className='rpg';el.setAttribute('role','dialog');el.setAttribute('aria-label',r.name+"'s profile");
   const ridesTab=()=>`${pfHist(r.rides||0,r.km||0)}${pfStats([[`${fmt(r.wk||0)} km`,'This week'],[(r.lean||0)+'°','Maximum lean']])}<h2>Recent rides</h2>${r.hideRides?`<div class="empty">@${esc(r.handle)} keeps their rides private.</div>`:real?PLS.ridesHTML(r):'<div class="empty">No rides to show.</div>'}`;
-  el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Rider profile</span></div>
+  el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Rider profile</span><i class="plshsp"></i>${window.PLShare?PLShare.btn('rpgS'):''}</div>
    ${pfHero({cover,av:avatar(r),name:r.name,handle:r.handle,city:r.city,live:window.PLL&&PLL.has?PLL.has(id):0})}
    ${npCard(id)}
    <div class="row pfa3">${fbtn}${isBlk(id)?'':`<button class="btn pri" id="rpgM" type="button">Message</button>`}${igOk?`<a class="btn" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">${ICO.ig}Instagram</a>`:''}</div>
@@ -4953,7 +4954,7 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
    const rv=riderPage.seen=riderPage.seen||{};const first=!rv[id];rv[id]=1;requestAnimationFrame(()=>pfAnim(el,first))}
   document.body.appendChild(el);document.body.style.overflow='hidden';el._pg=pfPager(el,{keys:real?['rides','garage','friends']:['rides','garage'],cur:'rides'});
   const close=()=>{if(el._c)return;el._c=1;el.classList.add('out');setTimeout(()=>{el.remove();if(!document.querySelector('.rpg'))document.body.style.overflow=''},260)};
-  el.querySelector('#rpgX').onclick=close;el.querySelector('#rpgF')&&(el.querySelector('#rpgF').onclick=()=>{addFriend(id);riderPage(id)});el.querySelector('#rpgM')&&(el.querySelector('#rpgM').onclick=()=>dmOpen(id));el.setAttribute('data-scroll','');window.PLP&&PLP.page(el,id,close);
+  el.querySelector('#rpgX').onclick=close;el.querySelector('#rpgS')&&(el.querySelector('#rpgS').onclick=()=>PLShare.open({handle:r.handle,name:r.name,av:avatar(r)}));el.querySelector('#rpgF')&&(el.querySelector('#rpgF').onclick=()=>{addFriend(id);riderPage(id)});el.querySelector('#rpgM')&&(el.querySelector('#rpgM').onclick=()=>dmOpen(id));el.setAttribute('data-scroll','');window.PLP&&PLP.page(el,id,close);
   let x0=null,y0=0,dx=0;el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=(t.clientX<=28||!tabRowIn(el))?t.clientX:null;y0=t.clientY;dx=0},{passive:true});
   el.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0];dx=t.clientX-x0;if(Math.abs(t.clientY-y0)>Math.abs(dx)&&Math.abs(dx)<12){x0=null;el.style.transform='';return}if(dx>0){el.style.transition='none';el.style.transform=`translateX(${dx}px)`}},{passive:true});
   el.addEventListener('touchend',()=>{if(x0==null)return;x0=null;el.style.transition='';if(dx>110)close();else el.style.transform=''})}
@@ -5959,7 +5960,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=32">
+<link rel="stylesheet" href="pl/ui.css?v=33">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>

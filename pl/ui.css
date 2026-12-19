@@ -792,3 +792,28 @@ body:has(.upg.wbar) .dock::before{height:var(--pgband,0px)}
 .allr span{flex:1;text-align:left}.allr em{font:500 14px/1 var(--sans);color:#8e8e96;font-style:normal}
 .allr svg{width:18px;height:18px;stroke:#8e8e96;transition:transform .25s var(--ez)}.allr[aria-expanded="true"] svg{transform:rotate(180deg)}
 .allw .rselbar>.mut{visibility:hidden}
+/* Ali 06:48Z Dec 19: share a rider profile (pl/sharepf.js) */
+.rpgt .plshsp{flex:1}
+.plshb svg{width:20px;height:20px}
+.plshp{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center}
+.plshbg{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .25s}
+.plshc{position:relative;width:100%;max-width:440px;background:#141417;border-radius:26px 26px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);
+ transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.25,1);box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.plshp.on .plshbg{opacity:1}.plshp.on .plshc{transform:none}
+.plshgrab{display:block;width:38px;height:5px;border-radius:3px;background:#3a3a40;margin:0 auto 12px}
+.plsht{display:block;text-align:center;font:700 18px/1.2 Barlow,system-ui,sans-serif;color:#fff;margin-bottom:14px}
+.plshcard{display:flex;align-items:center;gap:12px;background:#1d1d21;border-radius:18px;padding:12px 14px}
+.plshav{width:52px;height:52px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.plshav>*{width:100%!important;height:100%!important;margin:0!important}.plshav img{object-fit:cover}
+.plshn{min-width:0;display:flex;flex-direction:column;gap:3px}
+.plshn b{font:700 17px/1.2 Barlow,system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plshn span{font:500 14px/1.2 Barlow,system-ui,sans-serif;color:#8e8e96}
+.plshurl{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 14px;padding:11px 14px;border:1px dashed #34343a;border-radius:14px;background:none;color:#c9c9cf;font:500 14px/1.2 Barlow,system-ui,sans-serif;text-align:left}
+.plshurl span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plshurl svg{flex:none;color:#8e8e96}
+.plshbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.plshbtns .btn{min-height:50px;border-radius:14px;border:0!important;box-shadow:none!important;display:flex;align-items:center;justify-content:center;gap:7px;
+ font:600 15px/1 Barlow,system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:0 8px!important;background:#222227;color:#f2f2f4;white-space:nowrap;text-decoration:none}
+.plshbtns .btn.pri{background:#f2f2f4!important;color:#0b0b0d!important}
+.plshbtns .btn svg{flex:none}
+.plshbtns .btn:active,.plshurl:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.plshc,.plshbg{transition:none}}
