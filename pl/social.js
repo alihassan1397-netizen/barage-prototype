@@ -66,6 +66,8 @@
         ph: (r.photos || []).slice(-6).map(ph => urlFor(ph.src, 'r')).filter(Boolean)
       }));
       out.spdHide = !!(S.me && S.me.spdHide);
+      /* Show rides on profile is ON for everyone by default (Ali 07:48Z Dec 19); only a rider who switches it off is hidden */
+      if (S.me && S.me.rideVis === 'hidden') { out.recent = []; out.hideRides = 1; } else out.hideRides = 0;
     } catch (_) {}
     return out;
   }
@@ -75,7 +77,8 @@
       avatar: isMedia(p.avatar) ? p.avatar : 'avatar/default.webp',
       bikePics: Array.isArray(p.bikePics) ? p.bikePics.filter(b => b && typeof b.n === 'string').map(b => ({ ...b, p: isMedia(b.p) ? b.p : '' })) : [],
       recent: Array.isArray(p.recent) ? p.recent.filter(r => r && r.t) : [],
-      spdHide: !!p.spdHide
+      spdHide: !!p.spdHide,
+      hideRides: p.hideRides ? 1 : 0
     };
   }
 

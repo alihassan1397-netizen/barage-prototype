@@ -220,10 +220,12 @@
   }
 
   /* ---------- riders: new sign-ups appear without a reload ---------- */
+  /* Ali 07:48Z Dec 19: a profile said 1 ride but "No rides recorded yet": only the counters were refreshed, never recent
+     rides, bike photos or avatar. Every public field is refreshed now. */
   async function refreshRiders() {
     try {
       const L = await PL.riders(); let changed = false;
-      for (const r of L) { const o = rider(r.id); if (!o) { X().RIDERS.push(r); changed = true; } else for (const k of ['name', 'handle', 'city', 'ig', 'bikes', 'lean', 'km', 'rides', 'wk', 'today']) if (JSON.stringify(o[k]) !== JSON.stringify(r[k])) { o[k] = r[k]; changed = true; } }
+      for (const r of L) { const o = rider(r.id); if (!o) { X().RIDERS.push(r); changed = true; } else for (const k of Object.keys(r)) if (k !== 'id' && k !== 'color') if (JSON.stringify(o[k]) !== JSON.stringify(r[k])) { o[k] = r[k]; changed = true; } }
       if (changed && typeof render === 'function' && !document.querySelector('#sheet.on,.modal.on')) render();
       riderT = Date.now();
     } catch (_) {}
