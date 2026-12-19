@@ -29,7 +29,12 @@
     '#plBoot .pllc b{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e81824;margin-right:8px;vertical-align:1px;animation:pllp 1s ease-in-out infinite}' +
     '@keyframes pllp{50%{opacity:.25}}' +
     '#plLa{position:fixed;inset:0;z-index:460;background:transparent;pointer-events:none;transition:opacity .28s ease}#plLa.on{background:#000;pointer-events:auto}#plLa.out{opacity:0;pointer-events:none}' +
-    '#plLa video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}#plLa.on video{opacity:1}';
+    '#plLa video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}#plLa.on video{opacity:1}' +
+    /* Ali 06:54Z Dec 19: one animation only. While a clip is coming, the cover shows no logo; when the clip ends its last
+       frame stays and the funny line + loading bar sit below the logo in it, until the app is ready */
+    '#plBoot.pl-clip .pllw{visibility:hidden}' +
+    '#plLa .plle{position:absolute;left:0;right:0;top:63%;display:flex;flex-direction:column;align-items:center;gap:16px;opacity:0;transition:opacity .3s ease}#plLa .plle.on{opacity:1}' +
+    '#plLa .pllt{font:600 14px Inter,system-ui,sans-serif;color:#8d8d96;letter-spacing:.01em;min-height:20px;transition:opacity .25s}#plLa .bar{width:120px;margin:0}';
   d.head.appendChild(st);
   var img = function (n) { return 'pl/launch/' + n + '.webp?v=1'; };
   var CIRC = '<svg viewBox="0 0 1024 1024"><circle cx="511" cy="496" r="338" fill="none" stroke="#fff" stroke-width="17" pathLength="360"/></svg>';
@@ -64,11 +69,12 @@
 
   /* the launch clip is "over" once it has played, was skipped, or never applies (computer, ?hand=, reduced motion).
      The app keeps its loading cover up until then, so the Live map opens the moment the clip ends (index.html lvIntro). */
-  var over = true, waiters = [];
+  var over = true, waiters = [], heldDone = null;
   var setOver = function (v) { over = v; if (v) { var w = waiters; waiters = []; w.forEach(function (f) { try { f(); } catch (_) {} }); } };
   window.PLLaunch = {
     done: function (el) {
       el = el || cover; clearInterval(rot);
+      if (el === cover && heldDone) { var bi = d.getElementById('ldI'); if (bi) bi.style.width = '100%'; heldDone(); }
       el.classList.add('out'); setTimeout(function () { el.remove(); }, 320);
     },
     over: function () { return over; },
@@ -85,6 +91,7 @@
      - coming back to the app after 5 minutes or more away counts as opening it again: a clip plays and it goes to
        the Live map (never during a ride). */
   if (!phone || hand || reduce) return;
+  cover.classList.add('pl-clip');
   var CLIPS = ['02-twin-apex', '03-redline', '04-lights-out', '05-flyby', '06-night-route', '07-lean-angle', '08-pinstripe', '09-brake-disc', '10-ignition'];
   var url = function (n) { return 'pl/launch/v/' + n + '.mp4?v=1'; };
   var set = function (k, v) { try { localStorage.setItem(k, v); } catch (_) {} };
@@ -125,28 +132,43 @@
   };
 
   var playing = null;
-  var play = function (clip) {
+  /* hold: the launch itself. The clip's last frame stays with the funny line + bar under the logo until the app is ready */
+  var play = function (clip, hold) {
     if (playing) return;
     setOver(false);
     var la = d.createElement('div'); la.id = 'plLa'; la.setAttribute('aria-hidden', 'true');
     var v = d.createElement('video');
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
     la.appendChild(v); d.body.appendChild(la);
-    var gone = false, started = false, timers = [];
+    var gone = false, started = false, held = false, timers = [];
     var finish = function () {
-      if (gone) return; gone = true; playing = null;
+      if (gone) return; gone = true; playing = null; heldDone = null;
       timers.forEach(clearTimeout);
+      /* no clip at all: the loading cover shows its logo after all */
+      if (!started) cover.classList.remove('pl-clip');
       la.classList.add('out');
       setTimeout(function () { la.remove(); if (v.src) try { URL.revokeObjectURL(v.src); } catch (_) {} }, 300);
       setOver(true);
     };
+    var ended = function () {
+      if (gone || held) return;
+      if (!hold || !cover.isConnected || cover.classList.contains('out')) return finish();
+      held = true; timers.forEach(clearTimeout); try { v.pause(); } catch (_) {}
+      var box = d.createElement('div'); box.className = 'plle';
+      var t = cover.querySelector('#ldT'), b = cover.querySelector('.bar');
+      if (t) box.appendChild(t);
+      if (b) { box.appendChild(b); var i = b.querySelector('i'); if (i) { i.style.transition = 'width 5s cubic-bezier(.2,.7,.3,1)'; requestAnimationFrame(function () { i.style.width = '92%'; }); } }
+      la.appendChild(box); requestAnimationFrame(function () { box.classList.add('on'); });
+      heldDone = finish; playing = null;
+      setOver(true);
+    };
     playing = finish;
-    v.onended = finish; v.onerror = finish;
+    v.onended = ended; v.onerror = finish;
     /* never hold the phone on the clip: no clip in 4 s -> skip it; a clip that started ends by itself (2 s), 3.4 s at most */
     timers.push(setTimeout(function () { if (!started) finish(); }, 4000));
     v.addEventListener('playing', function () {
       if (started) return; started = true; la.classList.add('on');
-      timers.push(setTimeout(finish, 3400));
+      timers.push(setTimeout(ended, 3400));
     });
     getClip(clip).then(function (b) {
       if (gone) return;
@@ -155,14 +177,14 @@
     }).catch(finish);
   };
 
-  play(choose());
+  play(choose(), signedIn);   /* not signed in: the sign-up screen is under the clip, never hold over it */
   setTimeout(keepAll, 6000);
 
   /* back after 5+ minutes away = a new launch (the iPhone keeps the app alive in the background, so a real
      restart is rare): clip + Live map. Not during a ride, and not with the sign-up screen up. */
   var hiddenAt = 0;
   d.addEventListener('visibilitychange', function () {
-    if (d.hidden) { hiddenAt = Date.now(); if (playing) playing(); return; }
+    if (d.hidden) { hiddenAt = Date.now(); if (playing && !heldDone) playing(); return; }
     var away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
     if (away < 5 * 60 * 1000) return;
     var X = window.PLX, riding = d.body.classList.contains('recup');
