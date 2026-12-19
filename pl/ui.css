@@ -419,7 +419,7 @@ html.acclt .sw[aria-checked=true]::after{background:#111!important}
 .phh b{font:650 18px/1 var(--sans)!important;text-transform:none!important;letter-spacing:-.015em!important}
 .phh .chip{background:none!important;color:#d8d8dc!important;font-size:16px!important;padding:0!important;height:auto!important}
 .gch.ucard{padding:16px}
-.lapl>div{background:var(--card)!important;border:0!important;border-radius:16px!important}
+.lapl>div,.idll>button{background:var(--card)!important;border:0!important;border-radius:16px!important}
 .st3>div b{font-size:clamp(21px,6.4vw,31px)}
 .rbpk button{background:#1d1d20!important;border:0!important;border-radius:14px!important;font:600 14px/1 var(--sans)!important;color:#d8d8dc!important;text-transform:none!important}
 .rbpk button.on{background:#f1f1f3!important;color:#0b0b0d!important}
@@ -717,7 +717,7 @@ html.acclt .rc.sel .rck svg,html.acclt .fab.ksw svg{stroke:#111!important}
 
 /* idle time under Ride time + Idle stops list (Ali 10:10Z Dec 17) */
 .st3>div .idl,.st2>div .idl{display:block;margin-top:4px;font-style:normal;font-size:13px;color:#ffcc00}
-.idll>div em{color:#ffcc00}
+.idll>div em,.idll>button em{color:#ffcc00}
 
 /* Photo avatars: keep the picture square inside the circle (a tall photo used to spill past the grid cell and get cut, Dec 17) */
 .av>img{width:100%;height:auto!important;aspect-ratio:1/1;min-width:0;min-height:0;object-fit:cover}

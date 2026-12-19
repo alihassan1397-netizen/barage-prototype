@@ -1159,8 +1159,14 @@ body.locked{overflow:hidden}
 .tag.trk,.rc .trk{background:var(--acc);color:var(--on-acc,#fff)}
 .rc .trk{position:absolute;left:7px;top:7px;z-index:2;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 .lapl{display:grid;gap:6px}
-.lapl>div{display:grid;grid-template-columns:1fr auto 80px;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lapl>div,.idll>button{display:grid;grid-template-columns:1fr auto 80px;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .lapl b{font-family:var(--cond);font-weight:800;font-size:22px}.lapl em{font-style:normal;color:var(--mut);text-align:right;font-size:13px}
+.idll>button{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}.idll>button:active{transform:scale(.98)}
+.idpin{position:absolute;left:0;top:0;z-index:4;pointer-events:none;width:0;height:0}.idpin[hidden]{display:none}
+.idpin i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#ffcc00;border:3px solid #fff;box-sizing:border-box;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.idpin i::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:2px solid #ffcc00;animation:idpp 1.6s ease-out infinite}
+@keyframes idpp{from{transform:scale(.5);opacity:1}to{transform:scale(1.6);opacity:0}}
+.idpin b{position:absolute;left:0;bottom:16px;transform:translateX(-50%);white-space:nowrap;background:rgba(12,12,14,.88);color:#ffcc00;font-weight:700;font-size:13px;line-height:1;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,204,0,.35)}
 .lapl .best{border-color:var(--acc)}.lapl .best em{color:var(--acc);font-weight:700}
 
 /* ===== vn4: ride cards full-bleed map + blurred band; Live search ===== */
@@ -2861,13 +2867,13 @@ function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&ri
    <div class="st3"><div><b>${dur(r.secs)}</b><span>Ride time</span>${IDL.idle?`<em class="idl">${idleTxt(IDL.idle)} idle</em>`:''}</div><div><b>${fmt(r.avg)} km/h</b><span>Average</span></div><div><b>${fmt(r.top)} km/h</b><span>Top speed</span></div></div>${PROK?`<div class="hr"></div>
    <div class="st3"><div><b>${r.leanL||0}°</b><span>Left lean</span></div><div><b>${r.leanR||0}°</b><span>Right lean</span></div><div><b>${g}</b><span>Peak force</span></div></div>`:''}</div>
   ${window.PRO&&!PROK?PRO.rideBlock(r,1):''}
-  ${IDL.stops.length?`<h2>Idle stops <small>${IDL.stops.length} · ${idleTxt(IDL.idle)}</small></h2><div class="lapl idll">${IDL.stops.map((x,i)=>`<div><span>Stop ${i+1}</span><b>${hm(new Date(r.t0+x.at*1000))}</b><em>${idleTxt(x.s)}</em></div>`).join('')}</div>`:''}
+  ${IDL.stops.length?`<h2>Idle stops <small>${IDL.stops.length} · ${idleTxt(IDL.idle)}</small></h2><div class="lapl idll">${IDL.stops.map((x,i)=>`<button type="button" data-idl="${i}" aria-label="Show stop ${i+1} on the map"><span>Stop ${i+1}</span><b>${hm(new Date(r.t0+x.at*1000))}</b><em>${idleTxt(x.s)}</em></button>`).join('')}</div>`:''}
   ${phGrid(r)}
   ${PROK&&r.track&&r.track.some(p=>p[5]>5)?`<h2>G-force</h2><div class="gch ucard"><canvas></canvas></div>`:''}
   ${PROK&&r.track&&r.track.length>2?`<h2>Lean angle</h2><div class="lch ucard"><div class="lgg">${lgGauge()}</div><div class="lgt">Max lean · drag the graph</div><div class="lgc"><canvas></canvas></div></div>`:''}
   ${PROK&&r.laps&&r.laps.length?(()=>{const bst=Math.min(...r.laps);return `<h2>Laps <small>${r.laps.length} · best ${lapF(bst)}</small></h2><div class="lapl">${r.laps.map((x,i)=>`<div class="${x===bst?'best':''}"><span>Lap ${i+1}</span><b>${lapF(x)}</b><em>${x===bst?'Best':'+'+(x-bst).toFixed(1)+' s'}</em></div>`).join('')}</div>`})():''}`,
   {cls:'rlpg',bar:false,down:true,wire:m=>{rbPickWire(m,r);window.PRO&&PRO.wire(m,[r]);
-   rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);try{rlFull($('#rMap',m),rideMap)}catch(_){}{const mv=rideMap;setTimeout(()=>{if(rideMap!==mv||mv.dead)return;mv.resize&&mv.resize();mv.o.fit();try{routeDraw(mv,r)}catch(_){}},80)}countUp(m,'.rlst .cu',900,180);try{gChart(m,r)}catch(_){}
+   rideMap&&rideMap.destroy();rideMap=new MapView($('#rMap',m));rideMap.set({hi:[r],marks:1});rideMap.o.fit=()=>rideMap.fit(boundsOf([r]),40);try{rlFull($('#rMap',m),rideMap)}catch(_){}{const mv=rideMap;setTimeout(()=>{if(rideMap!==mv||mv.dead)return;mv.resize&&mv.resize();mv.o.fit();try{routeDraw(mv,r)}catch(_){}},80)}countUp(m,'.rlst .cu',900,180);try{gChart(m,r)}catch(_){}$$('[data-idl]',m).forEach(b=>b.onclick=()=>{const x=IDL.stops[+b.dataset.idl];x&&idleGo($('#rMap',m),rideMap,x,+b.dataset.idl)});
    const phR=()=>{const gg=$('.phs',m);gg.outerHTML=phGrid(r);phWire(m,[r],phR)};phWire(m,[r],phR);
    const mn=$('#rlMenu',m),mb=$('#rlM',m);mb.onclick=e=>{e.stopPropagation();mn.classList.toggle('on')};m.addEventListener('click',e=>{if(!e.target.closest('#rlMenu,#rlM'))mn.classList.remove('on')});
    $$('[data-rl]',mn).forEach(b=>b.onclick=()=>{mn.classList.remove('on');const k=b.dataset.rl;
@@ -4688,8 +4694,8 @@ function routeDraw(mv,r){if(!mv||!r.track||r.track.length<3||matchMedia('(prefer
   const home={k:mv.k,cx:mv.cx,cy:mv.cy},K=Math.max(mv.k*2.2,Math.min(2**15,mv.k*5));let bC=null,cx=MX(full[0][1]),cy=MY(full[0][0]),last=performance.now(),done=0;
   const hdAt=i=>{const j=Math.min(N-1,i+6),a=full[Math.max(0,j-8)],c=full[j];return Math.atan2((c[1]-a[1])*Math.cos(c[0]*Math.PI/180),c[0]-a[0])*180/Math.PI};
   mv.k=K;mv.cx=cx;mv.cy=cy;mv.view(-hdAt(0),1);
-  const f=now=>{if(rideMap!==mv||mv.dead)return;const dt=Math.min(.1,(now-last)/1000);last=now;const k=Math.max(0,Math.min(1,(now-T0)/D)),q=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,n=Math.max(2,Math.round(N*q)),tip=full[n-1];
-    if(k>=1&&!done){done=1;/* fit to the map's size NOW, so a window resized during the replay still ends on the whole route (Ali 06:36Z) */{const b=boundsOf([r]);if(b&&mv.hw&&mv.hh){const w=Math.max(b[2]-b[0],2e-4),h=Math.max(b[3]-b[1],2e-4);home.k=Math.min((mv.hw-80)/w,(mv.hh-80)/h);home.cx=(b[0]+b[2])/2;home.cy=(b[1]+b[3])/2}}{const onR=()=>{if(mv.dead||rideMap!==mv){removeEventListener('resize',onR);return}clearTimeout(onR.t);onR.t=setTimeout(()=>{mv.resize&&mv.resize();mv.o.fit&&mv.o.fit()},120)};addEventListener('resize',onR)}mv.set({hi:[r],marks:1});mv.anim({b:0,t:0,k:home.k},1100);const c0={x:mv.cx,y:mv.cy},t1=performance.now();const g=t=>{const u=Math.min(1,(t-t1)/1100),e=1-Math.pow(1-u,3);mv.cx=c0.x+(home.cx-c0.x)*e;mv.cy=c0.y+(home.cy-c0.y)*e;mv.req();if(u<1&&rideMap===mv)requestAnimationFrame(g)};requestAnimationFrame(g);return}
+  const f=now=>{if(rideMap!==mv||mv.dead)return;if(mv._rdX){mv.set({hi:[r],marks:1});mv.req();return}const dt=Math.min(.1,(now-last)/1000);last=now;const k=Math.max(0,Math.min(1,(now-T0)/D)),q=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,n=Math.max(2,Math.round(N*q)),tip=full[n-1];
+    if(k>=1&&!done){done=1;/* fit to the map's size NOW, so a window resized during the replay still ends on the whole route (Ali 06:36Z) */{const b=boundsOf([r]);if(b&&mv.hw&&mv.hh){const w=Math.max(b[2]-b[0],2e-4),h=Math.max(b[3]-b[1],2e-4);home.k=Math.min((mv.hw-80)/w,(mv.hh-80)/h);home.cx=(b[0]+b[2])/2;home.cy=(b[1]+b[3])/2}}{const onR=()=>{if(mv.dead||rideMap!==mv){removeEventListener('resize',onR);return}clearTimeout(onR.t);onR.t=setTimeout(()=>{mv.resize&&mv.resize();mv.o.fit&&mv.o.fit()},120)};addEventListener('resize',onR)}mv.set({hi:[r],marks:1});mv.anim({b:0,t:0,k:home.k},1100);const c0={x:mv.cx,y:mv.cy},t1=performance.now();const g=t=>{const u=Math.min(1,(t-t1)/1100),e=1-Math.pow(1-u,3);mv.cx=c0.x+(home.cx-c0.x)*e;mv.cy=c0.y+(home.cy-c0.y)*e;mv.req();if(u<1&&rideMap===mv&&!mv._rdX)requestAnimationFrame(g)};requestAnimationFrame(g);return}
     const tx=MX(tip[1]),ty=MY(tip[0]),sm=Math.min(1,dt*4);cx+=(tx-cx)*sm;cy+=(ty-cy)*sm;
     const want=-hdAt(n-1);if(bC==null)bC=want;const d=((want-bC)%360+540)%360-180;bC+=d*Math.min(1,dt*.9);
     const tilt=Math.min(48,(now-T0+500)/1200*48);mv.cx=cx;mv.cy=cy;mv.view(bC,Math.max(0,tilt));
@@ -5467,6 +5473,19 @@ function gZoom(r,D){const old=document.getElementById('gzv');old&&old.remove();c
    sb.onclick=()=>{try{window.plHaptic&&plHaptic('selection')}catch(_){}si=(si+1)%SP.length;sb.textContent=SP[si]+'x'};
    ov._stopPlay=stop}
   requestAnimationFrame(()=>{gDraw(oc,D,{bare:1});draw()})}
+/* Ali 06:14Z Dec 19: tap an idle stop in the Ride log = the route map opens full screen and glides to where you stood, with a yellow pin
+   ("Stop 1 · 1 min"). The pin follows the map while you pan/zoom; closing the full screen map hides it and refits the route. */
+function idleGo(host,v,x,i){if(!host||!v||v.dead||!isFinite(x.lat))return;try{window.plHaptic&&plHaptic('light')}catch(_){}
+  let pin=host.querySelector('.idpin');if(!pin){pin=document.createElement('div');pin.className='idpin';host.append(pin)}
+  pin.innerHTML=`<b>Stop ${i+1} · ${idleTxt(x.s)}</b><i></i>`;pin.hidden=false;pin.style.visibility='hidden';
+  const wx=MX(x.lng),wy=MY(x.lat),place=()=>{if(!pin.isConnected||v.dead||pin.hidden)return;if(!host.classList.contains('full')){pin.hidden=true;return}const q=v.w2s(wx,wy);pin.style.visibility=q?'':'hidden';if(q)pin.style.transform=`translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`};
+  if(!v._idlW){v._idlW=1;const od=v.draw.bind(v);v.draw=function(){od();const p=host.querySelector('.idpin');p&&p._place&&p._place()}}pin._place=place;
+  /* stop the route replay so it doesn't pull the camera away */v._rdX=1;cancelAnimationFrame(v.araf);try{v.view&&v.view(0,0)}catch(_){}
+  const wasFull=host.classList.contains('full');if(!wasFull&&host._full)host._full(true);
+  setTimeout(()=>{if(v.dead)return;v.resize&&v.resize();const d=.0022,w=MX(x.lng+d)-MX(x.lng-d),h=MY(x.lat-d)-MY(x.lat+d);
+    const k1=Math.min((v.hw||v.W)/w,(v.hh||v.H)/h),f={k:v.k,cx:v.cx,cy:v.cy},t0=performance.now(),D=900;cancelAnimationFrame(v._idlR);
+    const st=n=>{if(v.dead)return;const t=Math.min(1,(n-t0)/D),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,lk=Math.log(f.k)+(Math.log(k1)-Math.log(f.k))*e;
+      v.k=Math.exp(lk);v.cx=f.cx+(wx-f.cx)*e;v.cy=f.cy+(wy-f.cy)*e;v.req();place();if(t<1)v._idlR=requestAnimationFrame(st)};v._idlR=requestAnimationFrame(st)},wasFull?0:60)}
 /* Ride log route map (Ali 12:02Z Dec 17): the small map stays still while you scroll; tap it = full screen map you can pinch, drag and zoom to study the line */
 function rlFull(host,v){if(!host||!v||host._rlf)return;host._rlf=1;mapControls(host,v);host.insertAdjacentHTML('beforeend','<span class="rlx" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>');
   host.addEventListener('click',e=>{if(host.classList.contains('full')||e.target.closest('button,.rlsw'))return;host._full&&host._full(true)});
@@ -5940,7 +5959,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=31">
+<link rel="stylesheet" href="pl/ui.css?v=32">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
