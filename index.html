@@ -33,10 +33,10 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/ticks.js?v=2"></script>
 <script src="pl/chat.js?v=11"></script>
 <script src="pl/chatmedia.js?v=4"></script>
-<script src="pl/chatreq.js?v=3"></script>
+<script src="pl/chatreq.js?v=4"></script>
 <script src="pl/chatmenu.js?v=1"></script>
 <script src="pl/msginfo.js?v=2"></script>
-<script src="pl/chatsel.js?v=2"></script>
+<script src="pl/chatsel.js?v=3"></script>
 <script src="pl/social.js?v=9"></script>
 <script src="pl/pubrides.js?v=4"></script>
 <script src="pl/spectators.js?v=9"></script>
@@ -51,7 +51,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/sfx.js?v=8"></script>
 <script src="pl/ghostfx.js?v=2"></script>
 <script src="pl/ui.js?v=10"></script>
-<script src="pl/ptr.js?v=2" defer></script>
+<script src="pl/ptr.js?v=3" defer></script>
 <script src="pl/admin.js?v=1"></script>
 <script src="pl/pro.js?v=6"></script>
 <script src="pl/story.js?v=3"></script><script src="pl/story3d.js?v=1"></script>
@@ -4509,13 +4509,14 @@ function rChats(){dmSeed();const ids=Object.keys(S.dm).filter(id=>S.dm[id].m.len
   /* Ali's mockup 16 Dec: logo bar with a new-chat button, big title, search, MESSAGES list, white New chat button */
   const q=(rChats.q||'').trim().toLowerCase();const L=q?ids.filter(id=>{const r=who(id);return (r.name+' '+(r.handle||'')).toLowerCase().includes(q)}):ids;
   const v=$('#v-chats'),fresh=!v.querySelector('#dmQ');
-  const list=L.length?`<div class="dml">${L.map((id,i)=>{const r=who(id),last=S.dm[id].m.at(-1),u=dmUnread(id);return `<button class="dmr${u?' un':''}" type="button" data-dm="${esc(id)}" style="--i:${i}">${avOf(r)}<div class="sp"><div class="dn"><b>${esc(r.name)}</b><small>${dmWhen(last.t)}</small></div><div class="dl"><span>${last.u==='me'?'You: ':''}${esc(last.x)}</span>${u?`<i>${u}</i>`:''}</div></div></button>`}).join('')}</div>`
+  const list=L.length?`<div class="dml">${L.map((id,i)=>{const r=who(id),last=S.dm[id].m.at(-1),u=dmUnread(id);return `<button class="dmr${u?' un':''}${window.PLC&&PLC.on&&PLC.on(id)?' on':''}" type="button" data-dm="${esc(id)}" style="--i:${i}">${avOf(r)}<div class="sp"><div class="dn"><b>${esc(r.name)}</b><small>${dmWhen(last.t)}</small></div><div class="dl"><span>${last.u==='me'?'You: ':''}${esc(last.x)}</span>${u?`<i>${u}</i>`:''}</div></div></button>`}).join('')}</div>`
     :q?`<div class="uempty"><div class="ico">${UI.I.search}</div><b>No chats match</b><span>Try another name.</span></div>`:`<div class="uempty"><div class="ico">${UI.I.compose}</div><b>No chats yet</b><span>Start one, or open any rider's profile and tap Message.</span></div>`;
   if(fresh){v.innerHTML=`${UI.top('PitLean',[])}<div class="chhd"><h1>Chats</h1><button class="dmnew2" id="dmNew" type="button">${UI.I.plus}<span>New chat</span></button></div>
   <div class="usearch">${UI.I.search}<input id="dmQ" type="search" placeholder="Search conversations" autocomplete="off" enterkeyhint="search" value="${esc(rChats.q||'')}"></div>
   <span class="cap secl">Messages</span><div id="dmLst">${list}</div>`;
-    $('#dmNew').onclick=dmPick;$('#dmQ').oninput=e=>{rChats.q=e.target.value;rChats()}}
-  else $('#dmLst').innerHTML=list;
+    $('#dmNew').onclick=dmPick;$('#dmQ').oninput=e=>{rChats.q=e.target.value;rChats()};rChats.last=list}
+  /* Ali 08:35Z Dec 19 "chats flicker 3-4 times": opening Chats fires several redraws (tab, chat sync, requests, online dots). Only touch the list when it really changed, and never replay the row fade-in on a redraw */
+  else if(list!==rChats.last){const D=$('#dmLst');D.classList.add('noan');D.innerHTML=list;rChats.last=list}
   /* Ali Dec 17: Chat requests row above the chats, red counter hidden at 0 (pl/chatreq.js) */window.PLR&&PLR.drawRow();
   $$('#v-chats [data-dm]').forEach(x=>x.onclick=()=>dmOpen(x.dataset.dm));/* Ali Dec 19: press and hold a chat to select it (pl/chatsel.js) */window.PLSEL&&PLSEL.paint()}
 function dmPick(){sheet(`<div class="sh"><h3>New chat</h3><button class="ibtn glass" id="sx" type="button" aria-label="Close">${ICO.x}</button></div>
@@ -4982,7 +4983,7 @@ function riderPage(id){const r=RIDERS.find(x=>x.id===id);if(!r)return;document.q
     return {pic:ph&&ph.p?`<img src="${esc(ph.p)}" alt="${esc(nm)}">`:ph&&ph.hid?'<span style="display:grid;place-items:center;height:100%;font-size:30px">🔒</span>':defArt(b,2),n:nm,attr:real?`data-plbk="${i}" data-rid="${esc(r.id)}"`:''}});
   const ig=String(r.ig||'').replace(/^@/,'').trim(),igOk=ig&&!(!r.real)&&/^[A-Za-z0-9._]{1,30}$/.test(ig);
   const fbtn=fs==='friend'?'<span class="btn">✓ Friends</span>':fs==='sent'?'<span class="btn">Request sent</span>':`<button class="btn" id="rpgF" type="button">${fs==='in'?'Accept':'Add friend'}</button>`;
-  const el=document.createElement('section');el.className='rpg';el.setAttribute('role','dialog');el.setAttribute('aria-label',r.name+"'s profile");
+  const el=document.createElement('section');el.className='rpg';el.dataset.rid=id;if(riderPage.quiet)el.style.animation='none';el.setAttribute('role','dialog');el.setAttribute('aria-label',r.name+"'s profile");
   /* Show rides on profile off (Ali 08:35Z Dec 19): no rides, counts or ride stats at all, only the privacy note */
   const ridesTab=()=>r.hideRides?ridesPriv(r):`${pfHist(r.rides||0,r.km||0)}${pfStats([[`${fmt(r.wk||0)} km`,'This week'],[(r.lean||0)+'°','Maximum lean']])}<h2>Recent rides</h2>${real?PLS.ridesHTML(r):'<div class="empty">No rides to show.</div>'}`;
   el.innerHTML=`<div class="rpgt"><button class="ibtn glass" id="rpgX" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><span>Rider profile</span><i class="plshsp"></i>${window.PLShare?PLShare.btn('rpgS'):''}</div>
@@ -6011,7 +6012,7 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .t5pull svg{width:16px;height:16px;color:var(--acc)}.t5pull s{text-decoration:none;color:var(--mut);font-size:16px;margin-left:2px}
 .lvintro .t5pull{opacity:0!important;pointer-events:none!important}
 </style>
-<link rel="stylesheet" href="pl/ui.css?v=33">
+<link rel="stylesheet" href="pl/ui.css?v=34">
 <script>try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(_){}</script>
 </body>
 </html>
