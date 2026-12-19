@@ -109,5 +109,11 @@
     e.preventDefault(); open(t.dataset.who, t.dataset.plride);
   });
 
-  window.PLR = Object.assign(window.PLR || {}, { publish, open }); /* PLR is shared with chatreq.js and reports.js: add to it, never replace it */
+  /* a ride deleted by its owner leaves the public list now, not only at the next sync */
+  function drop(id) {
+    const c = sb(), me = uid(); if (!c || !me || id == null) return;
+    const k = String(id).slice(0, 24);
+    c.from('pub_rides').delete().eq('user_id', me).eq('rid', k).then(({ error }) => { if (!error && cache[me]) { delete cache[me][k]; keep(); } }, () => {});
+  }
+  window.PLR = Object.assign(window.PLR || {}, { publish, open, drop }); /* PLR is shared with chatreq.js and reports.js: add to it, never replace it */
 })();

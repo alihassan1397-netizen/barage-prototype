@@ -38,7 +38,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/msginfo.js?v=2"></script>
 <script src="pl/chatsel.js?v=2"></script>
 <script src="pl/social.js?v=9"></script>
-<script src="pl/pubrides.js?v=2"></script>
+<script src="pl/pubrides.js?v=3"></script>
 <script src="pl/spectators.js?v=9"></script>
 <script src="pl/kbsearch.js?v=4"></script>
 <script src="pl/friends.js?v=3"></script>
@@ -2891,7 +2891,7 @@ function rideSheet(id,up){const r=S.rides.find(x=>x.id===id)||(rideSheet.tmp&&ri
    $$('[data-rl]',mn).forEach(b=>b.onclick=()=>{mn.classList.remove('on');const k=b.dataset.rl;
      if(k==='name'){const v=prompt('Name this place',pl.name||'');if(v!=null&&v.trim()){pl.name=v.trim();save();$('.rlh',m).textContent=pl.name;toast('Place renamed')}}
      else if(k==='photo'){const a=$('.phs [data-phadd]',m)||$('.phs button',m);a&&a.click()}
-     else if(k==='del')ask('Delete this ride? It is removed from your account.','Delete',()=>{S.ridesGone=(S.ridesGone||[]).concat([id]);S.rides=S.rides.filter(x=>x.id!==id);save();UI.close()})})},
+     else if(k==='del')rideDel(id,()=>UI.close())})},
    onClose:()=>{rideMap&&rideMap.destroy();rideMap=null;render()}})}
 
 /* ---------- wheel medals: a tyre with a metal hub, drag to spin like a coin ---------- */
@@ -3916,16 +3916,22 @@ function motoSVG(cx,cy,u,L){const s=L>=0?1:-1,a=Math.min(1,Math.abs(L)/50),k=a*a
    <path d="M86 91 Q100 85 114 91 M100 93 V154 M80 143 Q100 150 120 143" fill="none" stroke="${C}" stroke-width="2.2"/>
   </g></g>`}
 function recStop(){clearInterval(R.snapT);R.on=false;R.min=false;clearTimeout(R.tmo);setTimeout(rideBtnUpd,0);R.map&&R.map.destroy();R.map=null;cancelAnimationFrame(R.raf);clearInterval(R.timer);if(R.watch!=null)navigator.geolocation.clearWatch(R.watch);window.removeEventListener('devicemotion',onMotion);try{R.wake?.release()}catch(_){}R.wake=null}
+/* Delete one ride (asked first). Remembered in S.ridesGone so other phones drop it on sync, and taken off the public profile list right away. */
+function rideDel(id,after){ask('Delete this ride? It is removed from your account.','Delete',()=>{S.ridesGone=(S.ridesGone||[]).concat([id]);S.rides=S.rides.filter(x=>x.id!==id);save();try{window.PLR&&PLR.drop&&PLR.drop(id)}catch(_){}toast('Ride deleted');after&&after()})}
 function rideDone(r){if(!r.demo)setTimeout(()=>{try{window.sfx&&sfx('save')}catch(_){}},200);try{const was=new Set(badgeList(agg(S.rides.filter(x=>x!==r&&x.id!==r.id)),true).filter(b=>b.got).map(b=>b.id));const now=badgeList(agg(S.rides),true).filter(b=>b.got&&!was.has(b.id));
     now.slice(0,3).forEach((b,i)=>setTimeout(()=>banner({kind:'Achievement unlocked',title:b.n,body:b.d,ico:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>',tap:()=>go('riders')}),900+i*3400))}catch(_){}/* Ali's mockup 16 Dec: "Ride saved" page. Check badge, title, date · time · bike, recorded route map, distance card, Close / Ride details */
   const d=new Date(r.t0);let dm=null;
-  UI.page(`${UI.backBar('Ride summary')}<div class="dck2">${UI.I.check}</div><h1 class="t2">${r.demo?'Demo ride done':'Ride saved'}</h1><p class="hsub">${d.getDate()} ${MONL[d.getMonth()]} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · not saved':''}</p>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
+  /* Ali 08:31Z Dec 19: top-right menu on Ride summary with Delete ride */
+  let gone=false;
+  UI.page(`${r.demo?UI.backBar('Ride summary'):`${UI.backBar('Ride summary',[{id:'dsM',ico:'dots',label:'Ride options'}])}<div class="umenu" id="dsMenu"><button type="button" data-ds="del" class="red">Delete ride</button></div>`}<div class="dck2">${UI.I.check}</div><h1 class="t2">${r.demo?'Demo ride done':'Ride saved'}</h1><p class="hsub">${d.getDate()} ${MONL[d.getMonth()]} · ${hm(d)} · ${esc(bikeName(r.bike))}${r.demo?' · not saved':''}</p>${r.demo||S.bikes.length<2?'':rbPickHTML(r)}
   <div class="mapc rlmap" id="dMap"><span class="mlbl">Recorded route</span></div>
   <div class="ucard rlst"><span class="cap">Distance</span><div class="bignum"><b class="cu">${fmt(r.km,1)}</b><em>km</em></div><div class="st2"><div><b>${dur(r.secs)}</b><span>Ride time</span>${(()=>{const t=rideIdle(r).idle;return t?`<em class="idl">${idleTxt(t)} idle</em>`:''})()}</div><div><b>${fmt(r.avg)} km/h</b><span>Average speed</span></div>${!window.PRO||PRO.is()?`<div><b>${r.leanL||0}° · ${r.leanR||0}°</b><span>Max lean L · R</span></div><div><b>${r.g?r.g.toFixed(2)+' G':'–'}</b><span>Top G-force</span></div>`:''}</div></div>
   <div class="b2row"><button class="btn" id="dClose" type="button">Close</button><button class="btn wh" id="dDet" type="button">Ride details</button></div>${window.PRO?PRO.rideBlock(r)+PRO.swipeHint():''}`,
   {cls:'dnpg',bar:false,down:true,wire:(m,rec)=>{rbPickWire(m,r);window.PRO&&PRO.wire(m,[r]);countUp(m,'.rlst .cu',1100,250);rideMap&&rideMap.destroy&&rideMap.destroy();dm=rideMap=new MapView($('#dMap',m));dm.set({hi:[r],marks:1});dm.o.fit=()=>dm.fit(boundsOf([r]),40);try{rlFull($('#dMap',m),dm)}catch(_){}setTimeout(()=>{if(!dm||dm.dead)return;dm.resize&&dm.resize();dm.o.fit();try{routeDraw(dm,r)}catch(_){}},80);
-   $('#dClose',m).onclick=()=>UI.close(rec);$('#dDet',m).onclick=()=>rideSheet(r.id,1)},
-   onClose:()=>{if(rideMap===dm)rideMap=null;dm&&dm.destroy&&dm.destroy();if(r.demo)return;toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}}})}
+   $('#dClose',m).onclick=()=>UI.close(rec);$('#dDet',m).onclick=()=>rideSheet(r.id,1);
+   const mn=$('#dsMenu',m),mb=$('#dsM',m);if(mn&&mb){mb.onclick=e=>{e.stopPropagation();mn.classList.toggle('on')};m.addEventListener('click',e=>{if(!e.target.closest('#dsMenu,#dsM'))mn.classList.remove('on')});
+    $('[data-ds="del"]',mn).onclick=()=>{mn.classList.remove('on');rideDel(r.id,()=>{gone=true;UI.close(rec);setTimeout(()=>{try{render()}catch(_){}},300)})}}},
+   onClose:()=>{if(rideMap===dm)rideMap=null;dm&&dm.destroy&&dm.destroy();if(r.demo||gone)return;toast('Ride saved to your log');/* roll the odometer up by the ride's km once the summary is out of the way */if(VIEW==='home'&&r.bike){const now=Math.round(odoNow(r.bike).km);ODO_SHOWN[r.bike]=Math.max(0,now-Math.round(r.km));setTimeout(rHome,250)}}})}
 /* Ali 09:02Z Dec 17: "i closed the app and the ride got deleted". A ride in progress lived only in memory, so closing the app
    (or iOS reloading the page) wiped it. Now it is copied to this phone every few seconds and when the app goes to the background.
    On the next launch the ride carries on where it stopped; if it stopped long ago it is saved as a finished ride. The iPhone app's
