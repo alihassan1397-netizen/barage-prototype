@@ -2718,11 +2718,11 @@ function todayKm(id){if(window.PL&&id!=='me'){const q=RIDERS.find(x=>x.id===id);
 function t5Rows(){return [...RIDERS.filter(r=>!isBlk(r.id)).map(r=>({id:r.id,h:r.handle,km:todayKm(r.id)})),{id:'me',h:S.me.handle||'you',km:todayKm('me'),me:1}].sort((a,b)=>b.km-a.km).slice(0,5)}
 /* Ali 07:53Z Dec 19: today's top 5 riders get a golden profile cover + crown; tapping it explains. Needs km>0 today. */
 function t5Rank(id){try{const L=t5Rows(),i=L.findIndex(r=>r.id===id);return i>=0&&L[i].km>0?{n:i+1,km:L[i].km}:null}catch(_){return null}}
-let CRN=0;function CROWN_(){const n=++CRN;return `<svg viewBox="0 0 32 24" aria-hidden="true"><defs><linearGradient id="crg${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffc83d"/><stop offset="1" stop-color="#c17d0a"/></linearGradient></defs><path d="M3 8l6.5 5L16 3l6.5 10L29 8l-2.6 12.5H5.6z" fill="url(#crg${n})" stroke="#7a4a00" stroke-width="1.2" stroke-linejoin="round"/><rect x="5.4" y="19.2" width="21.2" height="3.4" rx="1.2" fill="url(#crg${n})" stroke="#7a4a00" stroke-width="1.1"/><circle cx="3" cy="7.6" r="2" fill="#ffe27a" stroke="#7a4a00"/><circle cx="16" cy="2.6" r="2" fill="#ffe27a" stroke="#7a4a00"/><circle cx="29" cy="7.6" r="2" fill="#ffe27a" stroke="#7a4a00"/><circle cx="16" cy="14.5" r="1.9" fill="#ff2d3d"/></svg>`}
+function CROWN_(w){w=w||15;return `<svg viewBox="0 0 24 18" width="${w}" height="${Math.round(w*.75)}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5l4.5 4.5L12 2.5l4.5 7L21 5l-1.8 9.5H4.8z"/><path d="M5 16.5h14"/></svg>`}
 
 function t5Explain(id){const R=t5Rank(id);if(!R)return;const me=id==='me',r=me?S.me:RIDERS.find(x=>x.id===id)||{},h=esc(r.handle||'this rider');
   const mid=new Date();mid.setHours(24,0,0,0);const left=Math.max(0,mid-Date.now()),hh=Math.floor(left/36e5),mm=Math.floor(left%36e5/6e4);
-  modal(`<div class="t5x"><span class="t5xc">${CROWN_()}</span><h3>Today's top 5</h3><p>${me?'You are':'@'+h+' is'} <b>#${R.n}</b> on today's leaderboard with <b>${fmt(R.km,R.km<10?1:0)} km</b> ridden today.</p><p class="mut">The 5 riders who ride the most distance each day get a golden profile and a crown. It resets at midnight, in ${hh}h ${mm}m.</p><button class="btn pri" type="button" onclick="closeModal()">Got it</button></div>`)}
+  modal(`<div class="t5x"><span class="t5xc">${CROWN_(44)}</span><h3>Today's top ${R.n}</h3><p>${me?'You are':'@'+h+' is'} <b>#${R.n}</b> on today's leaderboard with <b>${fmt(R.km,R.km<10?1:0)} km</b> ridden today.</p><p class="mut">The 5 riders who ride the most distance each day get a gold frame on their profile. It resets at midnight, in ${hh}h ${mm}m.</p><button class="btn pri" type="button" onclick="closeModal()">Got it</button></div>`)}
 document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('.pfh.pfgold');if(!g||e.target.closest('button:not(.pft5),a,input'))return;e.stopPropagation();t5Explain(g.dataset.t5id)},true);
 function top5Draw(){const el=$('#top5');if(!el)return;const rows=t5Rows();
   const mid=new Date();mid.setHours(24,0,0,0);const left=Math.max(0,mid-Date.now()),hh=Math.floor(left/36e5),mm=Math.floor(left%36e5/6e4);
@@ -3265,8 +3265,8 @@ let rideSel=null;
    Rides / Garage / Friends tabs, a ride history card and big plain numbers that count up the first time you open it. */
 let PF_TAB='rides',PF_SEEN=0;
 function pfCover(bikes){const b=(bikes||[]).find(x=>safeImg(x.photo||x.p));return b?safeImg(b.photo||b.p):''}
-function pfHero(o){/* o: {cover,av,name,handle,city,lvl,live,id} */const T=o.id?t5Rank(o.id):null;return `<div class="pfh${o.cover?' pfph':''}${T?' pfgold':''}${o.pro?' pfpro':''}"${T?` data-t5id="${esc(o.id)}" role="button" aria-label="Today's top 5, number ${T.n}. Tap to learn more"`:''}>${o.cover?`<img class="pfc" src="${esc(o.cover)}" alt="">`:''}<i class="pfg"></i>${T?`<i class="pfsh"></i><button type="button" class="pft5">${CROWN_()}<b>Today's top 5</b><em>#${T.n}</em></button>`:''}
-  ${o.lvl?`<span class="pfl">${esc(o.lvl)}</span>`:''}<div class="pfi">${T?`<i class="pfcr">${CROWN_()}</i>`:''}<span class="av pfa">${o.av}</span><div class="sp"><span class="pfnr"><b class="pfn">${esc(o.name)}</b><span data-plpro${o.pro!=null&&window.PRO?' class="in"':''}>${o.pro!=null&&window.PRO?PRO.badge(o.pro):''}</span></span><span class="pfu">@${esc(o.handle)}${o.city?' · '+esc(o.city):''}</span>${o.live?'<span class="pflv"><i></i>Riding now</span>':''}</div></div></div>`}
+function pfHero(o){/* o: {cover,av,name,handle,city,lvl,live,id} */const T=o.id?t5Rank(o.id):null;return `<div class="pfh${o.cover?' pfph':''}${T?' pfgold':''}${o.pro?' pfpro':''}"${T?` data-t5id="${esc(o.id)}" role="button" aria-label="Today's top 5, number ${T.n}. Tap to learn more"`:''}>${o.cover?`<img class="pfc" src="${esc(o.cover)}" alt="">`:''}<i class="pfg"></i>${T?`<button type="button" class="pft5">${CROWN_(15)}<span>Today's top ${T.n}</span></button>`:''}
+  ${o.lvl?`<span class="pfl">${esc(o.lvl)}</span>`:''}<div class="pfi"><span class="av pfa">${o.av}</span><div class="sp"><span class="pfnr"><b class="pfn">${esc(o.name)}</b><span data-plpro${o.pro!=null&&window.PRO?' class="in"':''}>${o.pro!=null&&window.PRO?PRO.badge(o.pro):''}</span></span><span class="pfu">@${esc(o.handle)}${o.city?' · '+esc(o.city):''}</span>${o.live?'<span class="pflv"><i></i>Riding now</span>':''}</div></div></div>`}
 function pfTabs(cur,L){return `<div class="pft" role="tablist">${L.map(([k,n])=>`<button type="button" role="tab" data-pft="${k}" class="${cur===k?'on':''}">${n}</button>`).join('')}</div>`}
 function pfHist(rides,km){return `<div class="pfhc"><small>Ride history</small><div class="pfbig"><b class="pfnum">${fmt(rides)}</b><em>${rides===1?'ride':'rides'}</em></div><div class="pfrow"><span>Total distance</span><b class="pfnum">${fmt(km)} km</b></div></div>`}
 function pfStats(L){return `<div class="pfs">${L.map(([v,n])=>`<div><b class="pfnum">${v}</b><span>${n}</span></div>`).join('')}</div>`}
@@ -5903,19 +5903,12 @@ body.rbar .pop{bottom:calc(env(safe-area-inset-bottom) + 184px)!important}
 .pftop{align-items:center;margin-bottom:14px}
 .pfh{position:relative;border-radius:22px;overflow:hidden;min-height:188px;display:flex;align-items:flex-end;background:radial-gradient(120% 90% at 85% 0%,rgba(255,45,61,.22),transparent 60%),linear-gradient(160deg,#1c1c20,#0b0b0d);border:1px solid rgba(255,255,255,.07)}
 .pfh.pfph{min-height:212px}
-.pfh.pfgold{border:1.5px solid #ffc83d;box-shadow:0 0 0 1px rgba(255,200,61,.25),0 8px 34px rgba(255,180,40,.28);background:radial-gradient(120% 90% at 80% 0%,rgba(255,210,90,.55),transparent 60%),linear-gradient(160deg,#5a3d08,#1a1204 70%);cursor:pointer;overflow:hidden}
-.pfh.pfgold .pfc{filter:grayscale(1) sepia(1) saturate(2.6) hue-rotate(-6deg) contrast(1.05) brightness(.82)}
-.pfh.pfgold .pfg{background:linear-gradient(180deg,rgba(255,200,60,.18) 0%,rgba(40,24,0,0) 40%,rgba(20,12,0,.82) 100%)}
-.pfh.pfgold .pfa{border-color:#ffc83d;box-shadow:0 0 0 2px rgba(255,200,61,.35),0 4px 18px rgba(0,0,0,.5)}
-.pfcr{position:absolute;left:31px;top:-6px;width:36px;height:27px;transform:rotate(-16deg);filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));pointer-events:none;z-index:2}
-.pfcr svg,.pft5 svg,.t5xc svg{display:block;width:100%;height:100%}
-.pft5{position:absolute;top:12px;left:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 8px;border:1px solid rgba(255,220,120,.7);border-radius:999px;background:linear-gradient(180deg,rgba(255,214,90,.95),rgba(214,146,18,.95));color:#2a1800;font:800 12px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;box-shadow:0 2px 12px rgba(255,180,40,.45)}
-.pft5 svg{width:18px;height:14px}.pft5 em{font-style:normal;padding-left:6px;border-left:1px solid rgba(42,24,0,.3)}
-.pfsh{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,236,160,.28) 50%,transparent 65%);background-size:250% 100%;animation:pfsh 4.5s ease-in-out infinite;pointer-events:none}
-@keyframes pfsh{0%,55%{background-position:130% 0}100%{background-position:-30% 0}}
-@media (prefers-reduced-motion:reduce){.pfsh{animation:none;opacity:0}}
-.t5x{text-align:center;padding:4px 2px 2px}.t5x .t5xc{display:block;width:64px;height:48px;margin:2px auto 8px;filter:drop-shadow(0 4px 14px rgba(255,190,40,.55))}
-.t5x h3{margin:0 0 8px;color:#ffc83d}.t5x p{margin:0 0 10px;line-height:1.4}.t5x .btn{width:100%;margin-top:6px}
+.pfh.pfgold{border:1px solid rgba(216,180,106,.75);cursor:pointer}
+.pfh.pfgold::before{content:"";position:absolute;inset:5px;border-radius:17px;border:1px solid rgba(216,180,106,.28);pointer-events:none;z-index:2}
+.pft5{position:absolute;top:16px;left:18px;z-index:2;display:flex;align-items:center;gap:7px;padding:0;border:0;background:none;color:#d8b46a;font:600 11px/1 Barlow,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.pft5 svg{flex:none}
+.t5x{text-align:center;padding:4px 2px 2px}.t5x .t5xc{display:block;width:44px;margin:4px auto 10px;color:#d8b46a}.t5x .t5xc svg{display:block}
+.t5x h3{margin:0 0 8px;color:#d8b46a;letter-spacing:.06em}.t5x p{margin:0 0 10px;line-height:1.4}.t5x .btn{width:100%;margin-top:6px}
 .pfh .pfc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05) brightness(.8)}
 .pfh .pfg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.78) 100%)}
 .pfl{position:absolute;top:12px;right:12px;padding:6px 11px;border-radius:999px;background:rgba(10,10,12,.72);font:800 12px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:#f2f2f4;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
