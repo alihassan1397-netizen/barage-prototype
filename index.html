@@ -2350,7 +2350,7 @@ const ZOOMS=[[.9,'S'],[1,'M'],[1.12,'L'],[1.25,'XL']];
 /* Ali 18:46Z Dec 15: no App size setting any more (CSS zoom broke touch, maps and animations). The whole app is drawn a bit
    smaller, between the old S and M, through the viewport scale (see the viewport meta), which the browser handles natively. */
 function applyZoom(){document.documentElement.style.zoom='';document.documentElement.classList.remove('zbig');requestAnimationFrame(()=>{window.dockLens&&dockLens();dispatchEvent(new Event('resize'))})}
-function render(){theme();try{leanFixRides()}catch(_){}if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;applyZoom()}liveBadge();dmBadge();({home:rHome,rides:rRides,live:rLive,chats:rChats,garage:rGarage,riders:rRiders})[VIEW]()}
+function render(){theme();try{leanFixRides()}catch(_){}if(render.z!==(S.me.zoom||1)){render.z=S.me.zoom||1;applyZoom()}liveBadge();dmBadge();/* Ali 10:20Z Dec 19 "zoom in doesn't even exist": a re-render of the Live tab (riders arriving from the server ~1 s after launch) rebuilt #lvMap and threw the globe intro away mid-drawing. While the intro plays, the re-render waits until it is over */if(VIEW==='live'&&LV.introOn&&document.querySelector('#lvMap .lvin')){LV.rePend=1;return}({home:rHome,rides:rRides,live:rLive,chats:rChats,garage:rGarage,riders:rRiders})[VIEW]()}
 
 
 /* bar: iOS 26 style tab bar (Ali's recording). Rest: dark pill under the active tab. Press/drag: pill swells into a clear lens that magnifies what's under it */
@@ -4894,7 +4894,7 @@ function lviIdle(m,ms){return new Promise(r=>{let d=0;const f=()=>{if(d)return;d
 function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.intro||window.BRG_NOINTRO)return;LV.intro=1;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(_){}
   /* at app launch the loading screen + launch clip are the cover: no drawing, the map warms up behind them (Ali 06:11Z Dec 19) */
-  let bootCv=LV.boot||null;LV.boot=null;let bootMode=!!bootCv,coAt=0;const tStart=performance.now();const uncover=()=>{if(!bootCv)return;const c=bootCv;bootCv=null;window.PLLaunch?PLLaunch.done(c):c.remove()};
+  LV.introOn=1;let bootCv=LV.boot||null;LV.boot=null;let bootMode=!!bootCv,coAt=0;const tStart=performance.now();const uncover=()=>{if(!bootCv)return;const c=bootCv;bootCv=null;window.PLLaunch?PLLaunch.done(c):c.remove()};
   const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#ff2d3d',D=lviDots();
   host.classList.add('lvintro');const ov=document.createElement('div');ov.className='lvin';ov.setAttribute('aria-label','Loading the map');
   ov.innerHTML='<canvas></canvas><div class="lvinc"><b>Building map</b><span>&nbsp;</span></div>';if(bootCv)ov.style.visibility='hidden';host.appendChild(ov);
@@ -4910,7 +4910,7 @@ function lvIntro(){const v=liveMap,host=$('#lvMap');if(!v||!v.camGet||!host||LV.
   /* Dec 17 (launch still not smooth): every camera jump here is quiet, so petrol/camera/place markers don't rebuild 4 times in one frame */
   const qj=o=>{const m=v.map;v.quiet?v.quiet(()=>m.jumpTo(o)):m.jumpTo(o)};
   const globeCam=tg=>{const m=v.map;let z=1;qj({center:tg,zoom:z,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});for(let i=0;i<3;i++){z=Math.max(0,z+Math.log2(R/limb(m,tg)));qj({zoom:z})}};
-  const end=()=>{uncover();if(gone)return;gone=1;cancelAnimationFrame(raf);ov.classList.add('out');ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),320);if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
+  const end=()=>{uncover();if(gone)return;gone=1;LV.introOn=0;if(LV.rePend){LV.rePend=0;setTimeout(()=>{try{if(VIEW==='live'&&!LV.introOn)render()}catch(_){}},1900)}cancelAnimationFrame(raf);ov.classList.add('out');ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),320);if(!xf||!v.map)try{v.wire&&v.wire(0)}catch(_){}host.classList.remove('lvintro');host.classList.add('lvintro-out');setTimeout(()=>host.classList.remove('lvintro-out'),900)};
   /* where the fly-in lands. No GPS fix yet (or a junk camera from an empty fit) = still fly down to the last known spot, never stay on the globe */
   const finCam=tg=>(myLive&&myLive.lat)||!fin||!(fin.z>=8)||!fin.c||!isFinite(fin.c[0])||Math.abs(fin.c[1])>85?{center:tg,zoom:15.4,pitch:58,bearing:0}:{center:fin.c,zoom:fin.z,pitch:fin.p,bearing:fin.b};
   /* Ali 10:58Z Dec 17: the zoom must never fade into a grey, half-drawn map. While the drawing plays (it covers the map), the real map
