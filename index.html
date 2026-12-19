@@ -37,6 +37,7 @@ document.getElementById('vpm').setAttribute('content','width='+Math.round(w/k)+'
 <script src="pl/chatmenu.js?v=1"></script>
 <script src="pl/msginfo.js?v=2"></script>
 <script src="pl/chatsel.js?v=3"></script>
+<script src="pl/ridesel.js?v=1"></script>
 <script src="pl/social.js?v=9"></script>
 <script src="pl/pubrides.js?v=4"></script>
 <script src="pl/spectators.js?v=9"></script>
@@ -2487,7 +2488,10 @@ function drawCal(slide){const el=$('#cal');if(!el)return;if(!calW)calW=wkStart(s
 function drawDay(){const L=$('#dayList');if(!L)return;const dr=S.rides.filter(r=>ymd(new Date(r.t0))===selDay&&(rideF==='all'||r.bike===rideF)).sort((a,b)=>a.t0-b.t0);const d=parseYmd(selDay);
   $('#dayH').innerHTML=`<b>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]} ${d.getDate()} ${MONL[d.getMonth()].slice(0,3)}</b><span>${dr.length?`${dr.length} ride${dr.length>1?'s':''} · ${fmt(dr.reduce((s,r)=>s+r.km,0))} km`:''}</span>`;
   L.innerHTML=dr.length?dr.map(r=>{const t=new Date(r.t0),lk=window.PRO&&PRO.rideLocked(r);return `<button class="wkc${lk?' prold':''}" data-r="${r.id}" type="button"><div class="mp"><canvas data-th="${r.id}"></canvas></div><div class="wkb"><div class="sp"><b>${esc(rideTitle(r))}${r.demo?' <span class="tag">Demo</span>':''}</b><span>${hm(t)} · ${dur(r.secs)} · ${esc(bikeName(r.bike))}</span></div><div class="km"><em>${fmt(r.km,1)}</em>km</div></div></button>`}).join(''):`<div class="wkno">No rides on this day</div>`;
-  $$('[data-r]',L).forEach(b=>b.onclick=()=>rideSheet(b.dataset.r));thQueue()}
+  $$('[data-r]',L).forEach(b=>b.onclick=()=>rideSheet(b.dataset.r));thQueue();window.PLRSEL&&PLRSEL.paint()}
+/* Ali 08:53Z Dec 19: press and hold ride cards to select many and delete them (pl/ridesel.js). Same path as rideDel: ridesGone keeps them gone, PLR.drop removes the public copy */
+window.plRideIds=()=>ridesOf(rideF==='all'?null:rideF).map(r=>r.id);
+window.plRideDelMany=ids=>{const g=new Set(ids);if(!g.size)return;S.ridesGone=(S.ridesGone||[]).concat([...g]);S.rides=S.rides.filter(r=>!g.has(r.id));save();g.forEach(id=>{try{window.PLR&&PLR.drop&&PLR.drop(id)}catch(_){}});toast(g.size>1?`${g.size} rides deleted`:'Ride deleted');rRides()};
 /* Ali 05:55Z: the day card shows only the ride lines, no street map. Each ride draws itself in, start green, end white */
 function dayTraj(dr){const T=dr.filter(r=>r.track&&r.track.length>1);if(!T.length)return `<div class="dtno">No rides on this day</div>`;
   const W=340,H=220,pad=22;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const P=T.map(r=>{const st=Math.max(1,Math.floor(r.track.length/400));return r.track.filter((_,i)=>i%st===0||i===r.track.length-1).map(q=>{const x=MX(q[1]),y=MY(q[0]);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;return[x,y]})});
@@ -2853,7 +2857,7 @@ function rRides(){const tabsR=`<div class="seg tabs"><button class="${rideTab===
    pfPager(el,{row:$('.seg.tabs',el),body:$('.rpgr',el),attr:'rk',keys:['mine','group','clubs'],cur:rideTab,onSet:k=>{rideTab=k;el.classList.toggle('rnm',k!=='mine')}})}
   thQueue();
   {if(!selDay){const l=[...S.rides].sort((x,y)=>y.t0-x.t0)[0];selDay=ymd(l?new Date(l.t0):new Date())}homeMap&&homeMap.destroy();homeMap=null;calW=wkStart(selDay);drawCal();drawDay();wireCal();const ra=$('#rAll');ra&&(ra.onclick=()=>{rideAllOpen=!rideAllOpen;ra.setAttribute('aria-expanded',rideAllOpen);ra.nextElementSibling.hidden=!rideAllOpen;rideAllOpen&&thQueue()})}
-  phWire($('#v-rides'),rs,rRides);window.PRO&&PRO.wire($('#v-rides'),rs);{const pb=$('#rBk'),mn=$('#rBkM');if(pb&&mn){const shut=()=>{mn.classList.remove('on');pb.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',out,true)};const out=e=>{if(!e.target.closest('.rbwrap'))shut()};
+  phWire($('#v-rides'),rs,rRides);window.PLRSEL&&PLRSEL.paint();window.PRO&&PRO.wire($('#v-rides'),rs);{const pb=$('#rBk'),mn=$('#rBkM');if(pb&&mn){const shut=()=>{mn.classList.remove('on');pb.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',out,true)};const out=e=>{if(!e.target.closest('.rbwrap'))shut()};
   pb.onclick=()=>{const on=!mn.classList.contains('on');if(!on)return shut();mn.classList.add('on');pb.setAttribute('aria-expanded','true');document.addEventListener('pointerdown',out,true)};
   $$('[data-bk]',mn).forEach(x=>x.onclick=()=>{shut();if(rideF!==x.dataset.bk){rideF=x.dataset.bk;rRides()}})}}$$('#v-rides [data-b]').forEach(x=>x.onclick=()=>{rideF=x.dataset.b;rRides()});$$('#v-rides .pfpn[data-k="mine"] [data-r]').forEach(x=>x.onclick=()=>{if(rideSel){const id=x.dataset.r;rideSel.has(id)?rideSel.delete(id):rideSel.add(id);rRides()}else rideSheet(x.dataset.r)});
   const q=k=>$('#'+k,$('#v-rides'));q('rsOn')&&(q('rsOn').onclick=()=>{rideSel=new Set();rRides()});q('rsX')&&(q('rsX').onclick=()=>{rideSel=null;rRides()});
