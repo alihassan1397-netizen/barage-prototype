@@ -43,7 +43,7 @@
   function drawTyping(id) {
     const C = openNow(id); if (!C) return;
     let el = document.getElementById('plTyp'); const on = typingFrom[id] && typingFrom[id] > Date.now();
-    if (on && !el) { el = document.createElement('div'); el.id = 'plTyp'; el.className = 'cmsg dmtyp'; el.innerHTML = '<div class="cbub"><span><i></i><i></i><i></i></span></div>'; C.append(el);
+    if (on && !el) { el = document.createElement('div'); el.id = 'plTyp'; el.className = 'cmsg dmtyp'; el.innerHTML = '<span class="cav cavh" aria-hidden="true"></span><div class="cbub"><span><i></i><i></i><i></i></span></div>'; C.append(el);
       const s = document.getElementById('sbd'); s && s.scrollTo({ top: s.scrollHeight, behavior: 'smooth' }); }
     if (!on && el) el.remove();
   }
